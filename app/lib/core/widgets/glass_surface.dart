@@ -141,13 +141,13 @@ class KadakSurface extends StatelessWidget {
         decoration = BoxDecoration(
           color: tokens.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: 1),
-          boxShadow: tokens.useGlow
+          border: Border.all(color: borderColor ?? tokens.border, width: tokens.borderThickness),
+          boxShadow: tokens.useGlow && tokens.shadowDepth > 0
               ? [
                   BoxShadow(
-                    color: tokens.primary.withValues(alpha: 0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+                    color: tokens.primary.withValues(alpha: 0.08 * tokens.shadowDepth.clamp(0.0, 1.5)),
+                    blurRadius: 18 * tokens.shadowDepth,
+                    offset: Offset(0, 6 * tokens.shadowDepth),
                   ),
                 ]
               : null,
@@ -157,20 +157,22 @@ class KadakSurface extends StatelessWidget {
         decoration = BoxDecoration(
           color: tokens.surfaceAlt,
           borderRadius: BorderRadius.circular(radius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          boxShadow: tokens.shadowDepth > 0
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    blurRadius: 16 * tokens.shadowDepth,
+                    offset: Offset(0, 6 * tokens.shadowDepth),
+                  ),
+                ]
+              : null,
         );
         break;
       case CardAppearance.outlined:
         decoration = BoxDecoration(
           color: tokens.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: 1.2),
+          border: Border.all(color: borderColor ?? tokens.border, width: tokens.borderThickness),
         );
         break;
       case CardAppearance.minimal:
@@ -180,17 +182,21 @@ class KadakSurface extends StatelessWidget {
         );
         break;
       case CardAppearance.brutalist:
+        final stroke = tokens.borderThickness < 1.8 ? 2.0 : tokens.borderThickness;
+        final off = 4.0 * tokens.shadowDepth;
         decoration = BoxDecoration(
           color: tokens.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: 2.0),
-          boxShadow: [
-            BoxShadow(
-              color: borderColor ?? tokens.border,
-              blurRadius: 0,
-              offset: const Offset(4, 4),
-            ),
-          ],
+          border: Border.all(color: borderColor ?? tokens.border, width: stroke),
+          boxShadow: tokens.shadowDepth > 0
+              ? [
+                  BoxShadow(
+                    color: borderColor ?? tokens.border,
+                    blurRadius: 0,
+                    offset: Offset(off, off),
+                  ),
+                ]
+              : null,
         );
         break;
     }
@@ -225,11 +231,11 @@ class KadakSurface extends StatelessWidget {
       );
     }
 
-    if (tokens.cardAppearance == CardAppearance.glass) {
+    if (tokens.cardAppearance == CardAppearance.glass && tokens.glassBlurSigma > 0.5) {
       content = ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          filter: ImageFilter.blur(sigmaX: tokens.glassBlurSigma, sigmaY: tokens.glassBlurSigma),
           child: content,
         ),
       );

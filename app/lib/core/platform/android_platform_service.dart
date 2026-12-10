@@ -18,6 +18,9 @@ class ApkInspectionResult {
   final List<String> permissions;
   final String? signingCertSha256;
   final bool signatureConflict;
+  final List<String> bundledAbis;
+  final List<String> detectedTrackers;
+  final bool isDebuggable;
 
   const ApkInspectionResult({
     required this.exists,
@@ -33,6 +36,9 @@ class ApkInspectionResult {
     this.permissions = const [],
     this.signingCertSha256,
     this.signatureConflict = false,
+    this.bundledAbis = const [],
+    this.detectedTrackers = const [],
+    this.isDebuggable = false,
   });
 
   bool get isChecksumMismatch => checksumStatus == 'mismatch';
@@ -91,6 +97,22 @@ class AndroidPlatformService {
     };
   }
 
+  Future<int> getAvailableStorageBytes() async {
+    try {
+      return await _channel.invokeMethod<int>('getAvailableStorageBytes') ?? (2 * 1024 * 1024 * 1024);
+    } catch (_) {
+      return 2 * 1024 * 1024 * 1024;
+    }
+  }
+
+  Future<bool> isShizukuInstalled() async {
+    try {
+      return await _channel.invokeMethod<bool>('isShizukuInstalled') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> canInstallPackages() async {
     try {
       return await _channel.invokeMethod<bool>('canInstallPackages') ?? false;
@@ -126,6 +148,9 @@ class AndroidPlatformService {
           permissions: (res['permissions'] as List?)?.map((e) => e.toString()).toList() ?? const [],
           signingCertSha256: res['signingCertSha256']?.toString(),
           signatureConflict: res['signatureConflict'] == true,
+          bundledAbis: (res['bundledAbis'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+          detectedTrackers: (res['detectedTrackers'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+          isDebuggable: res['isDebuggable'] == true,
         );
       }
     } catch (_) {

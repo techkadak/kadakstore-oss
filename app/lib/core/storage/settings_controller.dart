@@ -15,6 +15,8 @@ class AppPreferencesState {
   final bool downloadNotifications;
   final bool hapticFeedback;
   final bool autoCleanInstallerApks;
+  final bool dailyDigestNotifications;
+  final bool shizukuPreferred;
   final String downloadMirror; // direct | ghproxy | kkgithub
   final String backendBaseUrl;
   final String rememberedEmail;
@@ -31,6 +33,8 @@ class AppPreferencesState {
     this.downloadNotifications = true,
     this.hapticFeedback = true,
     this.autoCleanInstallerApks = false,
+    this.dailyDigestNotifications = true,
+    this.shizukuPreferred = false,
     this.downloadMirror = 'direct',
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
     this.rememberedEmail = '',
@@ -48,6 +52,8 @@ class AppPreferencesState {
     bool? downloadNotifications,
     bool? hapticFeedback,
     bool? autoCleanInstallerApks,
+    bool? dailyDigestNotifications,
+    bool? shizukuPreferred,
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
@@ -64,6 +70,8 @@ class AppPreferencesState {
       downloadNotifications: downloadNotifications ?? this.downloadNotifications,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
       autoCleanInstallerApks: autoCleanInstallerApks ?? this.autoCleanInstallerApks,
+      dailyDigestNotifications: dailyDigestNotifications ?? this.dailyDigestNotifications,
+      shizukuPreferred: shizukuPreferred ?? this.shizukuPreferred,
       downloadMirror: downloadMirror ?? this.downloadMirror,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
       rememberedEmail: rememberedEmail ?? this.rememberedEmail,
@@ -116,6 +124,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       downloadNotifications: prefsMap['downloadNotifications'] != false,
       hapticFeedback: prefsMap['hapticFeedback'] != false,
       autoCleanInstallerApks: prefsMap['autoCleanInstallerApks'] == true,
+      dailyDigestNotifications: prefsMap['dailyDigestNotifications'] != false,
+      shizukuPreferred: prefsMap['shizukuPreferred'] == true,
       downloadMirror: prefsMap['downloadMirror']?.toString() ?? 'direct',
       backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
       rememberedEmail: prefsMap['rememberedEmail']?.toString() ?? '',
@@ -138,6 +148,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'downloadNotifications': state.downloadNotifications,
         'hapticFeedback': state.hapticFeedback,
         'autoCleanInstallerApks': state.autoCleanInstallerApks,
+        'dailyDigestNotifications': state.dailyDigestNotifications,
+        'shizukuPreferred': state.shizukuPreferred,
         'downloadMirror': state.downloadMirror,
         'backendBaseUrl': state.backendBaseUrl,
         'rememberedEmail': state.rememberedEmail,
@@ -163,6 +175,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? downloadNotifications,
     bool? hapticFeedback,
     bool? autoCleanInstallerApks,
+    bool? dailyDigestNotifications,
+    bool? shizukuPreferred,
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
@@ -175,6 +189,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       downloadNotifications: downloadNotifications,
       hapticFeedback: hapticFeedback,
       autoCleanInstallerApks: autoCleanInstallerApks,
+      dailyDigestNotifications: dailyDigestNotifications,
+      shizukuPreferred: shizukuPreferred,
       downloadMirror: downloadMirror,
       backendBaseUrl: backendBaseUrl?.trim(),
       rememberedEmail: rememberedEmail?.trim(),

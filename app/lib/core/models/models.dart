@@ -454,6 +454,9 @@ class DownloadTaskItem {
   final DownloadStatus status;
   final String? errorMessage;
   final DateTime updatedAt;
+  final List<String> bundledAbis;
+  final List<String> detectedTrackers;
+  final bool isDebuggable;
 
   const DownloadTaskItem({
     required this.id,
@@ -477,6 +480,9 @@ class DownloadTaskItem {
     this.status = DownloadStatus.queued,
     this.errorMessage,
     required this.updatedAt,
+    this.bundledAbis = const [],
+    this.detectedTrackers = const [],
+    this.isDebuggable = false,
   });
 
   double get progress => totalBytes > 0 ? (downloadedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
@@ -495,6 +501,9 @@ class DownloadTaskItem {
     DownloadStatus? status,
     String? errorMessage,
     DateTime? updatedAt,
+    List<String>? bundledAbis,
+    List<String>? detectedTrackers,
+    bool? isDebuggable,
   }) =>
       DownloadTaskItem(
         id: id,
@@ -518,6 +527,9 @@ class DownloadTaskItem {
         status: status ?? this.status,
         errorMessage: errorMessage,
         updatedAt: updatedAt ?? DateTime.now(),
+        bundledAbis: bundledAbis ?? this.bundledAbis,
+        detectedTrackers: detectedTrackers ?? this.detectedTrackers,
+        isDebuggable: isDebuggable ?? this.isDebuggable,
       );
 }
 

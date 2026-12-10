@@ -50,17 +50,71 @@ class _AppCardState extends State<AppCard> {
       onTapUp: (_) {
         setState(() => _pressed = false);
         if (widget.enableHaptics) HapticFeedback.selectionClick();
+        if (tokens.enableSoundFx) SystemSound.play(SystemSoundType.click);
         widget.onTap();
       },
       child: AnimatedScale(
         scale: _pressed && tokens.animationIntensity.scale > 0 ? 0.97 : 1.0,
         duration: tokens.motionDuration(140),
         curve: Curves.easeOutCubic,
-        child: KadakSurface(
-          padding: EdgeInsets.all(widget.compact || widget.gridTile ? 12 : 14),
-          child: widget.gridTile ? _buildGridTile(context, tokens, app) : _buildListRow(context, tokens, app),
+        child: _wrapSwipeIfEnabled(
+          tokens,
+          KadakSurface(
+            padding: EdgeInsets.all(widget.compact || widget.gridTile ? 12 : 14),
+            borderColor: tokens.adaptiveCardTint ? tokens.primary.withValues(alpha: 0.45) : null,
+            child: widget.gridTile ? _buildGridTile(context, tokens, app) : _buildListRow(context, tokens, app),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _wrapSwipeIfEnabled(dynamic tokens, Widget child) {
+    if (!tokens.enableCardSwipes || widget.gridTile || (widget.onFavoriteTap == null && widget.onQuickInstallTap == null)) {
+      return child;
+    }
+    return Dismissible(
+      key: ValueKey('swipe-${widget.app.id}'),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd && widget.onQuickInstallTap != null) {
+          widget.onQuickInstallTap?.call();
+        } else if (direction == DismissDirection.endToStart && widget.onFavoriteTap != null) {
+          widget.onFavoriteTap?.call();
+        }
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        decoration: BoxDecoration(
+          color: tokens.primary.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.download_rounded, color: tokens.primary),
+            const SizedBox(width: 6),
+            Text('Queue APK', style: TextStyle(fontWeight: FontWeight.w700, color: tokens.primary)),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: tokens.accent.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text('Bookmark', style: TextStyle(fontWeight: FontWeight.w700, color: tokens.accent)),
+            const SizedBox(width: 6),
+            Icon(Icons.bookmark_rounded, color: tokens.accent),
+          ],
+        ),
+      ),
+      child: child,
     );
   }
 

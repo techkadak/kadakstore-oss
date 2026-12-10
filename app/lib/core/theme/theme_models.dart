@@ -16,7 +16,11 @@ enum ThemePresetId {
   neoBrutalistLime('Neo-Brutalist Lime', 'Cream cards, 2px ink borders & neon lime pop'),
   retroFolderBento('Retro Folder Bento', 'Folder-tab cards, hard shadows & vibrant icons'),
   bauhausDotted('Bauhaus Dotted Studio', 'Mustard dotted canvas & sharp studio pills'),
-  studyBloomPastel('StudyBloom Lavender', 'Soft lilac-cream pastels & dreamy rounded UI');
+  studyBloomPastel('StudyBloom Lavender', 'Soft lilac-cream pastels & dreamy rounded UI'),
+  berryCreamVelvet('Berry Cream Velvet', 'Warm blush cream, deep plum velvet & peach pills'),
+  voltOliveObsidian('Volt Olive Obsidian', 'Deep olive-black canvas with electric volt lime deck'),
+  mirageDesertGlass('Mirage Desert Glass', 'Frosted sand-taupe glass with amber & aqua accents'),
+  frostedMintWellness('Frosted Mint Wellness', 'Misty eucalyptus glass & crisp spruce pill dock');
 
   final String label;
   final String description;
@@ -93,7 +97,6 @@ enum ThemeModeChoice {
   const ThemeModeChoice(this.label);
 }
 
-// C1: Home Layout Switcher
 enum HomeLayoutStyle {
   detailedList('Detailed List'),
   bentoGrid('2-Col Bento Grid'),
@@ -103,7 +106,6 @@ enum HomeLayoutStyle {
   const HomeLayoutStyle(this.label);
 }
 
-// C2: Animated Background Canvas
 enum CanvasEffectStyle {
   auroraMesh('Aurora Mesh'),
   cyberGrid('Cyber Dot Grid'),
@@ -114,7 +116,6 @@ enum CanvasEffectStyle {
   const CanvasEffectStyle(this.label);
 }
 
-// C4: Screen Transition Style Picker
 enum PageTransitionStyle {
   cinemaZoom('Cinema Hero Zoom'),
   flip3d('3D Card Flip'),
@@ -125,7 +126,6 @@ enum PageTransitionStyle {
   const PageTransitionStyle(this.label);
 }
 
-// C8: Button & Chip Shape Studio
 enum ButtonChipShape {
   pill('Smooth Pill'),
   squircle('Squircle'),
@@ -133,6 +133,35 @@ enum ButtonChipShape {
 
   final String label;
   const ButtonChipShape(this.label);
+}
+
+// 12 Custom Animated Downloading Progress Visualizers
+enum DownloadAnimStyle {
+  liquidWave('Liquid Wave'),
+  neonPulseBar('Neon Cyber Pulse'),
+  orbitalRadar('Orbital Radar'),
+  segmentedBlocks('Pixel Equalizer'),
+  dnaHelix('DNA Helix Stream'),
+  speedometerArc('Nitro Speed Gauge'),
+  bouncingDots('Kinetic Dot Wave'),
+  particleStream('Data Packet Beam'),
+  shimmerRibbon('Silk Ribbon'),
+  rocketThrust('Rocket Thrust'),
+  brutalistBlocks('Brutalist Ink'),
+  heartbeatEkg('Pulse EKG');
+
+  final String label;
+  const DownloadAnimStyle(this.label);
+}
+
+// C16: Nav Badge Styles
+enum NavBadgeStyle {
+  counterPill('Counter Pill'),
+  glowDot('Glowing Dot'),
+  brutalistStamp('Square Stamp');
+
+  final String label;
+  const NavBadgeStyle(this.label);
 }
 
 class ThemeStudioConfig {
@@ -160,6 +189,17 @@ class ThemeStudioConfig {
   final String customGreetingName;
   final bool compactHeader;
   final ButtonChipShape buttonChipShape;
+  // v1.4.0 additions (C9-C16 + DownloadAnimStyle)
+  final DownloadAnimStyle downloadAnimStyle;
+  final double glassBlurSigma;
+  final double borderThickness;
+  final double shadowDepth;
+  final double uiFontScale;
+  final bool enableSoundFx;
+  final bool adaptiveCardTint;
+  final bool enableCardSwipes;
+  final bool zenMinimalDetails;
+  final NavBadgeStyle navBadgeStyle;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.liquidGlass,
@@ -186,6 +226,16 @@ class ThemeStudioConfig {
     this.customGreetingName = '',
     this.compactHeader = false,
     this.buttonChipShape = ButtonChipShape.pill,
+    this.downloadAnimStyle = DownloadAnimStyle.liquidWave,
+    this.glassBlurSigma = 14.0,
+    this.borderThickness = 1.2,
+    this.shadowDepth = 1.0,
+    this.uiFontScale = 1.0,
+    this.enableSoundFx = false,
+    this.adaptiveCardTint = false,
+    this.enableCardSwipes = true,
+    this.zenMinimalDetails = false,
+    this.navBadgeStyle = NavBadgeStyle.counterPill,
   });
 
   ThemeStudioConfig copyWith({
@@ -213,6 +263,16 @@ class ThemeStudioConfig {
     String? customGreetingName,
     bool? compactHeader,
     ButtonChipShape? buttonChipShape,
+    DownloadAnimStyle? downloadAnimStyle,
+    double? glassBlurSigma,
+    double? borderThickness,
+    double? shadowDepth,
+    double? uiFontScale,
+    bool? enableSoundFx,
+    bool? adaptiveCardTint,
+    bool? enableCardSwipes,
+    bool? zenMinimalDetails,
+    NavBadgeStyle? navBadgeStyle,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -239,6 +299,16 @@ class ThemeStudioConfig {
       customGreetingName: customGreetingName ?? this.customGreetingName,
       compactHeader: compactHeader ?? this.compactHeader,
       buttonChipShape: buttonChipShape ?? this.buttonChipShape,
+      downloadAnimStyle: downloadAnimStyle ?? this.downloadAnimStyle,
+      glassBlurSigma: glassBlurSigma ?? this.glassBlurSigma,
+      borderThickness: borderThickness ?? this.borderThickness,
+      shadowDepth: shadowDepth ?? this.shadowDepth,
+      uiFontScale: uiFontScale ?? this.uiFontScale,
+      enableSoundFx: enableSoundFx ?? this.enableSoundFx,
+      adaptiveCardTint: adaptiveCardTint ?? this.adaptiveCardTint,
+      enableCardSwipes: enableCardSwipes ?? this.enableCardSwipes,
+      zenMinimalDetails: zenMinimalDetails ?? this.zenMinimalDetails,
+      navBadgeStyle: navBadgeStyle ?? this.navBadgeStyle,
     );
   }
 
@@ -267,9 +337,18 @@ class ThemeStudioConfig {
         'customGreetingName': customGreetingName,
         'compactHeader': compactHeader,
         'buttonChipShape': buttonChipShape.name,
+        'downloadAnimStyle': downloadAnimStyle.name,
+        'glassBlurSigma': glassBlurSigma,
+        'borderThickness': borderThickness,
+        'shadowDepth': shadowDepth,
+        'uiFontScale': uiFontScale,
+        'enableSoundFx': enableSoundFx,
+        'adaptiveCardTint': adaptiveCardTint,
+        'enableCardSwipes': enableCardSwipes,
+        'zenMinimalDetails': zenMinimalDetails,
+        'navBadgeStyle': navBadgeStyle.name,
       };
 
-  // C6: Share & Import Custom Theme Codes
   String toShareCode() {
     final encoded = base64UrlEncode(utf8.encode(jsonEncode(toJson())));
     return 'KADAKTHEME:$encoded';
@@ -319,6 +398,16 @@ class ThemeStudioConfig {
       customGreetingName: json['customGreetingName']?.toString() ?? '',
       compactHeader: json['compactHeader'] == true,
       buttonChipShape: byName(ButtonChipShape.values, json['buttonChipShape']?.toString(), ButtonChipShape.pill),
+      downloadAnimStyle: byName(DownloadAnimStyle.values, json['downloadAnimStyle']?.toString(), DownloadAnimStyle.liquidWave),
+      glassBlurSigma: ((json['glassBlurSigma'] as num?)?.toDouble() ?? 14.0).clamp(0.0, 28.0),
+      borderThickness: ((json['borderThickness'] as num?)?.toDouble() ?? 1.2).clamp(0.5, 3.5),
+      shadowDepth: ((json['shadowDepth'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
+      uiFontScale: ((json['uiFontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.20),
+      enableSoundFx: json['enableSoundFx'] == true,
+      adaptiveCardTint: json['adaptiveCardTint'] == true,
+      enableCardSwipes: json['enableCardSwipes'] != false,
+      zenMinimalDetails: json['zenMinimalDetails'] == true,
+      navBadgeStyle: byName(NavBadgeStyle.values, json['navBadgeStyle']?.toString(), NavBadgeStyle.counterPill),
     );
   }
 }

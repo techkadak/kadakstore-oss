@@ -438,5 +438,100 @@ PresetPalette paletteForPreset(
         useGlow: true,
         pastelBloom: true,
       );
+
+    case ThemePresetId.berryCreamVelvet:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFF5B0A2B),
+        secondary: Color(0xFFFED0AA),
+        accent: Color(0xFFE05D7B),
+        bgTop: Color(0xFFFFF8F5),
+        bgBottom: Color(0xFFFBECEE),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFAE4E7),
+        border: Color(0xFFF1CFD4),
+        textPrimary: Color(0xFF3A071B),
+        textSecondary: Color(0xFF7D4B59),
+        suggestedCard: CardAppearance.elevated,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.spaceGrotesk,
+        useGlow: true,
+        pastelBloom: true,
+      );
+
+    case ThemePresetId.voltOliveObsidian:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFFC5F82A),
+        secondary: Color(0xFF7FA61B),
+        accent: Color(0xFF9DF235),
+        bgTop: Color(0xFF0A0F04),
+        bgBottom: Color(0xFF141D07),
+        surface: Color(0xFF17220B),
+        surfaceAlt: Color(0xFF213010),
+        border: Color(0xFF3A5219),
+        textPrimary: Color(0xFFF5FCE8),
+        textSecondary: Color(0xFFA7C27E),
+        suggestedCard: CardAppearance.outlined,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.spaceGrotesk,
+        useGlow: true,
+      );
+
+    case ThemePresetId.mirageDesertGlass:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFFF5AF46),
+              secondary: Color(0xFF38C6D9),
+              accent: Color(0xFFE7D9BE),
+              bgTop: Color(0xFF2D312B),
+              bgBottom: Color(0xFF1B1E1A),
+              surface: Color(0x993E4137),
+              surfaceAlt: Color(0xB84E5042),
+              border: Color(0x55E7D9BE),
+              textPrimary: Color(0xFFFAF6EE),
+              textSecondary: Color(0xFFC9C3B4),
+              suggestedCard: CardAppearance.glass,
+              suggestedNav: NavBarStyle.floatingGlass,
+              suggestedFont: FontFamilyChoice.inter,
+              useGlow: true,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFFC67E1E),
+              secondary: Color(0xFF29A8BA),
+              accent: Color(0xFF706B58),
+              bgTop: Color(0xFFF6F2E7),
+              bgBottom: Color(0xFFDADCD5),
+              surface: Color(0xCCEFECE2),
+              surfaceAlt: Color(0xFFE4E0D3),
+              border: Color(0x889C9888),
+              textPrimary: Color(0xFF262A24),
+              textSecondary: Color(0xFF5D6158),
+              suggestedCard: CardAppearance.glass,
+              suggestedNav: NavBarStyle.floatingGlass,
+              suggestedFont: FontFamilyChoice.inter,
+              useGlow: true,
+            );
+
+    case ThemePresetId.frostedMintWellness:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFF0C2D2F),
+        secondary: Color(0xFF5D8783),
+        accent: Color(0xFFE69138),
+        bgTop: Color(0xFF7B9B96),
+        bgBottom: Color(0xFFDCE5E3),
+        surface: Color(0xCCEEF4F3),
+        surfaceAlt: Color(0xE6FFFFFF),
+        border: Color(0xAAFFFFFF),
+        textPrimary: Color(0xFF0C2628),
+        textSecondary: Color(0xFF3E5A58),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+      );
   }
 }

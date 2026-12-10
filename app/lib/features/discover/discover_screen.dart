@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../pulse/pulse_feed_screen.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -174,6 +176,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Explorer Badges',
+                            onPressed: () => showExplorerBadgesSheet(context, ref),
+                            icon: Icon(Icons.military_tech_outlined, color: tokens.accent),
                           ),
                           IconButton(
                             tooltip: 'Trending Leaderboard',
@@ -347,11 +354,34 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             "Today's 15 Fresh Drops",
                             style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                           ),
-                          ActionChip(
-                            avatar: Icon(Icons.track_changes_rounded, size: 14, color: tokens.primary),
-                            label: const Text('Track Repo'),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _showTrackRepoDialog(context),
+                          Row(
+                            children: [
+                              ActionChip(
+                                avatar: Icon(Icons.bolt_rounded, size: 14, color: tokens.accent),
+                                label: const Text('Pulse'),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => context.push('/pulse'),
+                              ),
+                              const SizedBox(width: 6),
+                              ActionChip(
+                                avatar: Icon(Icons.casino_outlined, size: 14, color: tokens.secondary),
+                                label: const Text('Surprise'),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  final pool = catalog.allKnownApps;
+                                  if (pool.isEmpty) return;
+                                  final pick = pool[math.Random().nextInt(pool.length)];
+                                  context.push('/app/${pick.id}', extra: pick);
+                                },
+                              ),
+                              const SizedBox(width: 6),
+                              ActionChip(
+                                avatar: Icon(Icons.track_changes_rounded, size: 14, color: tokens.primary),
+                                label: const Text('Track'),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _showTrackRepoDialog(context),
+                              ),
+                            ],
                           ),
                         ],
                       ),

@@ -41,6 +41,16 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final String customGreetingName;
   final bool compactHeader;
   final ButtonChipShape buttonChipShape;
+  final DownloadAnimStyle downloadAnimStyle;
+  final double glassBlurSigma;
+  final double borderThickness;
+  final double shadowDepth;
+  final double uiFontScale;
+  final bool enableSoundFx;
+  final bool adaptiveCardTint;
+  final bool enableCardSwipes;
+  final bool zenMinimalDetails;
+  final NavBadgeStyle navBadgeStyle;
 
   const KadakDesignTokens({
     required this.primary,
@@ -79,6 +89,16 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.customGreetingName = '',
     this.compactHeader = false,
     this.buttonChipShape = ButtonChipShape.pill,
+    this.downloadAnimStyle = DownloadAnimStyle.liquidWave,
+    this.glassBlurSigma = 14.0,
+    this.borderThickness = 1.2,
+    this.shadowDepth = 1.0,
+    this.uiFontScale = 1.0,
+    this.enableSoundFx = false,
+    this.adaptiveCardTint = false,
+    this.enableCardSwipes = true,
+    this.zenMinimalDetails = false,
+    this.navBadgeStyle = NavBadgeStyle.counterPill,
   });
 
   Duration motionDuration(int baseMs) {
@@ -143,6 +163,16 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       customGreetingName: customGreetingName,
       compactHeader: compactHeader,
       buttonChipShape: buttonChipShape,
+      downloadAnimStyle: downloadAnimStyle,
+      glassBlurSigma: glassBlurSigma,
+      borderThickness: borderThickness,
+      shadowDepth: shadowDepth,
+      uiFontScale: uiFontScale,
+      enableSoundFx: enableSoundFx,
+      adaptiveCardTint: adaptiveCardTint,
+      enableCardSwipes: enableCardSwipes,
+      zenMinimalDetails: zenMinimalDetails,
+      navBadgeStyle: navBadgeStyle,
     );
   }
 
@@ -186,6 +216,16 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       customGreetingName: t < 0.5 ? customGreetingName : other.customGreetingName,
       compactHeader: t < 0.5 ? compactHeader : other.compactHeader,
       buttonChipShape: t < 0.5 ? buttonChipShape : other.buttonChipShape,
+      downloadAnimStyle: t < 0.5 ? downloadAnimStyle : other.downloadAnimStyle,
+      glassBlurSigma: glassBlurSigma + (other.glassBlurSigma - glassBlurSigma) * t,
+      borderThickness: borderThickness + (other.borderThickness - borderThickness) * t,
+      shadowDepth: shadowDepth + (other.shadowDepth - shadowDepth) * t,
+      uiFontScale: uiFontScale + (other.uiFontScale - uiFontScale) * t,
+      enableSoundFx: t < 0.5 ? enableSoundFx : other.enableSoundFx,
+      adaptiveCardTint: t < 0.5 ? adaptiveCardTint : other.adaptiveCardTint,
+      enableCardSwipes: t < 0.5 ? enableCardSwipes : other.enableCardSwipes,
+      zenMinimalDetails: t < 0.5 ? zenMinimalDetails : other.zenMinimalDetails,
+      navBadgeStyle: t < 0.5 ? navBadgeStyle : other.navBadgeStyle,
     );
   }
 }
@@ -277,6 +317,16 @@ ThemeData buildKadakTheme(
     customGreetingName: config.customGreetingName,
     compactHeader: config.compactHeader,
     buttonChipShape: config.buttonChipShape,
+    downloadAnimStyle: config.downloadAnimStyle,
+    glassBlurSigma: config.glassBlurSigma,
+    borderThickness: config.borderThickness,
+    shadowDepth: config.shadowDepth,
+    uiFontScale: config.uiFontScale,
+    enableSoundFx: config.enableSoundFx,
+    adaptiveCardTint: config.adaptiveCardTint,
+    enableCardSwipes: config.enableCardSwipes,
+    zenMinimalDetails: config.zenMinimalDetails,
+    navBadgeStyle: config.navBadgeStyle,
   );
 
   final shapeRadius = switch (config.buttonChipShape) {

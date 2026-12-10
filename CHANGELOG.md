@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0] - 2026-12-11
+### Added
+- **4 Photo-Matched Full-UI Themes (20 Total):** Berry Cream Velvet, Volt Olive Obsidian, Mirage Desert Glass, and Frosted Mint Wellness.
+- **12 Custom Downloading Animations:** Liquid Wave, Neon Cyber Pulse, Orbital Radar, Pixel Equalizer, DNA Helix Stream, Nitro Speed Gauge, Kinetic Dot Wave, Data Packet Beam, Silk Ribbon, Rocket Thrust, Brutalist Ink, and Pulse EKG.
+- **Advanced Features (`19`–`36`):** Open-Source Replacement Finder (search Spotify, CamScanner, Truecaller, etc.), Deep APK Tracker SDK & ABI Scanner (`ApkInspector.kt`), Offline Wi-Fi P2P APK Beam + QR Server, Pre-Install Storage Guard, Live Release Notes Pulse Feed (`/pulse`), Explorer XP & Badges Profile, Split-APK (`.apks`/`.xapk`) `PackageInstaller` Session Support, Android Home Screen Widget (`KadakWidgetProvider`), Repo Health & Activity Meter, Beta Channel Toggle, Form-Factor Filter (`All / TV / Tablet`), Surprise Me Roulette, and Bug Reporter with Auto Device Specs.
+- **Extra Studio Controls (`C9`–`C16`):** Glass Blur/Border/Shadow Sliders, Global UI Font Scale, Tap Sound FX, 1-Tap Theme Shuffle, Adaptive Card Border Tint, Card Swipe Gestures, Zen Minimal Details Mode, and Nav Badge Style Selector.
+
 ## [1.3.0] - 2026-12-10
 ### Added
 - **Full Power-User Feature Suite (1–18):** APK Rollback Vault, Side-by-Side App Compare (`/compare`), Smart Device Compatibility & Auto-ABI Picker, Story-Style "Today's 15 Fresh Drops" + 1-Tap Update All, Shareable Branded Poster Card + QR Code, Smart Need-Based Natural-Language Search, 1-Tap Starter Packs, Custom GitHub Repo Watchlist, Setup Export/Restore, Download Speed Mirror Selector, Clean Changelog Highlights, TechKadak Picks & YouTube Link, Live Floating Download Pill, Auto APK Cleaner, Trending Leaderboard, Play vs Direct GitHub Badge, and Verified Developer/Sponsor Pills.

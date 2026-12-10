@@ -1,6 +1,7 @@
 package com.techkadak.kadakstore
 
 import android.os.Build
+import android.os.StatFs
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -34,6 +35,20 @@ class MainActivity : FlutterActivity() {
                         "model" to (Build.MODEL ?: "")
                     )
                 )
+                "getAvailableStorageBytes" -> {
+                    val path = applicationContext.getExternalFilesDir(null)?.path ?: applicationContext.filesDir.path
+                    val stat = StatFs(path)
+                    result.success(stat.availableBytes)
+                }
+                "isShizukuInstalled" -> {
+                    val installed = try {
+                        packageManager.getPackageInfo("moe.shizuku.privileged.api", 0)
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    result.success(installed)
+                }
                 "canInstallPackages" -> result.success(apkInstaller.canRequestPackageInstalls())
                 "openInstallPermissionSettings" -> {
                     apkInstaller.openInstallPermissionSettings(this)

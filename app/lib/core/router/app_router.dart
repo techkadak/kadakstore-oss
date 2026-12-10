@@ -9,6 +9,7 @@ import '../../features/auth/auth_screen.dart';
 import '../../features/compare/compare_apps_screen.dart';
 import '../../features/discover/discover_screen.dart';
 import '../../features/downloads/downloads_screen.dart';
+import '../../features/pulse/pulse_feed_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash_onboarding/splash_onboarding_screen.dart';
@@ -161,6 +162,10 @@ final appRouter = GoRouter(
         state,
         CompareAppsScreen(initialLeftId: state.uri.queryParameters['left']),
       ),
+    ),
+    GoRoute(
+      path: '/pulse',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const PulseFeedScreen()),
     ),
   ],
 );

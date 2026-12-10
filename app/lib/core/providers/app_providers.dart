@@ -943,6 +943,17 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     final notifId = initial.id.hashCode.abs() % 90000 + 1000;
 
     try {
+      final freeBytes = await _platform.getAvailableStorageBytes();
+      if (initial.totalBytes > 0 && freeBytes < initial.totalBytes + (32 * 1024 * 1024)) {
+        current = current.copyWith(
+          status: DownloadStatus.failed,
+          speedBytesPerSec: 0,
+          errorMessage: 'Insufficient storage (${formatBytes(freeBytes)} free). Free up space and retry.',
+        );
+        _updateTask(current);
+        return;
+      }
+
       final headers = <String, dynamic>{};
       if (existingBytes > 0) {
         headers['Range'] = 'bytes=$existingBytes-';
@@ -1059,6 +1070,9 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
         detectedPackageName: inspected.packageName,
         detectedPermissions: inspected.permissions,
         signatureConflict: inspected.signatureConflict,
+        bundledAbis: inspected.bundledAbis,
+        detectedTrackers: inspected.detectedTrackers,
+        isDebuggable: inspected.isDebuggable,
       );
       _updateTask(current);
 

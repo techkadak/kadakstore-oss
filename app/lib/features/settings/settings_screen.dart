@@ -257,6 +257,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: prefs.autoCleanInstallerApks,
                   onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(autoCleanInstallerApks: v),
                 ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_none_rounded),
+                  title: const Text('Daily Update Digest Notification'),
+                  subtitle: const Text('Highlights installed updates & daily 15 fresh drops'),
+                  value: prefs.dailyDigestNotifications,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(dailyDigestNotifications: v),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.admin_panel_settings_outlined),
+                  title: const Text('Shizuku Unattended Mode (Beta)'),
+                  subtitle: const Text('Enables Shizuku status check when installed on device'),
+                  value: prefs.shizukuPreferred,
+                  onChanged: (v) async {
+                    final hasShizuku = await ref.read(platformServiceProvider).isShizukuInstalled();
+                    await ref.read(settingsProvider.notifier).updateSettings(shizukuPreferred: v);
+                    if (context.mounted && v && !hasShizuku) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Shizuku app not detected — using standard Android installer.')),
+                      );
+                    }
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.bolt_rounded),
                   title: const Text('Download Speed Mirror'),
@@ -536,6 +558,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
                 const Divider(height: 22),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.bug_report_outlined),
+                  title: const Text('Report Bug / Feedback (Auto Device Specs)'),
+                  onTap: () {
+                    final cat = ref.read(catalogProvider);
+                    final body = Uri.encodeComponent(
+                      'App: KadakStore OSS v${updater.currentVersion}\nAndroid API: ${cat.deviceSdk}\nABIs: ${cat.deviceAbis.join(', ')}\n\nDescribe issue:\n',
+                    );
+                    launchUrl(
+                      Uri.parse('${AppConfig.githubRepoUrl}/issues/new?body=$body'),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  },
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.description_outlined),

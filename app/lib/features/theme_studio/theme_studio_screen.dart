@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/theme/theme_presets.dart';
 import '../../core/widgets/app_icon_avatar.dart';
+import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
 
 class ThemeStudioScreen extends ConsumerWidget {
@@ -91,6 +93,28 @@ class ThemeStudioScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Theme Studio'),
         actions: [
+          IconButton(
+            tooltip: 'Shuffle Random Theme (C12)',
+            onPressed: () {
+              final p = ThemePresetId.values[math.Random().nextInt(ThemePresetId.values.length)];
+              final pal = paletteForPreset(p, targetBrightness: Theme.of(context).brightness);
+              _apply(
+                ref,
+                config.copyWith(
+                  preset: p,
+                  themeMode: pal.defaultBrightness == Brightness.light ? ThemeModeChoice.light : ThemeModeChoice.dark,
+                  cardAppearance: pal.suggestedCard,
+                  navBarStyle: pal.suggestedNav,
+                  fontFamily: pal.suggestedFont,
+                  customPrimaryArgb: () => null,
+                  customSecondaryArgb: () => null,
+                  customBackgroundArgb: () => null,
+                  customAccentArgb: () => null,
+                ),
+              );
+            },
+            icon: const Icon(Icons.shuffle_rounded),
+          ),
           TextButton(
             onPressed: () => _apply(ref, const ThemeStudioConfig()),
             child: const Text('Reset All'),
@@ -159,7 +183,7 @@ class ThemeStudioScreen extends ConsumerWidget {
           ),
 
           const SizedBox(height: 20),
-          Text('16 Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text('20 Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -533,6 +557,120 @@ class ThemeStudioScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+
+          const SizedBox(height: 18),
+          Text('12 Downloading Animations', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          KadakSurface(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Live Visualizer: ${config.downloadAnimStyle.label}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: tokens.primary),
+                ),
+                const SizedBox(height: 8),
+                KadakDownloadVisualizer(progress: 0.68, style: config.downloadAnimStyle),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: DownloadAnimStyle.values
+                .map((d) => ChoiceChip(
+                      label: Text(d.label),
+                      selected: config.downloadAnimStyle == d,
+                      onSelected: (_) => _apply(ref, config.copyWith(downloadAnimStyle: d)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Nav Badge Style (C16)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: NavBadgeStyle.values
+                .map((b) => ChoiceChip(
+                      label: Text(b.label),
+                      selected: config.navBadgeStyle == b,
+                      onSelected: (_) => _apply(ref, config.copyWith(navBadgeStyle: b)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Advanced Studio Toggles (C11–C15)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('UI Sound Effects on Taps (C11)'),
+                  value: config.enableSoundFx,
+                  onChanged: (v) => _apply(ref, config.copyWith(enableSoundFx: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Adaptive Card Border Tint (C13)'),
+                  value: config.adaptiveCardTint,
+                  onChanged: (v) => _apply(ref, config.copyWith(adaptiveCardTint: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Card Swipe Gestures (Download / Bookmark) (C14)'),
+                  value: config.enableCardSwipes,
+                  onChanged: (v) => _apply(ref, config.copyWith(enableCardSwipes: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Zen Minimal Details View (C15)'),
+                  value: config.zenMinimalDetails,
+                  onChanged: (v) => _apply(ref, config.copyWith(zenMinimalDetails: v)),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Blur, Border, Shadow & Font Scale (C9–C10)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Slider(
+            min: 0,
+            max: 28,
+            divisions: 14,
+            label: 'Glass Blur: ${config.glassBlurSigma.round()}',
+            value: config.glassBlurSigma,
+            onChanged: (v) => _apply(ref, config.copyWith(glassBlurSigma: v)),
+          ),
+          Slider(
+            min: 0.5,
+            max: 3.5,
+            divisions: 6,
+            label: 'Border: ${config.borderThickness.toStringAsFixed(1)}px',
+            value: config.borderThickness,
+            onChanged: (v) => _apply(ref, config.copyWith(borderThickness: v)),
+          ),
+          Slider(
+            min: 0.0,
+            max: 2.0,
+            divisions: 8,
+            label: 'Shadow: ${config.shadowDepth.toStringAsFixed(2)}x',
+            value: config.shadowDepth,
+            onChanged: (v) => _apply(ref, config.copyWith(shadowDepth: v)),
+          ),
+          Slider(
+            min: 0.85,
+            max: 1.20,
+            divisions: 7,
+            label: 'UI Text Scale: ${(config.uiFontScale * 100).round()}%',
+            value: config.uiFontScale,
+            onChanged: (v) => _apply(ref, config.copyWith(uiFontScale: v)),
           ),
 
           const SizedBox(height: 18),

@@ -49,8 +49,9 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 16 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 16);
+  test('All 20 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 20);
+    expect(DownloadAnimStyle.values.length, 12);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
         preset: preset,
@@ -140,5 +141,31 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     final parsedBackup = decodeSetupBackup(backupJson);
     expect(parsedBackup?.watchedRepos, ['ImranR98/Obtainium']);
     expect(StarterPack.defaults.length, 4);
+  });
+
+  test('v1.4.0 helpers find OSS alternatives, health, form-factor & collection codes', () {
+    final sample = const StoreApp(
+      id: 'bitwarden-android',
+      githubOwner: 'bitwarden',
+      githubRepo: 'android',
+      fullName: 'bitwarden/android',
+      name: 'Bitwarden',
+      tagline: 'Open source password manager vault',
+      description: 'Password vault with 2FA',
+      category: 'security',
+      developerName: 'Bitwarden',
+      developerUrl: 'https://github.com/bitwarden',
+      repoUrl: 'https://github.com/bitwarden/android',
+      stars: 16000,
+    );
+    final alts = findOpenSourceAlternatives('lastpass', [sample]);
+    expect(alts.map((a) => a.id), contains('bitwarden-android'));
+    expect(evaluateRepoHealth(sample).level, greaterThanOrEqualTo(1));
+    expect(matchesFormFactor(sample, 'all'), isTrue);
+
+    const col = UserCollection(id: '1', name: 'Privacy', appIds: ['bitwarden-android']);
+    final decoded = decodeCollectionShareCode(encodeCollectionShareCode(col));
+    expect(decoded?.name, 'Privacy');
+    expect(decoded?.appIds, ['bitwarden-android']);
   });
 }

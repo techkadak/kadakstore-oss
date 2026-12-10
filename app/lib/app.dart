@@ -43,6 +43,12 @@ class KadakStoreApp extends ConsumerWidget {
           theme: lightTheme,
           darkTheme: darkTheme,
           themeMode: themeMode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(themeCfg.uiFontScale),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
           themeAnimationDuration: Duration(
             milliseconds: (300 * themeCfg.animationIntensity.scale).round(),
           ),

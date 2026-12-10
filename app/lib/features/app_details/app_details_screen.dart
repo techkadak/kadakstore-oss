@@ -13,6 +13,7 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
+import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
 
 class AppDetailsScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,7 @@ class AppDetailsScreen extends ConsumerStatefulWidget {
 class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   StoreApp? _app;
   bool _loadingDetails = true;
+  bool _includePrereleases = false;
   VideoPlayerController? _videoCtrl;
   bool _videoReady = false;
 
@@ -362,6 +364,19 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                               _StatBadge(icon: Icons.android_rounded, label: 'API ${app.minSdk}+', color: tokens.success),
                             if (app.latestVersion != null)
                               _StatBadge(icon: Icons.sell_outlined, label: 'v${app.latestVersion}', color: tokens.primary),
+                            Builder(
+                              builder: (_) {
+                                final health = evaluateRepoHealth(app);
+                                final hColor = health.level == 2
+                                    ? tokens.success
+                                    : (health.level == 1 ? tokens.primary : tokens.warning);
+                                return _StatBadge(
+                                  icon: Icons.monitor_heart_outlined,
+                                  label: '${health.label} • ${health.detail}',
+                                  color: hColor,
+                                );
+                              },
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -476,8 +491,11 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             (activeTask.status == DownloadStatus.downloading ||
                                 activeTask.status == DownloadStatus.verifying)) ...[
                           const SizedBox(height: 12),
-                          LinearProgressIndicator(
-                            value: activeTask.status == DownloadStatus.verifying ? null : activeTask.progress,
+                          KadakDownloadVisualizer(
+                            progress: activeTask.progress,
+                            style: tokens.downloadAnimStyle,
+                            active: activeTask.status == DownloadStatus.downloading,
+                            verifying: activeTask.status == DownloadStatus.verifying,
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -597,66 +615,77 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     ),
                   ],
 
-                  // Security, Checksum & Permissions
-                  const SizedBox(height: 20),
-                  Text('Integrity & Permissions', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  KadakSurface(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              app.apkSha256 != null ? Icons.verified_user_rounded : Icons.shield_outlined,
-                              color: app.apkSha256 != null ? tokens.success : tokens.warning,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                app.apkSha256 != null
-                                    ? 'Upstream SHA-256 published: ${app.apkSha256!.substring(0, 16)}...'
-                                    : 'No upstream SHA-256 published by developer — Android package signature check still runs before install.',
-                                style: Theme.of(context).textTheme.bodySmall,
+                  // Security, Checksum & Permissions (#C15 Zen Minimal Mode respects toggle)
+                  if (!tokens.zenMinimalDetails) ...[
+                    const SizedBox(height: 20),
+                    Text('Integrity & Permissions', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    KadakSurface(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                app.apkSha256 != null ? Icons.verified_user_rounded : Icons.shield_outlined,
+                                color: app.apkSha256 != null ? tokens.success : tokens.warning,
+                                size: 20,
                               ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  app.apkSha256 != null
+                                      ? 'Upstream SHA-256 published: ${app.apkSha256!.substring(0, 16)}...'
+                                      : 'No upstream SHA-256 published by developer — Android package signature check still runs before install.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Installation requires Android user confirmation via system package installer.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (inspectedPermissions.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: inspectedPermissions
+                                  .map((perm) => Chip(
+                                        label: Text(
+                                          perm.replaceFirst('android.permission.', ''),
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ))
+                                  .toList(),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Installation requires Android user confirmation via system package installer.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (inspectedPermissions.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: inspectedPermissions
-                                .map((perm) => Chip(
-                                      label: Text(
-                                        perm.replaceFirst('android.permission.', ''),
-                                        style: const TextStyle(fontSize: 11),
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                    ))
-                                .toList(),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
 
-                  // Version History + #1 Rollback Vault shortcut
-                  if (app.releases.isNotEmpty) ...[
+                  // Version History + #1 Rollback Vault + #31 Beta Channel Toggle
+                  if (!tokens.zenMinimalDetails && app.releases.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Version History', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                        TextButton.icon(
+                        Row(
+                          children: [
+                            FilterChip(
+                              label: const Text('Beta'),
+                              visualDensity: VisualDensity.compact,
+                              selected: _includePrereleases,
+                              onSelected: (v) => setState(() => _includePrereleases = v),
+                            ),
+                            const SizedBox(width: 4),
+                            TextButton.icon(
                           onPressed: () async {
                             final backups = await ref.read(localDbProvider).listVaultBackups(appId: app.id);
                             if (!context.mounted) return;
@@ -691,7 +720,9 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             );
                           },
                           icon: const Icon(Icons.history_rounded, size: 17),
-                          label: const Text('Rollback Vault'),
+                          label: const Text('Vault'),
+                        ),
+                          ],
                         ),
                       ],
                     ),
@@ -699,7 +730,10 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     KadakSurface(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       child: Column(
-                        children: app.releases.take(6).map((rel) {
+                        children: app.releases
+                            .where((r) => _includePrereleases || !r.tagName.toLowerCase().contains('beta') && !r.tagName.toLowerCase().contains('alpha'))
+                            .take(6)
+                            .map((rel) {
                           final primaryAsset = rel.assets.isNotEmpty ? rel.assets.first : null;
                           return ListTile(
                             contentPadding: EdgeInsets.zero,

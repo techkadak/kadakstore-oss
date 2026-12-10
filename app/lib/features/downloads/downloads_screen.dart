@@ -4,9 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
+import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/lan_share_sheet.dart';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
@@ -82,13 +86,32 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                   'Download Manager',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                IconButton(
-                  tooltip: 'Refresh installed & vault',
-                  onPressed: () {
-                    ref.read(catalogProvider.notifier).refreshInstalledPackages();
-                    _loadVault();
-                  },
-                  icon: const Icon(Icons.refresh_rounded),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: '12 Download Animations',
+                      onPressed: () {
+                        final styles = DownloadAnimStyle.values;
+                        final prefs = ref.read(settingsProvider);
+                        final next = styles[(prefs.theme.downloadAnimStyle.index + 1) % styles.length];
+                        ref.read(settingsProvider.notifier).updateTheme(
+                              prefs.theme.copyWith(downloadAnimStyle: next),
+                            );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Download Animation: ${next.label}')),
+                        );
+                      },
+                      icon: Icon(Icons.animation_rounded, color: tokens.primary),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh installed & vault',
+                      onPressed: () {
+                        ref.read(catalogProvider.notifier).refreshInstalledPackages();
+                        _loadVault();
+                      },
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -165,8 +188,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                 if (t.status == DownloadStatus.downloading ||
                                     t.status == DownloadStatus.paused ||
                                     t.status == DownloadStatus.verifying) ...[
-                                  LinearProgressIndicator(
-                                    value: t.status == DownloadStatus.verifying ? null : t.progress,
+                                  KadakDownloadVisualizer(
+                                    progress: t.progress,
+                                    style: tokens.downloadAnimStyle,
+                                    active: t.status == DownloadStatus.downloading,
+                                    verifying: t.status == DownloadStatus.verifying,
                                   ),
                                   const SizedBox(height: 6),
                                   Row(
@@ -214,6 +240,40 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                         style: TextStyle(color: tokens.danger, fontSize: 12),
                                       ),
                                     ),
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
+                                      Chip(
+                                        visualDensity: VisualDensity.compact,
+                                        avatar: Icon(
+                                          t.detectedTrackers.isEmpty ? Icons.verified_rounded : Icons.analytics_outlined,
+                                          size: 14,
+                                          color: t.detectedTrackers.isEmpty ? tokens.success : tokens.warning,
+                                        ),
+                                        label: Text(
+                                          t.detectedTrackers.isEmpty
+                                              ? 'Zero Trackers Found'
+                                              : '${t.detectedTrackers.length} SDK(s): ${t.detectedTrackers.join(', ')}',
+                                          style: const TextStyle(fontSize: 10.5),
+                                        ),
+                                      ),
+                                      if (t.bundledAbis.isNotEmpty)
+                                        Chip(
+                                          visualDensity: VisualDensity.compact,
+                                          label: Text('ABIs: ${t.bundledAbis.join(', ')}', style: const TextStyle(fontSize: 10.5)),
+                                        ),
+                                      if (extractSensitivePermissions(t.detectedPermissions).isNotEmpty)
+                                        Chip(
+                                          visualDensity: VisualDensity.compact,
+                                          label: Text(
+                                            'Sensitive: ${extractSensitivePermissions(t.detectedPermissions).take(3).join(', ')}',
+                                            style: TextStyle(fontSize: 10.5, color: tokens.warning),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ],
                                 if (t.errorMessage != null)
                                   Padding(
@@ -249,6 +309,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                         child: const Text('Remove'),
                                       ),
                                     ] else if (t.status == DownloadStatus.completed) ...[
+                                      if (t.localPath != null)
+                                        IconButton(
+                                          tooltip: 'Wi-Fi P2P APK Beam',
+                                          onPressed: () => showLanShareApkSheet(context, t.localPath!, t.appName),
+                                          icon: Icon(Icons.wifi_tethering_rounded, color: tokens.primary),
+                                        ),
                                       TextButton(
                                         onPressed: () => ref.read(downloadManagerProvider.notifier).removeTask(t.id),
                                         child: const Text('Delete APK'),
@@ -413,6 +479,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                       Text('Version v$ver • ${formatBytes(size)}', style: Theme.of(context).textTheme.bodySmall),
                                     ],
                                   ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Wi-Fi P2P Beam',
+                                  onPressed: () => showLanShareApkSheet(context, path, appId),
+                                  icon: Icon(Icons.wifi_tethering_rounded, color: tokens.primary),
                                 ),
                                 IconButton(
                                   tooltip: 'Delete backup',

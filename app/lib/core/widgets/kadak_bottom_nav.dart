@@ -119,23 +119,40 @@ class KadakBottomNav extends StatelessWidget {
                         ),
                         if (dest.badgeCount > 0)
                           Positioned(
-                            right: -8,
-                            top: -5,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: tokens.accent,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '${dest.badgeCount}',
-                                style: const TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black,
-                                ),
-                              ),
-                            ),
+                            right: tokens.navBadgeStyle == NavBadgeStyle.glowDot ? -4 : -8,
+                            top: tokens.navBadgeStyle == NavBadgeStyle.glowDot ? -2 : -5,
+                            child: tokens.navBadgeStyle == NavBadgeStyle.glowDot
+                                ? Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: tokens.accent,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(color: tokens.accent.withValues(alpha: 0.7), blurRadius: 8),
+                                      ],
+                                    ),
+                                  )
+                                : Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: tokens.accent,
+                                      borderRadius: BorderRadius.circular(
+                                        tokens.navBadgeStyle == NavBadgeStyle.brutalistStamp ? 3 : 999,
+                                      ),
+                                      border: tokens.navBadgeStyle == NavBadgeStyle.brutalistStamp
+                                          ? Border.all(color: Colors.black, width: 1.4)
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      '${dest.badgeCount}',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
                           ),
                       ],
                     ),

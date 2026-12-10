@@ -1,12 +1,14 @@
 package com.techkadak.kadakstore
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 
 object ApkInspector {
 
@@ -103,6 +105,42 @@ object ApkInspector {
             else -> "mismatch"
         }
 
+        // #21: Deep APK Tracker & ABI Scan
+        val bundledAbis = mutableSetOf<String>()
+        val detectedTrackers = mutableSetOf<String>()
+        val trackerSignatures = mapOf(
+            "com/google/firebase/analytics" to "Firebase Analytics",
+            "com/google/android/gms/ads" to "Google AdMob",
+            "com/facebook/ads" to "Meta Audience Ads",
+            "com/appsflyer" to "AppsFlyer",
+            "com/adjust/sdk" to "Adjust Tracker",
+            "io/sentry" to "Sentry Telemetry"
+        )
+        try {
+            ZipInputStream(FileInputStream(file)).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    val name = entry.name
+                    if (name.startsWith("lib/") && name.endsWith(".so")) {
+                        val parts = name.split("/")
+                        if (parts.size >= 3) bundledAbis.add(parts[1])
+                    } else if (name.endsWith(".dex")) {
+                        val dexBytes = zip.readBytes()
+                        val dexText = String(dexBytes, Charsets.ISO_8859_1)
+                        for ((sig, label) in trackerSignatures) {
+                            if (dexText.contains(sig)) {
+                                detectedTrackers.add(label)
+                            }
+                        }
+                    }
+                    entry = zip.nextEntry
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        val isDebuggable = ((pkgInfo?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
         return mapOf(
             "exists" to true,
             "sizeBytes" to file.length(),
@@ -116,7 +154,10 @@ object ApkInspector {
             "targetSdk" to pkgInfo?.applicationInfo?.targetSdkVersion,
             "permissions" to (pkgInfo?.requestedPermissions?.toList() ?: emptyList<String>()),
             "signingCertSha256" to certSha256,
-            "signatureConflict" to installedConflict
+            "signatureConflict" to installedConflict,
+            "bundledAbis" to bundledAbis.toList().sorted(),
+            "detectedTrackers" to detectedTrackers.toList().sorted(),
+            "isDebuggable" to isDebuggable
         )
     }
 }

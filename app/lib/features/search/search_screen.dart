@@ -37,6 +37,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   int? _maxMinSdk;
   bool _downloadableOnly = false;
   bool _playStoreOnly = false;
+  String _formFactor = 'all'; // #34: all | tv | tablet
   String _sortBy = 'popular';
 
   static const _licenses = ['MIT', 'GPL-3.0', 'Apache-2.0', 'AGPL-3.0', 'GPL-2.0'];
@@ -191,6 +192,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
       if (_downloadableOnly && !a.downloadAvailable) return false;
       if (_playStoreOnly && a.playStoreUrl == null) return false;
+      if (!matchesFormFactor(a, _formFactor)) return false;
       return true;
     }).toList();
 
@@ -377,6 +379,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final prefs = ref.watch(settingsProvider);
     final tokens = context.tokens;
     final results = _filteredResults(catalog.allKnownApps);
+    final alternatives = findOpenSourceAlternatives(_queryCtrl.text, catalog.allKnownApps);
 
     return SafeArea(
       bottom: false,
@@ -433,6 +436,54 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ],
             ),
           ),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final ff in const {'all': 'All Devices', 'tv': 'Android TV', 'tablet': 'Tablet / Fold'}.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(ff.value),
+                      visualDensity: VisualDensity.compact,
+                      selected: _formFactor == ff.key,
+                      onSelected: (_) => setState(() => _formFactor = ff.key),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (alternatives.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+              child: KadakSurface(
+                padding: const EdgeInsets.all(10),
+                borderColor: tokens.primary,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Free Open-Source Alternatives for "${_queryCtrl.text.trim()}"',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: tokens.primary),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: alternatives
+                          .map((alt) => ActionChip(
+                                label: Text(alt.name, style: const TextStyle(fontSize: 11.5)),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => context.push('/app/${alt.id}', extra: alt),
+                              ))
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_selectedCategory != null || _selectedLicense != null || _maxSizeMb != null || _downloadableOnly)
             SizedBox(
               height: 40,
