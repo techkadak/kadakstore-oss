@@ -1,0 +1,192 @@
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
+import '../theme/theme_models.dart';
+
+class AppPreferencesState {
+  final ThemeStudioConfig theme;
+  final bool onboardingCompleted;
+  final bool wifiOnlyDownloads;
+  final int maxConcurrentDownloads;
+  final bool autoVerifySha256;
+  final bool autoCheckSelfUpdates;
+  final bool downloadNotifications;
+  final bool hapticFeedback;
+  final String backendBaseUrl;
+  final bool hasGithubPat;
+  final String? githubPatMasked;
+
+  const AppPreferencesState({
+    this.theme = const ThemeStudioConfig(),
+    this.onboardingCompleted = false,
+    this.wifiOnlyDownloads = false,
+    this.maxConcurrentDownloads = 2,
+    this.autoVerifySha256 = true,
+    this.autoCheckSelfUpdates = true,
+    this.downloadNotifications = true,
+    this.hapticFeedback = true,
+    this.backendBaseUrl = AppConfig.defaultBackendUrl,
+    this.hasGithubPat = false,
+    this.githubPatMasked,
+  });
+
+  AppPreferencesState copyWith({
+    ThemeStudioConfig? theme,
+    bool? onboardingCompleted,
+    bool? wifiOnlyDownloads,
+    int? maxConcurrentDownloads,
+    bool? autoVerifySha256,
+    bool? autoCheckSelfUpdates,
+    bool? downloadNotifications,
+    bool? hapticFeedback,
+    String? backendBaseUrl,
+    bool? hasGithubPat,
+    String? Function()? githubPatMasked,
+  }) {
+    return AppPreferencesState(
+      theme: theme ?? this.theme,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
+      maxConcurrentDownloads: maxConcurrentDownloads ?? this.maxConcurrentDownloads,
+      autoVerifySha256: autoVerifySha256 ?? this.autoVerifySha256,
+      autoCheckSelfUpdates: autoCheckSelfUpdates ?? this.autoCheckSelfUpdates,
+      downloadNotifications: downloadNotifications ?? this.downloadNotifications,
+      hapticFeedback: hapticFeedback ?? this.hapticFeedback,
+      backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
+      hasGithubPat: hasGithubPat ?? this.hasGithubPat,
+      githubPatMasked: githubPatMasked != null ? githubPatMasked() : this.githubPatMasked,
+    );
+  }
+}
+
+class SettingsController extends StateNotifier<AppPreferencesState> {
+  static const _themeKey = 'kadak_theme_studio_v1';
+  static const _prefsKey = 'kadak_app_prefs_v1';
+  static const _patKey = 'kadak_github_pat';
+  static const _jwtAccessKey = 'kadak_jwt_access';
+  static const _jwtRefreshKey = 'kadak_jwt_refresh';
+
+  final FlutterSecureStorage _secure = const FlutterSecureStorage();
+  SharedPreferences? _sp;
+
+  SettingsController() : super(const AppPreferencesState());
+
+  String get currentBackendBaseUrl => state.backendBaseUrl;
+
+  Future<void> init() async {
+    _sp = await SharedPreferences.getInstance();
+    ThemeStudioConfig theme = const ThemeStudioConfig();
+    final themeRaw = _sp?.getString(_themeKey);
+    if (themeRaw != null) {
+      try {
+        theme = ThemeStudioConfig.fromJson(jsonDecode(themeRaw) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+
+    Map<String, dynamic> prefsMap = {};
+    final prefsRaw = _sp?.getString(_prefsKey);
+    if (prefsRaw != null) {
+      try {
+        prefsMap = jsonDecode(prefsRaw) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+
+    final pat = await _secure.read(key: _patKey);
+    state = AppPreferencesState(
+      theme: theme,
+      onboardingCompleted: prefsMap['onboardingCompleted'] == true,
+      wifiOnlyDownloads: prefsMap['wifiOnlyDownloads'] == true,
+      maxConcurrentDownloads: (prefsMap['maxConcurrentDownloads'] as num?)?.toInt() ?? 2,
+      autoVerifySha256: prefsMap['autoVerifySha256'] != false,
+      autoCheckSelfUpdates: prefsMap['autoCheckSelfUpdates'] != false,
+      downloadNotifications: prefsMap['downloadNotifications'] != false,
+      hapticFeedback: prefsMap['hapticFeedback'] != false,
+      backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
+      hasGithubPat: pat != null && pat.isNotEmpty,
+      githubPatMasked: (pat != null && pat.length > 8) ? '${pat.substring(0, 4)}••••${pat.substring(pat.length - 4)}' : null,
+    );
+  }
+
+  Future<void> _persistPrefs() async {
+    _sp ??= await SharedPreferences.getInstance();
+    await _sp?.setString(_themeKey, jsonEncode(state.theme.toJson()));
+    await _sp?.setString(
+      _prefsKey,
+      jsonEncode({
+        'onboardingCompleted': state.onboardingCompleted,
+        'wifiOnlyDownloads': state.wifiOnlyDownloads,
+        'maxConcurrentDownloads': state.maxConcurrentDownloads,
+        'autoVerifySha256': state.autoVerifySha256,
+        'autoCheckSelfUpdates': state.autoCheckSelfUpdates,
+        'downloadNotifications': state.downloadNotifications,
+        'hapticFeedback': state.hapticFeedback,
+        'backendBaseUrl': state.backendBaseUrl,
+      }),
+    );
+  }
+
+  Future<void> updateTheme(ThemeStudioConfig next) async {
+    state = state.copyWith(theme: next);
+    await _persistPrefs();
+  }
+
+  Future<void> completeOnboarding() async {
+    state = state.copyWith(onboardingCompleted: true);
+    await _persistPrefs();
+  }
+
+  Future<void> updateSettings({
+    bool? wifiOnlyDownloads,
+    int? maxConcurrentDownloads,
+    bool? autoVerifySha256,
+    bool? autoCheckSelfUpdates,
+    bool? downloadNotifications,
+    bool? hapticFeedback,
+    String? backendBaseUrl,
+  }) async {
+    state = state.copyWith(
+      wifiOnlyDownloads: wifiOnlyDownloads,
+      maxConcurrentDownloads: maxConcurrentDownloads,
+      autoVerifySha256: autoVerifySha256,
+      autoCheckSelfUpdates: autoCheckSelfUpdates,
+      downloadNotifications: downloadNotifications,
+      hapticFeedback: hapticFeedback,
+      backendBaseUrl: backendBaseUrl?.trim(),
+    );
+    await _persistPrefs();
+  }
+
+  Future<void> setGithubPat(String? token) async {
+    final trimmed = token?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      await _secure.delete(key: _patKey);
+      state = state.copyWith(hasGithubPat: false, githubPatMasked: () => null);
+    } else {
+      await _secure.write(key: _patKey, value: trimmed);
+      final masked = trimmed.length > 8
+          ? '${trimmed.substring(0, 4)}••••${trimmed.substring(trimmed.length - 4)}'
+          : '••••';
+      state = state.copyWith(hasGithubPat: true, githubPatMasked: () => masked);
+    }
+  }
+
+  Future<String?> readGithubPat() => _secure.read(key: _patKey);
+
+  Future<void> saveJwtTokens(String access, String refresh) async {
+    await _secure.write(key: _jwtAccessKey, value: access);
+    await _secure.write(key: _jwtRefreshKey, value: refresh);
+  }
+
+  Future<({String? access, String? refresh})> readJwtTokens() async {
+    final a = await _secure.read(key: _jwtAccessKey);
+    final r = await _secure.read(key: _jwtRefreshKey);
+    return (access: a, refresh: r);
+  }
+
+  Future<void> clearJwtTokens() async {
+    await _secure.delete(key: _jwtAccessKey);
+    await _secure.delete(key: _jwtRefreshKey);
+  }
+}

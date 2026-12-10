@@ -1,0 +1,524 @@
+import 'dart:async';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import '../../core/config/app_config.dart';
+import '../../core/models/models.dart';
+import '../../core/providers/app_providers.dart';
+import '../../core/theme/kadak_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/glass_surface.dart';
+
+class SearchScreen extends ConsumerStatefulWidget {
+  final String? initialCategory;
+  const SearchScreen({super.key, this.initialCategory});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  final TextEditingController _queryCtrl = TextEditingController();
+  final SpeechToText _speech = SpeechToText();
+  Timer? _debounce;
+
+  List<String> _history = [];
+  List<StoreApp> _liveRemoteResults = [];
+  bool _searchingRemote = false;
+  bool _listening = false;
+  int _deviceSdk = 34;
+
+  String? _selectedCategory;
+  String? _selectedLicense;
+  double? _maxSizeMb;
+  int? _maxMinSdk;
+  bool _downloadableOnly = false;
+  String _sortBy = 'popular';
+
+  static const _licenses = ['MIT', 'GPL-3.0', 'Apache-2.0', 'AGPL-3.0', 'GPL-2.0'];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCategory = widget.initialCategory;
+    _init();
+  }
+
+  Future<void> _init() async {
+    final hist = await ref.read(localDbProvider).getSearchHistory();
+    final sdk = await ref.read(platformServiceProvider).getDeviceSdk();
+    if (mounted) {
+      setState(() {
+        _history = hist;
+        _deviceSdk = sdk;
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialCategory != oldWidget.initialCategory && widget.initialCategory != null) {
+      setState(() => _selectedCategory = widget.initialCategory);
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _queryCtrl.dispose();
+    _speech.stop();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 420), () {
+      if (value.trim().length >= 2) {
+        _performLiveSearch(value.trim());
+      } else {
+        setState(() => _liveRemoteResults = []);
+      }
+    });
+  }
+
+  Future<void> _performLiveSearch(String query) async {
+    await ref.read(localDbProvider).addSearchQuery(query);
+    final hist = await ref.read(localDbProvider).getSearchHistory();
+    if (mounted) setState(() => _history = hist);
+
+    setState(() => _searchingRemote = true);
+    try {
+      final backend = ref.read(backendApiProvider);
+      List<StoreApp> results;
+      if (backend.isConfigured) {
+        try {
+          final res = await backend.queryApps(
+            q: query,
+            category: _selectedCategory,
+            license: _selectedLicense,
+            maxSizeMb: _maxSizeMb,
+            minSdk: _maxMinSdk,
+            downloadableOnly: _downloadableOnly,
+            sort: _sortBy,
+          );
+          results = res.items;
+        } catch (_) {
+          results = await ref.read(githubApiProvider).searchLiveRepositories(query);
+        }
+      } else {
+        results = await ref.read(githubApiProvider).searchLiveRepositories(query);
+      }
+      if (mounted) {
+        setState(() {
+          _liveRemoteResults = results;
+          _searchingRemote = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _searchingRemote = false);
+    }
+  }
+
+  Future<void> _toggleVoiceSearch() async {
+    if (_listening) {
+      await _speech.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    final available = await _speech.initialize(
+      onStatus: (status) {
+        if (status == 'done' || status == 'notListening') {
+          if (mounted) setState(() => _listening = false);
+        }
+      },
+      onError: (_) {
+        if (mounted) setState(() => _listening = false);
+      },
+    );
+    if (!available) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Speech recognition unavailable or microphone permission denied.')),
+        );
+      }
+      return;
+    }
+    setState(() => _listening = true);
+    await _speech.listen(
+      onResult: (res) {
+        _queryCtrl.text = res.recognizedWords;
+        if (res.finalResult) {
+          setState(() => _listening = false);
+          _performLiveSearch(res.recognizedWords);
+        } else {
+          setState(() {});
+        }
+      },
+    );
+  }
+
+  List<StoreApp> _filteredResults(List<StoreApp> cached) {
+    final map = <String, StoreApp>{};
+    for (final a in cached) {
+      map[a.id] = a;
+    }
+    for (final a in _liveRemoteResults) {
+      map.putIfAbsent(a.id, () => a);
+    }
+    final q = _queryCtrl.text.trim().toLowerCase();
+    var list = map.values.where((a) {
+      if (q.isNotEmpty) {
+        final match = [a.name, a.fullName, a.tagline, a.developerName, ...a.topics]
+            .any((f) => f.toLowerCase().contains(q));
+        if (!match) return false;
+      }
+      if (_selectedCategory != null && a.category != _selectedCategory) return false;
+      if (_selectedLicense != null && (a.license ?? '').toLowerCase() != _selectedLicense!.toLowerCase()) {
+        return false;
+      }
+      if (_maxSizeMb != null && (a.apkSizeBytes <= 0 || a.apkSizeBytes > _maxSizeMb! * 1024 * 1024)) {
+        return false;
+      }
+      if (_maxMinSdk != null && a.minSdk != null && a.minSdk! > _maxMinSdk!) {
+        return false;
+      }
+      if (_downloadableOnly && !a.downloadAvailable) return false;
+      return true;
+    }).toList();
+
+    switch (_sortBy) {
+      case 'latest':
+        list.sort((a, b) => (b.releaseDate ?? DateTime(1970)).compareTo(a.releaseDate ?? DateTime(1970)));
+        break;
+      case 'updated':
+        list.sort((a, b) => (b.repoUpdatedAt ?? DateTime(1970)).compareTo(a.repoUpdatedAt ?? DateTime(1970)));
+        break;
+      case 'rating':
+        list.sort((a, b) => b.avgRating.compareTo(a.avgRating));
+        break;
+      default:
+        list.sort((a, b) => b.stars.compareTo(a.stars));
+    }
+    return list;
+  }
+
+  void _openFilterSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.tokens.surfaceAlt,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Filters & Sorting', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedCategory = null;
+                          _selectedLicense = null;
+                          _maxSizeMb = null;
+                          _maxMinSdk = null;
+                          _downloadableOnly = false;
+                          _sortBy = 'popular';
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('Sort By', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final entry in const {
+                      'popular': 'Popularity',
+                      'latest': 'Latest Release',
+                      'updated': 'Recently Updated',
+                      'rating': 'Highest Rated',
+                    }.entries)
+                      ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _sortBy == entry.key,
+                        onSelected: (_) {
+                          setModalState(() {});
+                          setState(() => _sortBy = entry.key);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text('Category', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: AppConfig.defaultCategories.map((c) {
+                    final slug = c['slug'] as String;
+                    return ChoiceChip(
+                      label: Text(c['name'] as String),
+                      selected: _selectedCategory == slug,
+                      onSelected: (sel) {
+                        setModalState(() {});
+                        setState(() => _selectedCategory = sel ? slug : null);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text('License', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: _licenses.map((lic) {
+                    return ChoiceChip(
+                      label: Text(lic),
+                      selected: _selectedLicense == lic,
+                      onSelected: (sel) {
+                        setModalState(() {});
+                        setState(() => _selectedLicense = sel ? lic : null);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text('Max APK Size', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [10.0, 25.0, 50.0].map((mb) {
+                    return ChoiceChip(
+                      label: Text('< ${mb.toInt()} MB'),
+                      selected: _maxSizeMb == mb,
+                      onSelected: (sel) {
+                        setModalState(() {});
+                        setState(() => _maxSizeMb = sel ? mb : null);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text('Android Compatibility', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text('This Device (SDK <= $_deviceSdk)'),
+                      selected: _maxMinSdk == _deviceSdk,
+                      onSelected: (sel) {
+                        setModalState(() {});
+                        setState(() => _maxMinSdk = sel ? _deviceSdk : null);
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Android 8+ (SDK 26)'),
+                      selected: _maxMinSdk == 26,
+                      onSelected: (sel) {
+                        setModalState(() {});
+                        setState(() => _maxMinSdk = sel ? 26 : null);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Direct APK Downloads Only'),
+                  value: _downloadableOnly,
+                  onChanged: (v) {
+                    setModalState(() {});
+                    setState(() => _downloadableOnly = v);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider);
+    final prefs = ref.watch(settingsProvider);
+    final tokens = context.tokens;
+    final results = _filteredResults(catalog.allKnownApps);
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _queryCtrl,
+                    onChanged: _onQueryChanged,
+                    onSubmitted: _performLiveSearch,
+                    decoration: InputDecoration(
+                      hintText: _listening ? 'Listening...' : 'Search GitHub OSS Android apps...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_queryCtrl.text.isNotEmpty)
+                            IconButton(
+                              onPressed: () {
+                                _queryCtrl.clear();
+                                setState(() => _liveRemoteResults = []);
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                          IconButton(
+                            tooltip: 'Voice search',
+                            onPressed: _toggleVoiceSearch,
+                            icon: Icon(
+                              _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                              color: _listening ? tokens.danger : tokens.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: 'Filters',
+                  onPressed: _openFilterSheet,
+                  icon: const Icon(Icons.tune_rounded),
+                ),
+              ],
+            ),
+          ),
+          if (_selectedCategory != null || _selectedLicense != null || _maxSizeMb != null || _downloadableOnly)
+            SizedBox(
+              height: 40,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  if (_selectedCategory != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text('Category: $_selectedCategory'),
+                        onDeleted: () => setState(() => _selectedCategory = null),
+                      ),
+                    ),
+                  if (_selectedLicense != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(_selectedLicense!),
+                        onDeleted: () => setState(() => _selectedLicense = null),
+                      ),
+                    ),
+                  if (_maxSizeMb != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text('< ${_maxSizeMb!.toInt()} MB'),
+                        onDeleted: () => setState(() => _maxSizeMb = null),
+                      ),
+                    ),
+                  if (_downloadableOnly)
+                    InputChip(
+                      label: const Text('APK Ready'),
+                      onDeleted: () => setState(() => _downloadableOnly = false),
+                    ),
+                ],
+              ),
+            ),
+          if (_queryCtrl.text.isEmpty && _history.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              child: KadakSurface(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Recent Searches', style: Theme.of(context).textTheme.labelLarge),
+                        TextButton(
+                          onPressed: () async {
+                            await ref.read(localDbProvider).clearSearchHistory();
+                            setState(() => _history = []);
+                          },
+                          child: const Text('Clear'),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: _history.take(8).map((q) {
+                        return ActionChip(
+                          avatar: const Icon(Icons.history_rounded, size: 15),
+                          label: Text(q),
+                          onPressed: () {
+                            _queryCtrl.text = q;
+                            _performLiveSearch(q);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (_searchingRemote) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: results.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'No matching open-source apps found. Try broadening filters or tapping Search.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+                    itemCount: results.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, idx) {
+                      final app = results[idx];
+                      final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
+                      return AppCard(
+                        app: app,
+                        isFavorite: catalog.favoriteIds.contains(app.id),
+                        isInstalled: installed != null,
+                        enableHaptics: prefs.hapticFeedback,
+                        onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                        onTap: () => context.push('/app/${app.id}', extra: app),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

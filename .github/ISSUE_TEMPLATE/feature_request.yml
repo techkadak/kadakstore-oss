@@ -1,0 +1,12 @@
+name: Feature Request
+description: Suggest an improvement for KadakStore OSS
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Describe the feature and how it benefits open-source Android users.
+    validations:
+      required: true

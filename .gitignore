@@ -1,0 +1,45 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+android/key.properties
+app/android/key.properties
+app/android/upload-keystore.jks
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+app/build/
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+
+# Gradle / Android
+.gradle/
+.kotlin/
+app/android/.gradle/
+app/android/.kotlin/
+app/android/local.properties
+app/android/captures/
+*.apk
+*.aab
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log

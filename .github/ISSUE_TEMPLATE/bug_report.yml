@@ -1,0 +1,29 @@
+name: Bug Report
+description: Report a crash, UI glitch, download issue, or backend bug in KadakStore OSS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App Version & Theme
+      placeholder: "e.g., v1.0.0 / Liquid Glass / Android 15"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Observe ...
+    validations:
+      required: true

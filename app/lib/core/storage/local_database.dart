@@ -1,0 +1,244 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
+import '../models/models.dart';
+
+class LocalDatabase {
+  Database? _db;
+
+  Future<Database> get db async {
+    if (_db != null) return _db!;
+    final dir = await getApplicationSupportDirectory();
+    final dbPath = p.join(dir.path, 'kadakstore_v1.db');
+    _db = await openDatabase(
+      dbPath,
+      version: 1,
+      onCreate: (database, version) async {
+        await database.execute('''
+          CREATE TABLE cached_apps (
+            id TEXT PRIMARY KEY,
+            full_name TEXT UNIQUE NOT NULL,
+            payload_json TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        await database.execute('''
+          CREATE TABLE search_history (
+            query TEXT PRIMARY KEY,
+            searched_at INTEGER NOT NULL
+          )
+        ''');
+        await database.execute('''
+          CREATE TABLE local_favorites (
+            app_id TEXT PRIMARY KEY,
+            created_at INTEGER NOT NULL
+          )
+        ''');
+        await database.execute('''
+          CREATE TABLE download_tasks (
+            id TEXT PRIMARY KEY,
+            app_id TEXT NOT NULL,
+            app_name TEXT NOT NULL,
+            icon_url TEXT,
+            version TEXT NOT NULL,
+            download_url TEXT NOT NULL,
+            file_name TEXT NOT NULL,
+            local_path TEXT,
+            downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+            total_bytes INTEGER NOT NULL DEFAULT 0,
+            supports_range INTEGER NOT NULL DEFAULT 1,
+            expected_sha256 TEXT,
+            actual_sha256 TEXT,
+            checksum_status TEXT NOT NULL DEFAULT 'pending',
+            detected_package_name TEXT,
+            detected_permissions_json TEXT NOT NULL DEFAULT '[]',
+            signature_conflict INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'queued',
+            error_message TEXT,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+      },
+    );
+    return _db!;
+  }
+
+  Future<void> cacheApps(List<StoreApp> apps) async {
+    if (apps.isEmpty) return;
+    final database = await db;
+    final batch = database.batch();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final app in apps) {
+      batch.insert(
+        'cached_apps',
+        {
+          'id': app.id,
+          'full_name': app.fullName,
+          'payload_json': jsonEncode(app.toJson()),
+          'updated_at': now,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<List<StoreApp>> loadCachedApps() async {
+    final database = await db;
+    final rows = await database.query('cached_apps', orderBy: 'updated_at DESC', limit: 150);
+    return rows
+        .map((r) => StoreApp.fromJson(jsonDecode(r['payload_json'] as String) as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> clearCachedApps() async {
+    final database = await db;
+    await database.delete('cached_apps');
+  }
+
+  Future<List<String>> getSearchHistory() async {
+    final database = await db;
+    final rows = await database.query('search_history', orderBy: 'searched_at DESC', limit: 20);
+    return rows.map((r) => r['query'] as String).toList();
+  }
+
+  Future<void> addSearchQuery(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    final database = await db;
+    await database.insert(
+      'search_history',
+      {'query': trimmed, 'searched_at': DateTime.now().millisecondsSinceEpoch},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> clearSearchHistory() async {
+    final database = await db;
+    await database.delete('search_history');
+  }
+
+  Future<Set<String>> getLocalFavorites() async {
+    final database = await db;
+    final rows = await database.query('local_favorites');
+    return rows.map((r) => r['app_id'] as String).toSet();
+  }
+
+  Future<void> setFavorite(String appId, bool isFav) async {
+    final database = await db;
+    if (isFav) {
+      await database.insert(
+        'local_favorites',
+        {'app_id': appId, 'created_at': DateTime.now().millisecondsSinceEpoch},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } else {
+      await database.delete('local_favorites', where: 'app_id = ?', whereArgs: [appId]);
+    }
+  }
+
+  Future<List<DownloadTaskItem>> loadDownloadTasks() async {
+    final database = await db;
+    final rows = await database.query('download_tasks', orderBy: 'updated_at DESC');
+    return rows.map((r) {
+      final statusStr = r['status'] as String? ?? 'queued';
+      final status = DownloadStatus.values.firstWhere(
+        (s) => s.name == statusStr,
+        orElse: () => DownloadStatus.queued,
+      );
+      return DownloadTaskItem(
+        id: r['id'] as String,
+        appId: r['app_id'] as String,
+        appName: r['app_name'] as String,
+        iconUrl: r['icon_url'] as String?,
+        version: r['version'] as String,
+        downloadUrl: r['download_url'] as String,
+        fileName: r['file_name'] as String,
+        localPath: r['local_path'] as String?,
+        downloadedBytes: (r['downloaded_bytes'] as num?)?.toInt() ?? 0,
+        totalBytes: (r['total_bytes'] as num?)?.toInt() ?? 0,
+        supportsRange: (r['supports_range'] as num?)?.toInt() == 1,
+        expectedSha256: r['expected_sha256'] as String?,
+        actualSha256: r['actual_sha256'] as String?,
+        checksumStatus: r['checksum_status'] as String? ?? 'pending',
+        detectedPackageName: r['detected_package_name'] as String?,
+        detectedPermissions: (jsonDecode(r['detected_permissions_json'] as String? ?? '[]') as List)
+            .map((e) => e.toString())
+            .toList(),
+        signatureConflict: (r['signature_conflict'] as num?)?.toInt() == 1,
+        status: status == DownloadStatus.downloading ? DownloadStatus.paused : status,
+        errorMessage: r['error_message'] as String?,
+        updatedAt: DateTime.fromMillisecondsSinceEpoch((r['updated_at'] as num?)?.toInt() ?? 0),
+      );
+    }).toList();
+  }
+
+  Future<void> saveDownloadTask(DownloadTaskItem task) async {
+    final database = await db;
+    await database.insert(
+      'download_tasks',
+      {
+        'id': task.id,
+        'app_id': task.appId,
+        'app_name': task.appName,
+        'icon_url': task.iconUrl,
+        'version': task.version,
+        'download_url': task.downloadUrl,
+        'file_name': task.fileName,
+        'local_path': task.localPath,
+        'downloaded_bytes': task.downloadedBytes,
+        'total_bytes': task.totalBytes,
+        'supports_range': task.supportsRange ? 1 : 0,
+        'expected_sha256': task.expectedSha256,
+        'actual_sha256': task.actualSha256,
+        'checksum_status': task.checksumStatus,
+        'detected_package_name': task.detectedPackageName,
+        'detected_permissions_json': jsonEncode(task.detectedPermissions),
+        'signature_conflict': task.signatureConflict ? 1 : 0,
+        'status': task.status.name,
+        'error_message': task.errorMessage,
+        'updated_at': task.updatedAt.millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteDownloadTask(String id) async {
+    final database = await db;
+    await database.delete('download_tasks', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Directory> getDownloadsDir() async {
+    final base = await getExternalStorageDirectory() ?? await getApplicationSupportDirectory();
+    final dir = Directory(p.join(base.path, 'apks'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<int> getApkStorageBytes() async {
+    final dir = await getDownloadsDir();
+    if (!await dir.exists()) return 0;
+    var total = 0;
+    await for (final entity in dir.list()) {
+      if (entity is File) {
+        total += await entity.length();
+      }
+    }
+    return total;
+  }
+
+  Future<void> clearDownloadedApks() async {
+    final dir = await getDownloadsDir();
+    if (await dir.exists()) {
+      await for (final entity in dir.list()) {
+        if (entity is File) {
+          await entity.delete();
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+name: Daily GitHub App Discovery Sync
+
+on:
+  schedule:
+    - cron: '15 3 * * *'
+    - cron: '15 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update_daily_radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate live daily-radar.json from GitHub APIs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/generate_daily_radar.mjs
+      - name: Commit and push updated daily radar snapshot
+        run: |
+          git config user.name "kadakstore-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add catalog/daily-radar.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(catalog): sync daily GitHub Android releases"
+            git push
+          else
+            echo "No catalog changes today."
+          fi
+
+  trigger_backend_sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger backend GitHub discovery sync
+        env:
+          BACKEND_URL: ${{ vars.KADAKSTORE_BACKEND_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: |
+          if [[ -n "${BACKEND_URL:-}" && -n "${SYNC_SECRET:-}" ]]; then
+            curl -fsS -X POST "${BACKEND_URL%/}/api/admin/sync" \
+              -H "Content-Type: application/json" \
+              -H "X-Sync-Secret: ${SYNC_SECRET}" \
+              -d '{"maxDailyDiscoveries": 15}'
+          else
+            echo "Direct GitHub daily-radar.json updated. Set KADAKSTORE_BACKEND_URL + SYNC_SECRET to also sync PostgreSQL backend."
+          fi

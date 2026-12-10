@@ -1,0 +1,41 @@
+{
+  "dailyTargetCount": 15,
+  "queries": [
+    {
+      "name": "fresh_android_apps",
+      "q": "topic:android-app archived:false fork:false stars:>=20",
+      "sort": "updated",
+      "perPage": 15
+    },
+    {
+      "name": "foss_android_releases",
+      "q": "topic:android topic:open-source archived:false fork:false stars:>=30",
+      "sort": "updated",
+      "perPage": 15
+    },
+    {
+      "name": "kotlin_jetpack_compose",
+      "q": "topic:jetpack-compose topic:android archived:false fork:false stars:>=25",
+      "sort": "updated",
+      "perPage": 12
+    },
+    {
+      "name": "flutter_android_foss",
+      "q": "topic:flutter topic:android archived:false fork:false stars:>=25",
+      "sort": "updated",
+      "perPage": 12
+    },
+    {
+      "name": "ai_android_tools",
+      "q": "topic:android topic:ai archived:false fork:false stars:>=15",
+      "sort": "updated",
+      "perPage": 10
+    },
+    {
+      "name": "hidden_gems",
+      "q": "topic:android-app archived:false fork:false stars:25..400",
+      "sort": "updated",
+      "perPage": 12
+    }
+  ]
+}

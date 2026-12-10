@@ -1,0 +1,13 @@
+# Changelog
+
+## [1.0.0] - 2026-12-10
+### Added
+- Initial release of **KadakStore OSS** (`com.techkadak.kadakstore`).
+- Unique futuristic Flutter UI with animated splash screen, 4-step interactive onboarding, parallax Discover Home, and customizable bottom navigation.
+- Dedicated **Theme Studio** with 12 built-in themes (Liquid Glass, Dark AMOLED, Light Minimal, Nothing OS Inspired, iOS-Inspired Glass, Cyberpunk, Neon Tech, Material You, Midnight Purple, Aurora, Minimal Black & White, Premium Dynamic) and live token customization.
+- **Daily GitHub Radar** discovering real open-source Android apps from GitHub REST APIs and curated manifests with zero fabricated data.
+- **App Download Manager** with live speed/ETA, queue management, HTTP Range pause/resume, cancel/retry, download history, native APK inspection (permissions, minSdk, signing cert), and SHA-256 checksum verification.
+- **Advanced App Details** with screenshot gallery, inline video preview (when available), Markdown description, version history, similar apps, and real reviews.
+- **Powerful Search & Discovery** with instant search, search history, voice search, and multi-criteria filters.
+- **Online Node.js + PostgreSQL Backend** with Email/Password + GitHub OAuth login, cloud-synced favorites/collections/reviews/preferences, and Developer/Admin Console.
+- **GitHub-Based In-App Self-Updater** with SHA-256 verification and Play Core In-App Updates support for Play-distributed builds.

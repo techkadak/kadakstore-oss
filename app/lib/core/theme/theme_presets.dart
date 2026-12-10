@@ -1,0 +1,357 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'theme_models.dart';
+
+class PresetPalette {
+  final Brightness defaultBrightness;
+  final Color primary;
+  final Color secondary;
+  final Color accent;
+  final Color bgTop;
+  final Color bgBottom;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color border;
+  final Color textPrimary;
+  final Color textSecondary;
+  final CardAppearance suggestedCard;
+  final NavBarStyle suggestedNav;
+  final FontFamilyChoice suggestedFont;
+  final bool useGlow;
+  final bool dotMatrix;
+
+  const PresetPalette({
+    required this.defaultBrightness,
+    required this.primary,
+    required this.secondary,
+    required this.accent,
+    required this.bgTop,
+    required this.bgBottom,
+    required this.surface,
+    required this.surfaceAlt,
+    required this.border,
+    required this.textPrimary,
+    required this.textSecondary,
+    this.suggestedCard = CardAppearance.glass,
+    this.suggestedNav = NavBarStyle.floatingGlass,
+    this.suggestedFont = FontFamilyChoice.spaceGrotesk,
+    this.useGlow = false,
+    this.dotMatrix = false,
+  });
+}
+
+PresetPalette paletteForPreset(
+  ThemePresetId preset, {
+  required Brightness targetBrightness,
+  ColorScheme? dynamicScheme,
+}) {
+  final isDark = targetBrightness == Brightness.dark;
+  switch (preset) {
+    case ThemePresetId.liquidGlass:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFF38BDF8),
+              secondary: Color(0xFFA78BFA),
+              accent: Color(0xFF22D3EE),
+              bgTop: Color(0xFF070B18),
+              bgBottom: Color(0xFF0E172E),
+              surface: Color(0xB8141F38),
+              surfaceAlt: Color(0xCC1B2A4A),
+              border: Color(0x44BAE6FD),
+              textPrimary: Color(0xFFF8FAFC),
+              textSecondary: Color(0xFF94A3B8),
+              useGlow: true,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFF0284C7),
+              secondary: Color(0xFF7C3AED),
+              accent: Color(0xFF06B6D4),
+              bgTop: Color(0xFFEFF6FF),
+              bgBottom: Color(0xFFF5F3FF),
+              surface: Color(0xCCFFFFFF),
+              surfaceAlt: Color(0xE6F8FAFC),
+              border: Color(0x5538BDF8),
+              textPrimary: Color(0xFF0F172A),
+              textSecondary: Color(0xFF475569),
+            );
+
+    case ThemePresetId.darkAmoled:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFF60A5FA),
+        secondary: Color(0xFF34D399),
+        accent: Color(0xFF38BDF8),
+        bgTop: Color(0xFF000000),
+        bgBottom: Color(0xFF000000),
+        surface: Color(0xFF0A0A0D),
+        surfaceAlt: Color(0xFF121218),
+        border: Color(0xFF22222B),
+        textPrimary: Color(0xFFFFFFFF),
+        textSecondary: Color(0xFF9CA3AF),
+        suggestedCard: CardAppearance.outlined,
+      );
+
+    case ThemePresetId.lightMinimal:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFF111827),
+        secondary: Color(0xFF2563EB),
+        accent: Color(0xFF0EA5E9),
+        bgTop: Color(0xFFFAFAFC),
+        bgBottom: Color(0xFFF3F4F6),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFF9FAFB),
+        border: Color(0xFFE5E7EB),
+        textPrimary: Color(0xFF111827),
+        textSecondary: Color(0xFF6B7280),
+        suggestedCard: CardAppearance.outlined,
+        suggestedNav: NavBarStyle.minimalFlat,
+        suggestedFont: FontFamilyChoice.inter,
+      );
+
+    case ThemePresetId.nothingOs:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFFD71921),
+              secondary: Color(0xFFE5E7EB),
+              accent: Color(0xFFFF3B30),
+              bgTop: Color(0xFF0B0B0C),
+              bgBottom: Color(0xFF141416),
+              surface: Color(0xFF161619),
+              surfaceAlt: Color(0xFF1F1F24),
+              border: Color(0xFF2E2E35),
+              textPrimary: Color(0xFFF9FAFB),
+              textSecondary: Color(0xFF9CA3AF),
+              suggestedCard: CardAppearance.outlined,
+              suggestedNav: NavBarStyle.capsuleDock,
+              suggestedFont: FontFamilyChoice.jetbrainsMono,
+              dotMatrix: true,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFFD71921),
+              secondary: Color(0xFF111111),
+              accent: Color(0xFFD71921),
+              bgTop: Color(0xFFF5F5F3),
+              bgBottom: Color(0xFFEBEBE7),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFF1F1ED),
+              border: Color(0xFFD4D4CE),
+              textPrimary: Color(0xFF111111),
+              textSecondary: Color(0xFF52525B),
+              suggestedCard: CardAppearance.outlined,
+              suggestedFont: FontFamilyChoice.jetbrainsMono,
+              dotMatrix: true,
+            );
+
+    case ThemePresetId.iosGlass:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFF0A84FF),
+              secondary: Color(0xFF5E5CE6),
+              accent: Color(0xFF64D2FF),
+              bgTop: Color(0xFF101218),
+              bgBottom: Color(0xFF1B1F2B),
+              surface: Color(0xAA262B38),
+              surfaceAlt: Color(0xCC313747),
+              border: Color(0x33FFFFFF),
+              textPrimary: Color(0xFFFFFFFF),
+              textSecondary: Color(0xFFAEAEB2),
+              suggestedFont: FontFamilyChoice.inter,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFF007AFF),
+              secondary: Color(0xFF5856D6),
+              accent: Color(0xFF32ADE6),
+              bgTop: Color(0xFFF2F2F7),
+              bgBottom: Color(0xFFE5E5EA),
+              surface: Color(0xCCFDFDFE),
+              surfaceAlt: Color(0xE6FFFFFF),
+              border: Color(0x44000000),
+              textPrimary: Color(0xFF1C1C1E),
+              textSecondary: Color(0xFF636366),
+              suggestedFont: FontFamilyChoice.inter,
+            );
+
+    case ThemePresetId.cyberpunk:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFFFCEE0A),
+        secondary: Color(0xFF00F0FF),
+        accent: Color(0xFFFF0055),
+        bgTop: Color(0xFF080711),
+        bgBottom: Color(0xFF150B24),
+        surface: Color(0xCC161129),
+        surfaceAlt: Color(0xE01F173B),
+        border: Color(0x8800F0FF),
+        textPrimary: Color(0xFFF8FAFC),
+        textSecondary: Color(0xFFA5B4FC),
+        suggestedNav: NavBarStyle.neonRail,
+        useGlow: true,
+      );
+
+    case ThemePresetId.neonTech:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFF00FFA3),
+        secondary: Color(0xFF00D4FF),
+        accent: Color(0xFF7C3AED),
+        bgTop: Color(0xFF040B0E),
+        bgBottom: Color(0xFF091A22),
+        surface: Color(0xCC0D222B),
+        surfaceAlt: Color(0xE0112D38),
+        border: Color(0x6600FFA3),
+        textPrimary: Color(0xFFECFDF5),
+        textSecondary: Color(0xFF7DD3FC),
+        suggestedNav: NavBarStyle.neonRail,
+        useGlow: true,
+      );
+
+    case ThemePresetId.materialYou:
+      if (dynamicScheme != null) {
+        return PresetPalette(
+          defaultBrightness: dynamicScheme.brightness,
+          primary: dynamicScheme.primary,
+          secondary: dynamicScheme.secondary,
+          accent: dynamicScheme.tertiary,
+          bgTop: dynamicScheme.surface,
+          bgBottom: dynamicScheme.surfaceContainerLow,
+          surface: dynamicScheme.surfaceContainer,
+          surfaceAlt: dynamicScheme.surfaceContainerHigh,
+          border: dynamicScheme.outlineVariant,
+          textPrimary: dynamicScheme.onSurface,
+          textSecondary: dynamicScheme.onSurfaceVariant,
+          suggestedCard: CardAppearance.elevated,
+        );
+      }
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFFA8C7FA),
+              secondary: Color(0xFF7FCFFF),
+              accent: Color(0xFFC2E7FF),
+              bgTop: Color(0xFF111318),
+              bgBottom: Color(0xFF191C22),
+              surface: Color(0xFF1E222A),
+              surfaceAlt: Color(0xFF282D37),
+              border: Color(0xFF3E4452),
+              textPrimary: Color(0xFFE2E2E9),
+              textSecondary: Color(0xFFC4C6D0),
+              suggestedCard: CardAppearance.elevated,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFF2B5EA7),
+              secondary: Color(0xFF4E6178),
+              accent: Color(0xFF00677F),
+              bgTop: Color(0xFFF9F9FF),
+              bgBottom: Color(0xFFEEF1F9),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFE7ECF6),
+              border: Color(0xFFC4C6D0),
+              textPrimary: Color(0xFF1A1C20),
+              textSecondary: Color(0xFF44474F),
+              suggestedCard: CardAppearance.elevated,
+            );
+
+    case ThemePresetId.midnightPurple:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFFC084FC),
+        secondary: Color(0xFFF472B6),
+        accent: Color(0xFF818CF8),
+        bgTop: Color(0xFF0B0617),
+        bgBottom: Color(0xFF180C32),
+        surface: Color(0xCC1E123D),
+        surfaceAlt: Color(0xE0291952),
+        border: Color(0x55C084FC),
+        textPrimary: Color(0xFFFAF5FF),
+        textSecondary: Color(0xFFC4B5FD),
+        useGlow: true,
+      );
+
+    case ThemePresetId.aurora:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFF2DD4BF),
+        secondary: Color(0xFFA855F7),
+        accent: Color(0xFF38BDF8),
+        bgTop: Color(0xFF04141A),
+        bgBottom: Color(0xFF150E29),
+        surface: Color(0xB80E222C),
+        surfaceAlt: Color(0xCC182F3C),
+        border: Color(0x552DD4BF),
+        textPrimary: Color(0xFFF0FDFA),
+        textSecondary: Color(0xFF99F6E4),
+        useGlow: true,
+      );
+
+    case ThemePresetId.minimalBw:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFFFFFFFF),
+              secondary: Color(0xFFD4D4D8),
+              accent: Color(0xFFA1A1AA),
+              bgTop: Color(0xFF09090B),
+              bgBottom: Color(0xFF09090B),
+              surface: Color(0xFF121215),
+              surfaceAlt: Color(0xFF1C1C21),
+              border: Color(0xFF27272A),
+              textPrimary: Color(0xFFFAFAFA),
+              textSecondary: Color(0xFFA1A1AA),
+              suggestedCard: CardAppearance.outlined,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFF09090B),
+              secondary: Color(0xFF3F3F46),
+              accent: Color(0xFF18181B),
+              bgTop: Color(0xFFFFFFFF),
+              bgBottom: Color(0xFFFAFAFA),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFF4F4F5),
+              border: Color(0xFFE4E4E7),
+              textPrimary: Color(0xFF09090B),
+              textSecondary: Color(0xFF52525B),
+              suggestedCard: CardAppearance.outlined,
+            );
+
+    case ThemePresetId.premiumDynamic:
+      final hour = DateTime.now().hour;
+      final daytime = hour >= 6 && hour < 18;
+      return isDark
+          ? PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: daytime ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B),
+              secondary: daytime ? const Color(0xFF818CF8) : const Color(0xFFEC4899),
+              accent: daytime ? const Color(0xFF2DD4BF) : const Color(0xFFFB7185),
+              bgTop: daytime ? const Color(0xFF0A1428) : const Color(0xFF140B1F),
+              bgBottom: daytime ? const Color(0xFF12233E) : const Color(0xFF241226),
+              surface: const Color(0xCC181C30),
+              surfaceAlt: const Color(0xE0212742),
+              border: const Color(0x44FFFFFF),
+              textPrimary: const Color(0xFFF8FAFC),
+              textSecondary: const Color(0xFFCBD5E1),
+              useGlow: true,
+            )
+          : PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: daytime ? const Color(0xFF0284C7) : const Color(0xFFD97706),
+              secondary: daytime ? const Color(0xFF6366F1) : const Color(0xFFDB2777),
+              accent: const Color(0xFF0D9488),
+              bgTop: const Color(0xFFF8FAFC),
+              bgBottom: const Color(0xFFEEF2FF),
+              surface: const Color(0xE6FFFFFF),
+              surfaceAlt: const Color(0xFFF1F5F9),
+              border: const Color(0x440F172A),
+              textPrimary: const Color(0xFF0F172A),
+              textSecondary: const Color(0xFF475569),
+            );
+  }
+}

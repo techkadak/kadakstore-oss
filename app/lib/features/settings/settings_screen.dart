@@ -1,0 +1,384 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/app_config.dart';
+import '../../core/models/models.dart';
+import '../../core/providers/app_providers.dart';
+import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/theme_models.dart';
+import '../../core/widgets/glass_surface.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  int _apkStorageBytes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStorage();
+  }
+
+  Future<void> _refreshStorage() async {
+    final bytes = await ref.read(localDbProvider).getApkStorageBytes();
+    if (mounted) setState(() => _apkStorageBytes = bytes);
+  }
+
+  Future<void> _editBackendUrlDialog(String current) async {
+    final ctrl = TextEditingController(text: current);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Backend Server URL'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            hintText: 'https://your-kadakstore-api.onrender.com',
+            labelText: 'API Base URL',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              await ref.read(settingsProvider.notifier).updateSettings(backendBaseUrl: ctrl.text.trim());
+              if (ctx.mounted) Navigator.pop(ctx);
+              ref.read(catalogProvider.notifier).refreshFeed();
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editGithubPatDialog() async {
+    final ctrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('GitHub Personal Access Token'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Stored encrypted in Android Keystore. Increases GitHub API limit from 60 to 5,000 req/hr.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'ghp_... / github_pat_...'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ref.read(settingsProvider.notifier).setGithubPat(null);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Clear Token'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              await ref.read(settingsProvider.notifier).setGithubPat(ctrl.text.trim());
+              if (ctx.mounted) Navigator.pop(ctx);
+              ref.read(catalogProvider.notifier).refreshFeed();
+            },
+            child: const Text('Save Token'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ref.watch(settingsProvider);
+    final auth = ref.watch(authProvider);
+    final updater = ref.watch(selfUpdaterProvider);
+    final ghRate = ref.watch(githubApiProvider).rateLimit;
+    final tokens = context.tokens;
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              'Settings & Hub',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+
+          // Account Card
+          KadakSurface(
+            padding: const EdgeInsets.all(14),
+            onTap: () => context.push('/auth'),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: tokens.primary.withValues(alpha: 0.2),
+                  backgroundImage: auth.user?.avatarUrl != null ? NetworkImage(auth.user!.avatarUrl!) : null,
+                  child: auth.user?.avatarUrl == null ? Icon(Icons.person_rounded, color: tokens.primary) : null,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.isSignedIn ? auth.user!.displayName : 'Guest Mode (Tap to Sign In)',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        auth.isSignedIn
+                            ? '@${auth.user!.username} • Cloud Sync Active'
+                            : 'Sync favorites, collections, reviews & theme settings',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          _SectionTitle('Appearance & Motion'),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.palette_rounded, color: tokens.primary),
+                  title: const Text('Theme Studio'),
+                  subtitle: Text('${prefs.theme.preset.label} • ${prefs.theme.navBarStyle.label}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/theme-studio'),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.motion_photos_off_rounded),
+                  title: const Text('Reduce Animations'),
+                  subtitle: const Text('Accessibility & battery-saving motion mode'),
+                  value: prefs.theme.animationIntensity == AnimationIntensity.reduced,
+                  onChanged: (v) {
+                    ref.read(settingsProvider.notifier).updateTheme(
+                          prefs.theme.copyWith(
+                            animationIntensity: v ? AnimationIntensity.reduced : AnimationIntensity.balanced,
+                          ),
+                        );
+                  },
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.vibration_rounded),
+                  title: const Text('Haptic Feedback'),
+                  value: prefs.hapticFeedback,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(hapticFeedback: v),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          _SectionTitle('Downloads & Updates'),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.system_update_rounded, color: tokens.primary),
+                  title: const Text('In-App Updates'),
+                  subtitle: Text(updater.hasGithubUpdate
+                      ? 'Update v${updater.availableUpdate!.latestVersion} available!'
+                      : 'Installed: v${updater.currentVersion}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/self-update'),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.verified_user_outlined),
+                  title: const Text('Auto-Verify SHA-256 Checksums'),
+                  value: prefs.autoVerifySha256,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(autoVerifySha256: v),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.wifi_rounded),
+                  title: const Text('Wi-Fi Only Downloads'),
+                  value: prefs.wifiOnlyDownloads,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(wifiOnlyDownloads: v),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.speed_rounded),
+                  title: const Text('Max Concurrent Downloads'),
+                  trailing: DropdownButton<int>(
+                    value: prefs.maxConcurrentDownloads,
+                    items: [1, 2, 3]
+                        .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) {
+                        ref.read(settingsProvider.notifier).updateSettings(maxConcurrentDownloads: v);
+                      }
+                    },
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Download Notifications'),
+                  value: prefs.downloadNotifications,
+                  onChanged: (v) async {
+                    if (v) await ref.read(platformServiceProvider).requestNotificationPermission();
+                    await ref.read(settingsProvider.notifier).updateSettings(downloadNotifications: v);
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          _SectionTitle('GitHub & Backend Integration'),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.vpn_key_outlined),
+                  title: const Text('GitHub Personal Access Token'),
+                  subtitle: Text(
+                    prefs.hasGithubPat
+                        ? 'Configured (${prefs.githubPatMasked})'
+                        : 'Optional — raises GitHub limit to 5,000 req/hr',
+                  ),
+                  trailing: Text(
+                    ghRate.remaining != null ? '${ghRate.remaining}/${ghRate.limit ?? 60}' : 'API',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  onTap: _editGithubPatDialog,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.dns_outlined),
+                  title: const Text('Online Backend API URL'),
+                  subtitle: Text(
+                    prefs.backendBaseUrl.isEmpty
+                        ? 'Not configured (using direct GitHub APIs)'
+                        : prefs.backendBaseUrl,
+                  ),
+                  onTap: () => _editBackendUrlDialog(prefs.backendBaseUrl),
+                ),
+                if (auth.user?.isAdmin == true)
+                  ListTile(
+                    leading: Icon(Icons.admin_panel_settings_rounded, color: tokens.primary),
+                    title: const Text('Developer / Admin Console'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/admin'),
+                  ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          _SectionTitle('Storage & Privacy'),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.folder_delete_outlined),
+                  title: const Text('Clear Downloaded APKs'),
+                  subtitle: Text('Currently using ${formatBytes(_apkStorageBytes)}'),
+                  onTap: () async {
+                    await ref.read(localDbProvider).clearDownloadedApks();
+                    await _refreshStorage();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Cleared downloaded APK files.')),
+                      );
+                    }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cached_rounded),
+                  title: const Text('Clear Cached Catalog & Search History'),
+                  onTap: () async {
+                    final db = ref.read(localDbProvider);
+                    await db.clearCachedApps();
+                    await db.clearSearchHistory();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Cache & search history cleared.')),
+                      );
+                    }
+                  },
+                ),
+                const ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined),
+                  title: Text('Privacy Commitment'),
+                  subtitle: Text('Zero hidden analytics, zero trackers, direct GitHub release downloads.'),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          _SectionTitle('Open Source & About'),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('Open-Source Licenses'),
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: AppConfig.appName,
+                    applicationVersion: 'v${updater.currentVersion}',
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.code_rounded),
+                  title: const Text('Source Repository'),
+                  subtitle: const Text('${AppConfig.githubOwner}/${AppConfig.githubRepo} (MIT License)'),
+                  onTap: () => launchUrl(Uri.parse(AppConfig.githubRepoUrl), mode: LaunchMode.externalApplication),
+                ),
+                const ListTile(
+                  leading: Icon(Icons.info_outline_rounded),
+                  title: Text('Developer'),
+                  subtitle: Text('TechKadak • Built with Flutter & Node.js'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: context.tokens.primary,
+            ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "slug": "tools",
+    "name": "Tools",
+    "icon_key": "build_circle",
+    "description": "Developer utilities, package managers, network & system power tools",
+    "sort_order": 1
+  },
+  {
+    "slug": "productivity",
+    "name": "Productivity",
+    "icon_key": "bolt",
+    "description": "Notes, PDF readers, file sharing, tasks, and workflow boosters",
+    "sort_order": 2
+  },
+  {
+    "slug": "ai",
+    "name": "AI",
+    "icon_key": "auto_awesome",
+    "description": "On-device LLMs, AI assistants, transcription, and smart automation",
+    "sort_order": 3
+  },
+  {
+    "slug": "customization",
+    "name": "Customization",
+    "icon_key": "palette",
+    "description": "Launchers, dynamic islands, icon packs, weather, and theming tools",
+    "sort_order": 4
+  },
+  {
+    "slug": "education",
+    "name": "Education",
+    "icon_key": "school",
+    "description": "Flashcards, language learning, e-book readers, and study tools",
+    "sort_order": 5
+  },
+  {
+    "slug": "security",
+    "name": "Security",
+    "icon_key": "shield",
+    "description": "Password managers, 2FA authenticators, VPNs, and privacy shields",
+    "sort_order": 6
+  },
+  {
+    "slug": "photography",
+    "name": "Photography",
+    "icon_key": "photo_camera",
+    "description": "Cameras, galleries, RAW editors, and media organizers",
+    "sort_order": 7
+  },
+  {
+    "slug": "music",
+    "name": "Music",
+    "icon_key": "music_note",
+    "description": "Audio players, streaming clients, podcast apps, and lyrics",
+    "sort_order": 8
+  },
+  {
+    "slug": "utilities",
+    "name": "Utilities",
+    "icon_key": "widgets",
+    "description": "File managers, downloaders, video players, and everyday essentials",
+    "sort_order": 9
+  }
+]

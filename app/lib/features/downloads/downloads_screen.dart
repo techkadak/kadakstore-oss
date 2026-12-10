@@ -1,0 +1,392 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/models/models.dart';
+import '../../core/providers/app_providers.dart';
+import '../../core/theme/kadak_theme.dart';
+import '../../core/widgets/app_icon_avatar.dart';
+import '../../core/widgets/glass_surface.dart';
+
+class DownloadsScreen extends ConsumerStatefulWidget {
+  const DownloadsScreen({super.key});
+
+  @override
+  ConsumerState<DownloadsScreen> createState() => _DownloadsScreenState();
+}
+
+class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabCtrl = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabCtrl.dispose();
+    super.dispose();
+  }
+
+  String _formatEta(DownloadTaskItem t) {
+    if (t.speedBytesPerSec <= 0 || t.totalBytes <= t.downloadedBytes) return '';
+    final sec = ((t.totalBytes - t.downloadedBytes) / t.speedBytesPerSec).round();
+    if (sec < 60) return '${sec}s left';
+    return '${(sec / 60).floor()}m ${sec % 60}s left';
+  }
+
+  Future<void> _installTask(DownloadTaskItem task) async {
+    final res = await ref.read(downloadManagerProvider.notifier).installCompletedTask(task);
+    if (!mounted) return;
+    if (res['reason'] == 'permission_required') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please allow "Install unknown apps" permission, then tap Install again.')),
+      );
+    } else if (res['started'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Installer status: ${res['reason']}')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = ref.watch(downloadManagerProvider);
+    final catalog = ref.watch(catalogProvider);
+    final tokens = context.tokens;
+
+    final installedUpdates = catalog.allKnownApps.where((app) {
+      if (app.packageName == null) return false;
+      return catalog.installedPackages.containsKey(app.packageName);
+    }).toList();
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Download Manager',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                IconButton(
+                  tooltip: 'Refresh installed apps',
+                  onPressed: () => ref.read(catalogProvider.notifier).refreshInstalledPackages(),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+          ),
+          TabBar(
+            controller: _tabCtrl,
+            tabs: [
+              Tab(text: 'Queue & History (${tasks.length})'),
+              Tab(text: 'Installed (${installedUpdates.length})'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabCtrl,
+              children: [
+                // Queue & History
+                tasks.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: KadakSurface(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.downloading_rounded, size: 48, color: tokens.primary),
+                                const SizedBox(height: 12),
+                                const Text('No active or past APK downloads yet.'),
+                                const SizedBox(height: 8),
+                                FilledButton.tonal(
+                                  onPressed: () => context.go('/discover'),
+                                  child: const Text('Discover Open-Source Apps'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                        itemCount: tasks.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, idx) {
+                          final t = tasks[idx];
+                          final pct = (t.progress * 100).toStringAsFixed(0);
+                          return KadakSurface(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    AppIconAvatar(imageUrl: t.iconUrl, name: t.appName, size: 46),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(t.appName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                          Text(
+                                            '${t.fileName} • v${t.version}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context).textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _StatusChip(status: t.status),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                if (t.status == DownloadStatus.downloading ||
+                                    t.status == DownloadStatus.paused ||
+                                    t.status == DownloadStatus.verifying) ...[
+                                  LinearProgressIndicator(
+                                    value: t.status == DownloadStatus.verifying ? null : t.progress,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '$pct% • ${formatBytes(t.downloadedBytes)} / ${formatBytes(t.totalBytes)}',
+                                        style: Theme.of(context).textTheme.labelSmall,
+                                      ),
+                                      Text(
+                                        t.status == DownloadStatus.downloading
+                                            ? '${formatBytes(t.speedBytesPerSec.round())}/s ${_formatEta(t)}'
+                                            : (t.supportsRange ? 'Resumable (Range)' : 'Paused'),
+                                        style: Theme.of(context).textTheme.labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                if (t.status == DownloadStatus.completed) ...[
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        t.checksumStatus == 'verified'
+                                            ? Icons.verified_user_rounded
+                                            : Icons.info_outline_rounded,
+                                        size: 16,
+                                        color: t.checksumStatus == 'verified' ? tokens.success : tokens.warning,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          t.checksumStatus == 'verified'
+                                              ? 'SHA-256 Verified (${t.actualSha256?.substring(0, 12)}...)'
+                                              : 'Downloaded • No upstream SHA-256 published',
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (t.signatureConflict)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        'Warning: Signing key differs from currently installed package.',
+                                        style: TextStyle(color: tokens.danger, fontSize: 12),
+                                      ),
+                                    ),
+                                ],
+                                if (t.errorMessage != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      t.errorMessage!,
+                                      style: TextStyle(color: tokens.danger, fontSize: 12),
+                                    ),
+                                  ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    if (t.status == DownloadStatus.downloading) ...[
+                                      TextButton.icon(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).pauseDownload(t.id),
+                                        icon: const Icon(Icons.pause_rounded, size: 18),
+                                        label: const Text('Pause'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).cancelDownload(t.id),
+                                        child: const Text('Cancel'),
+                                      ),
+                                    ] else if (t.status == DownloadStatus.paused ||
+                                        t.status == DownloadStatus.failed) ...[
+                                      TextButton.icon(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).resumeDownload(t.id),
+                                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                                        label: Text(t.status == DownloadStatus.failed ? 'Retry' : 'Resume'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).removeTask(t.id),
+                                        child: const Text('Remove'),
+                                      ),
+                                    ] else if (t.status == DownloadStatus.completed) ...[
+                                      TextButton(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).removeTask(t.id),
+                                        child: const Text('Delete APK'),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      FilledButton.icon(
+                                        onPressed: () => _installTask(t),
+                                        icon: const Icon(Icons.install_mobile_rounded, size: 18),
+                                        label: const Text('Install'),
+                                      ),
+                                    ] else ...[
+                                      TextButton(
+                                        onPressed: () => ref.read(downloadManagerProvider.notifier).removeTask(t.id),
+                                        child: const Text('Clear'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+
+                // Installed Apps & Updates
+                installedUpdates.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'No catalog apps detected installed on this device yet.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
+                          ),
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          if (catalog.appsWithUpdates.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                              child: KadakSurface(
+                                padding: const EdgeInsets.all(12),
+                                borderColor: tokens.primary,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.auto_awesome_rounded, color: tokens.primary),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        '${catalog.appsWithUpdates.length} update(s) ready from GitHub',
+                                        style: const TextStyle(fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () {
+                                        for (final u in catalog.appsWithUpdates) {
+                                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(u);
+                                        }
+                                        _tabCtrl.animateTo(0);
+                                      },
+                                      child: const Text('Update All'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                              itemCount: installedUpdates.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 10),
+                              itemBuilder: (context, idx) {
+                                final app = installedUpdates[idx];
+                                final inst = catalog.installedPackages[app.packageName!]!;
+                                final hasUpdate = app.latestVersion != null &&
+                                    compareSemVer(app.latestVersion!, inst.versionName) > 0;
+                                return KadakSurface(
+                                  padding: const EdgeInsets.all(14),
+                                  onTap: () => context.push('/app/${app.id}', extra: app),
+                                  child: Row(
+                                    children: [
+                                      AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 48),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(app.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                            Text(
+                                              'Installed: v${inst.versionName} • Latest: v${app.latestVersion ?? inst.versionName}',
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (hasUpdate && app.downloadAvailable)
+                                        FilledButton(
+                                          onPressed: () {
+                                            ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                                            _tabCtrl.animateTo(0);
+                                          },
+                                          child: const Text('Update'),
+                                        )
+                                      else
+                                        OutlinedButton(
+                                          onPressed: () => ref.read(platformServiceProvider).launchApp(inst.packageName),
+                                          child: const Text('Open'),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final DownloadStatus status;
+  const _StatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final (label, color) = switch (status) {
+      DownloadStatus.queued => ('QUEUED', tokens.textSecondary),
+      DownloadStatus.downloading => ('ACTIVE', tokens.primary),
+      DownloadStatus.paused => ('PAUSED', tokens.warning),
+      DownloadStatus.verifying => ('VERIFYING', tokens.accent),
+      DownloadStatus.completed => ('READY', tokens.success),
+      DownloadStatus.failed => ('FAILED', tokens.danger),
+      DownloadStatus.cancelled => ('CANCELLED', tokens.textSecondary),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color)),
+    );
+  }
+}

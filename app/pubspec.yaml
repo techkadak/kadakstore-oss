@@ -1,0 +1,40 @@
+name: kadakstore_oss
+description: "KadakStore OSS — Futuristic Android Open Source App Store powered by GitHub"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  shared_preferences: ^2.3.3
+  flutter_secure_storage: ^9.2.2
+  cached_network_image: ^3.4.1
+  flutter_markdown_plus: ^1.0.3
+  url_launcher: ^6.3.1
+  app_links: ^6.3.3
+  share_plus: ^10.1.3
+  speech_to_text: ^7.0.0
+  video_player: ^2.9.2
+  dynamic_color: ^1.7.0
+  package_info_plus: ^8.1.2
+  device_info_plus: ^11.2.0
+  path_provider: ^2.1.5
+  crypto: ^3.0.6
+  google_fonts: ^6.2.1
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,282 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'theme_models.dart';
+import 'theme_presets.dart';
+
+class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
+  final Color primary;
+  final Color secondary;
+  final Color accent;
+  final Color bgTop;
+  final Color bgBottom;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color border;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final double cardRadius;
+  final CardAppearance cardAppearance;
+  final NavBarStyle navBarStyle;
+  final AppIconShape iconShape;
+  final AnimationIntensity animationIntensity;
+  final FontFamilyChoice fontFamily;
+  final bool useGlow;
+  final bool dotMatrix;
+
+  const KadakDesignTokens({
+    required this.primary,
+    required this.secondary,
+    required this.accent,
+    required this.bgTop,
+    required this.bgBottom,
+    required this.surface,
+    required this.surfaceAlt,
+    required this.border,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.success,
+    required this.warning,
+    required this.danger,
+    required this.cardRadius,
+    required this.cardAppearance,
+    required this.navBarStyle,
+    required this.iconShape,
+    required this.animationIntensity,
+    required this.fontFamily,
+    required this.useGlow,
+    required this.dotMatrix,
+  });
+
+  Duration motionDuration(int baseMs) {
+    final scaled = (baseMs * animationIntensity.scale).round();
+    return Duration(milliseconds: scaled.clamp(0, 1200));
+  }
+
+  LinearGradient get backgroundGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [bgTop, bgBottom],
+      );
+
+  @override
+  KadakDesignTokens copyWith({
+    Color? primary,
+    Color? secondary,
+    Color? accent,
+    Color? bgTop,
+    Color? bgBottom,
+    Color? surface,
+    Color? surfaceAlt,
+    Color? border,
+    Color? textPrimary,
+    Color? textSecondary,
+    double? cardRadius,
+  }) {
+    return KadakDesignTokens(
+      primary: primary ?? this.primary,
+      secondary: secondary ?? this.secondary,
+      accent: accent ?? this.accent,
+      bgTop: bgTop ?? this.bgTop,
+      bgBottom: bgBottom ?? this.bgBottom,
+      surface: surface ?? this.surface,
+      surfaceAlt: surfaceAlt ?? this.surfaceAlt,
+      border: border ?? this.border,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      success: success,
+      warning: warning,
+      danger: danger,
+      cardRadius: cardRadius ?? this.cardRadius,
+      cardAppearance: cardAppearance,
+      navBarStyle: navBarStyle,
+      iconShape: iconShape,
+      animationIntensity: animationIntensity,
+      fontFamily: fontFamily,
+      useGlow: useGlow,
+      dotMatrix: dotMatrix,
+    );
+  }
+
+  @override
+  KadakDesignTokens lerp(ThemeExtension<KadakDesignTokens>? other, double t) {
+    if (other is! KadakDesignTokens) return this;
+    return KadakDesignTokens(
+      primary: Color.lerp(primary, other.primary, t) ?? primary,
+      secondary: Color.lerp(secondary, other.secondary, t) ?? secondary,
+      accent: Color.lerp(accent, other.accent, t) ?? accent,
+      bgTop: Color.lerp(bgTop, other.bgTop, t) ?? bgTop,
+      bgBottom: Color.lerp(bgBottom, other.bgBottom, t) ?? bgBottom,
+      surface: Color.lerp(surface, other.surface, t) ?? surface,
+      surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t) ?? surfaceAlt,
+      border: Color.lerp(border, other.border, t) ?? border,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      success: Color.lerp(success, other.success, t) ?? success,
+      warning: Color.lerp(warning, other.warning, t) ?? warning,
+      danger: Color.lerp(danger, other.danger, t) ?? danger,
+      cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
+      cardAppearance: t < 0.5 ? cardAppearance : other.cardAppearance,
+      navBarStyle: t < 0.5 ? navBarStyle : other.navBarStyle,
+      iconShape: t < 0.5 ? iconShape : other.iconShape,
+      animationIntensity: t < 0.5 ? animationIntensity : other.animationIntensity,
+      fontFamily: t < 0.5 ? fontFamily : other.fontFamily,
+      useGlow: t < 0.5 ? useGlow : other.useGlow,
+      dotMatrix: t < 0.5 ? dotMatrix : other.dotMatrix,
+    );
+  }
+}
+
+TextTheme _buildTextTheme(FontFamilyChoice choice, Brightness brightness, Color primaryText, Color secondaryText) {
+  final base = brightness == Brightness.dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme;
+  TextTheme applied;
+  switch (choice) {
+    case FontFamilyChoice.spaceGrotesk:
+      applied = GoogleFonts.spaceGroteskTextTheme(base);
+      break;
+    case FontFamilyChoice.inter:
+      applied = GoogleFonts.interTextTheme(base);
+      break;
+    case FontFamilyChoice.jetbrainsMono:
+      applied = GoogleFonts.jetBrainsMonoTextTheme(base);
+      break;
+    case FontFamilyChoice.system:
+      applied = base;
+      break;
+  }
+  return applied.apply(bodyColor: primaryText, displayColor: primaryText).copyWith(
+        bodySmall: applied.bodySmall?.copyWith(color: secondaryText),
+        labelSmall: applied.labelSmall?.copyWith(color: secondaryText),
+      );
+}
+
+ThemeData buildKadakTheme(
+  ThemeStudioConfig config, {
+  required Brightness platformBrightness,
+  ColorScheme? dynamicLight,
+  ColorScheme? dynamicDark,
+}) {
+  final effectiveBrightness = switch (config.themeMode) {
+    ThemeModeChoice.dark => Brightness.dark,
+    ThemeModeChoice.light => Brightness.light,
+    ThemeModeChoice.system => platformBrightness,
+  };
+
+  final dynScheme = effectiveBrightness == Brightness.dark ? dynamicDark : dynamicLight;
+  final preset = paletteForPreset(
+    config.preset,
+    targetBrightness: effectiveBrightness,
+    dynamicScheme: dynScheme,
+  );
+
+  final primary = config.customPrimaryArgb != null ? Color(config.customPrimaryArgb!) : preset.primary;
+  final secondary = config.customSecondaryArgb != null ? Color(config.customSecondaryArgb!) : preset.secondary;
+  final accent = config.customAccentArgb != null ? Color(config.customAccentArgb!) : preset.accent;
+  final bgTop = config.customBackgroundArgb != null ? Color(config.customBackgroundArgb!) : preset.bgTop;
+  final bgBottom = config.customBackgroundArgb != null
+      ? Color.lerp(Color(config.customBackgroundArgb!), Colors.black, effectiveBrightness == Brightness.dark ? 0.25 : 0.05)!
+      : preset.bgBottom;
+
+  final tokens = KadakDesignTokens(
+    primary: primary,
+    secondary: secondary,
+    accent: accent,
+    bgTop: bgTop,
+    bgBottom: bgBottom,
+    surface: preset.surface,
+    surfaceAlt: preset.surfaceAlt,
+    border: preset.border,
+    textPrimary: preset.textPrimary,
+    textSecondary: preset.textSecondary,
+    success: const Color(0xFF10B981),
+    warning: const Color(0xFFF59E0B),
+    danger: const Color(0xFFEF4444),
+    cardRadius: config.cornerRadius,
+    cardAppearance: config.cardAppearance,
+    navBarStyle: config.navBarStyle,
+    iconShape: config.iconShape,
+    animationIntensity: config.animationIntensity,
+    fontFamily: config.fontFamily,
+    useGlow: preset.useGlow,
+    dotMatrix: preset.dotMatrix,
+  );
+
+  final onPrimary = primary.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+  final colorScheme = ColorScheme(
+    brightness: effectiveBrightness,
+    primary: primary,
+    onPrimary: onPrimary,
+    secondary: secondary,
+    onSecondary: secondary.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+    tertiary: accent,
+    error: tokens.danger,
+    onError: Colors.white,
+    surface: preset.surface,
+    onSurface: preset.textPrimary,
+    surfaceContainerHighest: preset.surfaceAlt,
+    outline: preset.border,
+  );
+
+  final textTheme = _buildTextTheme(
+    config.fontFamily,
+    effectiveBrightness,
+    preset.textPrimary,
+    preset.textSecondary,
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: effectiveBrightness,
+    colorScheme: colorScheme,
+    scaffoldBackgroundColor: bgTop,
+    textTheme: textTheme,
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      foregroundColor: preset.textPrimary,
+    ),
+    cardTheme: CardThemeData(
+      color: preset.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(config.cornerRadius),
+        side: BorderSide(color: preset.border, width: 1),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: preset.surfaceAlt,
+      selectedColor: primary.withValues(alpha: 0.22),
+      side: BorderSide(color: preset.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      labelStyle: textTheme.labelMedium?.copyWith(color: preset.textPrimary),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: preset.surfaceAlt,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
+        borderSide: BorderSide(color: preset.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
+        borderSide: BorderSide(color: preset.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
+        borderSide: BorderSide(color: primary, width: 1.6),
+      ),
+    ),
+    extensions: [tokens],
+  );
+}
+
+extension KadakThemeContext on BuildContext {
+  KadakDesignTokens get tokens =>
+      Theme.of(this).extension<KadakDesignTokens>() ??
+      buildKadakTheme(const ThemeStudioConfig(), platformBrightness: Brightness.dark)
+          .extension<KadakDesignTokens>()!;
+}
