@@ -49,22 +49,30 @@ class KadakBottomNav extends StatelessWidget {
       height: 68,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: tokens.surface.withValues(alpha: isFlat ? 0.96 : 0.86),
+        color: tokens.neoBrutalist ? tokens.surface : tokens.surface.withValues(alpha: isFlat ? 0.96 : 0.86),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: style == NavBarStyle.neonRail ? tokens.primary.withValues(alpha: 0.6) : tokens.border,
-          width: style == NavBarStyle.neonRail ? 1.4 : 1.0,
+          width: tokens.neoBrutalist ? 2.0 : (style == NavBarStyle.neonRail ? 1.4 : 1.0),
         ),
         boxShadow: isFlat
             ? null
-            : [
-                BoxShadow(
-                  color: (style == NavBarStyle.neonRail ? tokens.primary : Colors.black)
-                      .withValues(alpha: style == NavBarStyle.neonRail ? 0.25 : 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+            : tokens.neoBrutalist
+                ? [
+                    BoxShadow(
+                      color: tokens.border,
+                      blurRadius: 0,
+                      offset: const Offset(4, 4),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: (style == NavBarStyle.neonRail ? tokens.primary : Colors.black)
+                          .withValues(alpha: style == NavBarStyle.neonRail ? 0.25 : 0.28),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -83,8 +91,13 @@ class KadakBottomNav extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
-                  color: active ? tokens.primary.withValues(alpha: 0.16) : Colors.transparent,
+                  color: active
+                      ? (tokens.neoBrutalist ? tokens.primary : tokens.primary.withValues(alpha: 0.16))
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(style == NavBarStyle.capsuleDock ? 999 : 18),
+                  border: active && tokens.neoBrutalist
+                      ? Border.all(color: tokens.border, width: 1.6)
+                      : null,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -99,7 +112,9 @@ class KadakBottomNav extends StatelessWidget {
                             active ? dest.activeIcon : dest.icon,
                             key: ValueKey('${dest.label}-$active'),
                             size: 22,
-                            color: active ? tokens.primary : tokens.textSecondary,
+                            color: active
+                                ? (tokens.neoBrutalist ? tokens.border : tokens.primary)
+                                : tokens.textSecondary,
                           ),
                         ),
                         if (dest.badgeCount > 0)
@@ -133,7 +148,9 @@ class KadakBottomNav extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                          color: active ? tokens.primary : tokens.textSecondary,
+                          color: active
+                              ? (tokens.neoBrutalist ? tokens.border : tokens.primary)
+                              : tokens.textSecondary,
                         ),
                       ),
                     ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
@@ -123,12 +124,21 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              color: tokens.primary.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: tokens.neoBrutalist ? tokens.border : tokens.primary.withValues(alpha: 0.45),
+                                width: tokens.neoBrutalist ? 2 : 1.2,
+                              ),
                             ),
-                            child: Icon(Icons.bolt_rounded, color: tokens.primary, size: 22),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              'assets/images/kadakstore_logo.png',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Icon(Icons.bolt_rounded, color: tokens.primary, size: 22),
+                            ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -318,12 +328,47 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Featured Spotlight',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          Row(
+                            children: [
+                              Text(
+                                'Featured Spotlight',
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: tokens.primary.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  tokens.spotlightStyle == SpotlightMotionStyle.cinema3d
+                                      ? '3D'
+                                      : tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck
+                                          ? 'DECK'
+                                          : 'FLOW',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.neoBrutalist ? tokens.textPrimary : tokens.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           if (catalog.refreshing)
-                            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          else
+                            GestureDetector(
+                              onTap: () {
+                                final styles = SpotlightMotionStyle.values;
+                                final next = styles[(prefs.theme.spotlightStyle.index + 1) % styles.length];
+                                ref.read(settingsProvider.notifier).updateTheme(
+                                      prefs.theme.copyWith(spotlightStyle: next),
+                                    );
+                              },
+                              child: Icon(Icons.view_carousel_rounded, size: 20, color: tokens.primary),
+                            ),
                         ],
                       ),
                     ),
@@ -335,77 +380,124 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       )
                     else if (feed.spotlight.isNotEmpty)
                       SizedBox(
-                        height: 176,
+                        height: 192,
                         child: PageView.builder(
                           controller: _spotlightCtrl,
                           itemCount: feed.spotlight.length,
                           itemBuilder: (context, index) {
                             final app = feed.spotlight[index];
-                            final delta = (index - _pageOffset).abs().clamp(0.0, 1.0);
-                            final scale = tokens.animationIntensity.scale == 0 ? 1.0 : 1.0 - (delta * 0.06);
-                            return Transform.scale(
-                              scale: scale,
+                            final rawDelta = index - _pageOffset;
+                            final delta = rawDelta.abs().clamp(0.0, 1.0);
+                            final motionScale = tokens.animationIntensity.scale == 0 ? 0.0 : 1.0;
+
+                            Matrix4 transform = Matrix4.identity();
+                            if (motionScale > 0) {
+                              if (tokens.spotlightStyle == SpotlightMotionStyle.cinema3d) {
+                                final scale = 1.0 - (delta * 0.08);
+                                final tiltY = (rawDelta.clamp(-1.0, 1.0)) * 0.24;
+                                transform = Matrix4.identity()
+                                  ..setEntry(3, 2, 0.0014)
+                                  ..rotateY(tiltY)
+                                  ..scaleByDouble(scale, scale, 1.0, 1.0);
+                              } else if (tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck) {
+                                final scale = 1.0 - (delta * 0.07);
+                                final tiltZ = (rawDelta.clamp(-1.0, 1.0)) * 0.055;
+                                transform = Matrix4.identity()
+                                  ..translateByDouble(0.0, delta * 10.0, 0.0, 1.0)
+                                  ..rotateZ(tiltZ)
+                                  ..scaleByDouble(scale, scale, 1.0, 1.0);
+                              } else {
+                                final scale = 1.0 - (delta * 0.06);
+                                transform = Matrix4.identity()..scaleByDouble(scale, scale, 1.0, 1.0);
+                              }
+                            }
+
+                            final indexStr = (index + 1).toString().padLeft(2, '0');
+                            return Transform(
+                              alignment: Alignment.center,
+                              transform: transform,
                               child: Padding(
-                                padding: const EdgeInsets.only(right: 10),
+                                padding: const EdgeInsets.only(right: 12, bottom: 6),
                                 child: KadakSurface(
                                   padding: const EdgeInsets.all(16),
                                   onTap: () => context.push('/app/${app.id}', extra: app),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                  child: Stack(
                                     children: [
-                                      Row(
-                                        children: [
-                                          AppIconAvatar(
-                                            imageUrl: app.iconUrl,
-                                            name: app.name,
-                                            size: 56,
-                                            heroTag: 'spotlight-${app.id}',
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  app.name,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                                        fontWeight: FontWeight.w800,
-                                                      ),
-                                                ),
-                                                Text(
-                                                  'by ${app.developerName}',
-                                                  style: Theme.of(context).textTheme.bodySmall,
-                                                ),
-                                              ],
+                                      if (tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck)
+                                        Positioned(
+                                          right: 2,
+                                          bottom: 18,
+                                          child: Text(
+                                            indexStr,
+                                            style: TextStyle(
+                                              fontSize: 52,
+                                              height: 0.9,
+                                              fontWeight: FontWeight.w900,
+                                              color: tokens.primary.withValues(alpha: 0.14),
                                             ),
                                           ),
-                                          Chip(
-                                            label: Text(app.category.toUpperCase()),
-                                            visualDensity: VisualDensity.compact,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Expanded(
-                                        child: Text(
-                                          app.tagline,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context).textTheme.bodyMedium,
                                         ),
-                                      ),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            '★ ${formatCompactCount(app.stars)}  •  ${app.license ?? 'OSS'}',
-                                            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.primary),
+                                          Row(
+                                            children: [
+                                              AppIconAvatar(
+                                                imageUrl: app.iconUrl,
+                                                name: app.name,
+                                                size: 56,
+                                                heroTag: 'spotlight-${app.id}',
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      app.name,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                            fontWeight: FontWeight.w800,
+                                                          ),
+                                                    ),
+                                                    Text(
+                                                      'by ${app.developerName}',
+                                                      style: Theme.of(context).textTheme.bodySmall,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              Chip(
+                                                label: Text(app.category.toUpperCase()),
+                                                visualDensity: VisualDensity.compact,
+                                              ),
+                                            ],
                                           ),
-                                          Text(
-                                            app.latestVersion != null ? 'v${app.latestVersion}' : 'GitHub',
-                                            style: Theme.of(context).textTheme.labelMedium,
+                                          const SizedBox(height: 12),
+                                          Expanded(
+                                            child: Text(
+                                              app.tagline,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context).textTheme.bodyMedium,
+                                            ),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '★ ${formatCompactCount(app.stars)}  •  ${app.license ?? 'OSS'}',
+                                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                      color: tokens.neoBrutalist ? tokens.textPrimary : tokens.primary,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                              ),
+                                              Text(
+                                                app.latestVersion != null ? 'v${app.latestVersion}' : 'GitHub',
+                                                style: Theme.of(context).textTheme.labelMedium,
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),

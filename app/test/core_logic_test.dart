@@ -48,19 +48,21 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 12 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 12);
+  test('All 16 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 16);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
         preset: preset,
-        cardAppearance: CardAppearance.glass,
+        cardAppearance: CardAppearance.brutalist,
         navBarStyle: NavBarStyle.floatingGlass,
         iconShape: AppIconShape.squircle,
         fontFamily: FontFamilyChoice.system,
+        spotlightStyle: SpotlightMotionStyle.editorialDeck,
         cornerRadius: 18,
       );
       final restored = ThemeStudioConfig.fromJson(cfg.toJson());
       expect(restored.preset, preset);
+      expect(restored.spotlightStyle, SpotlightMotionStyle.editorialDeck);
       expect(restored.cornerRadius, 18);
 
       final theme = buildKadakTheme(restored, platformBrightness: Brightness.dark);

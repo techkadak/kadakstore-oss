@@ -489,23 +489,48 @@ class GitHubApiService {
     String owner = AppConfig.githubOwner,
     String repo = AppConfig.githubRepo,
   }) async {
-    final rel = await _get('/repos/$owner/$repo/releases/latest');
-    if (rel is! Map<String, dynamic>) return null;
-    final tag = rel['tag_name']?.toString() ?? '';
-    if (tag.isEmpty) return null;
-    final apks = parseReleaseApks(rel);
-    if (apks.primary == null || apks.primary!.downloadUrl.isEmpty) return null;
-    final notes = rel['body']?.toString() ?? '';
-    final isMandatory = notes.toLowerCase().contains('[critical]') || notes.toLowerCase().contains('mandatory: true');
+    try {
+      final rel = await _get('/repos/$owner/$repo/releases/latest');
+      if (rel is Map<String, dynamic>) {
+        final tag = rel['tag_name']?.toString() ?? '';
+        if (tag.isNotEmpty) {
+          final apks = parseReleaseApks(rel);
+          if (apks.primary != null && apks.primary!.downloadUrl.isEmpty == false) {
+            final notes = rel['body']?.toString() ?? '';
+            final isMandatory =
+                notes.toLowerCase().contains('[critical]') || notes.toLowerCase().contains('mandatory: true');
+            return SelfUpdateInfo(
+              latestVersion: tag.replaceFirst(RegExp(r'^v(?=\d)', caseSensitive: false), ''),
+              tagName: tag,
+              releaseNotes: notes,
+              apkDownloadUrl: apks.primary!.downloadUrl,
+              apkSizeBytes: apks.primary!.sizeBytes,
+              apkSha256: apks.primary!.sha256,
+              isMandatory: isMandatory,
+              publishedAt: rel['published_at'] != null ? DateTime.tryParse(rel['published_at'].toString()) : null,
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // Fall back to direct GitHub web redirect when api.github.com is rate-limited.
+    }
+
+    final webRes = await _dio.get<String>(
+      'https://github.com/$owner/$repo/releases/latest',
+      options: Options(followRedirects: true, responseType: ResponseType.plain),
+    );
+    final finalPath = webRes.realUri.path;
+    final tagMatch = RegExp(r'/releases/tag/([^/?#]+)').firstMatch(finalPath);
+    final tag = tagMatch?.group(1);
+    if (tag == null || tag.isEmpty) return null;
     return SelfUpdateInfo(
       latestVersion: tag.replaceFirst(RegExp(r'^v(?=\d)', caseSensitive: false), ''),
       tagName: tag,
-      releaseNotes: notes,
-      apkDownloadUrl: apks.primary!.downloadUrl,
-      apkSizeBytes: apks.primary!.sizeBytes,
-      apkSha256: apks.primary!.sha256,
-      isMandatory: isMandatory,
-      publishedAt: rel['published_at'] != null ? DateTime.tryParse(rel['published_at'].toString()) : null,
+      releaseNotes: 'Signed release $tag on GitHub.',
+      apkDownloadUrl: 'https://github.com/$owner/$repo/releases/download/$tag/KadakStore-OSS-$tag.apk',
+      apkSizeBytes: 0,
+      isMandatory: false,
     );
   }
 }

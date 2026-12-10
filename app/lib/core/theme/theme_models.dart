@@ -10,7 +10,11 @@ enum ThemePresetId {
   midnightPurple('Midnight Purple', 'Deep ultraviolet obsidian & orchid glow'),
   aurora('Aurora', 'Northern-lights teal & violet gradient mesh'),
   minimalBw('Minimal Black & White', 'Pure monochrome high-contrast focus'),
-  premiumDynamic('Premium Dynamic', 'Time-adaptive horizon tones & sheen');
+  premiumDynamic('Premium Dynamic', 'Time-adaptive horizon tones & sheen'),
+  neoBrutalistLime('Neo-Brutalist Lime', 'Cream cards, 2px ink borders & neon lime pop'),
+  retroFolderBento('Retro Folder Bento', 'Folder-tab cards, hard shadows & vibrant icons'),
+  bauhausDotted('Bauhaus Dotted Studio', 'Mustard dotted canvas & sharp studio pills'),
+  studyBloomPastel('StudyBloom Lavender', 'Soft lilac-cream pastels & dreamy rounded UI');
 
   final String label;
   final String description;
@@ -21,10 +25,20 @@ enum CardAppearance {
   glass('Liquid Glass'),
   elevated('Elevated Depth'),
   outlined('Crisp Outlined'),
-  minimal('Flat Minimal');
+  minimal('Flat Minimal'),
+  brutalist('Neo-Brutalist Ink');
 
   final String label;
   const CardAppearance(this.label);
+}
+
+enum SpotlightMotionStyle {
+  cinema3d('Cinema 3D Stack'),
+  editorialDeck('Editorial Deck'),
+  classic('Classic Parallax');
+
+  final String label;
+  const SpotlightMotionStyle(this.label);
 }
 
 enum NavBarStyle {
@@ -90,6 +104,7 @@ class ThemeStudioConfig {
   final AnimationIntensity animationIntensity;
   final double cornerRadius;
   final FontFamilyChoice fontFamily;
+  final SpotlightMotionStyle spotlightStyle;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.liquidGlass,
@@ -104,6 +119,7 @@ class ThemeStudioConfig {
     this.animationIntensity = AnimationIntensity.balanced,
     this.cornerRadius = 20.0,
     this.fontFamily = FontFamilyChoice.spaceGrotesk,
+    this.spotlightStyle = SpotlightMotionStyle.cinema3d,
   });
 
   ThemeStudioConfig copyWith({
@@ -119,6 +135,7 @@ class ThemeStudioConfig {
     AnimationIntensity? animationIntensity,
     double? cornerRadius,
     FontFamilyChoice? fontFamily,
+    SpotlightMotionStyle? spotlightStyle,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -133,6 +150,7 @@ class ThemeStudioConfig {
       animationIntensity: animationIntensity ?? this.animationIntensity,
       cornerRadius: cornerRadius ?? this.cornerRadius,
       fontFamily: fontFamily ?? this.fontFamily,
+      spotlightStyle: spotlightStyle ?? this.spotlightStyle,
     );
   }
 
@@ -149,6 +167,7 @@ class ThemeStudioConfig {
         'animationIntensity': animationIntensity.name,
         'cornerRadius': cornerRadius,
         'fontFamily': fontFamily.name,
+        'spotlightStyle': spotlightStyle.name,
       };
 
   factory ThemeStudioConfig.fromJson(Map<String, dynamic> json) {
@@ -170,6 +189,7 @@ class ThemeStudioConfig {
       animationIntensity: byName(AnimationIntensity.values, json['animationIntensity']?.toString(), AnimationIntensity.balanced),
       cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 20.0).clamp(4.0, 28.0),
       fontFamily: byName(FontFamilyChoice.values, json['fontFamily']?.toString(), FontFamilyChoice.spaceGrotesk),
+      spotlightStyle: byName(SpotlightMotionStyle.values, json['spotlightStyle']?.toString(), SpotlightMotionStyle.cinema3d),
     );
   }
 }

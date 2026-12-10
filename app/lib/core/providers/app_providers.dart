@@ -1180,7 +1180,16 @@ class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
       }
 
       state = state.copyWith(downloading: false, downloadProgress: 1.0, downloadedPath: () => outPath);
-      await _platform.installApk(outPath);
+      final installRes = await _platform.installApk(outPath);
+      if (installRes['reason'] == 'permission_required') {
+        state = state.copyWith(
+          error: () => 'Allow "Install unknown apps" in Android Settings, then tap Install Update.',
+        );
+      } else if (installRes['started'] != true) {
+        state = state.copyWith(
+          error: () => 'Could not open installer (${installRes['reason'] ?? 'unknown'}).',
+        );
+      }
     } catch (e) {
       state = state.copyWith(downloading: false, error: () => 'Update download failed: $e');
     }

@@ -36,6 +36,16 @@ class KadakGradientScaffold extends StatelessWidget {
               decoration: BoxDecoration(gradient: tokens.backgroundGradient),
             ),
           ),
+          if (tokens.dotMatrix)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _DotMatrixPainter(
+                    color: tokens.textSecondary.withValues(alpha: 0.14),
+                  ),
+                ),
+              ),
+            ),
           if (tokens.useGlow) ...[
             Positioned(
               top: -90,
@@ -151,6 +161,20 @@ class KadakSurface extends StatelessWidget {
           borderRadius: BorderRadius.circular(radius),
         );
         break;
+      case CardAppearance.brutalist:
+        decoration = BoxDecoration(
+          color: tokens.surface,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: borderColor ?? tokens.border, width: 2.0),
+          boxShadow: [
+            BoxShadow(
+              color: borderColor ?? tokens.border,
+              blurRadius: 0,
+              offset: const Offset(4, 4),
+            ),
+          ],
+        );
+        break;
     }
 
     Widget content = Container(
@@ -158,6 +182,30 @@ class KadakSurface extends StatelessWidget {
       decoration: decoration,
       child: child,
     );
+
+    if (tokens.folderTabs && tokens.cardAppearance == CardAppearance.brutalist) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(left: 14),
+            width: 56,
+            height: 9,
+            decoration: BoxDecoration(
+              color: tokens.primary,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              border: Border(
+                top: BorderSide(color: borderColor ?? tokens.border, width: 2),
+                left: BorderSide(color: borderColor ?? tokens.border, width: 2),
+                right: BorderSide(color: borderColor ?? tokens.border, width: 2),
+              ),
+            ),
+          ),
+          content,
+        ],
+      );
+    }
 
     if (tokens.cardAppearance == CardAppearance.glass) {
       content = ClipRRect(
@@ -183,4 +231,23 @@ class KadakSurface extends StatelessWidget {
 
     return Container(margin: margin, child: content);
   }
+}
+
+class _DotMatrixPainter extends CustomPainter {
+  final Color color;
+  const _DotMatrixPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const step = 22.0;
+    for (double y = 12; y < size.height; y += step) {
+      for (double x = 12; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 1.25, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) => oldDelegate.color != color;
 }

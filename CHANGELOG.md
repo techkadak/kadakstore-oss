@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0] - 2026-12-10
+### Added
+- **New KadakStore OSS Mascot Logo & Adaptive Launcher Icons:** Updated Android launcher mipmaps, adaptive icon foreground, splash emblem, and Discover header branding.
+- **Kinetic Elastic Splash & Detailed First-Launch Tour:** Elastic curtain sweep + bouncy dot-to-squircle wordmark animation, followed by a 4-part detailed showcase explaining everything KadakStore OSS offers (and what it never does).
+- **4 New Full-UI Themes (16 Total) + Brutalist Icon Frames:** Neo-Brutalist Lime, Retro Folder Bento (with folder-tab cards), Bauhaus Dotted Studio (with dot-matrix canvas), and StudyBloom Lavender Pastel.
+- **Cinema 3D & Editorial Deck Motion UI:** Switchable 3D perspective spotlight carousel and fanned editorial deck (`01`, `02`, `03`) in Discover & Theme Studio.
+- **Developer Profile & Social Links:** Added Rohit Saini's developer profile card in Settings with direct links to YouTube, Instagram, and Telegram.
+- **Resilient Self-Updater:** Added direct GitHub release redirect fallback when API rate-limits occur, plus clear "Install unknown apps" permission prompts.
+
 ## [1.1.1] - 2026-12-10
 ### Fixed
 - **Catalog Loading & Offline/CDN Fallback:** Fixed `text/plain` response parsing for `daily-radar.json`, added jsDelivr CDN mirror, and bundled the verified 68-app catalog inside `assets/daily-radar.json` so apps always appear instantaneously without hitting GitHub rate limits.

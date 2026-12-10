@@ -205,6 +205,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/self-update'),
                 ),
+                ListTile(
+                  leading: Icon(Icons.auto_awesome_rounded, color: tokens.secondary),
+                  title: const Text("App Tour & What's Inside"),
+                  subtitle: const Text('Replay intro animation & detailed feature guide'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.go('/onboarding'),
+                ),
                 SwitchListTile(
                   secondary: const Icon(Icons.verified_user_outlined),
                   title: const Text('Auto-Verify SHA-256 Checksums'),
@@ -332,10 +339,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 16),
           _SectionTitle('Open Source & About'),
           KadakSurface(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.all(14),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        'assets/images/kadakstore_logo.png',
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => CircleAvatar(
+                          radius: 27,
+                          backgroundColor: tokens.primary.withValues(alpha: 0.2),
+                          child: Icon(Icons.person_rounded, color: tokens.primary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Rohit Saini',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            'Founder & Developer • TechKadak',
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: tokens.neoBrutalist ? tokens.textPrimary : tokens.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Building fast, transparent, and design-forward open-source Android experiences. KadakStore OSS is crafted so anyone can discover, verify, and install trustworthy FOSS apps directly from GitHub without ads or trackers.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        height: 1.45,
+                      ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://youtube.com/@aakuop?si=72BoeKCjpOrHItQH'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.play_circle_fill_rounded, size: 18, color: Color(0xFFFF0000)),
+                      label: const Text('YouTube'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://www.instagram.com/techkadak?knvt=MTh3b2hnbzk4OTAwZg=='),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Color(0xFFE1306C)),
+                      label: const Text('Instagram'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://t.me/techkadak'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 18, color: Color(0xFF229ED9)),
+                      label: const Text('Telegram'),
+                    ),
+                  ],
+                ),
+                const Divider(height: 22),
                 ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.description_outlined),
                   title: const Text('Open-Source Licenses'),
                   onTap: () => showLicensePage(
@@ -345,15 +431,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.code_rounded),
                   title: const Text('Source Repository'),
                   subtitle: const Text('${AppConfig.githubOwner}/${AppConfig.githubRepo} (MIT License)'),
                   onTap: () => launchUrl(Uri.parse(AppConfig.githubRepoUrl), mode: LaunchMode.externalApplication),
-                ),
-                const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('Developer'),
-                  subtitle: Text('TechKadak • Built with Flutter & Node.js'),
                 ),
               ],
             ),

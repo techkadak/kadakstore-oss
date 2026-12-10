@@ -19,6 +19,9 @@ class PresetPalette {
   final FontFamilyChoice suggestedFont;
   final bool useGlow;
   final bool dotMatrix;
+  final bool neoBrutalist;
+  final bool folderTabs;
+  final bool pastelBloom;
 
   const PresetPalette({
     required this.defaultBrightness,
@@ -37,6 +40,9 @@ class PresetPalette {
     this.suggestedFont = FontFamilyChoice.spaceGrotesk,
     this.useGlow = false,
     this.dotMatrix = false,
+    this.neoBrutalist = false,
+    this.folderTabs = false,
+    this.pastelBloom = false,
   });
 }
 
@@ -353,5 +359,84 @@ PresetPalette paletteForPreset(
               textPrimary: const Color(0xFF0F172A),
               textSecondary: const Color(0xFF475569),
             );
+
+    case ThemePresetId.neoBrutalistLime:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFC8F904),
+        secondary: Color(0xFF111111),
+        accent: Color(0xFFFF5E7E),
+        bgTop: Color(0xFFFDFBF5),
+        bgBottom: Color(0xFFF4F8DE),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFFFDF7),
+        border: Color(0xFF111111),
+        textPrimary: Color(0xFF111111),
+        textSecondary: Color(0xFF4B5563),
+        suggestedCard: CardAppearance.brutalist,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.spaceGrotesk,
+        neoBrutalist: true,
+      );
+
+    case ThemePresetId.retroFolderBento:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFFACC15),
+        secondary: Color(0xFF7C3AED),
+        accent: Color(0xFFFF4D79),
+        bgTop: Color(0xFFFAF6EE),
+        bgBottom: Color(0xFFFDF3D7),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFAF8F2),
+        border: Color(0xFF111111),
+        textPrimary: Color(0xFF111111),
+        textSecondary: Color(0xFF52525B),
+        suggestedCard: CardAppearance.brutalist,
+        suggestedNav: NavBarStyle.floatingGlass,
+        suggestedFont: FontFamilyChoice.spaceGrotesk,
+        neoBrutalist: true,
+        folderTabs: true,
+      );
+
+    case ThemePresetId.bauhausDotted:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFF5B700),
+        secondary: Color(0xFF2563EB),
+        accent: Color(0xFFEF4444),
+        bgTop: Color(0xFFFBF7EC),
+        bgBottom: Color(0xFFFDF2CA),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFFFBEB),
+        border: Color(0xFF141414),
+        textPrimary: Color(0xFF141414),
+        textSecondary: Color(0xFF57534E),
+        suggestedCard: CardAppearance.brutalist,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.inter,
+        dotMatrix: true,
+        neoBrutalist: true,
+      );
+
+    case ThemePresetId.studyBloomPastel:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFF8B6CE8),
+        secondary: Color(0xFFF28DB2),
+        accent: Color(0xFF5CC8A8),
+        bgTop: Color(0xFFF5EFFD),
+        bgBottom: Color(0xFFFCF7F1),
+        surface: Color(0xF5FFFFFF),
+        surfaceAlt: Color(0xFFF6F1FE),
+        border: Color(0xFFE4D9FB),
+        textPrimary: Color(0xFF2D2442),
+        textSecondary: Color(0xFF6E6288),
+        suggestedCard: CardAppearance.elevated,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+        pastelBloom: true,
+      );
   }
 }

@@ -158,7 +158,7 @@ class ThemeStudioScreen extends ConsumerWidget {
           ),
 
           const SizedBox(height: 20),
-          Text('12 Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text('16 Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -184,6 +184,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                   ref,
                   config.copyWith(
                     preset: preset,
+                    themeMode: p.defaultBrightness == Brightness.light ? ThemeModeChoice.light : ThemeModeChoice.dark,
                     cardAppearance: p.suggestedCard,
                     navBarStyle: p.suggestedNav,
                     fontFamily: p.suggestedFont,
@@ -330,6 +331,20 @@ class ThemeStudioScreen extends ConsumerWidget {
                       label: Text(f.label),
                       selected: config.fontFamily == f,
                       onSelected: (_) => _apply(ref, config.copyWith(fontFamily: f)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Spotlight Motion Style', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: SpotlightMotionStyle.values
+                .map((m) => ChoiceChip(
+                      label: Text(m.label),
+                      selected: config.spotlightStyle == m,
+                      onSelected: (_) => _apply(ref, config.copyWith(spotlightStyle: m)),
                     ))
                 .toList(),
           ),

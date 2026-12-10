@@ -26,6 +26,10 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final FontFamilyChoice fontFamily;
   final bool useGlow;
   final bool dotMatrix;
+  final bool neoBrutalist;
+  final bool folderTabs;
+  final bool pastelBloom;
+  final SpotlightMotionStyle spotlightStyle;
 
   const KadakDesignTokens({
     required this.primary,
@@ -49,6 +53,10 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     required this.fontFamily,
     required this.useGlow,
     required this.dotMatrix,
+    this.neoBrutalist = false,
+    this.folderTabs = false,
+    this.pastelBloom = false,
+    this.spotlightStyle = SpotlightMotionStyle.cinema3d,
   });
 
   Duration motionDuration(int baseMs) {
@@ -98,6 +106,10 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       fontFamily: fontFamily,
       useGlow: useGlow,
       dotMatrix: dotMatrix,
+      neoBrutalist: neoBrutalist,
+      folderTabs: folderTabs,
+      pastelBloom: pastelBloom,
+      spotlightStyle: spotlightStyle,
     );
   }
 
@@ -126,6 +138,10 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       fontFamily: t < 0.5 ? fontFamily : other.fontFamily,
       useGlow: t < 0.5 ? useGlow : other.useGlow,
       dotMatrix: t < 0.5 ? dotMatrix : other.dotMatrix,
+      neoBrutalist: t < 0.5 ? neoBrutalist : other.neoBrutalist,
+      folderTabs: t < 0.5 ? folderTabs : other.folderTabs,
+      pastelBloom: t < 0.5 ? pastelBloom : other.pastelBloom,
+      spotlightStyle: t < 0.5 ? spotlightStyle : other.spotlightStyle,
     );
   }
 }
@@ -202,6 +218,10 @@ ThemeData buildKadakTheme(
     fontFamily: config.fontFamily,
     useGlow: preset.useGlow,
     dotMatrix: preset.dotMatrix,
+    neoBrutalist: preset.neoBrutalist,
+    folderTabs: preset.folderTabs,
+    pastelBloom: preset.pastelBloom,
+    spotlightStyle: config.spotlightStyle,
   );
 
   final onPrimary = primary.computeLuminance() > 0.5 ? Colors.black : Colors.white;

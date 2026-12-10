@@ -36,20 +36,40 @@ class AppIconAvatar extends StatelessWidget {
     final tokens = context.tokens;
     final letter = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'K';
 
+    final shape = _shape(tokens.iconShape);
     final inner = Container(
       width: size,
       height: size,
       decoration: ShapeDecoration(
-        shape: _shape(tokens.iconShape),
+        shape: shape,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            tokens.primary.withValues(alpha: 0.25),
-            tokens.secondary.withValues(alpha: 0.22),
-          ],
+          colors: tokens.pastelBloom
+              ? [
+                  tokens.primary.withValues(alpha: 0.24),
+                  tokens.secondary.withValues(alpha: 0.28),
+                ]
+              : [
+                  tokens.primary.withValues(alpha: tokens.neoBrutalist ? 0.85 : 0.25),
+                  tokens.secondary.withValues(alpha: tokens.neoBrutalist ? 0.25 : 0.22),
+                ],
         ),
+        shadows: tokens.neoBrutalist
+            ? [
+                BoxShadow(
+                  color: tokens.border,
+                  blurRadius: 0,
+                  offset: const Offset(2.5, 2.5),
+                ),
+              ]
+            : null,
       ),
+      foregroundDecoration: tokens.neoBrutalist
+          ? ShapeDecoration(
+              shape: _outlinedShape(tokens.iconShape, tokens.border),
+            )
+          : null,
       clipBehavior: Clip.antiAlias,
       child: (imageUrl != null && imageUrl!.isNotEmpty)
           ? CachedNetworkImage(
@@ -82,5 +102,28 @@ class AppIconAvatar extends StatelessWidget {
       return Hero(tag: heroTag!, child: inner);
     }
     return inner;
+  }
+
+  ShapeBorder _outlinedShape(AppIconShape style, Color borderColor) {
+    final side = BorderSide(color: borderColor, width: 2.0);
+    switch (style) {
+      case AppIconShape.circle:
+        return CircleBorder(side: side);
+      case AppIconShape.squircle:
+        return ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.62),
+          side: side,
+        );
+      case AppIconShape.roundedSquare:
+        return RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.24),
+          side: side,
+        );
+      case AppIconShape.cutCorner:
+        return BeveledRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.22),
+          side: side,
+        );
+    }
   }
 }
