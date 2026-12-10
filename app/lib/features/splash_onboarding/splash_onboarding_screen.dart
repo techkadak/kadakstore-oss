@@ -40,8 +40,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       ref.read(selfUpdaterProvider.notifier).initAndCheck();
     }
     if (!mounted) return;
-    final done = ref.read(settingsProvider).onboardingCompleted;
-    context.go(done ? '/discover' : '/onboarding');
+    final prefs = ref.read(settingsProvider);
+    if (!prefs.onboardingCompleted) {
+      context.go('/onboarding');
+      return;
+    }
+    const routes = ['/discover', '/search', '/downloads', '/settings'];
+    final target = routes[prefs.theme.startupTabIndex.clamp(0, routes.length - 1)];
+    context.go(target);
   }
 
   @override

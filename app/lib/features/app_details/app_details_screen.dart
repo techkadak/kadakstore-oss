@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
+import '../../core/widgets/app_poster_sheet.dart';
 import '../../core/widgets/glass_surface.dart';
 
 class AppDetailsScreen extends ConsumerStatefulWidget {
@@ -273,8 +274,13 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Share',
-                onPressed: () => Share.share('${app.name} — Open-Source Android App\n${app.repoUrl}'),
+                tooltip: 'Compare app',
+                onPressed: () => context.push('/compare?left=${app.id}'),
+                icon: const Icon(Icons.compare_arrows_rounded),
+              ),
+              IconButton(
+                tooltip: 'Share Poster Card & QR',
+                onPressed: () => showSharePosterSheet(context, app),
                 icon: const Icon(Icons.share_rounded),
               ),
             ],
@@ -311,9 +317,21 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    app.developerName,
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.primary),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          app.developerName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.primary),
+                                        ),
+                                      ),
+                                      if (app.stars >= 1000 || app.isFeatured || app.isDevPick) ...[
+                                        const SizedBox(width: 5),
+                                        Icon(Icons.verified_rounded, size: 16, color: tokens.primary),
+                                      ],
+                                    ],
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
@@ -346,6 +364,67 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                               _StatBadge(icon: Icons.sell_outlined, label: 'v${app.latestVersion}', color: tokens.primary),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        // #3: Smart Phone Compatibility Badge
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: (app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                    ? tokens.success
+                                    : tokens.danger)
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: (app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                      ? tokens.success
+                                      : tokens.danger)
+                                  .withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                    ? Icons.check_circle_rounded
+                                    : Icons.warning_amber_rounded,
+                                size: 17,
+                                color: app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                    ? tokens.success
+                                    : tokens.danger,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                      ? 'Compatible with your device (API ${catalog.deviceSdk} • ${catalog.deviceAbis.firstOrNull ?? 'arm64-v8a'})'
+                                      : 'Requires Android API ${app.minSdk}+ (Device: API ${catalog.deviceSdk})',
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                        color: tokens.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (app.playStoreUrl != null && app.downloadAvailable) ...[
+                          const SizedBox(height: 8),
+                          // #17: Play Store vs Direct GitHub Edition Badge
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: tokens.surfaceAlt,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: tokens.border.withValues(alpha: 0.6)),
+                            ),
+                            child: Text(
+                              'FOSS Direct APK vs Play Store: Direct GitHub build has zero Play telemetry & gets upstream patches faster.',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(height: 1.35),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         // Primary Download / Install / Open Action Bar
                         Row(
@@ -372,6 +451,27 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             ),
                           ],
                         ),
+                        if (app.homepageUrl != null && app.homepageUrl!.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              ActionChip(
+                                avatar: Icon(Icons.language_rounded, size: 16, color: tokens.primary),
+                                label: const Text('Official Website'),
+                                onPressed: () => launchUrl(Uri.parse(app.homepageUrl!), mode: LaunchMode.externalApplication),
+                              ),
+                              ActionChip(
+                                avatar: Icon(Icons.favorite_outline_rounded, size: 16, color: tokens.accent),
+                                label: const Text('Sponsor Dev'),
+                                onPressed: () => launchUrl(
+                                  Uri.parse('https://github.com/sponsors/${app.githubOwner}'),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (activeTask != null &&
                             (activeTask.status == DownloadStatus.downloading ||
                                 activeTask.status == DownloadStatus.verifying)) ...[
@@ -449,11 +549,48 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     ),
                   ],
 
-                  // What's New
+                  // What's New (#11 Clean Summary + Full Notes)
                   if (app.changelog.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text("What's New", style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
+                    Builder(
+                      builder: (context) {
+                        final summary = summarizeChangelog(app.changelog);
+                        if (summary.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: KadakSurface(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Quick Release Highlights',
+                                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: tokens.primary,
+                                      ),
+                                ),
+                                const SizedBox(height: 8),
+                                ...summary.features.map((f) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text('✨ Feature: $f', style: Theme.of(context).textTheme.bodySmall),
+                                    )),
+                                ...summary.fixes.map((f) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text('🛠️ Fix: $f', style: Theme.of(context).textTheme.bodySmall),
+                                    )),
+                                ...summary.security.map((f) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text('🔒 Security: $f', style: Theme.of(context).textTheme.bodySmall),
+                                    )),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     KadakSurface(
                       padding: const EdgeInsets.all(14),
                       child: MarkdownBody(data: app.changelog),
@@ -512,10 +649,52 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     ),
                   ),
 
-                  // Version History
+                  // Version History + #1 Rollback Vault shortcut
                   if (app.releases.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text('Version History', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Version History', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final backups = await ref.read(localDbProvider).listVaultBackups(appId: app.id);
+                            if (!context.mounted) return;
+                            await showModalBottomSheet<void>(
+                              context: context,
+                              builder: (ctx) => Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('APK Rollback Vault', style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                    const SizedBox(height: 8),
+                                    if (backups.isEmpty)
+                                      const Text('No local rollback backups yet. APKs you install are automatically backed up here.')
+                                    else
+                                      ...backups.map((b) => ListTile(
+                                            leading: Icon(Icons.history_rounded, color: tokens.primary),
+                                            title: Text('${app.name} v${b['version']}'),
+                                            subtitle: Text(formatBytes((b['sizeBytes'] as int?) ?? 0)),
+                                            trailing: FilledButton.tonal(
+                                              onPressed: () {
+                                                Navigator.pop(ctx);
+                                                ref.read(downloadManagerProvider.notifier).installVaultApk(b['path'] as String);
+                                              },
+                                              child: const Text('Rollback'),
+                                            ),
+                                          )),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.history_rounded, size: 17),
+                          label: const Text('Rollback Vault'),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     KadakSurface(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
 import 'package:kadakstore_oss/core/network/github_api_service.dart';
+import 'package:kadakstore_oss/core/services/kadak_power_features.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
 
@@ -79,5 +80,65 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(apps.length, greaterThanOrEqualTo(50));
     expect(apps.any((a) => a.downloadAvailable), isTrue);
     expect(apps.any((a) => a.playStoreUrl != null), isTrue);
+  });
+
+  test('ThemeStudioConfig share codes round-trip all C1-C8 customizations', () {
+    const cfg = ThemeStudioConfig(
+      preset: ThemePresetId.neoBrutalistLime,
+      homeLayout: HomeLayoutStyle.bentoGrid,
+      canvasEffect: CanvasEffectStyle.cyberGrid,
+      pageTransition: PageTransitionStyle.flip3d,
+      buttonChipShape: ButtonChipShape.sharpBrutalist,
+      showNavLabels: false,
+      startupTabIndex: 1,
+      customGreetingName: 'Rohit',
+      compactHeader: true,
+    );
+    final code = cfg.toShareCode();
+    expect(code.startsWith('KADAKTHEME:'), isTrue);
+    final decoded = ThemeStudioConfig.tryParseShareCode(code);
+    expect(decoded, isNotNull);
+    expect(decoded!.homeLayout, HomeLayoutStyle.bentoGrid);
+    expect(decoded.canvasEffect, CanvasEffectStyle.cyberGrid);
+    expect(decoded.pageTransition, PageTransitionStyle.flip3d);
+    expect(decoded.buttonChipShape, ButtonChipShape.sharpBrutalist);
+    expect(decoded.showNavLabels, isFalse);
+    expect(decoded.startupTabIndex, 1);
+    expect(decoded.customGreetingName, 'Rohit');
+    expect(decoded.compactHeader, isTrue);
+  });
+
+  test('Power feature helpers summarize changelogs, pick ABI, mirror URLs & match queries', () {
+    final summary = summarizeChangelog('''
+- Added 16 new UI themes
+- Fixed crash on Android 15 startup
+- Improved security encryption verification
+''');
+    expect(summary.features, isNotEmpty);
+    expect(summary.fixes, isNotEmpty);
+    expect(summary.security, isNotEmpty);
+
+    final picked = pickBestAbiAsset(
+      const [
+        ReleaseAsset(name: 'app-x86.apk', downloadUrl: 'u1', sizeBytes: 1),
+        ReleaseAsset(name: 'app-arm64-v8a.apk', downloadUrl: 'u2', sizeBytes: 2),
+      ],
+      const ['arm64-v8a'],
+    );
+    expect(picked?.name, 'app-arm64-v8a.apk');
+
+    expect(
+      applyDownloadMirror('https://github.com/a/b/releases/download/v1/x.apk', 'ghproxy'),
+      startsWith('https://mirror.ghproxy.com/'),
+    );
+
+    final backupJson = encodeSetupBackup(
+      favoriteIds: ['a'],
+      watchedRepos: ['ImranR98/Obtainium'],
+      installedIds: ['a'],
+    );
+    final parsedBackup = decodeSetupBackup(backupJson);
+    expect(parsedBackup?.watchedRepos, ['ImranR98/Obtainium']);
+    expect(StarterPack.defaults.length, 4);
   });
 }

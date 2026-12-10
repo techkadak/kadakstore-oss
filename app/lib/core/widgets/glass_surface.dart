@@ -36,7 +36,7 @@ class KadakGradientScaffold extends StatelessWidget {
               decoration: BoxDecoration(gradient: tokens.backgroundGradient),
             ),
           ),
-          if (tokens.dotMatrix)
+          if (tokens.dotMatrix || tokens.canvasEffect == CanvasEffectStyle.cyberGrid)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -46,7 +46,25 @@ class KadakGradientScaffold extends StatelessWidget {
                 ),
               ),
             ),
-          if (tokens.useGlow) ...[
+          if (tokens.canvasEffect == CanvasEffectStyle.auroraMesh)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.75, -0.55),
+                      radius: 0.95,
+                      colors: [
+                        tokens.primary.withValues(alpha: 0.22),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
+              (tokens.useGlow || tokens.canvasEffect == CanvasEffectStyle.glowOrbs || tokens.canvasEffect == CanvasEffectStyle.auroraMesh)) ...[
             Positioned(
               top: -90,
               right: -70,

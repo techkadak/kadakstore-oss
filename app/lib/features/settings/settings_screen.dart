@@ -1,7 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
@@ -248,6 +250,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     await ref.read(settingsProvider.notifier).updateSettings(downloadNotifications: v);
                   },
                 ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.cleaning_services_outlined),
+                  title: const Text('Auto-Clean APK After Install'),
+                  subtitle: const Text('Saves phone storage (keeps Rollback Vault backups intact)'),
+                  value: prefs.autoCleanInstallerApks,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(autoCleanInstallerApks: v),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bolt_rounded),
+                  title: const Text('Download Speed Mirror'),
+                  subtitle: const Text('Boosts GitHub release download speeds'),
+                  trailing: DropdownButton<String>(
+                    value: prefs.downloadMirror,
+                    items: const [
+                      DropdownMenuItem(value: 'direct', child: Text('Direct GitHub')),
+                      DropdownMenuItem(value: 'ghproxy', child: Text('GHProxy Boost')),
+                      DropdownMenuItem(value: 'kkgithub', child: Text('KKGitHub Fast')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) {
+                        ref.read(settingsProvider.notifier).updateSettings(downloadMirror: v);
+                      }
+                    },
+                  ),
+                ),
               ],
             ),
           ),
@@ -258,6 +285,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.track_changes_rounded),
+                  title: const Text('Tracked GitHub Repos'),
+                  subtitle: Text('${ref.watch(catalogProvider).watchedRepos.length} custom repo(s) watched'),
+                  trailing: const Icon(Icons.add_circle_outline_rounded),
+                  onTap: () async {
+                    final ctrl = TextEditingController();
+                    await showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Track Any GitHub Repo'),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Paste any GitHub repository URL or owner/repo to monitor its APK releases.'),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: ctrl,
+                              decoration: const InputDecoration(hintText: 'e.g. ImranR98/Obtainium'),
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                          FilledButton(
+                            onPressed: () async {
+                              final app = await ref.read(catalogProvider.notifier).trackGithubRepo(ctrl.text);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(app != null ? 'Tracking ${app.fullName}!' : 'Could not load repo. Check name.'),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Track'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.vpn_key_outlined),
                   title: const Text('GitHub Personal Access Token'),
@@ -325,6 +395,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SnackBar(content: Text('Cache & search history cleared.')),
                       );
                     }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.backup_outlined),
+                  title: const Text('Export "My App Setup"'),
+                  subtitle: const Text('Backup favorites & tracked repos for a new phone'),
+                  onTap: () async {
+                    final json = ref.read(catalogProvider.notifier).exportSetupBackup();
+                    await Clipboard.setData(ClipboardData(text: json));
+                    await Share.share(json, subject: 'KadakStore OSS App Setup Backup');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.restore_page_outlined),
+                  title: const Text('Restore "My App Setup"'),
+                  subtitle: const Text('Paste exported setup JSON to restore apps'),
+                  onTap: () async {
+                    final ctrl = TextEditingController();
+                    await showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Restore App Setup'),
+                        content: TextField(
+                          controller: ctrl,
+                          maxLines: 5,
+                          decoration: const InputDecoration(hintText: 'Paste setup JSON...'),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                          FilledButton(
+                            onPressed: () async {
+                              final count = await ref.read(catalogProvider.notifier).restoreSetupBackup(ctrl.text);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(count >= 0 ? 'Restored $count item(s)!' : 'Invalid setup JSON.'),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Restore'),
+                          ),
+                        ],
+                      ),
+                    );
                   },
                 ),
                 const ListTile(

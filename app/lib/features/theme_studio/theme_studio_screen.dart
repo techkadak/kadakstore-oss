@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
@@ -333,6 +334,205 @@ class ThemeStudioScreen extends ConsumerWidget {
                       onSelected: (_) => _apply(ref, config.copyWith(fontFamily: f)),
                     ))
                 .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Home Layout (C1)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: HomeLayoutStyle.values
+                .map((h) => ChoiceChip(
+                      label: Text(h.label),
+                      selected: config.homeLayout == h,
+                      onSelected: (_) => _apply(ref, config.copyWith(homeLayout: h)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Background Canvas Effect (C2)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: CanvasEffectStyle.values
+                .map((ce) => ChoiceChip(
+                      label: Text(ce.label),
+                      selected: config.canvasEffect == ce,
+                      onSelected: (_) => _apply(ref, config.copyWith(canvasEffect: ce)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Page Transition Style (C4)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: PageTransitionStyle.values
+                .map((pt) => ChoiceChip(
+                      label: Text(pt.label),
+                      selected: config.pageTransition == pt,
+                      onSelected: (_) => _apply(ref, config.copyWith(pageTransition: pt)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Button & Chip Shape (C8)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: ButtonChipShape.values
+                .map((bs) => ChoiceChip(
+                      label: Text(bs.label),
+                      selected: config.buttonChipShape == bs,
+                      onSelected: (_) => _apply(ref, config.copyWith(buttonChipShape: bs)),
+                    ))
+                .toList(),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Card, Dock & Personalization (C3, C5, C7)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Quick Install Button on Cards'),
+                  value: config.showQuickInstallOnCard,
+                  onChanged: (v) => _apply(ref, config.copyWith(showQuickInstallOnCard: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show Stars, License & Version Pills'),
+                  value: config.showCardMetaPills,
+                  onChanged: (v) => _apply(ref, config.copyWith(showCardMetaPills: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show Nav Bar Labels (Off = Icons Only)'),
+                  value: config.showNavLabels,
+                  onChanged: (v) => _apply(ref, config.copyWith(showNavLabels: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Compact Home Header'),
+                  value: config.compactHeader,
+                  onChanged: (v) => _apply(ref, config.copyWith(compactHeader: v)),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Startup Tab'),
+                  trailing: DropdownButton<int>(
+                    value: config.startupTabIndex,
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('Discover')),
+                      DropdownMenuItem(value: 1, child: Text('Search')),
+                      DropdownMenuItem(value: 2, child: Text('Downloads')),
+                      DropdownMenuItem(value: 3, child: Text('Hub')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _apply(ref, config.copyWith(startupTabIndex: v));
+                    },
+                  ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Custom Greeting Name'),
+                  subtitle: Text(config.customGreetingName.isEmpty ? 'Default (e.g. Hey Rohit)' : config.customGreetingName),
+                  trailing: const Icon(Icons.edit_outlined, size: 18),
+                  onTap: () async {
+                    final ctrl = TextEditingController(text: config.customGreetingName);
+                    await showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Store Greeting Name'),
+                        content: TextField(
+                          controller: ctrl,
+                          decoration: const InputDecoration(hintText: 'Rohit'),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                          FilledButton(
+                            onPressed: () {
+                              _apply(ref, config.copyWith(customGreetingName: ctrl.text.trim()));
+                              Navigator.pop(ctx);
+                            },
+                            child: const Text('Save'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+          Text('Share & Import Theme Code (C6)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: config.toShareCode()));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Theme Code copied to clipboard!')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: const Text('Copy Theme Code'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final ctrl = TextEditingController();
+                    await showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Import Theme Code'),
+                        content: TextField(
+                          controller: ctrl,
+                          maxLines: 3,
+                          decoration: const InputDecoration(hintText: 'Paste KADAKTHEME:...'),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                          FilledButton(
+                            onPressed: () {
+                              final parsed = ThemeStudioConfig.tryParseShareCode(ctrl.text);
+                              if (parsed != null) {
+                                _apply(ref, parsed);
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Custom theme imported!')),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  const SnackBar(content: Text('Invalid theme code.')),
+                                );
+                              }
+                            },
+                            child: const Text('Apply'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.paste_rounded, size: 18),
+                  label: const Text('Import Code'),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 18),

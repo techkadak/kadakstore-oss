@@ -12,6 +12,7 @@ import '../network/backend_api_service.dart';
 import '../network/firebase_service.dart';
 import '../network/github_api_service.dart';
 import '../platform/android_platform_service.dart';
+import '../services/kadak_power_features.dart';
 import '../storage/local_database.dart';
 import '../storage/settings_controller.dart';
 import '../theme/theme_models.dart';
@@ -306,6 +307,9 @@ class CatalogState {
   final Set<String> favoriteIds;
   final List<UserCollection> collections;
   final Map<String, InstalledPackageInfo> installedPackages;
+  final List<String> watchedRepos;
+  final int deviceSdk;
+  final List<String> deviceAbis;
   final bool loading;
   final bool refreshing;
   final String? error;
@@ -317,6 +321,9 @@ class CatalogState {
     this.favoriteIds = const {},
     this.collections = const [],
     this.installedPackages = const {},
+    this.watchedRepos = const [],
+    this.deviceSdk = 34,
+    this.deviceAbis = const ['arm64-v8a'],
     this.loading = true,
     this.refreshing = false,
     this.error,
@@ -356,6 +363,9 @@ class CatalogState {
     Set<String>? favoriteIds,
     List<UserCollection>? collections,
     Map<String, InstalledPackageInfo>? installedPackages,
+    List<String>? watchedRepos,
+    int? deviceSdk,
+    List<String>? deviceAbis,
     bool? loading,
     bool? refreshing,
     String? Function()? error,
@@ -367,6 +377,9 @@ class CatalogState {
         favoriteIds: favoriteIds ?? this.favoriteIds,
         collections: collections ?? this.collections,
         installedPackages: installedPackages ?? this.installedPackages,
+        watchedRepos: watchedRepos ?? this.watchedRepos,
+        deviceSdk: deviceSdk ?? this.deviceSdk,
+        deviceAbis: deviceAbis ?? this.deviceAbis,
         loading: loading ?? this.loading,
         refreshing: refreshing ?? this.refreshing,
         error: error != null ? error() : this.error,
@@ -387,6 +400,11 @@ class CatalogController extends StateNotifier<CatalogState> {
 
   Future<void> init() async {
     final favs = await _db.getLocalFavorites();
+    final watched = await _db.getWatchedRepos();
+    final devInfo = await _platform.getDeviceInfo();
+    final sdk = (devInfo['sdkInt'] as num?)?.toInt() ?? 34;
+    final abis = (devInfo['supportedAbis'] as List?)?.map((e) => e.toString()).toList() ?? const ['arm64-v8a'];
+
     var cached = await _db.loadCachedApps();
     if (cached.isEmpty) {
       cached = await _github.loadBundledSeedApps();
@@ -398,14 +416,90 @@ class CatalogController extends StateNotifier<CatalogState> {
       state = state.copyWith(
         feed: _feedFromList(cached),
         favoriteIds: favs,
+        watchedRepos: watched,
+        deviceSdk: sdk,
+        deviceAbis: abis,
         loading: false,
         dataSource: 'seed',
       );
     } else {
-      state = state.copyWith(favoriteIds: favs);
+      state = state.copyWith(
+        favoriteIds: favs,
+        watchedRepos: watched,
+        deviceSdk: sdk,
+        deviceAbis: abis,
+      );
     }
     await refreshInstalledPackages();
     await refreshFeed();
+  }
+
+  // #8: Track Any GitHub Repo
+  Future<StoreApp?> trackGithubRepo(String rawInput) async {
+    var cleaned = rawInput.trim();
+    cleaned = cleaned.replaceFirst(RegExp(r'^https?://github\.com/', caseSensitive: false), '');
+    cleaned = cleaned.replaceAll(RegExp(r'\.git$'), '').replaceAll(RegExp(r'/+$'), '');
+    final parts = cleaned.split('/').where((s) => s.isNotEmpty).toList();
+    if (parts.length < 2) return null;
+    final fullName = '${parts[0]}/${parts[1]}';
+    final app = await _github.fetchRepoFull(fullName);
+    if (app == null) return null;
+    await _db.addWatchedRepo(app.fullName);
+    await _db.cacheApps([app]);
+    final nextWatched = {app.fullName, ...state.watchedRepos}.toList();
+    final nextDaily = [app, ...state.feed.dailyRadar.where((a) => a.id != app.id)];
+    state = state.copyWith(
+      watchedRepos: nextWatched,
+      feed: DiscoverFeed(
+        spotlight: state.feed.spotlight,
+        dailyRadar: nextDaily,
+        recentlyReleased: state.feed.recentlyReleased,
+        recentlyUpdated: state.feed.recentlyUpdated,
+        trending: state.feed.trending,
+        popular: state.feed.popular,
+        hiddenGems: state.feed.hiddenGems,
+        devPicks: state.feed.devPicks,
+        categories: state.feed.categories,
+      ),
+    );
+    return app;
+  }
+
+  Future<void> removeWatchedRepo(String fullName) async {
+    await _db.removeWatchedRepo(fullName);
+    state = state.copyWith(
+      watchedRepos: state.watchedRepos.where((r) => r.toLowerCase() != fullName.toLowerCase()).toList(),
+    );
+  }
+
+  // #9: Export & Restore "My App Setup"
+  String exportSetupBackup() {
+    final installedIds = state.allKnownApps
+        .where((a) => a.packageName != null && state.installedPackages.containsKey(a.packageName))
+        .map((a) => a.id)
+        .toList();
+    return encodeSetupBackup(
+      favoriteIds: state.favoriteIds.toList(),
+      watchedRepos: state.watchedRepos,
+      installedIds: installedIds,
+    );
+  }
+
+  Future<int> restoreSetupBackup(String rawJson) async {
+    final parsed = decodeSetupBackup(rawJson);
+    if (parsed == null) return -1;
+    var restoredCount = 0;
+    for (final favId in parsed.favoriteIds) {
+      if (!state.favoriteIds.contains(favId)) {
+        await toggleFavorite(favId);
+        restoredCount++;
+      }
+    }
+    for (final repo in parsed.watchedRepos) {
+      final fetched = await trackGithubRepo(repo);
+      if (fetched != null) restoredCount++;
+    }
+    return restoredCount;
   }
 
   DiscoverFeed _feedFromList(List<StoreApp> apps) {
@@ -770,11 +864,19 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
   }
 
   Future<void> enqueueAppDownload(StoreApp app, {ReleaseAsset? assetOverride}) async {
-    final url = assetOverride?.downloadUrl ?? app.apkDownloadUrl;
-    final fileName = assetOverride?.name ?? app.apkFileName ?? '${app.name}.apk';
-    final expectedSha = assetOverride?.sha256 ?? app.apkSha256;
-    final totalBytes = assetOverride?.sizeBytes ?? app.apkSizeBytes;
-    if (url == null || url.isEmpty) return;
+    final deviceAbis = _ref.read(catalogProvider).deviceAbis;
+    final smartAsset = assetOverride ??
+        (app.releases.isNotEmpty && app.releases.first.assets.isNotEmpty
+            ? pickBestAbiAsset(app.releases.first.assets, deviceAbis)
+            : null);
+    final rawUrl = smartAsset?.downloadUrl ?? app.apkDownloadUrl;
+    final fileName = smartAsset?.name ?? app.apkFileName ?? '${app.name}.apk';
+    final expectedSha = smartAsset?.sha256 ?? app.apkSha256;
+    final totalBytes = smartAsset?.sizeBytes ?? app.apkSizeBytes;
+    if (rawUrl == null || rawUrl.isEmpty) return;
+
+    final mirror = _ref.read(settingsProvider).downloadMirror;
+    final url = applyDownloadMirror(rawUrl, mirror);
 
     final dir = await _db.getDownloadsDir();
     final safeName = '${app.id}_${fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
@@ -796,6 +898,21 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     );
     _updateTask(task);
     _pumpQueue();
+  }
+
+  // #4 & #7: 1-Tap Update All or Bundle Install
+  Future<int> enqueueManyApps(List<StoreApp> apps) async {
+    var count = 0;
+    for (final app in apps) {
+      if (!app.downloadAvailable && (app.apkDownloadUrl == null || app.apkDownloadUrl!.isEmpty)) continue;
+      final alreadyQueued = state.any(
+        (t) => t.appId == app.id && (t.status == DownloadStatus.queued || t.status == DownloadStatus.downloading),
+      );
+      if (alreadyQueued) continue;
+      await enqueueAppDownload(app);
+      count++;
+    }
+    return count;
   }
 
   void _pumpQueue() {
@@ -1025,10 +1142,28 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     await _db.deleteDownloadTask(id);
   }
 
-  Future<Map<String, dynamic>> installCompletedTask(DownloadTaskItem task) async {
+  Future<Map<String, dynamic>> installCompletedTask(DownloadTaskItem task, {bool saveToVault = true}) async {
     if (task.localPath == null) return {'started': false, 'reason': 'missing_file'};
-    return _platform.installApk(task.localPath!);
+    if (saveToVault) {
+      await _db.saveToRollbackVault(
+        appId: task.appId,
+        version: task.version,
+        sourcePath: task.localPath!,
+      ).catchError((_) => null);
+    }
+    final res = await _platform.installApk(task.localPath!);
+    if (res['started'] == true && _ref.read(settingsProvider).autoCleanInstallerApks) {
+      Future<void>.delayed(const Duration(seconds: 25), () async {
+        final f = File(task.localPath!);
+        if (await f.exists()) {
+          await f.delete().catchError((_) => f);
+        }
+      });
+    }
+    return res;
   }
+
+  Future<Map<String, dynamic>> installVaultApk(String path) => _platform.installApk(path);
 
   @override
   void dispose() {

@@ -14,6 +14,8 @@ class AppPreferencesState {
   final bool autoCheckSelfUpdates;
   final bool downloadNotifications;
   final bool hapticFeedback;
+  final bool autoCleanInstallerApks;
+  final String downloadMirror; // direct | ghproxy | kkgithub
   final String backendBaseUrl;
   final String rememberedEmail;
   final bool hasGithubPat;
@@ -28,6 +30,8 @@ class AppPreferencesState {
     this.autoCheckSelfUpdates = true,
     this.downloadNotifications = true,
     this.hapticFeedback = true,
+    this.autoCleanInstallerApks = false,
+    this.downloadMirror = 'direct',
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
     this.rememberedEmail = '',
     this.hasGithubPat = false,
@@ -43,6 +47,8 @@ class AppPreferencesState {
     bool? autoCheckSelfUpdates,
     bool? downloadNotifications,
     bool? hapticFeedback,
+    bool? autoCleanInstallerApks,
+    String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
     bool? hasGithubPat,
@@ -57,6 +63,8 @@ class AppPreferencesState {
       autoCheckSelfUpdates: autoCheckSelfUpdates ?? this.autoCheckSelfUpdates,
       downloadNotifications: downloadNotifications ?? this.downloadNotifications,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
+      autoCleanInstallerApks: autoCleanInstallerApks ?? this.autoCleanInstallerApks,
+      downloadMirror: downloadMirror ?? this.downloadMirror,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
       rememberedEmail: rememberedEmail ?? this.rememberedEmail,
       hasGithubPat: hasGithubPat ?? this.hasGithubPat,
@@ -107,6 +115,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       autoCheckSelfUpdates: prefsMap['autoCheckSelfUpdates'] != false,
       downloadNotifications: prefsMap['downloadNotifications'] != false,
       hapticFeedback: prefsMap['hapticFeedback'] != false,
+      autoCleanInstallerApks: prefsMap['autoCleanInstallerApks'] == true,
+      downloadMirror: prefsMap['downloadMirror']?.toString() ?? 'direct',
       backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
       rememberedEmail: prefsMap['rememberedEmail']?.toString() ?? '',
       hasGithubPat: pat != null && pat.isNotEmpty,
@@ -127,6 +137,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'autoCheckSelfUpdates': state.autoCheckSelfUpdates,
         'downloadNotifications': state.downloadNotifications,
         'hapticFeedback': state.hapticFeedback,
+        'autoCleanInstallerApks': state.autoCleanInstallerApks,
+        'downloadMirror': state.downloadMirror,
         'backendBaseUrl': state.backendBaseUrl,
         'rememberedEmail': state.rememberedEmail,
       }),
@@ -150,6 +162,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? autoCheckSelfUpdates,
     bool? downloadNotifications,
     bool? hapticFeedback,
+    bool? autoCleanInstallerApks,
+    String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
   }) async {
@@ -160,6 +174,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       autoCheckSelfUpdates: autoCheckSelfUpdates,
       downloadNotifications: downloadNotifications,
       hapticFeedback: hapticFeedback,
+      autoCleanInstallerApks: autoCleanInstallerApks,
+      downloadMirror: downloadMirror,
       backendBaseUrl: backendBaseUrl?.trim(),
       rememberedEmail: rememberedEmail?.trim(),
     );

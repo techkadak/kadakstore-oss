@@ -78,6 +78,19 @@ class AndroidPlatformService {
     }
   }
 
+  Future<Map<String, dynamic>> getDeviceInfo() async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>('getDeviceInfo');
+      if (res != null) return res;
+    } catch (_) {}
+    return {
+      'sdkInt': 34,
+      'supportedAbis': <String>['arm64-v8a'],
+      'manufacturer': 'Android',
+      'model': 'Device',
+    };
+  }
+
   Future<bool> canInstallPackages() async {
     try {
       return await _channel.invokeMethod<bool>('canInstallPackages') ?? false;

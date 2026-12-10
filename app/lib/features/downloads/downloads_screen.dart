@@ -17,11 +17,18 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabCtrl;
+  List<Map<String, dynamic>> _vaultBackups = [];
 
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 2, vsync: this);
+    _tabCtrl = TabController(length: 3, vsync: this);
+    _loadVault();
+  }
+
+  Future<void> _loadVault() async {
+    final list = await ref.read(localDbProvider).listVaultBackups();
+    if (mounted) setState(() => _vaultBackups = list);
   }
 
   @override
@@ -76,8 +83,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 IconButton(
-                  tooltip: 'Refresh installed apps',
-                  onPressed: () => ref.read(catalogProvider.notifier).refreshInstalledPackages(),
+                  tooltip: 'Refresh installed & vault',
+                  onPressed: () {
+                    ref.read(catalogProvider.notifier).refreshInstalledPackages();
+                    _loadVault();
+                  },
                   icon: const Icon(Icons.refresh_rounded),
                 ),
               ],
@@ -86,8 +96,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
           TabBar(
             controller: _tabCtrl,
             tabs: [
-              Tab(text: 'Queue & History (${tasks.length})'),
+              Tab(text: 'Queue (${tasks.length})'),
               Tab(text: 'Installed (${installedUpdates.length})'),
+              Tab(text: 'Vault (${_vaultBackups.length})'),
             ],
           ),
           Expanded(
@@ -294,9 +305,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                     ),
                                     FilledButton(
                                       onPressed: () {
-                                        for (final u in catalog.appsWithUpdates) {
-                                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(u);
-                                        }
+                                        ref.read(downloadManagerProvider.notifier).enqueueManyApps(catalog.appsWithUpdates);
                                         _tabCtrl.animateTo(0);
                                       },
                                       child: const Text('Update All'),
@@ -354,6 +363,73 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                             ),
                           ),
                         ],
+                      ),
+
+                // #1: APK Rollback Vault
+                _vaultBackups.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: KadakSurface(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.history_toggle_off_rounded, size: 46, color: tokens.primary),
+                                const SizedBox(height: 12),
+                                const Text('APK Rollback Vault is empty.'),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Whenever you install an app, its APK is archived here so you can roll back anytime.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                        itemCount: _vaultBackups.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, idx) {
+                          final item = _vaultBackups[idx];
+                          final path = item['path'] as String;
+                          final appId = item['appId'] as String;
+                          final ver = item['version'] as String;
+                          final size = (item['sizeBytes'] as int?) ?? 0;
+                          return KadakSurface(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Icon(Icons.inventory_2_outlined, color: tokens.primary, size: 30),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(appId, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      Text('Version v$ver • ${formatBytes(size)}', style: Theme.of(context).textTheme.bodySmall),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete backup',
+                                  onPressed: () async {
+                                    await ref.read(localDbProvider).deleteVaultBackup(path);
+                                    _loadVault();
+                                  },
+                                  icon: Icon(Icons.delete_outline_rounded, color: tokens.danger),
+                                ),
+                                FilledButton.tonal(
+                                  onPressed: () => ref.read(downloadManagerProvider.notifier).installVaultApk(path),
+                                  child: const Text('Restore'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
               ],
             ),

@@ -30,6 +30,17 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final bool folderTabs;
   final bool pastelBloom;
   final SpotlightMotionStyle spotlightStyle;
+  final HomeLayoutStyle homeLayout;
+  final CanvasEffectStyle canvasEffect;
+  final bool showQuickInstallOnCard;
+  final bool showCardMetaPills;
+  final int cardDescriptionLines;
+  final PageTransitionStyle pageTransition;
+  final bool showNavLabels;
+  final int startupTabIndex;
+  final String customGreetingName;
+  final bool compactHeader;
+  final ButtonChipShape buttonChipShape;
 
   const KadakDesignTokens({
     required this.primary,
@@ -57,6 +68,17 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.folderTabs = false,
     this.pastelBloom = false,
     this.spotlightStyle = SpotlightMotionStyle.cinema3d,
+    this.homeLayout = HomeLayoutStyle.detailedList,
+    this.canvasEffect = CanvasEffectStyle.glowOrbs,
+    this.showQuickInstallOnCard = true,
+    this.showCardMetaPills = true,
+    this.cardDescriptionLines = 2,
+    this.pageTransition = PageTransitionStyle.slideMotion,
+    this.showNavLabels = true,
+    this.startupTabIndex = 0,
+    this.customGreetingName = '',
+    this.compactHeader = false,
+    this.buttonChipShape = ButtonChipShape.pill,
   });
 
   Duration motionDuration(int baseMs) {
@@ -110,6 +132,17 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       folderTabs: folderTabs,
       pastelBloom: pastelBloom,
       spotlightStyle: spotlightStyle,
+      homeLayout: homeLayout,
+      canvasEffect: canvasEffect,
+      showQuickInstallOnCard: showQuickInstallOnCard,
+      showCardMetaPills: showCardMetaPills,
+      cardDescriptionLines: cardDescriptionLines,
+      pageTransition: pageTransition,
+      showNavLabels: showNavLabels,
+      startupTabIndex: startupTabIndex,
+      customGreetingName: customGreetingName,
+      compactHeader: compactHeader,
+      buttonChipShape: buttonChipShape,
     );
   }
 
@@ -142,6 +175,17 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       folderTabs: t < 0.5 ? folderTabs : other.folderTabs,
       pastelBloom: t < 0.5 ? pastelBloom : other.pastelBloom,
       spotlightStyle: t < 0.5 ? spotlightStyle : other.spotlightStyle,
+      homeLayout: t < 0.5 ? homeLayout : other.homeLayout,
+      canvasEffect: t < 0.5 ? canvasEffect : other.canvasEffect,
+      showQuickInstallOnCard: t < 0.5 ? showQuickInstallOnCard : other.showQuickInstallOnCard,
+      showCardMetaPills: t < 0.5 ? showCardMetaPills : other.showCardMetaPills,
+      cardDescriptionLines: t < 0.5 ? cardDescriptionLines : other.cardDescriptionLines,
+      pageTransition: t < 0.5 ? pageTransition : other.pageTransition,
+      showNavLabels: t < 0.5 ? showNavLabels : other.showNavLabels,
+      startupTabIndex: t < 0.5 ? startupTabIndex : other.startupTabIndex,
+      customGreetingName: t < 0.5 ? customGreetingName : other.customGreetingName,
+      compactHeader: t < 0.5 ? compactHeader : other.compactHeader,
+      buttonChipShape: t < 0.5 ? buttonChipShape : other.buttonChipShape,
     );
   }
 }
@@ -222,7 +266,25 @@ ThemeData buildKadakTheme(
     folderTabs: preset.folderTabs,
     pastelBloom: preset.pastelBloom,
     spotlightStyle: config.spotlightStyle,
+    homeLayout: config.homeLayout,
+    canvasEffect: config.canvasEffect,
+    showQuickInstallOnCard: config.showQuickInstallOnCard,
+    showCardMetaPills: config.showCardMetaPills,
+    cardDescriptionLines: config.cardDescriptionLines,
+    pageTransition: config.pageTransition,
+    showNavLabels: config.showNavLabels,
+    startupTabIndex: config.startupTabIndex,
+    customGreetingName: config.customGreetingName,
+    compactHeader: config.compactHeader,
+    buttonChipShape: config.buttonChipShape,
   );
+
+  final shapeRadius = switch (config.buttonChipShape) {
+    ButtonChipShape.pill => 999.0,
+    ButtonChipShape.squircle => 14.0,
+    ButtonChipShape.sharpBrutalist => 4.0,
+  };
+  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(shapeRadius));
 
   final onPrimary = primary.computeLuminance() > 0.5 ? Colors.black : Colors.white;
   final colorScheme = ColorScheme(
@@ -270,9 +332,18 @@ ThemeData buildKadakTheme(
     chipTheme: ChipThemeData(
       backgroundColor: preset.surfaceAlt,
       selectedColor: primary.withValues(alpha: 0.22),
-      side: BorderSide(color: preset.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      side: BorderSide(color: preset.border, width: preset.neoBrutalist ? 1.5 : 1.0),
+      shape: buttonShape,
       labelStyle: textTheme.labelMedium?.copyWith(color: preset.textPrimary),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: buttonShape),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: buttonShape,
+        side: BorderSide(color: preset.border, width: preset.neoBrutalist ? 1.5 : 1.0),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

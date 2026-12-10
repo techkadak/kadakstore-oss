@@ -14,7 +14,7 @@ class LocalDatabase {
     final dbPath = p.join(dir.path, 'kadakstore_v1.db');
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE cached_apps (
@@ -34,6 +34,12 @@ class LocalDatabase {
           CREATE TABLE local_favorites (
             app_id TEXT PRIMARY KEY,
             created_at INTEGER NOT NULL
+          )
+        ''');
+        await database.execute('''
+          CREATE TABLE watched_repos (
+            full_name TEXT PRIMARY KEY,
+            added_at INTEGER NOT NULL
           )
         ''');
         await database.execute('''
@@ -60,6 +66,16 @@ class LocalDatabase {
             updated_at INTEGER NOT NULL
           )
         ''');
+      },
+      onUpgrade: (database, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await database.execute('''
+            CREATE TABLE IF NOT EXISTS watched_repos (
+              full_name TEXT PRIMARY KEY,
+              added_at INTEGER NOT NULL
+            )
+          ''');
+        }
       },
     );
     return _db!;
@@ -240,5 +256,79 @@ class LocalDatabase {
         }
       }
     }
+  }
+
+  // #8 Track Any GitHub Repo
+  Future<List<String>> getWatchedRepos() async {
+    final database = await db;
+    final rows = await database.query('watched_repos', orderBy: 'added_at DESC');
+    return rows.map((r) => r['full_name'] as String).toList();
+  }
+
+  Future<void> addWatchedRepo(String fullName) async {
+    final database = await db;
+    await database.insert(
+      'watched_repos',
+      {'full_name': fullName.trim(), 'added_at': DateTime.now().millisecondsSinceEpoch},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> removeWatchedRepo(String fullName) async {
+    final database = await db;
+    await database.delete('watched_repos', where: 'full_name = ?', whereArgs: [fullName.trim()]);
+  }
+
+  // #1 APK Rollback Vault
+  Future<Directory> getVaultDir() async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory(p.join(base.path, 'rollback_vault'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<File?> saveToRollbackVault({
+    required String appId,
+    required String version,
+    required String sourcePath,
+  }) async {
+    final src = File(sourcePath);
+    if (!await src.exists()) return null;
+    final dir = await getVaultDir();
+    final safeVer = version.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final dest = File(p.join(dir.path, '${appId}__v$safeVer.apk'));
+    return src.copy(dest.path);
+  }
+
+  Future<List<Map<String, dynamic>>> listVaultBackups({String? appId}) async {
+    final dir = await getVaultDir();
+    if (!await dir.exists()) return const [];
+    final out = <Map<String, dynamic>>[];
+    await for (final entity in dir.list()) {
+      if (entity is File && entity.path.endsWith('.apk')) {
+        final base = p.basenameWithoutExtension(entity.path);
+        final parts = base.split('__v');
+        final itemAppId = parts.isNotEmpty ? parts[0] : base;
+        final ver = parts.length > 1 ? parts[1] : 'backup';
+        if (appId != null && itemAppId != appId) continue;
+        final stat = await entity.stat();
+        out.add({
+          'appId': itemAppId,
+          'version': ver,
+          'path': entity.path,
+          'sizeBytes': stat.size,
+          'modifiedAt': stat.modified,
+        });
+      }
+    }
+    out.sort((a, b) => (b['modifiedAt'] as DateTime).compareTo(a['modifiedAt'] as DateTime));
+    return out;
+  }
+
+  Future<void> deleteVaultBackup(String path) async {
+    final f = File(path);
+    if (await f.exists()) await f.delete();
   }
 }

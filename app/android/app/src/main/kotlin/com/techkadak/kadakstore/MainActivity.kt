@@ -26,6 +26,14 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceSdk" -> result.success(Build.VERSION.SDK_INT)
+                "getDeviceInfo" -> result.success(
+                    mapOf(
+                        "sdkInt" to Build.VERSION.SDK_INT,
+                        "supportedAbis" to Build.SUPPORTED_ABIS.toList(),
+                        "manufacturer" to (Build.MANUFACTURER ?: ""),
+                        "model" to (Build.MODEL ?: "")
+                    )
+                )
                 "canInstallPackages" -> result.success(apkInstaller.canRequestPackageInstalls())
                 "openInstallPermissionSettings" -> {
                     apkInstaller.openInstallPermissionSettings(this)

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0] - 2026-12-10
+### Added
+- **Full Power-User Feature Suite (1–18):** APK Rollback Vault, Side-by-Side App Compare (`/compare`), Smart Device Compatibility & Auto-ABI Picker, Story-Style "Today's 15 Fresh Drops" + 1-Tap Update All, Shareable Branded Poster Card + QR Code, Smart Need-Based Natural-Language Search, 1-Tap Starter Packs, Custom GitHub Repo Watchlist, Setup Export/Restore, Download Speed Mirror Selector, Clean Changelog Highlights, TechKadak Picks & YouTube Link, Live Floating Download Pill, Auto APK Cleaner, Trending Leaderboard, Play vs Direct GitHub Badge, and Verified Developer/Sponsor Pills.
+- **Complete UI Customization Studio (C1–C8):** List / 2-Column Bento Grid / Ultra-Compact Home Layouts, Animated Background Canvas (`Aurora Mesh`, `Cyber Dot Grid`, `Glow Orbs`, `Pure Matte`), On-Card Quick Install & Meta Pill Toggles, Page Transition Style Picker (`Cinema Hero Zoom`, `3D Card Flip`, `Smooth Slide`, `Crisp Fade`), Nav Dock Icons-Only + Startup Tab Selection, Shareable Theme Codes (`KADAKTHEME:...`), Custom Greeting Name & Compact Header, and Button/Chip Shape Studio.
+- **Preserved Login V7 Experience & Universal Firebase Auth:** Kept the exact Login V7 silk-ribbon & 3D flip card animation alongside Firebase Email/Password, Google OAuth, and GitHub sign-in support.
+
 ## [1.2.0] - 2026-12-10
 ### Added
 - **New KadakStore OSS Mascot Logo & Adaptive Launcher Icons:** Updated Android launcher mipmaps, adaptive icon foreground, splash emblem, and Discover header branding.

@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_card.dart';
@@ -109,11 +111,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           slivers: [
-            // Parallax Collapsing Header
+            // Parallax Collapsing Header + C7 Personalized Greeting
             SliverAppBar(
               floating: true,
               snap: true,
-              expandedHeight: 124,
+              expandedHeight: tokens.compactHeader ? 76 : 134,
               backgroundColor: Colors.transparent,
               flexibleSpace: FlexibleSpaceBar(
                 background: Padding(
@@ -146,7 +148,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'KadakStore OSS',
+                                  tokens.customGreetingName.trim().isNotEmpty
+                                      ? 'Hey ${tokens.customGreetingName.trim()}'
+                                      : (auth.user?.displayName != null ? 'Hey ${auth.user!.displayName.split(' ').first}' : 'KadakStore OSS'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                                 Row(
@@ -161,13 +167,18 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'Source: ${catalog.dataSource.toUpperCase()}',
+                                      '${feed.dailyRadar.take(15).length} fresh today • ${catalog.dataSource.toUpperCase()}',
                                       style: Theme.of(context).textTheme.labelSmall,
                                     ),
                                   ],
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Trending Leaderboard',
+                            onPressed: () => _showLeaderboardSheet(context, catalog.allKnownApps),
+                            icon: Icon(Icons.emoji_events_outlined, color: tokens.warning),
                           ),
                           IconButton(
                             tooltip: 'Theme Studio',
@@ -193,27 +204,29 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      KadakSurface(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        borderRadius: 999,
-                        onTap: () => context.go('/search'),
-                        child: Row(
-                          children: [
-                            Icon(Icons.search_rounded, size: 19, color: tokens.primary),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Search open-source Android apps, repos, licenses...',
-                                style: Theme.of(context).textTheme.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                      if (!tokens.compactHeader) ...[
+                        const SizedBox(height: 12),
+                        KadakSurface(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          borderRadius: 999,
+                          onTap: () => context.go('/search'),
+                          child: Row(
+                            children: [
+                              Icon(Icons.search_rounded, size: 19, color: tokens.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Search "no login notes" or GitHub apps...',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            Icon(Icons.mic_none_rounded, size: 19, color: tokens.textSecondary),
-                          ],
+                              Icon(Icons.mic_none_rounded, size: 19, color: tokens.textSecondary),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -285,8 +298,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           ),
                         ),
                         FilledButton.tonal(
-                          onPressed: () => context.go('/downloads'),
-                          child: const Text('Update'),
+                          onPressed: () {
+                            ref.read(downloadManagerProvider.notifier).enqueueManyApps(catalog.appsWithUpdates);
+                            context.go('/downloads');
+                          },
+                          child: const Text('Update All'),
                         ),
                       ],
                     ),
@@ -313,6 +329,86 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ],
                     ),
                   ),
+                ),
+              ),
+
+            // #4: Story-Style "Today's 15 Fresh Drops" Strip
+            if (feed.dailyRadar.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Today's 15 Fresh Drops",
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          ActionChip(
+                            avatar: Icon(Icons.track_changes_rounded, size: 14, color: tokens.primary),
+                            label: const Text('Track Repo'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _showTrackRepoDialog(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      height: 92,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: feed.dailyRadar.take(15).length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, idx) {
+                          final app = feed.dailyRadar[idx];
+                          return GestureDetector(
+                            onTap: () => context.push('/app/${app.id}', extra: app),
+                            child: SizedBox(
+                              width: 66,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(2.5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [tokens.primary, tokens.accent],
+                                      ),
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: tokens.bgTop,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: AppIconAvatar(
+                                        imageUrl: app.iconUrl,
+                                        name: app.name,
+                                        size: 50,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    app.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
 
@@ -514,6 +610,85 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
 
+            // #7: Essential Starter Packs + #12 TechKadak Picks Bar
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Starter Packs (1-Tap Bundles)',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.play_circle_fill_rounded, size: 15, color: Color(0xFFFF0000)),
+                          label: const Text('TechKadak YT'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => launchUrl(
+                            Uri.parse('https://youtube.com/@aakuop?si=72BoeKCjpOrHItQH'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 106,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: StarterPack.defaults.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, idx) {
+                        final pack = StarterPack.defaults[idx];
+                        return SizedBox(
+                          width: 224,
+                          child: KadakSurface(
+                            padding: const EdgeInsets.all(12),
+                            onTap: () => _showStarterPackSheet(context, pack, catalog.allKnownApps),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.bolt_rounded, size: 18, color: tokens.primary),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        pack.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  pack.subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                                ),
+                                Text(
+                                  '${pack.repoFullNames.length} apps • Tap to install bundle',
+                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: tokens.primary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // Categories Horizontal Rail
             SliverToBoxAdapter(
               child: Column(
@@ -600,6 +775,36 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   ),
                 ),
               )
+            else if (tokens.homeLayout == HomeLayoutStyle.bentoGrid)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemCount: activeList.length,
+                  itemBuilder: (context, index) {
+                    final app = activeList[index];
+                    final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
+                    final hasUpdate = installed != null &&
+                        app.latestVersion != null &&
+                        compareSemVer(app.latestVersion!, installed.versionName) > 0;
+                    return AppCard(
+                      app: app,
+                      gridTile: true,
+                      isFavorite: catalog.favoriteIds.contains(app.id),
+                      isInstalled: installed != null,
+                      hasUpdate: hasUpdate,
+                      enableHaptics: prefs.hapticFeedback,
+                      onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                      onTap: () => context.push('/app/${app.id}', extra: app),
+                    );
+                  },
+                ),
+              )
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
@@ -626,11 +831,18 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                       child: AppCard(
                         app: app,
+                        compact: tokens.homeLayout == HomeLayoutStyle.compactList,
                         isFavorite: catalog.favoriteIds.contains(app.id),
                         isInstalled: installed != null,
                         hasUpdate: hasUpdate,
                         enableHaptics: prefs.hapticFeedback,
                         onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                        onQuickInstallTap: () {
+                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Queued ${app.name} APK download.')),
+                          );
+                        },
                         onTap: () => context.push('/app/${app.id}', extra: app),
                       ),
                     );
@@ -638,6 +850,143 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTrackRepoDialog(BuildContext context) async {
+    final ctrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Track GitHub Repo'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter any open-source GitHub repo (e.g. ImranR98/Obtainium) to track releases.'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctrl,
+              decoration: const InputDecoration(hintText: 'owner/repo or https://github.com/...'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final app = await ref.read(catalogProvider.notifier).trackGithubRepo(ctrl.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(app != null ? 'Added ${app.name} to Watchlist!' : 'Repo not found.')),
+                );
+              }
+            },
+            child: const Text('Track'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showStarterPackSheet(BuildContext context, StarterPack pack, List<StoreApp> knownApps) async {
+    final matched = knownApps
+        .where((a) => pack.repoFullNames.any((r) => r.toLowerCase() == a.fullName.toLowerCase()))
+        .toList();
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(pack.title, style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(pack.subtitle, style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            ...matched.map((a) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: AppIconAvatar(imageUrl: a.iconUrl, name: a.name, size: 36),
+                  title: Text(a.name),
+                  subtitle: Text(a.latestVersion != null ? 'v${a.latestVersion}' : a.fullName),
+                )),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: matched.isEmpty
+                    ? null
+                    : () async {
+                        final count = await ref.read(downloadManagerProvider.notifier).enqueueManyApps(matched);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Queued $count bundle app(s) for download!')),
+                          );
+                        }
+                      },
+                icon: const Icon(Icons.download_for_offline_rounded),
+                label: Text('Install Bundle (${matched.length} Apps)'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showLeaderboardSheet(BuildContext context, List<StoreApp> apps) async {
+    final sorted = [...apps]..sort((a, b) => b.stars.compareTo(a.stars));
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        builder: (_, ctrl) => ListView.builder(
+          controller: ctrl,
+          padding: const EdgeInsets.all(16),
+          itemCount: sorted.take(20).length + 1,
+          itemBuilder: (_, idx) {
+            if (idx == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Trending Leaderboard', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        context.push('/compare');
+                      },
+                      icon: const Icon(Icons.compare_arrows_rounded, size: 16),
+                      label: const Text('Compare'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final rank = idx;
+            final app = sorted[idx - 1];
+            return ListTile(
+              leading: CircleAvatar(
+                radius: 15,
+                child: Text('#$rank', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+              title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${app.category.toUpperCase()} • ★ ${formatCompactCount(app.stars)}'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/app/${app.id}', extra: app);
+              },
+            );
+          },
         ),
       ),
     );

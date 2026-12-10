@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/auth/auth_screen.dart';
+import '../../features/compare/compare_apps_screen.dart';
 import '../../features/discover/discover_screen.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/search/search_screen.dart';
@@ -15,6 +17,7 @@ import '../../features/updater/self_update_screen.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
 import '../theme/kadak_theme.dart';
+import '../theme/theme_models.dart';
 import '../widgets/glass_surface.dart';
 import '../widgets/kadak_bottom_nav.dart';
 
@@ -33,13 +36,43 @@ CustomTransitionPage<T> _kadakPage<T>(
     transitionsBuilder: (context, animation, secondary, child) {
       if (duration.inMilliseconds == 0) return child;
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
+      switch (tokens.pageTransition) {
+        case PageTransitionStyle.cinemaZoom:
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        case PageTransitionStyle.flip3d:
+          return AnimatedBuilder(
+            animation: curved,
+            builder: (_, _) {
+              final tilt = (1 - curved.value) * (math.pi * 0.25);
+              return FadeTransition(
+                opacity: curved,
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY(tilt),
+                  child: child,
+                ),
+              );
+            },
+          );
+        case PageTransitionStyle.crispFade:
+          return FadeTransition(opacity: curved, child: child);
+        case PageTransitionStyle.slideMotion:
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
+              child: child,
+            ),
+          );
+      }
     },
   );
 }
@@ -121,6 +154,14 @@ final appRouter = GoRouter(
       path: '/admin',
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const AdminConsoleScreen()),
     ),
+    GoRoute(
+      path: '/compare',
+      pageBuilder: (ctx, state) => _kadakPage(
+        ctx,
+        state,
+        CompareAppsScreen(initialLeftId: state.uri.queryParameters['left']),
+      ),
+    ),
   ],
 );
 
@@ -178,9 +219,78 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             t.status == DownloadStatus.queued ||
             t.status == DownloadStatus.verifying)
         .length;
+    final liveTask = tasks
+        .where((t) =>
+            t.status == DownloadStatus.downloading ||
+            t.status == DownloadStatus.verifying ||
+            t.status == DownloadStatus.paused)
+        .firstOrNull;
+    final tokens = context.tokens;
 
     return KadakGradientScaffold(
-      body: widget.navigationShell,
+      body: Stack(
+        children: [
+          Positioned.fill(child: widget.navigationShell),
+          if (liveTask != null)
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: 92,
+              child: SafeArea(
+                top: false,
+                child: KadakSurface(
+                  borderRadius: 999,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  onTap: () => widget.navigationShell.goBranch(2),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          value: liveTask.status == DownloadStatus.verifying ? null : liveTask.progress,
+                          strokeWidth: 2.6,
+                          color: tokens.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          liveTask.status == DownloadStatus.verifying
+                              ? 'Verifying ${liveTask.appName}...'
+                              : liveTask.status == DownloadStatus.paused
+                                  ? 'Paused: ${liveTask.appName} (${(liveTask.progress * 100).toStringAsFixed(0)}%)'
+                                  : 'Downloading ${liveTask.appName} • ${(liveTask.progress * 100).toStringAsFixed(0)}%',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          final mgr = ref.read(downloadManagerProvider.notifier);
+                          if (liveTask.status == DownloadStatus.downloading) {
+                            mgr.pauseDownload(liveTask.id);
+                          } else if (liveTask.status == DownloadStatus.paused) {
+                            mgr.resumeDownload(liveTask.id);
+                          }
+                        },
+                        icon: Icon(
+                          liveTask.status == DownloadStatus.downloading
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 18,
+                          color: tokens.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: KadakBottomNav(
         currentIndex: widget.navigationShell.currentIndex,
         enableHaptics: prefs.hapticFeedback,

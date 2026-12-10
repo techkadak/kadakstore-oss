@@ -139,21 +139,23 @@ class KadakBottomNav extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        dest.label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                          color: active
-                              ? (tokens.neoBrutalist ? tokens.border : tokens.primary)
-                              : tokens.textSecondary,
+                    if (tokens.showNavLabels) ...[
+                      const SizedBox(height: 3),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          dest.label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                            color: active
+                                ? (tokens.neoBrutalist ? tokens.border : tokens.primary)
+                                : tokens.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

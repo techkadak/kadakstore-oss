@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glass_surface.dart';
@@ -171,11 +172,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       map.putIfAbsent(a.id, () => a);
     }
     final q = _queryCtrl.text.trim().toLowerCase();
+    final scores = <String, int>{};
     var list = map.values.where((a) {
       if (q.isNotEmpty) {
-        final match = [a.name, a.fullName, a.tagline, a.developerName, ...a.topics]
-            .any((f) => f.toLowerCase().contains(q));
-        if (!match) return false;
+        final s = smartMatchScore(a, q);
+        if (s <= 0) return false;
+        scores[a.id] = s;
       }
       if (_selectedCategory != null && a.category != _selectedCategory) return false;
       if (_selectedLicense != null && (a.license ?? '').toLowerCase() != _selectedLicense!.toLowerCase()) {
@@ -191,6 +193,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (_playStoreOnly && a.playStoreUrl == null) return false;
       return true;
     }).toList();
+
+    if (q.isNotEmpty) {
+      list.sort((a, b) => (scores[b.id] ?? 0).compareTo(scores[a.id] ?? 0));
+      return list;
+    }
 
     switch (_sortBy) {
       case 'latest':
@@ -413,6 +420,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filledTonal(
+                  tooltip: 'Compare Apps',
+                  onPressed: () => context.push('/compare'),
+                  icon: const Icon(Icons.compare_arrows_rounded),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
                   tooltip: 'Filters',
                   onPressed: _openFilterSheet,
                   icon: const Icon(Icons.tune_rounded),
@@ -455,6 +468,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     InputChip(
                       label: const Text('APK Ready'),
                       onDeleted: () => setState(() => _downloadableOnly = false),
+                    ),
+                ],
+              ),
+            ),
+          if (_queryCtrl.text.isEmpty)
+            SizedBox(
+              height: 40,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final need in const [
+                    'No login notes',
+                    'Ad-free video',
+                    'Offline maps',
+                    'Privacy password',
+                    'Music player',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        avatar: Icon(Icons.auto_awesome_rounded, size: 14, color: tokens.primary),
+                        label: Text(need),
+                        onPressed: () {
+                          _queryCtrl.text = need;
+                          _onQueryChanged(need);
+                        },
+                      ),
                     ),
                 ],
               ),
@@ -524,6 +565,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         isInstalled: installed != null,
                         enableHaptics: prefs.hapticFeedback,
                         onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                        onQuickInstallTap: () {
+                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Queued ${app.name} APK download.')),
+                          );
+                        },
                         onTap: () => context.push('/app/${app.id}', extra: app),
                       );
                     },
