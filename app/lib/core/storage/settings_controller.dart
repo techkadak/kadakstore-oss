@@ -15,6 +15,7 @@ class AppPreferencesState {
   final bool downloadNotifications;
   final bool hapticFeedback;
   final String backendBaseUrl;
+  final String rememberedEmail;
   final bool hasGithubPat;
   final String? githubPatMasked;
 
@@ -28,6 +29,7 @@ class AppPreferencesState {
     this.downloadNotifications = true,
     this.hapticFeedback = true,
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
+    this.rememberedEmail = '',
     this.hasGithubPat = false,
     this.githubPatMasked,
   });
@@ -42,6 +44,7 @@ class AppPreferencesState {
     bool? downloadNotifications,
     bool? hapticFeedback,
     String? backendBaseUrl,
+    String? rememberedEmail,
     bool? hasGithubPat,
     String? Function()? githubPatMasked,
   }) {
@@ -55,6 +58,7 @@ class AppPreferencesState {
       downloadNotifications: downloadNotifications ?? this.downloadNotifications,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
+      rememberedEmail: rememberedEmail ?? this.rememberedEmail,
       hasGithubPat: hasGithubPat ?? this.hasGithubPat,
       githubPatMasked: githubPatMasked != null ? githubPatMasked() : this.githubPatMasked,
     );
@@ -104,6 +108,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       downloadNotifications: prefsMap['downloadNotifications'] != false,
       hapticFeedback: prefsMap['hapticFeedback'] != false,
       backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
+      rememberedEmail: prefsMap['rememberedEmail']?.toString() ?? '',
       hasGithubPat: pat != null && pat.isNotEmpty,
       githubPatMasked: (pat != null && pat.length > 8) ? '${pat.substring(0, 4)}••••${pat.substring(pat.length - 4)}' : null,
     );
@@ -123,6 +128,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'downloadNotifications': state.downloadNotifications,
         'hapticFeedback': state.hapticFeedback,
         'backendBaseUrl': state.backendBaseUrl,
+        'rememberedEmail': state.rememberedEmail,
       }),
     );
   }
@@ -145,6 +151,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? downloadNotifications,
     bool? hapticFeedback,
     String? backendBaseUrl,
+    String? rememberedEmail,
   }) async {
     state = state.copyWith(
       wifiOnlyDownloads: wifiOnlyDownloads,
@@ -154,6 +161,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       downloadNotifications: downloadNotifications,
       hapticFeedback: hapticFeedback,
       backendBaseUrl: backendBaseUrl?.trim(),
+      rememberedEmail: rememberedEmail?.trim(),
     );
     await _persistPrefs();
   }

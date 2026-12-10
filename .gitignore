@@ -8,6 +8,7 @@ key.properties
 android/key.properties
 app/android/key.properties
 app/android/upload-keystore.jks
+app/android/app/google-services.json
 
 # Node / pnpm
 node_modules/

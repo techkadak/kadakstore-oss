@@ -29,6 +29,13 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Decode Firebase config if configured
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [[ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > android/app/google-services.json
+          fi
       - name: Analyze Dart code
         run: flutter analyze
       - name: Run Flutter unit & widget tests

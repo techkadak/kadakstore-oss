@@ -99,11 +99,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
 
   Future<void> _openReviewDialog(StoreApp app) async {
     final auth = ref.read(authProvider);
-    if (!auth.isSignedIn || !ref.read(backendApiProvider).isConfigured) {
+    final fbReady = ref.read(firebaseServiceProvider).isReady;
+    if (!auth.isSignedIn || (!fbReady && !ref.read(backendApiProvider).isConfigured)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Sign in with a connected backend to publish reviews.'),
+            content: const Text('Please sign in first to publish a review.'),
             action: SnackBarAction(label: 'Sign In', onPressed: () => context.push('/auth')),
           ),
         );
@@ -153,7 +154,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             FilledButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await ref.read(backendApiProvider).postReview(
+                await ref.read(catalogProvider.notifier).postAppReview(
                       appId: app.id,
                       rating: rating,
                       title: titleCtrl.text.trim(),
@@ -194,8 +195,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 title: Text(col.name),
                 subtitle: Text('${col.appIds.length} apps'),
                 onTap: () async {
-                  await ref.read(backendApiProvider).addAppToCollection(col.id, app.id);
-                  await ref.read(catalogProvider.notifier).syncUserCloudData();
+                  await ref.read(catalogProvider.notifier).addAppToUserCollection(col.id, app.id);
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
               ),
@@ -212,9 +212,10 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 FilledButton(
                   onPressed: () async {
                     if (nameCtrl.text.trim().length < 2) return;
-                    final created = await ref.read(backendApiProvider).createCollection(nameCtrl.text.trim());
-                    await ref.read(backendApiProvider).addAppToCollection(created.id, app.id);
-                    await ref.read(catalogProvider.notifier).syncUserCloudData();
+                    final created = await ref.read(catalogProvider.notifier).createUserCollection(nameCtrl.text.trim());
+                    if (created != null) {
+                      await ref.read(catalogProvider.notifier).addAppToUserCollection(created.id, app.id);
+                    }
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   child: const Text('Create'),

@@ -38,12 +38,13 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Decode signing keystore
+      - name: Decode signing keystore & Firebase config
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           if [[ -n "${KEYSTORE_BASE64:-}" ]]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
@@ -51,6 +52,9 @@ jobs:
               "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
           else
             echo "Warning: KEYSTORE_BASE64 secret not set; falling back to debug signing."
+          fi
+          if [[ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > android/app/google-services.json
           fi
 
       - name: Build signed release APK
@@ -63,7 +67,7 @@ jobs:
             flutter build apk --release
           fi
 
-      - name: Prepare release artifact & SHA-256
+      - name: Prepare release artifact, changelog & SHA-256
         id: prep
         working-directory: .
         run: |
@@ -71,16 +75,25 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="${{ inputs.tag }}"
           fi
+          VER="${TAG#v}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           cp app/build/app/outputs/flutter-apk/app-release.apk "KadakStore-OSS-${TAG}.apk"
           sha256sum "KadakStore-OSS-${TAG}.apk" > "KadakStore-OSS-${TAG}.apk.sha256"
+          awk -v ver="$VER" '
+            $0 ~ "^## \\[" ver "\\]" { in_sec=1; next }
+            /^## \[/ && in_sec { exit }
+            in_sec { print }
+          ' CHANGELOG.md > release-notes.txt || true
+          if [ ! -s release-notes.txt ]; then
+            echo "Release ${TAG} of KadakStore OSS." > release-notes.txt
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.prep.outputs.tag }}
           name: "KadakStore OSS ${{ steps.prep.outputs.tag }}"
-          generate_release_notes: true
+          body_path: release-notes.txt
           files: |
             KadakStore-OSS-${{ steps.prep.outputs.tag }}.apk
             KadakStore-OSS-${{ steps.prep.outputs.tag }}.apk.sha256

@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -15,239 +16,799 @@ class AuthScreen extends ConsumerStatefulWidget {
   ConsumerState<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends ConsumerState<AuthScreen> {
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  final _usernameCtrl = TextEditingController();
-  final _displayCtrl = TextEditingController();
-  bool _registerMode = false;
+class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStateMixin {
+  final _signInEmailCtrl = TextEditingController();
+  final _signInPassCtrl = TextEditingController();
+
+  final _signUpNameCtrl = TextEditingController();
+  final _signUpEmailCtrl = TextEditingController();
+  final _signUpPassCtrl = TextEditingController();
+  final _signUpConfirmCtrl = TextEditingController();
+
+  late final AnimationController _flipCtrl;
+  late final AnimationController _ribbonCtrl;
+
+  bool _isSignUp = false;
+  bool _obscureSignIn = true;
+  bool _obscureSignUp = true;
+  bool _rememberMe = true;
+  bool _agreeTerms = true;
+  String? _localValidationError;
+
+  @override
+  void initState() {
+    super.initState();
+    _flipCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 680));
+    _ribbonCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+
+    final savedEmail = ref.read(settingsProvider).rememberedEmail;
+    if (savedEmail.isNotEmpty) {
+      _signInEmailCtrl.text = savedEmail;
+    }
+  }
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    _usernameCtrl.dispose();
-    _displayCtrl.dispose();
+    _flipCtrl.dispose();
+    _ribbonCtrl.dispose();
+    _signInEmailCtrl.dispose();
+    _signInPassCtrl.dispose();
+    _signUpNameCtrl.dispose();
+    _signUpEmailCtrl.dispose();
+    _signUpPassCtrl.dispose();
+    _signUpConfirmCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final ok = _registerMode
-        ? await ref.read(authProvider.notifier).register(
-              email: _emailCtrl.text.trim(),
-              password: _passwordCtrl.text,
-              username: _usernameCtrl.text.trim(),
-              displayName: _displayCtrl.text.trim(),
-            )
-        : await ref.read(authProvider.notifier).login(
-              _emailCtrl.text.trim(),
-              _passwordCtrl.text,
-            );
+  void _toggleMode(bool toSignUp) {
+    setState(() {
+      _isSignUp = toSignUp;
+      _localValidationError = null;
+    });
+    if (toSignUp) {
+      _flipCtrl.forward();
+    } else {
+      _flipCtrl.reverse();
+    }
+  }
+
+  Future<void> _submitSignIn() async {
+    final email = _signInEmailCtrl.text.trim();
+    final pass = _signInPassCtrl.text;
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _localValidationError = 'Please enter a valid email address.');
+      return;
+    }
+    if (pass.isEmpty) {
+      setState(() => _localValidationError = 'Please enter your password.');
+      return;
+    }
+    setState(() => _localValidationError = null);
+
+    await ref.read(settingsProvider.notifier).updateSettings(
+          rememberedEmail: _rememberMe ? email : '',
+        );
+
+    final ok = await ref.read(authProvider.notifier).login(email, pass);
     if (ok && mounted) {
       await ref.read(catalogProvider.notifier).syncUserCloudData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Signed in and cloud-synced!')),
+          const SnackBar(content: Text('Welcome back! Cloud sync is active.')),
         );
       }
     }
   }
 
-  Future<void> _startGithubOAuth() async {
-    final backend = ref.read(backendApiProvider);
-    if (!backend.isConfigured) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Set your Backend API URL in Settings first to use GitHub OAuth.')),
-      );
+  Future<void> _submitSignUp() async {
+    final name = _signUpNameCtrl.text.trim();
+    final email = _signUpEmailCtrl.text.trim();
+    final pass = _signUpPassCtrl.text;
+    final confirm = _signUpConfirmCtrl.text;
+
+    if (name.length < 2) {
+      setState(() => _localValidationError = 'Please enter your full name.');
       return;
     }
-    try {
-      final url = await backend.getGithubAuthorizeUrl();
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) {
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _localValidationError = 'Please enter a valid email address.');
+      return;
+    }
+    if (pass.length < 6) {
+      setState(() => _localValidationError = 'Password must be at least 6 characters.');
+      return;
+    }
+    if (pass != confirm) {
+      setState(() => _localValidationError = 'Passwords do not match.');
+      return;
+    }
+    if (!_agreeTerms) {
+      setState(() => _localValidationError = 'Please agree to the Terms & Privacy Policy.');
+      return;
+    }
+    setState(() => _localValidationError = null);
+
+    final username = email.split('@').first.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final ok = await ref.read(authProvider.notifier).register(
+          email: email,
+          password: pass,
+          username: username.length >= 3 ? username : '${username}_oss',
+          displayName: name,
+        );
+    if (ok && mounted) {
+      await ref.read(catalogProvider.notifier).syncUserCloudData();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('GitHub OAuth error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Account created! Welcome to KadakStore OSS.')),
+        );
       }
     }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final resetCtrl = TextEditingController(text: _signInEmailCtrl.text.trim());
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Enter your registered email to receive a password reset link.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: resetCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email Address'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final email = resetCtrl.text.trim();
+              if (email.isEmpty || !email.contains('@')) return;
+              Navigator.pop(ctx);
+              final err = await ref.read(authProvider.notifier).sendPasswordReset(email);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(err ?? 'Password reset link sent to $email.'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Send Link'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTermsSheet() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Terms & Privacy Policy'),
+        content: const Text(
+          'KadakStore OSS is open-source (MIT License). Your email and cloud sync items (favorites, collections, theme studio settings, and app reviews) are stored securely in Firebase Authentication & Cloud Firestore solely to sync across your devices. Zero ads, zero tracking, zero telemetry.',
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final catalog = ref.watch(catalogProvider);
-    final backend = ref.read(backendApiProvider);
     final tokens = context.tokens;
 
-    final favoriteApps = catalog.allKnownApps.where((a) => catalog.favoriteIds.contains(a.id)).toList();
+    if (auth.isSignedIn) {
+      return _buildSignedInHub(context, auth, catalog, tokens);
+    }
 
-    return KadakGradientScaffold(
-      appBar: AppBar(title: Text(auth.isSignedIn ? 'Account & Cloud Sync' : 'Sign In / Cloud Sync')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+    final disableMotion = tokens.animationIntensity.scale == 0;
+    const goldPrimary = Color(0xFFF4C414);
+    const goldDeep = Color(0xFFD89B0C);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF07070A),
+      body: Stack(
         children: [
-          if (!auth.isSignedIn) ...[
-            if (!backend.isConfigured)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: KadakSurface(
-                  padding: const EdgeInsets.all(14),
-                  borderColor: tokens.warning,
+          // Flowing Silk Ribbon Backdrop (Login V7)
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _ribbonCtrl,
+              builder: (_, _) => CustomPaint(
+                painter: _SilkRibbonPainter(
+                  phase: disableMotion ? 0.2 : _ribbonCtrl.value * 2 * math.pi,
+                  gold: goldPrimary,
+                  accent: tokens.primary,
+                ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(Icons.cloud_off_rounded, color: tokens.warning),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Guest Mode active. Configure your deployed Backend API URL in Settings to enable Email/GitHub Login & Cloud Sync.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      IconButton(
+                        onPressed: () => context.canPop() ? context.pop() : context.go('/discover'),
+                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                       ),
                       TextButton(
-                        onPressed: () => context.push('/settings'),
-                        child: const Text('Settings'),
+                        onPressed: () => context.go('/discover'),
+                        child: Text(
+                          'Continue as Guest',
+                          style: TextStyle(color: goldPrimary.withValues(alpha: 0.9), fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            KadakSurface(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Login')),
-                      ButtonSegment(value: true, label: Text('Create Account')),
-                    ],
-                    selected: {_registerMode},
-                    onSelectionChanged: (s) => setState(() => _registerMode = s.first),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_registerMode) ...[
-                    TextField(
-                      controller: _usernameCtrl,
-                      decoration: const InputDecoration(labelText: 'Username (letters, numbers, _)'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _displayCtrl,
-                      decoration: const InputDecoration(labelText: 'Display Name'),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _passwordCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
-                  ),
-                  if (auth.error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(auth.error!, style: TextStyle(color: tokens.danger, fontSize: 13)),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: auth.loading ? null : _submit,
-                    child: auth.loading
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(_registerMode ? 'Register' : 'Sign In'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: auth.loading ? null : _startGithubOAuth,
-                    icon: const Icon(Icons.code_rounded),
-                    label: const Text('Continue with GitHub OAuth'),
-                  ),
-                ],
-              ),
-            ),
-          ] else ...[
-            KadakSurface(
-              padding: const EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                    backgroundImage: auth.user?.avatarUrl != null ? NetworkImage(auth.user!.avatarUrl!) : null,
-                    child: auth.user?.avatarUrl == null ? Icon(Icons.person, color: tokens.primary) : null,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              auth.user!.displayName,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            if (auth.user!.isAdmin) ...[
-                              const SizedBox(width: 8),
-                              Chip(label: const Text('ADMIN'), visualDensity: VisualDensity.compact),
-                            ],
-                          ],
-                        ),
-                        Text('@${auth.user!.username} • ${auth.user!.email ?? 'GitHub OAuth'}',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Logout',
-                    onPressed: () => ref.read(authProvider.notifier).logout(),
-                    icon: Icon(Icons.logout_rounded, color: tokens.danger),
-                  ),
-                ],
-              ),
-            ),
-            if (auth.user!.isAdmin) ...[
-              const SizedBox(height: 12),
-              KadakSurface(
-                padding: const EdgeInsets.all(14),
-                borderColor: tokens.primary,
-                onTap: () => context.push('/admin'),
-                child: Row(
-                  children: [
-                    Icon(Icons.admin_panel_settings_rounded, color: tokens.primary),
-                    const SizedBox(width: 12),
-                    const Expanded(child: Text('Open Developer / Admin Console')),
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-              ),
-            ],
-            if (catalog.collections.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text('Your Cloud Collections', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              ...catalog.collections.map((c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: KadakSurface(
-                      padding: const EdgeInsets.all(12),
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.folder_special_rounded, color: tokens.primary),
-                        title: Text(c.name),
-                        subtitle: Text('${c.appIds.length} saved apps'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () async {
-                            await ref.read(backendApiProvider).deleteCollection(c.id);
-                            await ref.read(catalogProvider.notifier).syncUserCloudData();
+
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: AnimatedBuilder(
+                          animation: _flipCtrl,
+                          builder: (context, _) {
+                            final t = disableMotion ? (_isSignUp ? 1.0 : 0.0) : _flipCtrl.value;
+                            final angle = t * math.pi;
+                            final showBack = angle > math.pi / 2;
+                            final inTransition = !disableMotion && (t > 0.34 && t < 0.66);
+
+                            return Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, 0.0011)
+                                ..rotateY(angle),
+                              child: Transform(
+                                alignment: Alignment.center,
+                                transform: showBack ? Matrix4.rotationY(math.pi) : Matrix4.identity(),
+                                child: _OctagonalGlassCard(
+                                  borderColor: goldPrimary.withValues(alpha: 0.36),
+                                  child: inTransition
+                                      ? _buildMidFlipShield(goldPrimary)
+                                      : (showBack
+                                          ? _buildCreateAccountForm(auth, goldPrimary, goldDeep)
+                                          : _buildWelcomeBackForm(auth, goldPrimary, goldDeep)),
+                                ),
+                              ),
+                            );
                           },
                         ),
                       ),
                     ),
-                  )),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMidFlipShield(Color gold) {
+    return SizedBox(
+      height: 360,
+      child: Center(
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: Colors.white.withValues(alpha: 0.08),
+            border: Border.all(color: gold.withValues(alpha: 0.55), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: gold.withValues(alpha: 0.25),
+                blurRadius: 24,
+              ),
             ],
+          ),
+          child: Icon(Icons.bolt_rounded, size: 38, color: gold),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeBackForm(AuthState auth, Color gold, Color goldDeep) {
+    final errorMsg = _localValidationError ?? auth.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Welcome Back',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Sign in to your secure KadakStore OSS account',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13.5),
+        ),
+        const SizedBox(height: 24),
+
+        _V7FieldLabel('Email Address'),
+        const SizedBox(height: 6),
+        _V7Input(
+          controller: _signInEmailCtrl,
+          hint: 'name@domain.com',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          accent: gold,
+        ),
+        const SizedBox(height: 16),
+
+        _V7FieldLabel('Password'),
+        const SizedBox(height: 6),
+        _V7Input(
+          controller: _signInPassCtrl,
+          hint: '••••••••••••',
+          icon: Icons.lock_outline_rounded,
+          obscure: _obscureSignIn,
+          accent: gold,
+          suffix: IconButton(
+            onPressed: () => setState(() => _obscureSignIn = !_obscureSignIn),
+            icon: Icon(
+              _obscureSignIn ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              color: Colors.white54,
+              size: 20,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 8,
+          children: [
+            GestureDetector(
+              onTap: () => setState(() => _rememberMe = !_rememberMe),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: Checkbox(
+                      value: _rememberMe,
+                      activeColor: gold,
+                      checkColor: Colors.black,
+                      side: const BorderSide(color: Colors.white38),
+                      onChanged: (v) => setState(() => _rememberMe = v ?? true),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('Remember me', style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 12.5)),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onTap: _showForgotPasswordDialog,
+              child: Text(
+                'Forgot password?',
+                style: TextStyle(color: gold, fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+
+        if (errorMsg != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.redAccent.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+            ),
+            child: Text(errorMsg, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
+          ),
+        ],
+
+        const SizedBox(height: 20),
+        _GoldGradientButton(
+          label: 'Sign In',
+          loading: auth.loading,
+          gold: gold,
+          goldDeep: goldDeep,
+          onPressed: _submitSignIn,
+        ),
+
+        const SizedBox(height: 18),
+        _V7Divider(),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: _ProviderButton(
+                label: 'Google',
+                icon: Icons.g_mobiledata_rounded,
+                onTap: auth.loading
+                    ? null
+                    : () async {
+                        final ok = await ref.read(authProvider.notifier).signInWithGoogle();
+                        if (ok && mounted) await ref.read(catalogProvider.notifier).syncUserCloudData();
+                      },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ProviderButton(
+                label: 'GitHub',
+                icon: Icons.code_rounded,
+                onTap: auth.loading
+                    ? null
+                    : () async {
+                        final ok = await ref.read(authProvider.notifier).signInWithGithub();
+                        if (ok && mounted) await ref.read(catalogProvider.notifier).syncUserCloudData();
+                      },
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 20),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              "Don't have an account? ",
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+            ),
+            GestureDetector(
+              onTap: () => _toggleMode(true),
+              child: Text(
+                'Sign up',
+                style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCreateAccountForm(AuthState auth, Color gold, Color goldDeep) {
+    final errorMsg = _localValidationError ?? auth.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Create Account',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Join us today and set up your cloud-synced store',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13.5),
+        ),
+        const SizedBox(height: 20),
+
+        _V7FieldLabel('Full Name'),
+        const SizedBox(height: 6),
+        _V7Input(
+          controller: _signUpNameCtrl,
+          hint: 'Your Name',
+          icon: Icons.person_outline_rounded,
+          accent: gold,
+        ),
+        const SizedBox(height: 14),
+
+        _V7FieldLabel('Email Address'),
+        const SizedBox(height: 6),
+        _V7Input(
+          controller: _signUpEmailCtrl,
+          hint: 'name@domain.com',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          accent: gold,
+        ),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _V7FieldLabel('Password'),
+                  const SizedBox(height: 6),
+                  _V7Input(
+                    controller: _signUpPassCtrl,
+                    hint: 'Min 6 chars',
+                    icon: Icons.lock_outline_rounded,
+                    obscure: _obscureSignUp,
+                    accent: gold,
+                    suffix: IconButton(
+                      onPressed: () => setState(() => _obscureSignUp = !_obscureSignUp),
+                      icon: Icon(
+                        _obscureSignUp ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        color: Colors.white54,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _V7FieldLabel('Confirm'),
+                  const SizedBox(height: 6),
+                  _V7Input(
+                    controller: _signUpConfirmCtrl,
+                    hint: 'Repeat',
+                    icon: Icons.verified_user_outlined,
+                    obscure: _obscureSignUp,
+                    accent: gold,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: Checkbox(
+                value: _agreeTerms,
+                activeColor: gold,
+                checkColor: Colors.black,
+                side: const BorderSide(color: Colors.white38),
+                onChanged: (v) => setState(() => _agreeTerms = v ?? false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: _showTermsSheet,
+                child: RichText(
+                  text: TextSpan(
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 12),
+                    children: [
+                      const TextSpan(text: 'I agree to the '),
+                      TextSpan(
+                        text: 'Terms & Privacy Policy',
+                        style: TextStyle(color: gold, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        if (errorMsg != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.redAccent.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+            ),
+            child: Text(errorMsg, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
+          ),
+        ],
+
+        const SizedBox(height: 18),
+        _GoldGradientButton(
+          label: 'Create Account',
+          loading: auth.loading,
+          gold: gold,
+          goldDeep: goldDeep,
+          onPressed: _submitSignUp,
+        ),
+
+        const SizedBox(height: 16),
+        _V7Divider(),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: _ProviderButton(
+                label: 'Google',
+                icon: Icons.g_mobiledata_rounded,
+                onTap: auth.loading
+                    ? null
+                    : () async {
+                        final ok = await ref.read(authProvider.notifier).signInWithGoogle();
+                        if (ok && mounted) await ref.read(catalogProvider.notifier).syncUserCloudData();
+                      },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ProviderButton(
+                label: 'GitHub',
+                icon: Icons.code_rounded,
+                onTap: auth.loading
+                    ? null
+                    : () async {
+                        final ok = await ref.read(authProvider.notifier).signInWithGithub();
+                        if (ok && mounted) await ref.read(catalogProvider.notifier).syncUserCloudData();
+                      },
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 18),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Already have an account? ',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+            ),
+            GestureDetector(
+              onTap: () => _toggleMode(false),
+              child: Text(
+                'Sign in',
+                style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSignedInHub(
+    BuildContext context,
+    AuthState auth,
+    CatalogState catalog,
+    KadakDesignTokens tokens,
+  ) {
+    final favoriteApps = catalog.allKnownApps.where((a) => catalog.favoriteIds.contains(a.id)).toList();
+    return KadakGradientScaffold(
+      appBar: AppBar(title: const Text('Account & Cloud Sync')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+        children: [
+          KadakSurface(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: tokens.primary.withValues(alpha: 0.2),
+                  backgroundImage: auth.user?.avatarUrl != null ? NetworkImage(auth.user!.avatarUrl!) : null,
+                  child: auth.user?.avatarUrl == null ? Icon(Icons.person, color: tokens.primary) : null,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              auth.user!.displayName,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          if (auth.user!.isAdmin) ...[
+                            const SizedBox(width: 8),
+                            const Chip(label: Text('ADMIN'), visualDensity: VisualDensity.compact),
+                          ],
+                        ],
+                      ),
+                      Text(
+                        '@${auth.user!.username} • ${auth.user!.email ?? 'Firebase Synced'}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Sign Out',
+                  onPressed: () => ref.read(authProvider.notifier).logout(),
+                  icon: Icon(Icons.logout_rounded, color: tokens.danger),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          KadakSurface(
+            padding: const EdgeInsets.all(14),
+            onTap: () async {
+              await ref.read(authProvider.notifier).syncThemeToCloud(ref.read(settingsProvider).theme);
+              await ref.read(catalogProvider.notifier).syncUserCloudData();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Theme, bookmarks & collections synced to cloud!')),
+                );
+              }
+            },
+            child: Row(
+              children: [
+                Icon(Icons.cloud_done_rounded, color: tokens.success),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('Sync Preferences & Bookmarks Now')),
+                const Icon(Icons.sync_rounded),
+              ],
+            ),
+          ),
+
+          if (auth.user!.isAdmin) ...[
+            const SizedBox(height: 12),
+            KadakSurface(
+              padding: const EdgeInsets.all(14),
+              borderColor: tokens.primary,
+              onTap: () => context.push('/admin'),
+              child: Row(
+                children: [
+                  Icon(Icons.admin_panel_settings_rounded, color: tokens.primary),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Open Developer / Admin Console')),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ],
+
+          if (catalog.collections.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text('Cloud Collections', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            ...catalog.collections.map((c) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: KadakSurface(
+                    padding: const EdgeInsets.all(12),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.folder_special_rounded, color: tokens.primary),
+                      title: Text(c.name),
+                      subtitle: Text('${c.appIds.length} saved apps'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => ref.read(catalogProvider.notifier).deleteUserCollection(c.id),
+                      ),
+                    ),
+                  ),
+                )),
           ],
 
           const SizedBox(height: 20),
@@ -257,7 +818,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           if (favoriteApps.isEmpty)
             KadakSurface(
               padding: const EdgeInsets.all(16),
-              child: Text('Bookmark any app to access it here offline or synced across devices.',
+              child: Text('Bookmark any app to access it here and sync across your devices.',
                   style: Theme.of(context).textTheme.bodySmall),
             )
           else
@@ -273,6 +834,323 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 )),
         ],
       ),
+    );
+  }
+}
+
+class _OctagonCardClipper extends CustomClipper<Path> {
+  final double cut;
+  const _OctagonCardClipper({this.cut = 28});
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..moveTo(cut, 0)
+      ..lineTo(w - cut, 0)
+      ..lineTo(w, cut)
+      ..lineTo(w, h - cut)
+      ..lineTo(w - cut, h)
+      ..lineTo(cut, h)
+      ..lineTo(0, h - cut)
+      ..lineTo(0, cut)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant _OctagonCardClipper oldClipper) => oldClipper.cut != cut;
+}
+
+class _OctagonBorderPainter extends CustomPainter {
+  final double cut;
+  final Color color;
+  const _OctagonBorderPainter({required this.cut, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _OctagonCardClipper(cut: cut).getClip(size);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.25
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          color,
+          Colors.white.withValues(alpha: 0.14),
+          color.withValues(alpha: 0.5),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OctagonBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.cut != cut;
+}
+
+class _OctagonalGlassCard extends StatelessWidget {
+  final Widget child;
+  final Color borderColor;
+
+  const _OctagonalGlassCard({required this.child, required this.borderColor});
+
+  @override
+  Widget build(BuildContext context) {
+    const cut = 26.0;
+    return CustomPaint(
+      foregroundPainter: _OctagonBorderPainter(cut: cut, color: borderColor),
+      child: ClipPath(
+        clipper: const _OctagonCardClipper(cut: cut),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 26),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xCC18181D),
+                  const Color(0xDD101014),
+                ],
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SilkRibbonPainter extends CustomPainter {
+  final double phase;
+  final Color gold;
+  final Color accent;
+
+  const _SilkRibbonPainter({required this.phase, required this.gold, required this.accent});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final glow = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0.0, -0.1),
+        radius: 0.85,
+        colors: [
+          gold.withValues(alpha: 0.16),
+          accent.withValues(alpha: 0.05),
+          Colors.transparent,
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, glow);
+
+    for (var i = 0; i < 3; i++) {
+      final dy = math.sin(phase + i * 1.1) * 18;
+      final path = Path()
+        ..moveTo(-40, h * (0.34 + i * 0.12) + dy)
+        ..cubicTo(
+          w * 0.28,
+          h * (0.18 + i * 0.09) - dy,
+          w * 0.68,
+          h * (0.62 - i * 0.08) + dy,
+          w + 40,
+          h * (0.38 + i * 0.1) - dy,
+        );
+      final ribbonPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (28 - i * 6).toDouble()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
+        ..shader = LinearGradient(
+          colors: [
+            Colors.transparent,
+            gold.withValues(alpha: 0.28 - i * 0.06),
+            accent.withValues(alpha: 0.16),
+            Colors.transparent,
+          ],
+        ).createShader(Offset.zero & size);
+      canvas.drawPath(path, ribbonPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SilkRibbonPainter oldDelegate) => oldDelegate.phase != phase;
+}
+
+class _V7FieldLabel extends StatelessWidget {
+  final String text;
+  const _V7FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.86),
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _V7Input extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final Color accent;
+  final Widget? suffix;
+
+  const _V7Input({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.obscure = false,
+    this.keyboardType,
+    required this.accent,
+    this.suffix,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: keyboardType,
+      style: const TextStyle(color: Colors.white, fontSize: 14),
+      cursorColor: accent,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.36), fontSize: 13.5),
+        prefixIcon: Icon(icon, color: Colors.white54, size: 19),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.06),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: accent, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _GoldGradientButton extends StatelessWidget {
+  final String label;
+  final bool loading;
+  final Color gold;
+  final Color goldDeep;
+  final VoidCallback onPressed;
+
+  const _GoldGradientButton({
+    required this.label,
+    required this.loading,
+    required this.gold,
+    required this.goldDeep,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [gold, goldDeep]),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: gold.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: loading ? null : onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            child: Center(
+              child: loading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.black),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.black),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _V7Divider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.12))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            'or continue with',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+          ),
+        ),
+        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.12))),
+      ],
+    );
+  }
+}
+
+class _ProviderButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _ProviderButton({required this.label, required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.white.withValues(alpha: 0.05),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      icon: Icon(icon, size: 20),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 }

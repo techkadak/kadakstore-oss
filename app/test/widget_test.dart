@@ -8,6 +8,7 @@ import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/widgets/app_card.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
+import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
 void main() {
@@ -124,5 +125,37 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     await tester.tap(find.text('Downloads'));
     expect(selected, 2);
+  });
+
+  testWidgets('AuthScreen Login V7 flips smoothly between Sign In and Create Account', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildKadakTheme(
+            const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+            platformBrightness: Brightness.dark,
+          ),
+          home: const AuthScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sign up'));
+    await tester.tap(find.text('Sign up'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 450));
+
+    expect(find.text('Create Account'), findsWidgets);
+
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.tap(find.text('Sign in'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 450));
+
+    expect(find.text('Welcome Back'), findsOneWidget);
   });
 }

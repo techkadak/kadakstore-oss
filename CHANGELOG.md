@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-10
+### Added
+- **Firebase Auth & Cloud Firestore Integration:** Sign Up, Sign In, Password Reset, and Google/GitHub Sign-In backed by Firebase Authentication (`com.techkadak.kadakstore`), plus Cloud Firestore sync for bookmarks, collections, theme studio preferences, download history, and app reviews.
+- **Login Form V7 Experience:** Animated silk-ribbon backdrop, chamfered octagonal frosted glass card, 3D flip transition between Sign In and Create Account, Remember Me, and Forgot Password reset flow.
+- **Inline In-App Update Pop-up:** Detects new signed GitHub Releases immediately on startup and lets you download, verify SHA-256 checksums, and launch installation right inside the update pop-up dialog.
+
 ## [1.0.0] - 2026-12-10
 ### Added
 - Initial release of **KadakStore OSS** (`com.techkadak.kadakstore`).

@@ -135,71 +135,39 @@ class _MainNavigationShell extends ConsumerStatefulWidget {
 class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   String? _promptedTag;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final curr = ref.read(selfUpdaterProvider);
+      _maybePrompt(curr);
+    });
+  }
+
+  void _maybePrompt(SelfUpdateState next) {
+    if (next.hasGithubUpdate &&
+        !next.dismissed &&
+        next.availableUpdate != null &&
+        _promptedTag != next.availableUpdate!.tagName) {
+      _promptedTag = next.availableUpdate!.tagName;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showUpdateDialog(next.availableUpdate!);
+      });
+    }
+  }
+
   void _showUpdateDialog(SelfUpdateInfo info) {
     showDialog<void>(
       context: context,
       barrierDismissible: !info.isMandatory,
-      builder: (ctx) => PopScope(
-        canPop: !info.isMandatory,
-        child: AlertDialog(
-          title: Text(info.isMandatory
-              ? 'Critical Update Required (v${info.latestVersion})'
-              : 'Update Available (v${info.latestVersion})'),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Signed GitHub Release • ${formatBytes(info.apkSizeBytes)}',
-                  style: Theme.of(ctx).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  info.releaseNotes.isEmpty
-                      ? 'New features, security verification improvements, and bug fixes.'
-                      : info.releaseNotes,
-                  maxLines: 8,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            if (!info.isMandatory)
-              TextButton(
-                onPressed: () {
-                  ref.read(selfUpdaterProvider.notifier).dismissDialog();
-                  Navigator.pop(ctx);
-                },
-                child: const Text('Later'),
-              ),
-            FilledButton.icon(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/self-update');
-              },
-              icon: const Icon(Icons.system_update_rounded, size: 18),
-              label: const Text('Update Now'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _InAppUpdatePopupDialog(info: info),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen<SelfUpdateState>(selfUpdaterProvider, (prev, next) {
-      if (next.hasGithubUpdate &&
-          !next.dismissed &&
-          next.availableUpdate != null &&
-          _promptedTag != next.availableUpdate!.tagName) {
-        _promptedTag = next.availableUpdate!.tagName;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showUpdateDialog(next.availableUpdate!);
-        });
-      }
+      _maybePrompt(next);
     });
 
     final tasks = ref.watch(downloadManagerProvider);
@@ -242,6 +210,138 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             activeIcon: Icons.tune_rounded,
             label: 'Hub',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InAppUpdatePopupDialog extends ConsumerWidget {
+  final SelfUpdateInfo info;
+  const _InAppUpdatePopupDialog({required this.info});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(selfUpdaterProvider);
+    final tokens = context.tokens;
+
+    final notesLines = info.releaseNotes
+        .split('\n')
+        .map((l) => l.trim().replaceFirst(RegExp(r'^[-*•]\s*'), ''))
+        .where((l) => l.isNotEmpty && !l.startsWith('#'))
+        .take(6)
+        .toList();
+
+    return PopScope(
+      canPop: !info.isMandatory && !state.downloading,
+      child: AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: (info.isMandatory ? tokens.danger : tokens.primary).withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.system_update_rounded,
+                color: info.isMandatory ? tokens.danger : tokens.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    info.isMandatory ? 'Critical Update Ready' : 'App Update Available',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'v${state.currentVersion} → v${info.latestVersion}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.primary),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Signed GitHub Release • ${formatBytes(info.apkSizeBytes)}${info.apkSha256 != null ? ' • SHA-256' : ''}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              Text("What's New", style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              if (notesLines.isEmpty)
+                const Text('New features, UI improvements, and bug fixes.')
+              else
+                ...notesLines.map(
+                  (line) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.check_circle_rounded, size: 15, color: tokens.success),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(line, style: Theme.of(context).textTheme.bodySmall)),
+                      ],
+                    ),
+                  ),
+                ),
+              if (state.downloading) ...[
+                const SizedBox(height: 14),
+                LinearProgressIndicator(value: state.downloadProgress),
+                const SizedBox(height: 6),
+                Text(
+                  '${(state.downloadProgress * 100).toStringAsFixed(0)}% downloading & verifying checksum...',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+              if (state.error != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  state.error!,
+                  style: TextStyle(color: tokens.danger, fontSize: 12),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          if (!info.isMandatory && !state.downloading)
+            TextButton(
+              onPressed: () {
+                ref.read(selfUpdaterProvider.notifier).dismissDialog();
+                Navigator.pop(context);
+              },
+              child: const Text('Later'),
+            ),
+          if (!state.downloading)
+            FilledButton.icon(
+              onPressed: () {
+                if (state.downloadedPath != null) {
+                  ref.read(platformServiceProvider).installApk(state.downloadedPath!);
+                } else {
+                  ref.read(selfUpdaterProvider.notifier).downloadAndInstallGithubUpdate();
+                }
+              },
+              icon: Icon(
+                state.downloadedPath != null ? Icons.install_mobile_rounded : Icons.download_rounded,
+                size: 18,
+              ),
+              label: Text(
+                state.downloadedPath != null
+                    ? 'Install Update'
+                    : (state.error != null ? 'Retry Update' : 'Update Now'),
+              ),
+            ),
         ],
       ),
     );

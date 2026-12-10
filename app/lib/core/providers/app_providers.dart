@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import '../config/app_config.dart';
 import '../models/models.dart';
 import '../network/backend_api_service.dart';
+import '../network/firebase_service.dart';
 import '../network/github_api_service.dart';
 import '../platform/android_platform_service.dart';
 import '../storage/local_database.dart';
@@ -26,6 +28,8 @@ final githubApiProvider = Provider<GitHubApiService>((ref) {
   final settings = ref.read(settingsProvider.notifier);
   return GitHubApiService(readPat: settings.readGithubPat);
 });
+
+final firebaseServiceProvider = Provider<FirebaseService>((ref) => FirebaseService());
 
 final backendApiProvider = Provider<BackendApiService>((ref) {
   final settings = ref.read(settingsProvider.notifier);
@@ -58,13 +62,26 @@ class AuthState {
 
 class AuthController extends StateNotifier<AuthState> {
   final BackendApiService _backend;
+  final FirebaseService _firebase;
   final SettingsController _settings;
   StreamSubscription<Uri>? _linkSub;
 
-  AuthController(this._backend, this._settings) : super(const AuthState());
+  AuthController(this._backend, this._firebase, this._settings) : super(const AuthState());
 
   Future<void> init() async {
     _listenDeepLinks();
+    final fbReady = await _firebase.ensureInitialized();
+    if (fbReady) {
+      final fbUser = _firebase.currentStoreUser();
+      if (fbUser != null) {
+        state = state.copyWith(user: () => fbUser);
+        final remoteTheme = await _firebase.fetchThemePreferences(fbUser.id).catchError((_) => null);
+        if (remoteTheme != null) {
+          await _settings.updateTheme(remoteTheme);
+        }
+        return;
+      }
+    }
     if (!_backend.isConfigured) return;
     final tokens = await _settings.readJwtTokens();
     if (tokens.access == null) return;
@@ -94,22 +111,52 @@ class AuthController extends StateNotifier<AuthState> {
     } catch (_) {}
   }
 
-  Future<bool> login(String email, String password) async {
-    if (!_backend.isConfigured) {
-      state = state.copyWith(error: () => 'Configure Backend API URL in Settings first.');
-      return false;
+  String _friendlyAuthError(Object e) {
+    if (e is FirebaseAuthException) {
+      switch (e.code) {
+        case 'user-not-found':
+        case 'wrong-password':
+        case 'invalid-credential':
+          return 'Invalid email or password.';
+        case 'email-already-in-use':
+          return 'An account already exists for this email.';
+        case 'weak-password':
+          return 'Password must be at least 6 characters.';
+        case 'invalid-email':
+          return 'Please enter a valid email address.';
+        case 'operation-not-allowed':
+          return 'Enable this sign-in method in Firebase Console → Authentication.';
+        case 'too-many-requests':
+          return 'Too many attempts. Please try again in a moment.';
+        default:
+          return e.message ?? 'Authentication failed (${e.code}).';
+      }
     }
+    if (e is DioException) {
+      final msg = e.response?.data is Map ? e.response!.data['error']?.toString() : e.message;
+      return msg ?? 'Network request failed.';
+    }
+    return e.toString();
+  }
+
+  Future<bool> login(String email, String password) async {
     state = state.copyWith(loading: true, error: () => null);
     try {
+      final fbReady = await _firebase.ensureInitialized();
+      if (fbReady) {
+        final user = await _firebase.signInWithEmail(email: email, password: password);
+        state = AuthState(user: user, loading: false);
+        return true;
+      }
+      if (!_backend.isConfigured) {
+        state = state.copyWith(loading: false, error: () => 'Firebase is not initialized yet.');
+        return false;
+      }
       final user = await _backend.login(email: email, password: password);
       state = AuthState(user: user, loading: false);
       return true;
-    } on DioException catch (e) {
-      final msg = e.response?.data is Map ? e.response!.data['error']?.toString() : e.message;
-      state = state.copyWith(loading: false, error: () => msg ?? 'Login failed');
-      return false;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => e.toString());
+      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
       return false;
     }
   }
@@ -120,12 +167,22 @@ class AuthController extends StateNotifier<AuthState> {
     required String username,
     required String displayName,
   }) async {
-    if (!_backend.isConfigured) {
-      state = state.copyWith(error: () => 'Configure Backend API URL in Settings first.');
-      return false;
-    }
     state = state.copyWith(loading: true, error: () => null);
     try {
+      final fbReady = await _firebase.ensureInitialized();
+      if (fbReady) {
+        final user = await _firebase.signUpWithEmail(
+          fullName: displayName.isNotEmpty ? displayName : username,
+          email: email,
+          password: password,
+        );
+        state = AuthState(user: user, loading: false);
+        return true;
+      }
+      if (!_backend.isConfigured) {
+        state = state.copyWith(loading: false, error: () => 'Firebase is not initialized yet.');
+        return false;
+      }
       final user = await _backend.register(
         email: email,
         password: password,
@@ -134,13 +191,54 @@ class AuthController extends StateNotifier<AuthState> {
       );
       state = AuthState(user: user, loading: false);
       return true;
-    } on DioException catch (e) {
-      final msg = e.response?.data is Map ? e.response!.data['error']?.toString() : e.message;
-      state = state.copyWith(loading: false, error: () => msg ?? 'Registration failed');
+    } catch (e) {
+      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      return false;
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(loading: true, error: () => null);
+    try {
+      final fbReady = await _firebase.ensureInitialized();
+      if (!fbReady) {
+        state = state.copyWith(loading: false, error: () => 'Firebase unavailable on this build.');
+        return false;
+      }
+      final user = await _firebase.signInWithGoogle();
+      state = AuthState(user: user, loading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      return false;
+    }
+  }
+
+  Future<bool> signInWithGithub() async {
+    state = state.copyWith(loading: true, error: () => null);
+    try {
+      final fbReady = await _firebase.ensureInitialized();
+      if (fbReady) {
+        final user = await _firebase.signInWithGithub();
+        state = AuthState(user: user, loading: false);
+        return true;
+      }
+      state = state.copyWith(loading: false, error: () => 'GitHub Sign-In requires Firebase Auth or Backend OAuth.');
       return false;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => e.toString());
+      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
       return false;
+    }
+  }
+
+  Future<String?> sendPasswordReset(String email) async {
+    try {
+      final fbReady = await _firebase.ensureInitialized();
+      if (!fbReady) return 'Password reset requires Firebase Auth.';
+      await _firebase.sendPasswordReset(email);
+      return null;
+    } catch (e) {
+      return _friendlyAuthError(e);
     }
   }
 
@@ -158,13 +256,22 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> syncThemeToCloud(ThemeStudioConfig theme) async {
-    if (!_backend.isConfigured || !state.isSignedIn) return;
-    try {
-      await _backend.syncThemePreferences(theme);
-    } catch (_) {}
+    final user = state.user;
+    if (user == null) return;
+    if (_firebase.isReady) {
+      try {
+        await _firebase.saveThemePreferences(user.id, theme);
+      } catch (_) {}
+    }
+    if (_backend.isConfigured) {
+      try {
+        await _backend.syncThemePreferences(theme);
+      } catch (_) {}
+    }
   }
 
   Future<void> logout() async {
+    await _firebase.signOut();
     await _backend.logout();
     state = const AuthState();
   }
@@ -177,7 +284,11 @@ class AuthController extends StateNotifier<AuthState> {
 }
 
 final authProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
-  return AuthController(ref.read(backendApiProvider), ref.read(settingsProvider.notifier));
+  return AuthController(
+    ref.read(backendApiProvider),
+    ref.read(firebaseServiceProvider),
+    ref.read(settingsProvider.notifier),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -394,18 +505,32 @@ class CatalogController extends StateNotifier<CatalogState> {
   }
 
   Future<void> syncUserCloudData() async {
-    if (!_backend.isConfigured || !_ref.read(authProvider).isSignedIn) return;
-    try {
-      final [favs, cols] = await Future.wait([
-        _backend.fetchFavorites(),
-        _backend.fetchCollections(),
-      ]);
-      final mergedFavs = {...state.favoriteIds, ...(favs as List<StoreApp>).map((a) => a.id)};
-      state = state.copyWith(
-        favoriteIds: mergedFavs,
-        collections: cols as List<UserCollection>,
-      );
-    } catch (_) {}
+    final user = _ref.read(authProvider).user;
+    if (user == null) return;
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      try {
+        final favs = await fb.fetchFavoriteIds(user.id);
+        final cols = await fb.fetchCollections(user.id);
+        state = state.copyWith(
+          favoriteIds: {...state.favoriteIds, ...favs},
+          collections: cols,
+        );
+      } catch (_) {}
+    }
+    if (_backend.isConfigured) {
+      try {
+        final [favs, cols] = await Future.wait([
+          _backend.fetchFavorites(),
+          _backend.fetchCollections(),
+        ]);
+        final mergedFavs = {...state.favoriteIds, ...(favs as List<StoreApp>).map((a) => a.id)};
+        state = state.copyWith(
+          favoriteIds: mergedFavs,
+          collections: cols as List<UserCollection>,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> toggleFavorite(String appId) async {
@@ -419,34 +544,164 @@ class CatalogController extends StateNotifier<CatalogState> {
     state = state.copyWith(favoriteIds: next);
     await _db.setFavorite(appId, adding);
 
-    if (_backend.isConfigured && _ref.read(authProvider).isSignedIn) {
-      try {
-        await _backend.setFavorite(appId, adding);
-      } catch (_) {}
+    final user = _ref.read(authProvider).user;
+    if (user == null) return;
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      fb.setFavorite(user.id, appId, adding).catchError((_) {});
+    }
+    if (_backend.isConfigured) {
+      _backend.setFavorite(appId, adding).catchError((_) {});
+    }
+  }
+
+  Future<UserCollection?> createUserCollection(String name) async {
+    final user = _ref.read(authProvider).user;
+    if (user == null) return null;
+    final fb = _ref.read(firebaseServiceProvider);
+    UserCollection? created;
+    if (fb.isReady) {
+      created = await fb.createCollection(user.id, name);
+    } else if (_backend.isConfigured) {
+      created = await _backend.createCollection(name);
+    }
+    await syncUserCloudData();
+    return created;
+  }
+
+  Future<void> addAppToUserCollection(String collectionId, String appId) async {
+    final user = _ref.read(authProvider).user;
+    if (user == null) return;
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      await fb.addAppToCollection(user.id, collectionId, appId);
+    } else if (_backend.isConfigured) {
+      await _backend.addAppToCollection(collectionId, appId);
+    }
+    await syncUserCloudData();
+  }
+
+  Future<void> deleteUserCollection(String collectionId) async {
+    final user = _ref.read(authProvider).user;
+    if (user == null) return;
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      await fb.deleteCollection(user.id, collectionId);
+    } else if (_backend.isConfigured) {
+      await _backend.deleteCollection(collectionId);
+    }
+    await syncUserCloudData();
+  }
+
+  Future<void> postAppReview({
+    required String appId,
+    required int rating,
+    required String title,
+    required String body,
+    required String appVersion,
+  }) async {
+    final user = _ref.read(authProvider).user;
+    if (user == null) return;
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      await fb.postAppReview(
+        appId: appId,
+        user: user,
+        rating: rating,
+        title: title,
+        body: body,
+        appVersion: appVersion,
+      );
+    }
+    if (_backend.isConfigured) {
+      await _backend.postReview(
+        appId: appId,
+        rating: rating,
+        title: title,
+        body: body,
+        appVersion: appVersion,
+      );
     }
   }
 
   Future<StoreApp?> loadFullAppDetails(StoreApp base) async {
+    StoreApp resolved = base;
     if (_backend.isConfigured) {
       try {
-        final full = await _backend.getAppDetails(base.id);
-        await _db.cacheApps([full]);
-        return full;
+        resolved = await _backend.getAppDetails(base.id);
+      } catch (_) {}
+    } else {
+      try {
+        final fresh = await _github.fetchRepoFull(base.fullName, hints: {
+          'category': base.category,
+          'featured': base.isFeatured,
+          'hiddenGem': base.isHiddenGem,
+          'devPick': base.isDevPick,
+        });
+        if (fresh != null) resolved = fresh;
       } catch (_) {}
     }
-    try {
-      final fresh = await _github.fetchRepoFull(base.fullName, hints: {
-        'category': base.category,
-        'featured': base.isFeatured,
-        'hiddenGem': base.isHiddenGem,
-        'devPick': base.isDevPick,
-      });
-      if (fresh != null) {
-        await _db.cacheApps([fresh]);
-        return fresh;
-      }
-    } catch (_) {}
-    return base;
+
+    final fb = _ref.read(firebaseServiceProvider);
+    if (fb.isReady) {
+      try {
+        final fbReviews = await fb.fetchAppReviews(resolved.id);
+        if (fbReviews.isNotEmpty) {
+          final merged = [...fbReviews, ...resolved.reviews];
+          final avg = merged.fold<int>(0, (s, r) => s + r.rating) / merged.length;
+          final jsonMap = resolved.toJson()
+            ..['avgRating'] = avg
+            ..['reviewCount'] = merged.length;
+          resolved = StoreApp(
+            id: resolved.id,
+            githubOwner: resolved.githubOwner,
+            githubRepo: resolved.githubRepo,
+            fullName: resolved.fullName,
+            packageName: resolved.packageName,
+            name: resolved.name,
+            tagline: resolved.tagline,
+            description: resolved.description,
+            category: resolved.category,
+            developerName: resolved.developerName,
+            developerUrl: resolved.developerUrl,
+            developerAvatarUrl: resolved.developerAvatarUrl,
+            iconUrl: resolved.iconUrl,
+            screenshots: resolved.screenshots,
+            videoUrl: resolved.videoUrl,
+            license: resolved.license,
+            stars: resolved.stars,
+            forks: resolved.forks,
+            openIssues: resolved.openIssues,
+            topics: resolved.topics,
+            homepageUrl: resolved.homepageUrl,
+            repoUrl: resolved.repoUrl,
+            latestVersion: resolved.latestVersion,
+            latestTag: resolved.latestTag,
+            releaseDate: resolved.releaseDate,
+            repoUpdatedAt: resolved.repoUpdatedAt,
+            apkDownloadUrl: resolved.apkDownloadUrl,
+            apkFileName: resolved.apkFileName,
+            apkSizeBytes: resolved.apkSizeBytes,
+            apkSha256: resolved.apkSha256,
+            minSdk: resolved.minSdk,
+            permissions: resolved.permissions,
+            changelog: resolved.changelog,
+            downloadAvailable: resolved.downloadAvailable,
+            isFeatured: resolved.isFeatured,
+            isHiddenGem: resolved.isHiddenGem,
+            isDevPick: resolved.isDevPick,
+            discoveryBucket: resolved.discoveryBucket,
+            avgRating: (jsonMap['avgRating'] as num).toDouble(),
+            reviewCount: merged.length,
+            releases: resolved.releases,
+            similarApps: resolved.similarApps,
+            reviews: merged,
+          );
+        }
+      } catch (_) {}
+    }
+    await _db.cacheApps([resolved]);
+    return resolved;
   }
 }
 
@@ -682,8 +937,15 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
         );
       }
 
-      if (_backend.isConfigured && _ref.read(authProvider).isSignedIn) {
-        _backend.recordDownload(initial.appId, initial.version, inspected.isVerified).catchError((_) {});
+      final authUser = _ref.read(authProvider).user;
+      if (authUser != null) {
+        final fb = _ref.read(firebaseServiceProvider);
+        if (fb.isReady) {
+          fb.recordDownload(authUser.id, initial.appId, initial.version, inspected.isVerified).catchError((_) {});
+        }
+        if (_backend.isConfigured) {
+          _backend.recordDownload(initial.appId, initial.version, inspected.isVerified).catchError((_) {});
+        }
       }
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
