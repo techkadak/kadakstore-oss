@@ -43,3 +43,5 @@ app/android/captures/
 .DS_Store
 Thumbs.db
 *.log
+releases/
+*.sha256

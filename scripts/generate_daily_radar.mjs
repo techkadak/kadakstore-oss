@@ -12,7 +12,7 @@ import {
   cleanVersionString,
   extractMediaFromMarkdown,
   pickApkAssets,
-} from '../backend/src/services/githubDiscovery.js';
+} from '../backend/src/services/githubParsers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
