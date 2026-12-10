@@ -81,12 +81,17 @@ class _AppCardState extends State<AppCard> {
                                 ),
                           ),
                         ),
-                        if (app.downloadAvailable)
+                        if (app.downloadAvailable || app.playStoreUrl != null)
                           Container(
                             margin: const EdgeInsets.only(left: 6),
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: (widget.hasUpdate ? tokens.warning : tokens.primary).withValues(alpha: 0.16),
+                              color: (widget.hasUpdate
+                                      ? tokens.warning
+                                      : app.downloadAvailable
+                                          ? tokens.primary
+                                          : tokens.accent)
+                                  .withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -94,11 +99,17 @@ class _AppCardState extends State<AppCard> {
                                   ? 'UPDATE'
                                   : widget.isInstalled
                                       ? 'INSTALLED'
-                                      : 'APK',
+                                      : app.downloadAvailable
+                                          ? 'APK'
+                                          : 'PLAY',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: widget.hasUpdate ? tokens.warning : tokens.primary,
+                                color: widget.hasUpdate
+                                    ? tokens.warning
+                                    : app.downloadAvailable
+                                        ? tokens.primary
+                                        : tokens.accent,
                               ),
                             ),
                           ),

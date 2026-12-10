@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1] - 2026-12-10
+### Fixed
+- **Catalog Loading & Offline/CDN Fallback:** Fixed `text/plain` response parsing for `daily-radar.json`, added jsDelivr CDN mirror, and bundled the verified 68-app catalog inside `assets/daily-radar.json` so apps always appear instantaneously without hitting GitHub rate limits.
+- **Play-Store-Listed & Classic Open-Source Apps:** Added 14 iconic classic/Play-Store-available open-source Android apps (Termux, Signal, VLC, Bitwarden, Organic Maps, Thunderbird, AntennaPod, Nextcloud, OsmAnd, Mullvad VPN, SimpleX Chat, LibreTorrent, StreetComplete, KOReader) with direct Play Store links & filter alongside 15 fresh daily GitHub discoveries.
+- **Firebase Auth Clarity & Bottom Nav Polish:** Added clear actionable guidance + direct Firebase Console shortcut when `CONFIGURATION_NOT_FOUND` occurs, and fixed Downloads tab label truncation on smaller screens.
+
 ## [1.1.0] - 2026-12-10
 ### Added
 - **Firebase Auth & Cloud Firestore Integration:** Sign Up, Sign In, Password Reset, and Google/GitHub Sign-In backed by Firebase Authentication (`com.techkadak.kadakstore`), plus Cloud Firestore sync for bookmarks, collections, theme studio preferences, download history, and app reviews.

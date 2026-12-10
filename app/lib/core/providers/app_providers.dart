@@ -113,6 +113,10 @@ class AuthController extends StateNotifier<AuthState> {
 
   String _friendlyAuthError(Object e) {
     if (e is FirebaseAuthException) {
+      final msg = e.message ?? '';
+      if (msg.contains('CONFIGURATION_NOT_FOUND')) {
+        return 'Firebase Authentication is not enabled in Firebase Console (audiogatha) yet. Open Firebase Console → Authentication → Get Started → Enable Email/Password.';
+      }
       switch (e.code) {
         case 'user-not-found':
         case 'wrong-password':
@@ -129,8 +133,11 @@ class AuthController extends StateNotifier<AuthState> {
         case 'too-many-requests':
           return 'Too many attempts. Please try again in a moment.';
         default:
-          return e.message ?? 'Authentication failed (${e.code}).';
+          return msg.isNotEmpty ? msg : 'Authentication failed (${e.code}).';
       }
+    }
+    if (e.toString().contains('CONFIGURATION_NOT_FOUND')) {
+      return 'Firebase Authentication is not enabled in Firebase Console (audiogatha) yet. Open Firebase Console → Authentication → Get Started → Enable Email/Password.';
     }
     if (e is DioException) {
       final msg = e.response?.data is Map ? e.response!.data['error']?.toString() : e.message;
@@ -380,13 +387,19 @@ class CatalogController extends StateNotifier<CatalogState> {
 
   Future<void> init() async {
     final favs = await _db.getLocalFavorites();
-    final cached = await _db.loadCachedApps();
+    var cached = await _db.loadCachedApps();
+    if (cached.isEmpty) {
+      cached = await _github.loadBundledSeedApps();
+      if (cached.isNotEmpty) {
+        await _db.cacheApps(cached);
+      }
+    }
     if (cached.isNotEmpty) {
       state = state.copyWith(
         feed: _feedFromList(cached),
         favoriteIds: favs,
         loading: false,
-        dataSource: 'cache',
+        dataSource: 'seed',
       );
     } else {
       state = state.copyWith(favoriteIds: favs);
@@ -401,15 +414,17 @@ class CatalogController extends StateNotifier<CatalogState> {
       ..sort((a, b) => b.releaseDate!.compareTo(a.releaseDate!));
     final byUpd = [...apps]
       ..sort((a, b) => (b.repoUpdatedAt ?? DateTime(2000)).compareTo(a.repoUpdatedAt ?? DateTime(2000)));
+    final featured = byStars.where((a) => a.isFeatured).take(6).toList();
+    final trending = byStars.where((a) => a.downloadAvailable || a.playStoreUrl != null).take(20).toList();
     return DiscoverFeed(
-      spotlight: byStars.where((a) => a.isFeatured).take(6).toList(),
-      dailyRadar: apps.take(15).toList(),
-      recentlyReleased: byRel.take(15).toList(),
-      recentlyUpdated: byUpd.take(15).toList(),
-      trending: byStars.where((a) => a.downloadAvailable).take(15).toList(),
-      popular: byStars.take(15).toList(),
-      hiddenGems: byStars.where((a) => a.isHiddenGem).take(12).toList(),
-      devPicks: byStars.where((a) => a.isDevPick).take(12).toList(),
+      spotlight: featured.isNotEmpty ? featured : byStars.take(6).toList(),
+      dailyRadar: apps.take(20).toList(),
+      recentlyReleased: byRel.take(20).toList(),
+      recentlyUpdated: byUpd.take(20).toList(),
+      trending: trending.isNotEmpty ? trending : byStars.take(20).toList(),
+      popular: byStars.take(25).toList(),
+      hiddenGems: byStars.where((a) => a.isHiddenGem).take(15).toList(),
+      devPicks: byStars.where((a) => a.isDevPick).take(15).toList(),
       categories: AppConfig.defaultCategories.map(AppCategory.fromJson).toList(),
     );
   }
@@ -453,15 +468,18 @@ class CatalogController extends StateNotifier<CatalogState> {
           combined[app.id] = app;
         }
       }
-      await _db.cacheApps(combined.values.toList());
-
-      state = state.copyWith(
-        feed: feed,
-        loading: false,
-        refreshing: false,
-        dataSource: source,
-        lastSyncedAt: DateTime.now(),
-      );
+      if (combined.isNotEmpty) {
+        await _db.cacheApps(combined.values.toList());
+        state = state.copyWith(
+          feed: feed,
+          loading: false,
+          refreshing: false,
+          dataSource: source,
+          lastSyncedAt: DateTime.now(),
+        );
+      } else {
+        state = state.copyWith(loading: false, refreshing: false);
+      }
       await refreshInstalledPackages();
       await checkTrackedAppsForUpdates();
       await syncUserCloudData();

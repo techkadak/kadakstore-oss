@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import '../config/app_config.dart';
 import '../models/models.dart';
 
@@ -252,11 +254,18 @@ class GitHubApiService {
     final spdx = licenseMap?['spdx_id']?.toString();
     final stars = (repoRaw['stargazers_count'] as num?)?.toInt() ?? 0;
 
+    final combinedForPlay = '${repoRaw['homepage'] ?? ''}\n${readme ?? ''}';
+    final playMatch = RegExp(r'https?://play\.google\.com/store/apps/details\?id=([a-zA-Z0-9._]+)', caseSensitive: false)
+        .firstMatch(combinedForPlay);
+    final playPkg = hints?['playStoreId']?.toString() ?? playMatch?.group(1);
+    final playUrl = playPkg != null ? 'https://play.google.com/store/apps/details?id=$playPkg' : null;
+
     return StoreApp(
       id: fullName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'),
       githubOwner: owner,
       githubRepo: repoName,
       fullName: repoRaw['full_name']?.toString() ?? fullName,
+      packageName: playPkg,
       name: repoRaw['name']?.toString() ?? repoName,
       tagline: repoRaw['description']?.toString() ?? '',
       description: readme ?? repoRaw['description']?.toString() ?? '',
@@ -273,6 +282,7 @@ class GitHubApiService {
       openIssues: (repoRaw['open_issues_count'] as num?)?.toInt() ?? 0,
       topics: (repoRaw['topics'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       homepageUrl: repoRaw['homepage']?.toString(),
+      playStoreUrl: playUrl,
       repoUrl: repoRaw['html_url']?.toString() ?? 'https://github.com/$fullName',
       latestVersion: latestVersion,
       latestTag: latestTag,
@@ -334,22 +344,41 @@ class GitHubApiService {
     return out;
   }
 
-  Future<List<StoreApp>> fetchDailyRadarSnapshot() async {
-    try {
-      final res = await Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 15),
-      )).get<dynamic>(AppConfig.dailyRadarRawUrl);
-      if (res.data is Map<String, dynamic>) {
-        final apps = (res.data['apps'] as List?)
-                ?.whereType<Map<String, dynamic>>()
-                .map(StoreApp.fromJson)
-                .toList() ??
-            [];
-        return apps;
-      }
-    } catch (_) {}
+  List<StoreApp> _parseSnapshotPayload(dynamic raw) {
+    final decoded = raw is String ? jsonDecode(raw) : raw;
+    if (decoded is Map<String, dynamic>) {
+      return (decoded['apps'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(StoreApp.fromJson)
+              .toList() ??
+          [];
+    }
     return [];
+  }
+
+  Future<List<StoreApp>> loadBundledSeedApps() async {
+    try {
+      final raw = await rootBundle.loadString('assets/daily-radar.json');
+      return _parseSnapshotPayload(raw);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<StoreApp>> fetchDailyRadarSnapshot() async {
+    final client = Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+      responseType: ResponseType.plain,
+    ));
+    for (final url in [AppConfig.dailyRadarCdnUrl, AppConfig.dailyRadarRawUrl]) {
+      try {
+        final res = await client.get<String>(url);
+        final parsed = _parseSnapshotPayload(res.data);
+        if (parsed.isNotEmpty) return parsed;
+      } catch (_) {}
+    }
+    return loadBundledSeedApps();
   }
 
   Future<StoreApp?> refreshAppLatestRelease(StoreApp app) async {
@@ -431,23 +460,27 @@ class GitHubApiService {
     final byUpdate = [...fetched]
       ..sort((a, b) => (b.repoUpdatedAt ?? DateTime(2000)).compareTo(a.repoUpdatedAt ?? DateTime(2000)));
     final dailyFresh = [
-      ...fetched.where((a) => a.discoveryBucket == 'daily' && a.downloadAvailable),
+      ...fetched.where((a) => a.discoveryBucket == 'daily'),
       ...byRelease,
+      ...byUpdate,
     ];
     final dedupDaily = <String, StoreApp>{};
     for (final a in dailyFresh) {
       dedupDaily.putIfAbsent(a.id, () => a);
     }
+    final featuredList = byStars.where((a) => a.isFeatured).take(6).toList();
+    final spotlight = featuredList.isNotEmpty ? featuredList : byStars.take(6).toList();
+    final trendingList = byStars.where((a) => a.downloadAvailable || a.playStoreUrl != null).take(20).toList();
 
     return DiscoverFeed(
-      spotlight: byStars.where((a) => a.isFeatured).take(6).toList(),
-      dailyRadar: dedupDaily.values.take(15).toList(),
-      recentlyReleased: byRelease.take(15).toList(),
-      recentlyUpdated: byUpdate.take(15).toList(),
-      trending: byStars.where((a) => a.downloadAvailable).take(15).toList(),
-      popular: byStars.take(15).toList(),
-      hiddenGems: byStars.where((a) => a.isHiddenGem).take(12).toList(),
-      devPicks: byStars.where((a) => a.isDevPick).take(12).toList(),
+      spotlight: spotlight,
+      dailyRadar: dedupDaily.values.take(20).toList(),
+      recentlyReleased: byRelease.take(20).toList(),
+      recentlyUpdated: byUpdate.take(20).toList(),
+      trending: trendingList.isNotEmpty ? trendingList : byStars.take(20).toList(),
+      popular: byStars.take(25).toList(),
+      hiddenGems: byStars.where((a) => a.isHiddenGem).take(15).toList(),
+      devPicks: byStars.where((a) => a.isDevPick).take(15).toList(),
       categories: AppConfig.defaultCategories.map(AppCategory.fromJson).toList(),
     );
   }

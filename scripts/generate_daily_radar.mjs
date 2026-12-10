@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fetches real, live open-source Android apps and daily GitHub Releases
- * into catalog/daily-radar.json so KadakStore OSS clients always receive
- * fresh daily releases without hitting unauthenticated client rate limits.
+ * Fetches real, live open-source Android apps (both new daily GitHub releases
+ * and classic Play-Store-available open-source apps) into catalog/daily-radar.json.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -11,6 +10,7 @@ import {
   classifyCategory,
   cleanVersionString,
   extractMediaFromMarkdown,
+  extractPlayStoreUrl,
   pickApkAssets,
 } from '../backend/src/services/githubParsers.js';
 
@@ -22,7 +22,7 @@ async function ghGet(apiPath, { accept = 'application/vnd.github+json', raw = fa
   const url = apiPath.startsWith('http') ? apiPath : `https://api.github.com${apiPath}`;
   const headers = {
     Accept: accept,
-    'User-Agent': 'KadakStore-OSS-DailyRadar/1.0',
+    'User-Agent': 'KadakStore-OSS-DailyRadar/1.1',
   };
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
   const res = await fetch(url, { headers });
@@ -61,16 +61,22 @@ async function hydrateRepo(fullName, hints = {}) {
 
   const latestWithApk = releases.find((r) => r.primaryApk) || releases[0] || null;
   const primaryApk = latestWithApk?.primaryApk || null;
-  if (!primaryApk && hints.requireApk) return null;
+  const playStoreUrl = extractPlayStoreUrl(readmeRaw, repo.homepage, hints.playStoreId || null);
+
+  if (hints.requireApkOrPlay && !primaryApk && !playStoreUrl) {
+    return null;
+  }
 
   const media = extractMediaFromMarkdown(readmeRaw, owner, repoName, repo.default_branch || 'main');
   const spdx = repo.license?.spdx_id && repo.license.spdx_id !== 'NOASSERTION' ? repo.license.spdx_id : null;
+  const playPkg = playStoreUrl ? new URL(playStoreUrl).searchParams.get('id') : null;
 
   return {
     id: fullName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     githubOwner: owner,
     githubRepo: repoName,
     fullName: repo.full_name,
+    packageName: hints.playStoreId || playPkg || null,
     name: repo.name,
     tagline: repo.description || '',
     description: readmeRaw ? readmeRaw.slice(0, 8000) : repo.description || '',
@@ -87,6 +93,7 @@ async function hydrateRepo(fullName, hints = {}) {
     openIssues: repo.open_issues_count || 0,
     topics: Array.isArray(repo.topics) ? repo.topics : [],
     homepageUrl: repo.homepage || null,
+    playStoreUrl,
     repoUrl: repo.html_url,
     latestVersion: latestWithApk?.versionName || null,
     latestTag: latestWithApk?.tagName || null,
@@ -102,63 +109,82 @@ async function hydrateRepo(fullName, hints = {}) {
     isHiddenGem: Boolean(hints.hiddenGem || (repo.stargazers_count >= 20 && repo.stargazers_count <= 450 && primaryApk)),
     isDevPick: Boolean(hints.devPick),
     discoveryBucket: hints.bucket || 'daily',
+    discoveredAt: hints.discoveredAt || new Date().toISOString(),
     releases: releases.map(({ primaryApk: _p, ...rest }) => rest),
   };
 }
 
 async function main() {
+  const outPath = path.join(REPO_ROOT, 'catalog', 'daily-radar.json');
+  let previousApps = [];
+  try {
+    const existing = JSON.parse(await fs.readFile(outPath, 'utf8'));
+    if (Array.isArray(existing?.apps)) previousApps = existing.apps;
+  } catch {
+    // first run
+  }
+  const prevByRepo = new Map(previousApps.map((a) => [String(a.fullName).toLowerCase(), a]));
+
   const curated = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'catalog', 'curated_repos.json'), 'utf8'));
   const results = [];
   const seen = new Set();
 
+  // 1. Hydrate all curated new + classic + Play-Store-available open-source apps
   for (const item of curated) {
     try {
+      const prev = prevByRepo.get(item.repo.toLowerCase());
       const app = await hydrateRepo(item.repo, {
         category: item.category,
         featured: item.featured,
         hiddenGem: item.hiddenGem,
         devPick: item.devPick,
+        playStoreId: item.playStoreId,
         bucket: 'curated',
+        discoveredAt: prev?.discoveredAt,
       });
       if (app && seen.add(app.fullName.toLowerCase())) {
         results.push(app);
       }
     } catch (err) {
-      console.warn(`[DailyRadar] Skipping ${item.repo}: ${err.message}`);
+      console.warn(`[DailyRadar] Skipping curated ${item.repo}: ${err.message}`);
     }
   }
 
-  // Fresh open-source Android releases pushed recently
+  // 2. Discover 15 NEW apps daily (combining recent GitHub pushes AND popular older Android apps not yet indexed)
   const sinceDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const queries = [
     `topic:android-app archived:false fork:false stars:>=15 pushed:>=${sinceDate}`,
     `topic:android topic:open-source archived:false fork:false stars:>=20 pushed:>=${sinceDate}`,
     `topic:jetpack-compose topic:android archived:false fork:false stars:>=15 pushed:>=${sinceDate}`,
     `topic:flutter topic:android archived:false fork:false stars:>=15 pushed:>=${sinceDate}`,
+    `topic:android-app archived:false fork:false stars:>=400`,
+    `topic:foss-android archived:false fork:false stars:>=30`,
   ];
 
-  let dailyDiscovered = 0;
+  let dailyDiscoveredNew = 0;
   for (const q of queries) {
-    if (dailyDiscovered >= 15) break;
+    if (dailyDiscoveredNew >= 15) break;
+    const sortMode = q.includes('stars:>=400') ? 'stars' : 'updated';
     try {
       const search = await ghGet(
-        `/search/repositories?q=${encodeURIComponent(q)}&sort=updated&per_page=15`,
+        `/search/repositories?q=${encodeURIComponent(q)}&sort=${sortMode}&per_page=20`,
       );
       for (const candidate of search?.items || []) {
-        if (dailyDiscovered >= 15) break;
-        if (!candidate.full_name || seen.has(candidate.full_name.toLowerCase())) continue;
-        seen.add(candidate.full_name.toLowerCase());
+        if (dailyDiscoveredNew >= 15) break;
+        const key = candidate.full_name?.toLowerCase();
+        if (!key || seen.has(key) || prevByRepo.has(key)) continue;
+        seen.add(key);
         try {
           const app = await hydrateRepo(candidate.full_name, {
             bucket: 'daily',
-            requireApk: true,
+            requireApkOrPlay: true,
           });
           if (app) {
             results.push(app);
-            dailyDiscovered += 1;
+            dailyDiscoveredNew += 1;
           }
         } catch {
-          // skip inaccessible repos
+          // skip
         }
       }
     } catch (err) {
@@ -166,15 +192,32 @@ async function main() {
     }
   }
 
-  const outPath = path.join(REPO_ROOT, 'catalog', 'daily-radar.json');
+  // 3. Refresh & retain previous daily discoveries (up to 90 total apps in catalog)
+  for (const oldApp of previousApps) {
+    if (results.length >= 90) break;
+    const key = String(oldApp.fullName || '').toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    try {
+      const refreshed = await hydrateRepo(oldApp.fullName, {
+        bucket: 'daily',
+        discoveredAt: oldApp.discoveredAt,
+        requireApkOrPlay: true,
+      });
+      if (refreshed) results.push(refreshed);
+    } catch {
+      results.push(oldApp);
+    }
+  }
+
   const payload = {
     generatedAt: new Date().toISOString(),
     totalApps: results.length,
-    dailyNewApps: dailyDiscovered,
+    dailyNewApps: dailyDiscoveredNew,
     apps: results,
   };
   await fs.writeFile(outPath, JSON.stringify(payload, null, 2));
-  console.log(`Generated ${outPath}: total=${results.length}, freshDaily=${dailyDiscovered}`);
+  console.log(`Generated ${outPath}: total=${results.length}, newToday=${dailyDiscoveredNew}`);
 }
 
 main().catch((err) => {

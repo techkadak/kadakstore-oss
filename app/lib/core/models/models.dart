@@ -148,6 +148,7 @@ class StoreApp {
   final int openIssues;
   final List<String> topics;
   final String? homepageUrl;
+  final String? playStoreUrl;
   final String repoUrl;
   final String? latestVersion;
   final String? latestTag;
@@ -193,6 +194,7 @@ class StoreApp {
     this.openIssues = 0,
     this.topics = const [],
     this.homepageUrl,
+    this.playStoreUrl,
     required this.repoUrl,
     this.latestVersion,
     this.latestTag,
@@ -240,6 +242,7 @@ class StoreApp {
         openIssues: (json['openIssues'] as num?)?.toInt() ?? 0,
         topics: (json['topics'] as List?)?.map((e) => e.toString()).toList() ?? const [],
         homepageUrl: json['homepageUrl']?.toString(),
+        playStoreUrl: json['playStoreUrl']?.toString(),
         repoUrl: json['repoUrl']?.toString() ?? '',
         latestVersion: json['latestVersion']?.toString(),
         latestTag: json['latestTag']?.toString(),
@@ -298,6 +301,7 @@ class StoreApp {
         'openIssues': openIssues,
         'topics': topics,
         'homepageUrl': homepageUrl,
+        'playStoreUrl': playStoreUrl,
         'repoUrl': repoUrl,
         'latestVersion': latestVersion,
         'latestTag': latestTag,

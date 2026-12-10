@@ -69,4 +69,13 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
       expect(tokens!.cardRadius, 18);
     }
   });
+
+  test('Bundled daily-radar.json asset loads 50+ real GitHub & Play Store OSS apps', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final svc = GitHubApiService(readPat: () async => null);
+    final apps = await svc.loadBundledSeedApps();
+    expect(apps.length, greaterThanOrEqualTo(50));
+    expect(apps.any((a) => a.downloadAvailable), isTrue);
+    expect(apps.any((a) => a.playStoreUrl != null), isTrue);
+  });
 }

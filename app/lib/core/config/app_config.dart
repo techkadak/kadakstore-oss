@@ -4,6 +4,8 @@ class AppConfig {
   static const String githubOwner = 'techkadak';
   static const String githubRepo = 'kadakstore-oss';
   static const String githubRepoUrl = 'https://github.com/techkadak/kadakstore-oss';
+  static const String dailyRadarCdnUrl =
+      'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/daily-radar.json';
   static const String dailyRadarRawUrl =
       'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/daily-radar.json';
   static const String githubApiBase = 'https://api.github.com';

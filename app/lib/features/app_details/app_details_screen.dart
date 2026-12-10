@@ -353,7 +353,18 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             Expanded(
                               child: _buildPrimaryAction(context, app, activeTask, installed, hasUpdate),
                             ),
-                            const SizedBox(width: 10),
+                            if (app.playStoreUrl != null) ...[
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () => launchUrl(
+                                  Uri.parse(app.playStoreUrl!),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                                icon: const Icon(Icons.shop_outlined, size: 18),
+                                label: const Text('Play'),
+                              ),
+                            ],
+                            const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: () => launchUrl(Uri.parse(app.repoUrl), mode: LaunchMode.externalApplication),
                               icon: const Icon(Icons.code_rounded, size: 18),
@@ -675,10 +686,17 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       );
     }
     if (!app.downloadAvailable) {
+      if (app.playStoreUrl != null) {
+        return FilledButton.icon(
+          onPressed: () => launchUrl(Uri.parse(app.playStoreUrl!), mode: LaunchMode.externalApplication),
+          icon: const Icon(Icons.shop_rounded),
+          label: const Text('Get on Play Store'),
+        );
+      }
       return FilledButton.tonalIcon(
         onPressed: () => launchUrl(Uri.parse('${app.repoUrl}/releases'), mode: LaunchMode.externalApplication),
         icon: const Icon(Icons.source_rounded),
-        label: const Text('No APK in Releases'),
+        label: const Text('View Releases'),
       );
     }
     return FilledButton.icon(

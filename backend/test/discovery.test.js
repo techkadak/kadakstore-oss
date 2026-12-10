@@ -6,6 +6,7 @@ import {
   classifyCategory,
   cleanVersionString,
   extractMediaFromMarkdown,
+  extractPlayStoreUrl,
   extractSha256FromReleaseBody,
   GitHubDiscoveryService,
   pickApkAssets,
@@ -59,6 +60,14 @@ test('classifyCategory and cleanVersionString behave deterministically', () => {
   assert.equal(classifyCategory({ name: 'LocalLLM', topics: ['ollama'], description: 'Run AI offline' }), 'ai');
   assert.equal(cleanVersionString('v2.4.1'), '2.4.1');
   assert.equal(cleanVersionString('release-1.0'), 'release-1.0');
+  assert.equal(
+    extractPlayStoreUrl('Install from https://play.google.com/store/apps/details?id=org.videolan.vlc', ''),
+    'https://play.google.com/store/apps/details?id=org.videolan.vlc',
+  );
+  assert.equal(
+    extractPlayStoreUrl('', '', 'com.beemdevelopment.aegis'),
+    'https://play.google.com/store/apps/details?id=com.beemdevelopment.aegis',
+  );
 });
 
 test('GitHubDiscoveryService syncs real structure, caches ETag, and flags missing APKs', async () => {

@@ -35,6 +35,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   double? _maxSizeMb;
   int? _maxMinSdk;
   bool _downloadableOnly = false;
+  bool _playStoreOnly = false;
   String _sortBy = 'popular';
 
   static const _licenses = ['MIT', 'GPL-3.0', 'Apache-2.0', 'AGPL-3.0', 'GPL-2.0'];
@@ -187,6 +188,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         return false;
       }
       if (_downloadableOnly && !a.downloadAvailable) return false;
+      if (_playStoreOnly && a.playStoreUrl == null) return false;
       return true;
     }).toList();
 
@@ -231,6 +233,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _maxSizeMb = null;
                           _maxMinSdk = null;
                           _downloadableOnly = false;
+                          _playStoreOnly = false;
                           _sortBy = 'popular';
                         });
                         Navigator.pop(ctx);
@@ -342,6 +345,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onChanged: (v) {
                     setModalState(() {});
                     setState(() => _downloadableOnly = v);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Available on Google Play Store'),
+                  value: _playStoreOnly,
+                  onChanged: (v) {
+                    setModalState(() {});
+                    setState(() => _playStoreOnly = v);
                   },
                 ),
               ],

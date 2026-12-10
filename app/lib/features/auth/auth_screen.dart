@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -416,15 +417,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
 
         if (errorMsg != null) ...[
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.redAccent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
-            ),
-            child: Text(errorMsg, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
-          ),
+          _V7ErrorBanner(message: errorMsg),
         ],
 
         const SizedBox(height: 20),
@@ -617,15 +610,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
 
         if (errorMsg != null) ...[
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.redAccent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
-            ),
-            child: Text(errorMsg, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
-          ),
+          _V7ErrorBanner(message: errorMsg),
         ],
 
         const SizedBox(height: 18),
@@ -1151,6 +1136,46 @@ class _ProviderButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 20),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+class _V7ErrorBanner extends StatelessWidget {
+  final String message;
+  const _V7ErrorBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final needsConsole = message.contains('Firebase Console') || message.contains('audiogatha');
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
+          if (needsConsole) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFF4C414),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () => launchUrl(
+                Uri.parse('https://console.firebase.google.com/project/audiogatha/authentication/providers'),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 15),
+              label: const Text('Open Firebase Console', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

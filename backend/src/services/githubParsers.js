@@ -142,3 +142,15 @@ export function extractMediaFromMarkdown(markdown, owner, repo, branch = 'main')
 export function cleanVersionString(tag = '') {
   return String(tag).trim().replace(/^v(?=\d)/i, '') || '0.0.0';
 }
+
+export function extractPlayStoreUrl(markdown, homepage = '', explicitPackageId = null) {
+  if (explicitPackageId && /^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(explicitPackageId)) {
+    return `https://play.google.com/store/apps/details?id=${explicitPackageId}`;
+  }
+  const combined = `${homepage || ''}\n${markdown || ''}`;
+  const match = /https?:\/\/play\.google\.com\/store\/apps\/details\?id=([a-zA-Z0-9._]+)/i.exec(combined);
+  if (match) {
+    return `https://play.google.com/store/apps/details?id=${match[1]}`;
+  }
+  return null;
+}
