@@ -214,6 +214,12 @@ class MainActivity : FlutterActivity() {
                     val label = call.argument<String>("label") ?: "Kadak AI Timer"
                     result.success(aiAssistantBridge.setTimer(seconds, label))
                 }
+                "aiSetAlarm" -> {
+                    val hour = call.argument<Int>("hour") ?: 7
+                    val minute = call.argument<Int>("minute") ?: 0
+                    val label = call.argument<String>("label") ?: "Kadak AI Alarm"
+                    result.success(aiAssistantBridge.setAlarmIntent(hour, minute, label))
+                }
                 "aiCreateReminder" -> {
                     val title = call.argument<String>("title") ?: "Reminder"
                     val minutes = call.argument<Int>("minutesFromNow") ?: 30
@@ -225,7 +231,10 @@ class MainActivity : FlutterActivity() {
                     val query = call.argument<String>("query")
                     val text = call.argument<String>("text")
                     val submit = call.argument<Boolean>("submit") ?: false
-                    aiAssistantBridge.executeAccessibilityAction(action, direction, query, text, submit, result)
+                    val index = call.argument<Int>("index")
+                    val x = call.argument<Number>("x")?.toDouble()
+                    val y = call.argument<Number>("y")?.toDouble()
+                    aiAssistantBridge.executeAccessibilityAction(action, direction, query, text, submit, index, x, y, result)
                 }
                 "aiSearchInApp" -> {
                     val appQuery = call.argument<String>("appQuery") ?: ""

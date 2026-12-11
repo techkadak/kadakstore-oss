@@ -181,7 +181,9 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       logs = (await _db.loadAiActionLogs()).map(AiActionLogEntry.fromDbRow).toList();
       firstConvId = convs.isNotEmpty ? convs.first.id : null;
       if (firstConvId != null) {
-        initialMsgs = (await _db.loadAiMessages(firstConvId)).map(AiChatMessage.fromDbRow).toList();
+        initialMsgs = _sanitizeLoadedMessages(
+          (await _db.loadAiMessages(firstConvId)).map(AiChatMessage.fromDbRow).toList(),
+        );
       }
     } catch (_) {
       // Gracefully ignore when SQLite platform plugins are unavailable (e.g. unit tests)
@@ -297,11 +299,12 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
             );
           } else if (st == 'error') {
             _ttsDecayTimer?.cancel();
+            final ttsErr = ev['message']?.toString() ?? 'Text-to-speech playback failed on this device.';
             state = state.copyWith(
               voiceState: VoiceInteractionState.error,
               characterEmotion: AiEmotion.confused,
               voiceAudioLevel: 0.0,
-              voiceError: () => 'Text-to-speech playback failed on this voice.',
+              voiceError: () => ttsErr,
             );
           }
           break;
@@ -491,9 +494,22 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     return conv.id;
   }
 
+  List<AiChatMessage> _sanitizeLoadedMessages(List<AiChatMessage> raw) {
+    return raw.map((m) {
+      if (m.role == 'assistant' && m.content.trim().isEmpty && (m.errorMessage?.isEmpty ?? true) && m.toolSteps.isEmpty) {
+        return m.copyWith(
+          isStreaming: false,
+          errorMessage: () => 'Previous request did not complete. Tap Retry to run again.',
+          emotion: AiEmotion.confused,
+        );
+      }
+      return m.isStreaming ? m.copyWith(isStreaming: false) : m;
+    }).toList();
+  }
+
   Future<void> selectConversation(String conversationId) async {
     final rows = await _db.loadAiMessages(conversationId);
-    final msgs = rows.map(AiChatMessage.fromDbRow).toList();
+    final msgs = _sanitizeLoadedMessages(rows.map(AiChatMessage.fromDbRow).toList());
     state = state.copyWith(
       activeConversationId: () => conversationId,
       messages: msgs,
@@ -698,242 +714,333 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     _taskCancelled = false;
     _activeCancelToken = CancelToken();
 
-    final provider = state.activeProvider;
-    final userHistory = state.messages
-        .where((m) => m.conversationId == conversationId && m.id != assistantMsg.id)
-        .toList();
-    final lastUserText = userHistory.where((m) => m.role == 'user').lastOrNull?.content ?? '';
-    final catalogApps = _ref.read(catalogProvider).allKnownApps;
+    try {
+      final provider = state.activeProvider;
+      final apiKey = await _storage.getApiKey(provider.id);
+      final userHistory = state.messages
+          .where((m) =>
+              m.conversationId == conversationId &&
+              m.id != assistantMsg.id &&
+              !(m.role == 'assistant' && m.content.trim().isEmpty && m.attachments.isEmpty))
+          .toList();
+      final lastUserText = userHistory.where((m) => m.role == 'user').lastOrNull?.content ?? '';
+      final catalogApps = _ref.read(catalogProvider).allKnownApps;
 
-    // 1. Check fast natural-language Android command first when automation is ON
-    final plannedCmd = _automation.parseNaturalCommand(
-      lastUserText,
-      assistantName: state.settings.assistantName,
-      automationEnabled: state.settings.deviceAutomationEnabled,
-      screenReadAllowed: state.settings.screenReadAllowed,
-    );
+      // 1. Check natural-language Android command first when automation is ON
+      final plannedCmd = _automation.parseNaturalCommand(
+        lastUserText,
+        assistantName: state.settings.assistantName,
+        automationEnabled: state.settings.deviceAutomationEnabled,
+        screenReadAllowed: state.settings.screenReadAllowed,
+      );
 
-    if (plannedCmd != null && userHistory.last.attachments.isEmpty) {
-      if (plannedCmd.requiresConfirmation) {
-        final waitingStep = AiToolExecutionStep(
+      if (plannedCmd != null && (userHistory.lastOrNull?.attachments.isEmpty ?? true)) {
+        if (plannedCmd.requiresConfirmation) {
+          final waitingStep = AiToolExecutionStep(
+            id: 'step_${DateTime.now().millisecondsSinceEpoch}',
+            toolName: plannedCmd.toolName,
+            description: plannedCmd.humanSummary,
+            args: plannedCmd.args,
+            status: AiToolStepStatus.awaitingConfirmation,
+            resultMessage: plannedCmd.confirmationReason,
+          );
+          final updatedMsg = assistantMsg.copyWith(
+            content: plannedCmd.confirmationReason ?? 'Please confirm this Android action below before I execute it.',
+            toolSteps: [waitingStep],
+            emotion: AiEmotion.serious,
+            isStreaming: false,
+          );
+          await _persistAssistantMessage(conversationId, updatedMsg, fromVoice: fromVoice);
+          return;
+        }
+
+        if (plannedCmd.toolName == 'run_jarvis_task') {
+          state = state.copyWith(
+            isExecutingTask: true,
+            activeTaskLabel: () => plannedCmd.humanSummary,
+            characterEmotion: AiEmotion.focused,
+          );
+          final jarvisSteps = await _automation.runJarvisUiLoop(
+            goal: plannedCmd.args['goal']?.toString() ?? lastUserText,
+            startApp: plannedCmd.args['start_app']?.toString(),
+            provider: provider,
+            apiKey: apiKey,
+            modelId: modelId,
+            client: _client,
+            confirmSensitiveActions: state.settings.confirmSensitiveActions,
+            isCancelled: () => _taskCancelled,
+            cancelToken: _activeCancelToken,
+            onProgress: (steps, label) {
+              if (!mounted) return;
+              state = state.copyWith(activeTaskLabel: () => label);
+              _replaceAssistantInMemory(
+                assistantMsg.copyWith(
+                  toolSteps: steps,
+                  content: label,
+                  isStreaming: true,
+                ),
+              );
+            },
+          );
+          final lastStep = jarvisSteps.lastOrNull;
+          final allOk = jarvisSteps.isNotEmpty && lastStep?.status == AiToolStepStatus.completed;
+          await _recordActionLog(lastUserText, jarvisSteps);
+
+          final summaryText = lastStep?.resultMessage ??
+              (allOk ? 'Completed: ${plannedCmd.humanSummary}' : 'JARVIS could not complete the task.');
+          final finalMsg = assistantMsg.copyWith(
+            content: summaryText,
+            toolSteps: jarvisSteps,
+            emotion: allOk ? AiEmotion.celebrating : AiEmotion.confused,
+            isStreaming: false,
+          );
+          state = state.copyWith(isExecutingTask: false, activeTaskLabel: () => null);
+          await _persistAssistantMessage(conversationId, finalMsg, fromVoice: fromVoice);
+          return;
+        }
+
+        state = state.copyWith(
+          isExecutingTask: true,
+          activeTaskLabel: () => plannedCmd.humanSummary,
+          characterEmotion: AiEmotion.focused,
+        );
+        final runningStep = AiToolExecutionStep(
           id: 'step_${DateTime.now().millisecondsSinceEpoch}',
           toolName: plannedCmd.toolName,
           description: plannedCmd.humanSummary,
           args: plannedCmd.args,
-          status: AiToolStepStatus.awaitingConfirmation,
-          resultMessage: plannedCmd.confirmationReason,
+          status: AiToolStepStatus.running,
         );
-        final updatedMsg = assistantMsg.copyWith(
-          content: plannedCmd.confirmationReason ?? 'Please confirm this Android action below before I execute it.',
-          toolSteps: [waitingStep],
-          emotion: AiEmotion.serious,
-          isStreaming: false,
-        );
-        await _persistAssistantMessage(conversationId, updatedMsg, fromVoice: fromVoice);
-        return;
-      }
+        _replaceAssistantInMemory(assistantMsg.copyWith(toolSteps: [runningStep], isStreaming: true));
 
-      state = state.copyWith(
-        isExecutingTask: true,
-        activeTaskLabel: () => plannedCmd.humanSummary,
-        characterEmotion: AiEmotion.focused,
-      );
-      final runningStep = AiToolExecutionStep(
-        id: 'step_${DateTime.now().millisecondsSinceEpoch}',
-        toolName: plannedCmd.toolName,
-        description: plannedCmd.humanSummary,
-        args: plannedCmd.args,
-        status: AiToolStepStatus.running,
-      );
-      _replaceAssistantInMemory(assistantMsg.copyWith(toolSteps: [runningStep], isStreaming: true));
-
-      final doneStep = await _automation.executeToolCall(
-        stepId: runningStep.id,
-        toolName: plannedCmd.toolName,
-        args: plannedCmd.args,
-        catalogApps: catalogApps,
-        confirmSensitiveActions: state.settings.confirmSensitiveActions,
-      );
-
-      final didSucceed = doneStep.status == AiToolStepStatus.completed;
-      await _recordActionLog(lastUserText, [doneStep]);
-
-      final finalText = doneStep.resultMessage ??
-          (didSucceed ? 'Completed: ${plannedCmd.humanSummary}' : 'Could not complete ${plannedCmd.humanSummary}.');
-      final finalMsg = assistantMsg.copyWith(
-        content: finalText,
-        toolSteps: [doneStep],
-        emotion: didSucceed ? AiEmotion.celebrating : AiEmotion.confused,
-        isStreaming: false,
-      );
-      state = state.copyWith(isExecutingTask: false, activeTaskLabel: () => null);
-      await _persistAssistantMessage(conversationId, finalMsg, fromVoice: fromVoice);
-      return;
-    }
-
-    // 2. Otherwise stream from configured Gemini / OpenAI / Custom API Provider
-    final apiKey = await _storage.getApiKey(provider.id);
-    final systemPrompt = _buildSystemPrompt(fromVoice: fromVoice);
-    final buffer = StringBuffer();
-    final collectedTools = <AiToolCallInvocation>[];
-    String? streamError;
-
-    if (fromVoice) {
-      state = state.copyWith(
-        voiceState: VoiceInteractionState.generating,
-        characterEmotion: AiEmotion.explaining,
-      );
-    }
-
-    await for (final ev in _client.streamCompletion(
-      provider: provider,
-      apiKey: apiKey,
-      modelId: modelId,
-      history: userHistory,
-      systemPrompt: systemPrompt,
-      temperature: state.settings.temperature,
-      enableTools: state.settings.deviceAutomationEnabled || state.settings.webSearchEnabled,
-      enableGoogleSearchGrounding: state.settings.webSearchEnabled,
-      cancelToken: _activeCancelToken,
-    )) {
-      if (_taskCancelled) break;
-      if (ev is AiStreamTextDelta) {
-        buffer.write(ev.delta);
-        final curText = buffer.toString();
-        final curMsg = assistantMsg.copyWith(
-          content: curText,
-          emotion: AiEmotion.explaining,
-          isStreaming: true,
-        );
-        _replaceAssistantInMemory(curMsg);
-        if (fromVoice) {
-          state = state.copyWith(liveAiSpeechText: curText);
-        }
-      } else if (ev is AiStreamToolCalls) {
-        collectedTools.addAll(ev.calls);
-      } else if (ev is AiStreamError) {
-        streamError = ev.message;
-      }
-    }
-
-    // 3. Execute structured tool calls returned by model if any
-    if (collectedTools.isNotEmpty && !_taskCancelled && streamError == null) {
-      final executedSteps = <AiToolExecutionStep>[];
-      state = state.copyWith(isExecutingTask: true, characterEmotion: AiEmotion.focused);
-
-      for (final call in collectedTools) {
-        if (_taskCancelled) break;
-        if (call.name == 'read_screen' && !state.settings.screenReadAllowed) {
-          executedSteps.add(
-            AiToolExecutionStep(
-              id: call.id,
-              toolName: call.name,
-              description: 'Read active screen',
-              args: call.arguments,
-              status: AiToolStepStatus.awaitingConfirmation,
-              resultMessage: 'Screen reading requires your explicit permission in AI Settings.',
-              needsPermission: true,
-            ),
-          );
-          continue;
-        }
-        state = state.copyWith(activeTaskLabel: () => 'Running ${call.name}...');
-        final step = await _automation.executeToolCall(
-          stepId: call.id,
-          toolName: call.name,
-          args: call.arguments,
+        final doneStep = await _automation.executeToolCall(
+          stepId: runningStep.id,
+          toolName: plannedCmd.toolName,
+          args: plannedCmd.args,
           catalogApps: catalogApps,
           confirmSensitiveActions: state.settings.confirmSensitiveActions,
         );
-        executedSteps.add(step);
-        _replaceAssistantInMemory(
-          assistantMsg.copyWith(
-            content: buffer.toString(),
-            toolSteps: List.unmodifiable(executedSteps),
-            isStreaming: true,
-          ),
+
+        final didSucceed = doneStep.status == AiToolStepStatus.completed;
+        await _recordActionLog(lastUserText, [doneStep]);
+
+        final finalText = doneStep.resultMessage ??
+            (didSucceed ? 'Completed: ${plannedCmd.humanSummary}' : 'Could not complete ${plannedCmd.humanSummary}.');
+        final finalMsg = assistantMsg.copyWith(
+          content: finalText,
+          toolSteps: [doneStep],
+          emotion: didSucceed ? AiEmotion.celebrating : AiEmotion.confused,
+          isStreaming: false,
+        );
+        state = state.copyWith(isExecutingTask: false, activeTaskLabel: () => null);
+        await _persistAssistantMessage(conversationId, finalMsg, fromVoice: fromVoice);
+        return;
+      }
+
+      // 2. Stream from configured Gemini / OpenAI / Custom API Provider
+      final systemPrompt = _buildSystemPrompt(fromVoice: fromVoice);
+      final buffer = StringBuffer();
+      final collectedTools = <AiToolCallInvocation>[];
+      String? streamError;
+
+      if (fromVoice) {
+        state = state.copyWith(
+          voiceState: VoiceInteractionState.generating,
+          characterEmotion: AiEmotion.explaining,
         );
       }
-      state = state.copyWith(isExecutingTask: false, activeTaskLabel: () => null);
-      await _recordActionLog(lastUserText, executedSteps);
 
-      // Follow up with model to synthesize tool outputs naturally when safe & text is sparse
-      final needsSynthesis = executedSteps.any((s) =>
-          (s.toolName == 'web_search' || s.toolName == 'search_kadakstore_catalog' || s.toolName == 'read_screen') &&
-          s.status == AiToolStepStatus.completed);
-      if (needsSynthesis && !_taskCancelled) {
-        final toolSummaryContext = executedSteps
-            .map((s) => '[Tool ${s.toolName} (${s.status.name})]: ${s.resultMessage ?? ''}')
-            .join('\n\n');
-        final followUpHistory = [
-          ...userHistory,
-          AiChatMessage(
-            id: 'tool_ctx',
-            conversationId: conversationId,
-            role: 'user',
-            content: 'Tool execution results:\n$toolSummaryContext\n\nAnswer the user concisely using these verified tool results.',
-            createdAt: DateTime.now().millisecondsSinceEpoch,
-          ),
-        ];
-        await for (final ev in _client.streamCompletion(
-          provider: provider,
-          apiKey: apiKey,
-          modelId: modelId,
-          history: followUpHistory,
-          systemPrompt: systemPrompt,
-          temperature: state.settings.temperature,
-          enableTools: false,
-          enableGoogleSearchGrounding: false,
-          cancelToken: _activeCancelToken,
-        )) {
+      await for (final ev in _client.streamCompletion(
+        provider: provider,
+        apiKey: apiKey,
+        modelId: modelId,
+        history: userHistory,
+        systemPrompt: systemPrompt,
+        temperature: state.settings.temperature,
+        enableTools: state.settings.deviceAutomationEnabled || state.settings.webSearchEnabled,
+        enableGoogleSearchGrounding: state.settings.webSearchEnabled,
+        cancelToken: _activeCancelToken,
+      )) {
+        if (_taskCancelled) break;
+        if (ev is AiStreamTextDelta) {
+          buffer.write(ev.delta);
+          final curText = buffer.toString();
+          final curMsg = assistantMsg.copyWith(
+            content: curText,
+            emotion: AiEmotion.explaining,
+            isStreaming: true,
+          );
+          _replaceAssistantInMemory(curMsg);
+          if (fromVoice) {
+            state = state.copyWith(liveAiSpeechText: curText);
+          }
+        } else if (ev is AiStreamToolCalls) {
+          collectedTools.addAll(ev.calls);
+        } else if (ev is AiStreamError) {
+          streamError = ev.message;
+        }
+      }
+
+      // 3. Execute structured tool calls returned by model if any
+      if (collectedTools.isNotEmpty && !_taskCancelled && streamError == null) {
+        final executedSteps = <AiToolExecutionStep>[];
+        state = state.copyWith(isExecutingTask: true, characterEmotion: AiEmotion.focused);
+
+        for (final call in collectedTools) {
           if (_taskCancelled) break;
-          if (ev is AiStreamTextDelta) {
-            buffer.write(ev.delta);
-            _replaceAssistantInMemory(
-              assistantMsg.copyWith(
-                content: buffer.toString(),
-                toolSteps: executedSteps,
-                isStreaming: true,
+          if (call.name == 'run_jarvis_task') {
+            final jSteps = await _automation.runJarvisUiLoop(
+              goal: call.arguments['goal']?.toString() ?? lastUserText,
+              startApp: call.arguments['start_app']?.toString(),
+              provider: provider,
+              apiKey: apiKey,
+              modelId: modelId,
+              client: _client,
+              confirmSensitiveActions: state.settings.confirmSensitiveActions,
+              isCancelled: () => _taskCancelled,
+              cancelToken: _activeCancelToken,
+              onProgress: (steps, label) {
+                if (!mounted) return;
+                state = state.copyWith(activeTaskLabel: () => label);
+                _replaceAssistantInMemory(
+                  assistantMsg.copyWith(
+                    content: buffer.isEmpty ? label : buffer.toString(),
+                    toolSteps: [...executedSteps, ...steps],
+                    isStreaming: true,
+                  ),
+                );
+              },
+            );
+            executedSteps.addAll(jSteps);
+            continue;
+          }
+          if (call.name == 'read_screen' && !state.settings.screenReadAllowed) {
+            executedSteps.add(
+              AiToolExecutionStep(
+                id: call.id,
+                toolName: call.name,
+                description: 'Read active screen',
+                args: call.arguments,
+                status: AiToolStepStatus.awaitingConfirmation,
+                resultMessage: 'Screen reading requires your explicit permission in AI Settings.',
+                needsPermission: true,
               ),
             );
-          } else if (ev is AiStreamError) {
-            streamError = ev.message;
+            continue;
           }
+          state = state.copyWith(activeTaskLabel: () => 'Running ${call.name}...');
+          final step = await _automation.executeToolCall(
+            stepId: call.id,
+            toolName: call.name,
+            args: call.arguments,
+            catalogApps: catalogApps,
+            confirmSensitiveActions: state.settings.confirmSensitiveActions,
+          );
+          executedSteps.add(step);
+          _replaceAssistantInMemory(
+            assistantMsg.copyWith(
+              content: buffer.toString(),
+              toolSteps: List.unmodifiable(executedSteps),
+              isStreaming: true,
+            ),
+          );
         }
-      } else if (buffer.isEmpty) {
-        buffer.write(
-          executedSteps
-              .map((s) => s.resultMessage ?? '${s.description}: ${s.status.name}')
-              .join('\n'),
+        state = state.copyWith(isExecutingTask: false, activeTaskLabel: () => null);
+        await _recordActionLog(lastUserText, executedSteps);
+
+        final needsSynthesis = executedSteps.any((s) =>
+            (s.toolName == 'web_search' || s.toolName == 'search_kadakstore_catalog' || s.toolName == 'read_screen') &&
+            s.status == AiToolStepStatus.completed);
+        if (needsSynthesis && !_taskCancelled) {
+          final toolSummaryContext = executedSteps
+              .map((s) => '[Tool ${s.toolName} (${s.status.name})]: ${s.resultMessage ?? ''}')
+              .join('\n\n');
+          final followUpHistory = [
+            ...userHistory,
+            AiChatMessage(
+              id: 'tool_ctx',
+              conversationId: conversationId,
+              role: 'user',
+              content: 'Tool execution results:\n$toolSummaryContext\n\nAnswer the user concisely using these verified tool results.',
+              createdAt: DateTime.now().millisecondsSinceEpoch,
+            ),
+          ];
+          await for (final ev in _client.streamCompletion(
+            provider: provider,
+            apiKey: apiKey,
+            modelId: modelId,
+            history: followUpHistory,
+            systemPrompt: systemPrompt,
+            temperature: state.settings.temperature,
+            enableTools: false,
+            enableGoogleSearchGrounding: false,
+            cancelToken: _activeCancelToken,
+          )) {
+            if (_taskCancelled) break;
+            if (ev is AiStreamTextDelta) {
+              buffer.write(ev.delta);
+              _replaceAssistantInMemory(
+                assistantMsg.copyWith(
+                  content: buffer.toString(),
+                  toolSteps: executedSteps,
+                  isStreaming: true,
+                ),
+              );
+            } else if (ev is AiStreamError) {
+              streamError = ev.message;
+            }
+          }
+        } else if (buffer.isEmpty && executedSteps.isNotEmpty) {
+          buffer.write(
+            executedSteps
+                .map((s) => s.resultMessage ?? '${s.description}: ${s.status.name}')
+                .last,
+          );
+        }
+
+        final completedMsg = assistantMsg.copyWith(
+          content: buffer.toString(),
+          toolSteps: executedSteps,
+          emotion: AiMoodAnalyzer.inferFromAssistantReply(
+            buffer.toString(),
+            hadError: streamError != null,
+            didExecuteTask: executedSteps.any((s) => s.status == AiToolStepStatus.completed),
+          ),
+          errorMessage: () => streamError,
+          isStreaming: false,
         );
+        await _persistAssistantMessage(conversationId, completedMsg, fromVoice: fromVoice);
+        return;
       }
 
+      final finalText = buffer.toString().trim().isNotEmpty
+          ? buffer.toString()
+          : (_taskCancelled ? '[Generation stopped]' : '');
+
       final completedMsg = assistantMsg.copyWith(
-        content: buffer.toString(),
-        toolSteps: executedSteps,
-        emotion: AiMoodAnalyzer.inferFromAssistantReply(
-          buffer.toString(),
-          hadError: streamError != null,
-          didExecuteTask: executedSteps.any((s) => s.status == AiToolStepStatus.completed),
-        ),
+        content: finalText,
+        emotion: AiMoodAnalyzer.inferFromAssistantReply(finalText, hadError: streamError != null),
         errorMessage: () => streamError,
         isStreaming: false,
       );
       await _persistAssistantMessage(conversationId, completedMsg, fromVoice: fromVoice);
-      return;
+    } catch (e) {
+      final errMsg = assistantMsg.copyWith(
+        content: '',
+        errorMessage: () => e.toString(),
+        emotion: AiEmotion.confused,
+        isStreaming: false,
+      );
+      await _persistAssistantMessage(conversationId, errMsg, fromVoice: fromVoice);
+    } finally {
+      if (mounted) {
+        state = state.copyWith(
+          isGenerating: false,
+          isExecutingTask: false,
+          activeTaskLabel: () => null,
+        );
+      }
     }
-
-    final finalText = buffer.toString().trim().isNotEmpty
-        ? buffer.toString()
-        : (_taskCancelled ? '[Generation stopped]' : '');
-
-    final completedMsg = assistantMsg.copyWith(
-      content: finalText,
-      emotion: AiMoodAnalyzer.inferFromAssistantReply(finalText, hadError: streamError != null),
-      errorMessage: () => streamError,
-      isStreaming: false,
-    );
-    await _persistAssistantMessage(conversationId, completedMsg, fromVoice: fromVoice);
   }
 
   Future<void> _persistAssistantMessage(
@@ -1036,7 +1143,18 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     _taskCancelled = true;
     _activeCancelToken?.cancel('Stopped by user');
     _activeCancelToken = null;
+    final finalized = state.messages.map((m) {
+      if (!m.isStreaming) return m;
+      final done = m.copyWith(
+        isStreaming: false,
+        content: m.content.trim().isEmpty ? '[Stopped by user]' : m.content,
+        emotion: AiEmotion.calm,
+      );
+      unawaited(_db.upsertAiMessage(done.toDbRow()));
+      return done;
+    }).toList();
     state = state.copyWith(
+      messages: finalized,
       isGenerating: false,
       isExecutingTask: false,
       activeTaskLabel: () => null,
@@ -1139,10 +1257,23 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
   Future<void> cancelVoiceSession() async {
     _taskCancelled = true;
     _activeCancelToken?.cancel('Voice session cancelled');
+    _activeCancelToken = null;
     await _bridge.cancelListening();
     await _bridge.stopSpeaking();
+    final finalized = state.messages.map((m) {
+      if (!m.isStreaming) return m;
+      final done = m.copyWith(
+        isStreaming: false,
+        content: m.content.trim().isEmpty ? '[Voice session stopped]' : m.content,
+      );
+      unawaited(_db.upsertAiMessage(done.toDbRow()));
+      return done;
+    }).toList();
     state = state.copyWith(
+      messages: finalized,
       isGenerating: false,
+      isExecutingTask: false,
+      activeTaskLabel: () => null,
       voiceState: VoiceInteractionState.idle,
       characterEmotion: AiEmotion.calm,
       voiceAudioLevel: 0.0,
@@ -1201,13 +1332,28 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       liveAiSpeechText: cleanSpeech,
       voiceState: VoiceInteractionState.speaking,
       characterEmotion: AiEmotion.speaking,
+      voiceError: () => null,
     );
-    await _bridge.speak(
+    final started = await _bridge.speak(
       text: cleanSpeech,
       locale: state.settings.speechLanguage,
       voiceName: state.settings.selectedVoiceName,
       rate: state.settings.speechRate,
       pitch: state.settings.speechPitch,
+    );
+    if (!started && mounted) {
+      state = state.copyWith(
+        voiceState: VoiceInteractionState.error,
+        characterEmotion: AiEmotion.confused,
+        voiceAudioLevel: 0.0,
+        voiceError: () => 'Android Text-to-Speech could not speak. Check Device Media Volume or install Google Speech Services.',
+      );
+    }
+  }
+
+  Future<void> testVoiceSpeaker() async {
+    await speakText(
+      'Namaste! Main ${state.settings.assistantName} hoon. Meri aawaz bilkul sahi chal rahi hai.',
     );
   }
 
@@ -1240,7 +1386,7 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     }
     if (s.deviceAutomationEnabled) {
       buf.writeln(
-        'You have approved Android tool calling (launch_app, scroll_screen, tap_element, search_in_app, navigate_device, open_settings, set_timer, create_reminder, read_screen, search_kadakstore_catalog, web_search). Never pretend an action succeeded if the tool fails or permission is missing.',
+        'You have approved Android JARVIS automation tools: run_jarvis_task (full autonomous UI screen-reader loop to open any app, read buttons, type search queries, tap Play, or configure Alarms/Settings), launch_app, scroll_screen, tap_element, search_in_app, navigate_device, open_settings, set_timer, create_reminder, read_screen, search_kadakstore_catalog, web_search. Use run_jarvis_task whenever a user wants multi-step control inside YouTube, Clock/Alarm, or other apps. Never pretend an action succeeded if permission is missing or a step fails.',
       );
     }
     if (s.memoryEnabled) {

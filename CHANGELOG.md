@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.1] - 2026-12-12
+### Fixed & Improved
+- **Fixed AI Chat Hanging & Spinner Bugs:** Fixed slow `gemini-2.5-flash` thinking stalls (`thinkingBudget: 0` speed optimization + 26s watchdog + 4s error stream timeout), cleaned empty/stale bubbles so Stop/Reload always clears spinners and surfaces exact HTTP/API errors immediately with one request active at a time.
+- **Fixed Live Voice Speech Output & Bottom Overlap:** Properly releases `SpeechRecognizer` audio routing 180ms before `TextToSpeech` playback with `USAGE_ASSISTANT` AudioAttributes, auto-selects `hi-IN` vs `en-IN` script voices, exposes real TTS errors (or muted volume alerts), adds a 1-tap `Test Speaker` check, and fixes bottom nav dock padding on Live Voice controls.
+- **True JARVIS Multi-Step Screen-Reading Automation:** Upgraded `KadakAccessibilityService` (`dumpInteractiveUiTree`, exact `(cx,cy)` gesture tapping, clipboard paste input fallback) and `AiAutomationEngine.runJarvisUiLoop` so commands like playing a song on YouTube or configuring an alarm in the Clock app inspect live buttons/positions step-by-step and complete the full action instead of stopping halfway.
+
 ## [1.8.0] - 2026-12-11
 ### Added
 - **Multimodal AI Assistant & Live Voice Tab:** Added a dedicated 6th **AI** bottom navigation tab featuring two seamlessly shared modes — **Chat Assistant** and full-screen **Live Voice** — sharing active provider, model config, long-term memory, and conversation history.

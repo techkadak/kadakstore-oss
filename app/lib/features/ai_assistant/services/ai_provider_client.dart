@@ -60,9 +60,9 @@ class AiProviderClient {
       : _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 20),
-                receiveTimeout: const Duration(seconds: 120),
-                sendTimeout: const Duration(seconds: 30),
+                connectTimeout: const Duration(seconds: 12),
+                receiveTimeout: const Duration(seconds: 28),
+                sendTimeout: const Duration(seconds: 20),
               ),
             );
 
@@ -321,92 +321,170 @@ class AiProviderClient {
     }
 
     final base = normalizeBaseUrl(provider.baseUrl);
+    var retryWithoutTools = false;
 
-    try {
-      switch (provider.format) {
-        case AiProviderFormat.geminiNative:
-          yield* _streamGemini(
-            base: base,
-            apiKey: cleanKey,
-            model: model,
-            history: history,
-            systemPrompt: systemPrompt,
-            temperature: temperature,
-            supportsVision: provider.supportsVision,
-            enableTools: enableTools && provider.supportsTools,
-            enableGoogleSearch: enableGoogleSearchGrounding,
-            extraHeaders: {...provider.customHeaders, ...extraHeaders},
-            cancelToken: cancelToken,
-          );
-          break;
-        case AiProviderFormat.openAiCompatible:
-          yield* _streamOpenAi(
-            base: base,
-            apiKey: cleanKey,
-            model: model,
-            history: history,
-            systemPrompt: systemPrompt,
-            temperature: temperature,
-            supportsVision: provider.supportsVision,
-            enableTools: enableTools && provider.supportsTools,
-            extraHeaders: {...provider.customHeaders, ...extraHeaders},
-            cancelToken: cancelToken,
-          );
-          break;
-        case AiProviderFormat.anthropic:
-          yield* _streamAnthropic(
-            base: base,
-            apiKey: cleanKey,
-            model: model,
-            history: history,
-            systemPrompt: systemPrompt,
-            temperature: temperature,
-            supportsVision: provider.supportsVision,
-            enableTools: enableTools && provider.supportsTools,
-            extraHeaders: {...provider.customHeaders, ...extraHeaders},
-            cancelToken: cancelToken,
-          );
-          break;
-        case AiProviderFormat.ollama:
-          yield* _streamOllama(
-            base: base,
-            apiKey: cleanKey,
-            model: model,
-            history: history,
-            systemPrompt: systemPrompt,
-            temperature: temperature,
-            supportsVision: provider.supportsVision,
-            enableTools: enableTools && provider.supportsTools,
-            extraHeaders: {...provider.customHeaders, ...extraHeaders},
-            cancelToken: cancelToken,
-          );
-          break;
-      }
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) {
-        yield const AiStreamDone();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final useTools = enableTools && provider.supportsTools && !retryWithoutTools;
+      var emittedSomething = false;
+      String? attemptError;
+
+      try {
+        final stream = switch (provider.format) {
+          AiProviderFormat.geminiNative => _streamGemini(
+              base: base,
+              apiKey: cleanKey,
+              model: model,
+              history: history,
+              systemPrompt: systemPrompt,
+              temperature: temperature,
+              supportsVision: provider.supportsVision,
+              enableTools: useTools,
+              enableGoogleSearch: enableGoogleSearchGrounding && !retryWithoutTools,
+              disableThinkingForSpeed: !retryWithoutTools,
+              extraHeaders: {...provider.customHeaders, ...extraHeaders},
+              cancelToken: cancelToken,
+            ),
+          AiProviderFormat.openAiCompatible => _streamOpenAi(
+              base: base,
+              apiKey: cleanKey,
+              model: model,
+              history: history,
+              systemPrompt: systemPrompt,
+              temperature: temperature,
+              supportsVision: provider.supportsVision,
+              enableTools: useTools,
+              extraHeaders: {...provider.customHeaders, ...extraHeaders},
+              cancelToken: cancelToken,
+            ),
+          AiProviderFormat.anthropic => _streamAnthropic(
+              base: base,
+              apiKey: cleanKey,
+              model: model,
+              history: history,
+              systemPrompt: systemPrompt,
+              temperature: temperature,
+              supportsVision: provider.supportsVision,
+              enableTools: useTools,
+              extraHeaders: {...provider.customHeaders, ...extraHeaders},
+              cancelToken: cancelToken,
+            ),
+          AiProviderFormat.ollama => _streamOllama(
+              base: base,
+              apiKey: cleanKey,
+              model: model,
+              history: history,
+              systemPrompt: systemPrompt,
+              temperature: temperature,
+              supportsVision: provider.supportsVision,
+              enableTools: useTools,
+              extraHeaders: {...provider.customHeaders, ...extraHeaders},
+              cancelToken: cancelToken,
+            ),
+        };
+
+        await for (final ev in stream.timeout(
+          const Duration(seconds: 26),
+          onTimeout: (sink) {
+            sink.add(const AiStreamError('Response timed out after 26s. Check model availability, internet speed, or API key.'));
+            sink.close();
+          },
+        )) {
+          if (ev is AiStreamError) {
+            attemptError = ev.message;
+          } else {
+            emittedSomething = true;
+            yield ev;
+          }
+        }
+      } on DioException catch (e) {
+        if (CancelToken.isCancel(e)) {
+          yield const AiStreamDone();
+          return;
+        }
+        var errText = e.message ?? 'Network error';
+        if (e.response?.data is ResponseBody) {
+          try {
+            final bodyBytes = await (e.response!.data as ResponseBody).stream
+                .fold<List<int>>(<int>[], (prev, elem) => prev..addAll(elem))
+                .timeout(const Duration(seconds: 4));
+            final decoded = utf8.decode(bodyBytes, allowMalformed: true);
+            errText = _extractHttpErrorMessage(decoded) ?? decoded;
+          } catch (_) {}
+        } else {
+          errText = _extractHttpErrorMessage(e.response?.data) ?? errText;
+        }
+        final code = e.response?.statusCode;
+        final fullErr = redactSecret(code != null ? 'HTTP $code: $errText' : errText, cleanKey);
+
+        // Retry once cleanly without tools/thinkingConfig if model/proxy rejects HTTP 400 schema features
+        final isRetryable400 = attempt == 0 &&
+            !emittedSomething &&
+            code == 400 &&
+            (useTools || provider.format == AiProviderFormat.geminiNative);
+        if (isRetryable400) {
+          retryWithoutTools = true;
+          continue;
+        }
+        yield AiStreamError(fullErr);
+        return;
+      } catch (e) {
+        yield AiStreamError(redactSecret(e.toString(), cleanKey));
         return;
       }
-      var errText = e.message ?? 'Network error';
-      if (e.response?.data is ResponseBody) {
-        try {
-          final bodyBytes = await (e.response!.data as ResponseBody).stream.fold<List<int>>(
-                <int>[],
-                (prev, elem) => prev..addAll(elem),
-              );
-          final decoded = utf8.decode(bodyBytes, allowMalformed: true);
-          errText = _extractHttpErrorMessage(decoded) ?? decoded;
-        } catch (_) {}
-      } else {
-        errText = _extractHttpErrorMessage(e.response?.data) ?? errText;
+
+      if (attemptError != null) {
+        final canFallback = attempt == 0 && !emittedSomething && useTools;
+        if (canFallback) {
+          retryWithoutTools = true;
+          continue;
+        }
+        yield AiStreamError(attemptError);
+        return;
       }
-      final code = e.response?.statusCode;
-      yield AiStreamError(
-        redactSecret(code != null ? 'HTTP $code: $errText' : errText, cleanKey),
-      );
-    } catch (e) {
-      yield AiStreamError(redactSecret(e.toString(), cleanKey));
+      if (!emittedSomething && attempt == 0) {
+        yield const AiStreamError('Model returned an empty response. Check selected model ID or quota.');
+      }
+      return;
     }
+  }
+
+  /// Fast single-turn non-streaming completion used by the JARVIS screen-reading planner loop.
+  Future<String> requestSingleDecision({
+    required AiProviderConfig provider,
+    required String apiKey,
+    required String modelId,
+    required String systemPrompt,
+    required String userPrompt,
+    CancelToken? cancelToken,
+  }) async {
+    final buf = StringBuffer();
+    String? err;
+    await for (final ev in streamCompletion(
+      provider: provider,
+      apiKey: apiKey,
+      modelId: modelId,
+      history: [
+        AiChatMessage(
+          id: 'jarvis_q',
+          conversationId: 'jarvis',
+          role: 'user',
+          content: userPrompt,
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      ],
+      systemPrompt: systemPrompt,
+      temperature: 0.15,
+      enableTools: false,
+      enableGoogleSearchGrounding: false,
+      cancelToken: cancelToken,
+    )) {
+      if (ev is AiStreamTextDelta) buf.write(ev.delta);
+      if (ev is AiStreamError) err = ev.message;
+    }
+    if (err != null && buf.isEmpty) {
+      throw Exception(err);
+    }
+    return buf.toString();
   }
 
   Stream<AiStreamEvent> _streamGemini({
@@ -419,12 +497,14 @@ class AiProviderClient {
     required bool supportsVision,
     required bool enableTools,
     required bool enableGoogleSearch,
+    bool disableThinkingForSpeed = true,
     required Map<String, String> extraHeaders,
     CancelToken? cancelToken,
   }) async* {
     final cleanModel = model.startsWith('models/') ? model.substring(7) : model;
     final url = '$base/models/$cleanModel:streamGenerateContent';
 
+    // Build cleanly alternating Gemini contents[] (merge adjacent same-role turns, drop empty failed turns)
     final contents = <Map<String, dynamic>>[];
     for (final msg in history) {
       if (msg.role == 'system') continue;
@@ -443,10 +523,15 @@ class AiProviderClient {
       final finalTxt = textBuf.toString().trim();
       if (finalTxt.isNotEmpty) parts.insert(0, {'text': finalTxt});
       if (parts.isEmpty) continue;
-      contents.add({
-        'role': msg.role == 'assistant' ? 'model' : 'user',
-        'parts': parts,
-      });
+      final geminiRole = msg.role == 'assistant' ? 'model' : 'user';
+      if (contents.isNotEmpty && contents.last['role'] == geminiRole) {
+        (contents.last['parts'] as List).addAll(parts);
+      } else {
+        contents.add({
+          'role': geminiRole,
+          'parts': parts,
+        });
+      }
     }
 
     final toolsPayload = <Map<String, dynamic>>[];
@@ -459,6 +544,16 @@ class AiProviderClient {
       toolsPayload.add({'google_search': {}});
     }
 
+    final lowModel = cleanModel.toLowerCase();
+    final genConfig = <String, dynamic>{
+      'temperature': temperature,
+    };
+    if (disableThinkingForSpeed && lowModel.contains('gemini-2.5')) {
+      genConfig['thinkingConfig'] = {
+        'thinkingBudget': lowModel.contains('pro') ? 512 : 0,
+      };
+    }
+
     final body = <String, dynamic>{
       'contents': contents,
       if (systemPrompt.trim().isNotEmpty)
@@ -467,9 +562,7 @@ class AiProviderClient {
             {'text': systemPrompt.trim()},
           ],
         },
-      'generationConfig': {
-        'temperature': temperature,
-      },
+      'generationConfig': genConfig,
       if (toolsPayload.isNotEmpty) 'tools': toolsPayload,
     };
 
@@ -505,6 +598,7 @@ class AiProviderClient {
         final content = candidates.first['content'] as Map?;
         final parts = content?['parts'] as List? ?? const [];
         for (final p in parts.whereType<Map>()) {
+          if (p['thought'] == true) continue;
           if (p['text'] is String && (p['text'] as String).isNotEmpty) {
             yield AiStreamTextDelta(p['text'] as String);
           }
@@ -550,7 +644,7 @@ class AiProviderClient {
       messages.add({'role': 'system', 'content': systemPrompt.trim()});
     }
     for (final msg in history) {
-      if (msg.role == 'system') continue;
+      if (msg.role == 'system' || (msg.role == 'assistant' && msg.content.trim().isEmpty && msg.attachments.isEmpty)) continue;
       final images = supportsVision ? msg.attachments.where((a) => a.isImage).toList() : <AiAttachment>[];
       final docs = msg.attachments.where((a) => !a.isImage && (a.textPreview?.isNotEmpty ?? false)).toList();
       final combinedText = StringBuffer(msg.content);
@@ -686,7 +780,7 @@ class AiProviderClient {
     final endpoint = base.endsWith('/messages') ? base : '$base/messages';
     final messages = <Map<String, dynamic>>[];
     for (final msg in history) {
-      if (msg.role == 'system') continue;
+      if (msg.role == 'system' || (msg.role == 'assistant' && msg.content.trim().isEmpty && msg.attachments.isEmpty)) continue;
       final contentBlocks = <Map<String, dynamic>>[];
       if (supportsVision) {
         for (final img in msg.attachments.where((a) => a.isImage)) {
@@ -810,7 +904,7 @@ class AiProviderClient {
       messages.add({'role': 'system', 'content': systemPrompt.trim()});
     }
     for (final msg in history) {
-      if (msg.role == 'system') continue;
+      if (msg.role == 'system' || (msg.role == 'assistant' && msg.content.trim().isEmpty && msg.attachments.isEmpty)) continue;
       final buf = StringBuffer(msg.content);
       for (final d in msg.attachments.where((a) => !a.isImage && (a.textPreview?.isNotEmpty ?? false))) {
         buf.writeln('\n\n[Attached File: ${d.name}]\n${d.textPreview}');
@@ -891,6 +985,25 @@ class AiProviderClient {
   }
 
   static List<Map<String, dynamic>> assistantToolSchemas() => const [
+        {
+          'name': 'run_jarvis_task',
+          'description':
+              'Autonomous multi-step Android UI agent (JARVIS): opens any app, reads visible screen buttons & coordinates via Accessibility, taps/types/scrolls step by step until complete (e.g. Open YouTube, search song & tap to play; Open Clock app & set alarm; Navigate any app UI).',
+          'parameters': {
+            'type': 'object',
+            'properties': {
+              'goal': {
+                'type': 'string',
+                'description': 'Full end-to-end user goal, e.g. "Search Sidhu Moose Wala song on YouTube and play the top video".',
+              },
+              'start_app': {
+                'type': 'string',
+                'description': 'Starting app name like YouTube, Clock, Instagram, WhatsApp, Settings.',
+              },
+            },
+            'required': ['goal'],
+          },
+        },
         {
           'name': 'launch_app',
           'description': 'Launch an installed Android app by name or package ID (e.g., YouTube, Instagram, Chrome, WhatsApp).',

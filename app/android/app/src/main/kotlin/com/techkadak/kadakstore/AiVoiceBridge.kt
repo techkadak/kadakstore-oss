@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -28,7 +30,10 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
     private var isListening = false
 
     private var tts: TextToSpeech? = null
+    @Volatile
     private var ttsInitialized = false
+    @Volatile
+    private var ttsInitializing = false
     private var pendingSpeak: (() -> Unit)? = null
     private var receiverRegistered = false
 
@@ -71,13 +76,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
             } catch (_: Throwable) {
             }
         }
-        mainHandler.post {
-            try {
-                speechRecognizer?.destroy()
-            } catch (_: Throwable) {
-            }
-            speechRecognizer = null
-        }
+        releaseSpeechRecognizer()
         try {
             tts?.stop()
             tts?.shutdown()
@@ -85,20 +84,64 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
         }
         tts = null
         ttsInitialized = false
+        ttsInitializing = false
+    }
+
+    private fun releaseSpeechRecognizer() {
+        mainHandler.post {
+            try {
+                speechRecognizer?.cancel()
+                speechRecognizer?.destroy()
+            } catch (_: Throwable) {
+            }
+            speechRecognizer = null
+            isListening = false
+        }
     }
 
     private fun ensureTts() {
-        if (tts == null) {
+        if (ttsInitialized && tts != null) return
+        if (ttsInitializing && tts != null) return
+        mainHandler.post {
+            try {
+                tts?.shutdown()
+            } catch (_: Throwable) {
+            }
+            ttsInitializing = true
+            ttsInitialized = false
             tts = TextToSpeech(context.applicationContext, this)
         }
     }
 
     override fun onInit(status: Int) {
+        ttsInitializing = false
         ttsInitialized = (status == TextToSpeech.SUCCESS)
         if (ttsInitialized) {
+            try {
+                tts?.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+            } catch (_: Throwable) {
+            }
             attachTtsListener()
-            pendingSpeak?.invoke()
+            val pending = pendingSpeak
             pendingSpeak = null
+            pending?.invoke()
+        } else {
+            val hadPending = pendingSpeak != null
+            pendingSpeak = null
+            if (hadPending) {
+                emitEvent(
+                    mapOf(
+                        "type" to "ttsState",
+                        "state" to "error",
+                        "message" to "Android Text-to-Speech engine failed to initialize (status $status). Install or enable Google Speech Services."
+                    )
+                )
+            }
         }
     }
 
@@ -114,7 +157,14 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
 
             @Suppress("OVERRIDE_DEPRECATION")
             override fun onError(utteranceId: String?) {
-                emitEvent(mapOf("type" to "ttsState", "state" to "error", "utteranceId" to (utteranceId ?: "")))
+                emitEvent(
+                    mapOf(
+                        "type" to "ttsState",
+                        "state" to "error",
+                        "utteranceId" to (utteranceId ?: ""),
+                        "message" to "TTS playback error occurred."
+                    )
+                )
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
@@ -123,7 +173,8 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
                         "type" to "ttsState",
                         "state" to "error",
                         "utteranceId" to (utteranceId ?: ""),
-                        "errorCode" to errorCode
+                        "errorCode" to errorCode,
+                        "message" to "TTS playback failed (code $errorCode)."
                     )
                 )
             }
@@ -163,7 +214,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
         }
         val voices = try {
             tts?.voices
-                ?.filter { !it.isNetworkConnectionRequired || it.locale != null }
+                ?.filter { it.locale != null }
                 ?.sortedWith(compareBy({ it.locale.language }, { it.name }))
                 ?.take(80)
                 ?.map { v ->
@@ -187,8 +238,14 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
             result.success(mapOf("ok" to false, "error" to "Android Speech Recognition service is not available on this device."))
             return
         }
+        // Make sure TTS stops before listening so mic doesn't capture assistant echo
+        try {
+            tts?.stop()
+        } catch (_: Throwable) {
+        }
         mainHandler.post {
             try {
+                speechRecognizer?.cancel()
                 speechRecognizer?.destroy()
                 speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
                     setRecognitionListener(object : RecognitionListener {
@@ -215,6 +272,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
 
                         override fun onError(error: Int) {
                             isListening = false
+                            releaseSpeechRecognizer()
                             emitEvent(
                                 mapOf(
                                     "type" to "sttError",
@@ -228,6 +286,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
                             isListening = false
                             val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             val best = matches?.firstOrNull() ?: ""
+                            releaseSpeechRecognizer()
                             emitEvent(mapOf("type" to "sttFinal", "text" to best))
                         }
 
@@ -251,6 +310,8 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
                     if (!localeTag.isNullOrBlank() && localeTag != "auto") {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
+                    } else {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
                     }
                 }
                 speechRecognizer?.startListening(intent)
@@ -273,13 +334,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
     }
 
     fun cancelListening() {
-        mainHandler.post {
-            try {
-                isListening = false
-                speechRecognizer?.cancel()
-            } catch (_: Throwable) {
-            }
-        }
+        releaseSpeechRecognizer()
     }
 
     fun speak(
@@ -295,48 +350,99 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
             result.success(false)
             return
         }
-        ensureTts()
-        val action = {
+
+        // Release active mic session so OEM audio HAL routes TTS cleanly to media speaker
+        releaseSpeechRecognizer()
+
+        var resolvedOnce = false
+        fun resolveSafe(ok: Boolean) {
+            if (!resolvedOnce) {
+                resolvedOnce = true
+                try {
+                    result.success(ok)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        val performSpeak = {
             try {
                 val engine = tts
                 if (engine != null && ttsInitialized) {
-                    if (!localeTag.isNullOrBlank() && localeTag != "auto") {
-                        engine.language = Locale.forLanguageTag(localeTag)
+                    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    val vol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 5
+                    if (vol == 0) {
+                        emitEvent(
+                            mapOf(
+                                "type" to "ttsState",
+                                "state" to "error",
+                                "message" to "Device media volume is muted (0). Turn up Media Volume to hear voice replies."
+                            )
+                        )
                     }
+                    @Suppress("DEPRECATION")
+                    am?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+
+                    val hasDevanagari = cleanText.any { it in '\u0900'..'\u097F' }
+                    val candidateLocales = mutableListOf<Locale>()
+                    if (hasDevanagari) {
+                        candidateLocales.add(Locale.forLanguageTag("hi-IN"))
+                    }
+                    if (!localeTag.isNullOrBlank() && localeTag != "auto") {
+                        candidateLocales.add(Locale.forLanguageTag(localeTag))
+                    }
+                    candidateLocales.add(Locale.forLanguageTag("en-IN"))
+                    candidateLocales.add(Locale.US)
+                    candidateLocales.add(Locale.getDefault())
+
+                    for (loc in candidateLocales) {
+                        val avail = engine.isLanguageAvailable(loc)
+                        if (avail >= TextToSpeech.LANG_AVAILABLE) {
+                            engine.language = loc
+                            break
+                        }
+                    }
+
                     if (!voiceName.isNullOrBlank()) {
                         val match = engine.voices?.firstOrNull { it.name == voiceName }
                         if (match != null) engine.voice = match
                     }
+
                     engine.setSpeechRate(speechRate.toFloat().coerceIn(0.5f, 2.0f))
                     engine.setPitch(pitch.toFloat().coerceIn(0.6f, 1.5f))
+
+                    // Split very long replies if > 3500 chars to avoid Android TTS buffer limit (4000 chars)
+                    val safeSpeech = if (cleanText.length > 3500) cleanText.take(3500) else cleanText
                     val id = "kadak_tts_${UUID.randomUUID()}"
-                    val status = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, id)
-                    result.success(status == TextToSpeech.SUCCESS)
+                    val status = engine.speak(safeSpeech, TextToSpeech.QUEUE_FLUSH, null, id)
+                    resolveSafe(status == TextToSpeech.SUCCESS)
                 } else {
-                    result.success(false)
+                    resolveSafe(false)
                 }
             } catch (_: Throwable) {
-                result.success(false)
+                resolveSafe(false)
             }
         }
 
-        if (ttsInitialized) {
-            action()
-        } else {
-            pendingSpeak = action
-            mainHandler.postDelayed({
-                if (pendingSpeak != null && !ttsInitialized) {
-                    pendingSpeak = null
-                    try {
-                        result.success(false)
-                    } catch (_: Throwable) {
+        // Wait 180ms after releasing SpeechRecognizer before invoking TTS
+        mainHandler.postDelayed({
+            if (ttsInitialized && tts != null) {
+                performSpeak()
+            } else {
+                pendingSpeak = performSpeak
+                ensureTts()
+                mainHandler.postDelayed({
+                    if (pendingSpeak != null && !ttsInitialized) {
+                        pendingSpeak = null
+                        resolveSafe(false)
                     }
-                }
-            }, 2500)
-        }
+                }, 3200)
+            }
+        }, 180)
     }
 
     fun stopSpeaking(interrupted: Boolean = true) {
+        pendingSpeak = null
         try {
             val wasSpeaking = tts?.isSpeaking == true
             tts?.stop()
@@ -372,16 +478,16 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
 
     private fun speechErrorText(error: Int): String = when (error) {
         SpeechRecognizer.ERROR_AUDIO -> "Microphone audio recording error."
-        SpeechRecognizer.ERROR_CLIENT -> "Speech recognition cancelled or client error."
+        SpeechRecognizer.ERROR_CLIENT -> "Speech recognition cancelled."
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
         SpeechRecognizer.ERROR_NETWORK -> "Network error during speech recognition."
         SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech recognition network timeout."
-        SpeechRecognizer.ERROR_NO_MATCH -> "No speech matched. Try speaking clearly."
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognizer is busy; retrying."
+        SpeechRecognizer.ERROR_NO_MATCH -> "No speech recognized. Speak clearly closer to mic."
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognizer busy; please tap mic again."
         SpeechRecognizer.ERROR_SERVER -> "Speech recognition server error."
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected before timeout."
-        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "Selected speech language is not installed on device."
-        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Selected speech language pack is currently unavailable."
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected."
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "Selected speech language is not installed."
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Selected speech language pack unavailable."
         else -> "Speech recognition error ($error)."
     }
 }

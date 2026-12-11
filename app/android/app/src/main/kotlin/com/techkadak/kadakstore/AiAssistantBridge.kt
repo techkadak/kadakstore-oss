@@ -227,9 +227,27 @@ class AiAssistantBridge(
 
     private fun resolveBestAppMatch(query: String, apps: List<Map<String, String>>): Map<String, String>? {
         val q = query.lowercase().trim()
+        if (q == "clock" || q == "alarm" || q == "timer" || q == "ghadi") {
+            val clockCandidates = listOf(
+                "com.android.deskclock",
+                "com.google.android.deskclock",
+                "com.sec.android.app.clockpackage",
+                "com.oneplus.deskclock",
+                "com.coloros.alarmclock",
+                "com.asus.deskclock"
+            )
+            for (pkg in clockCandidates) {
+                apps.firstOrNull { it["packageName"] == pkg }?.let { return it }
+            }
+            apps.firstOrNull {
+                val lbl = it["label"]?.lowercase() ?: ""
+                lbl.contains("clock") || lbl.contains("alarm")
+            }?.let { return it }
+        }
         val aliases = mapOf(
             "youtube" to "com.google.android.youtube",
             "yt" to "com.google.android.youtube",
+            "youtube music" to "com.google.android.apps.youtube.music",
             "instagram" to "com.instagram.android",
             "insta" to "com.instagram.android",
             "whatsapp" to "com.whatsapp",
@@ -313,12 +331,31 @@ class AiAssistantBridge(
         }
     }
 
+    fun setAlarmIntent(hour: Int, minute: Int, label: String): Map<String, Any?> {
+        return try {
+            val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                putExtra(AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
+                putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
+                putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Kadak AI Alarm" })
+                putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(intent)
+            mapOf("ok" to true, "message" to "Opened Clock alarm setup for ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}.")
+        } catch (t: Throwable) {
+            mapOf("ok" to false, "error" to (t.message ?: "No Clock app handled SET_ALARM intent."))
+        }
+    }
+
     fun executeAccessibilityAction(
         action: String,
         direction: String?,
         query: String?,
         text: String?,
         submit: Boolean,
+        index: Int?,
+        x: Double?,
+        y: Double?,
         result: MethodChannel.Result
     ) {
         val service = KadakAccessibilityService.instance
@@ -346,10 +383,24 @@ class AiAssistantBridge(
                     val ok = service.tapElementByText(query ?: "")
                     mapOf("ok" to ok, "error" to if (ok) null else "Could not find clickable element matching '$query'.")
                 }
+                "tap_index" -> {
+                    val idx = index ?: -1
+                    val ok = service.tapElementByIndex(idx)
+                    mapOf("ok" to ok, "error" to if (ok) null else "Element index #$idx was invalid or off-screen.")
+                }
+                "tap_xy" -> {
+                    val ok = service.tapCoordinates((x ?: 0.0).toFloat(), (y ?: 0.0).toFloat())
+                    mapOf("ok" to ok, "error" to if (ok) null else "Gesture tap failed at (${x ?: 0}, ${y ?: 0}).")
+                }
                 "input" -> {
                     val ok = service.inputTextAndOptionallySubmit(text ?: "", submit)
                     mapOf("ok" to ok, "error" to if (ok) null else "Could not locate search or text input field.")
                 }
+                "input_at_index" -> {
+                    val ok = service.inputTextAtIndex(index ?: -1, text ?: "", submit)
+                    mapOf("ok" to ok, "error" to if (ok) null else "Could not enter text into element #${index ?: -1}.")
+                }
+                "dump_ui" -> service.dumpInteractiveUiTree()
                 "read_screen" -> service.readVisibleScreenSummary()
                 else -> mapOf("ok" to false, "error" to "Unknown accessibility action '$action'.")
             }

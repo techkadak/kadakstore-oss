@@ -178,6 +178,23 @@ class AiPlatformBridge {
     }
   }
 
+  Future<Map<String, dynamic>> setAlarmIntent(
+    int hour,
+    int minute, {
+    String label = 'Kadak AI Alarm',
+  }) async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>('aiSetAlarm', {
+        'hour': hour,
+        'minute': minute,
+        'label': label,
+      });
+      return res ?? const {'ok': false, 'error': 'Could not open Clock alarm setup'};
+    } catch (e) {
+      return {'ok': false, 'error': e.toString()};
+    }
+  }
+
   Future<Map<String, dynamic>> createReminder(String title, {int minutesFromNow = 30}) async {
     try {
       final res = await _channel.invokeMapMethod<String, dynamic>('aiCreateReminder', {
@@ -196,6 +213,9 @@ class AiPlatformBridge {
     String? query,
     String? text,
     bool submit = false,
+    int? index,
+    double? x,
+    double? y,
   }) async {
     try {
       final res = await _channel.invokeMapMethod<String, dynamic>('aiAccessibilityAction', {
@@ -204,12 +224,26 @@ class AiPlatformBridge {
         'query': query,
         'text': text,
         'submit': submit,
+        'index': ?index,
+        'x': ?x,
+        'y': ?y,
       });
       return res ?? const {'ok': false, 'error': 'Accessibility action failed'};
     } catch (e) {
       return {'ok': false, 'error': e.toString()};
     }
   }
+
+  Future<Map<String, dynamic>> dumpUiTree() => accessibilityAction(action: 'dump_ui');
+
+  Future<Map<String, dynamic>> tapNodeIndex(int index) =>
+      accessibilityAction(action: 'tap_index', index: index);
+
+  Future<Map<String, dynamic>> tapCoordinates(double x, double y) =>
+      accessibilityAction(action: 'tap_xy', x: x, y: y);
+
+  Future<Map<String, dynamic>> inputAtIndex(int index, String text, {bool submit = true}) =>
+      accessibilityAction(action: 'input_at_index', index: index, text: text, submit: submit);
 
   Future<Map<String, dynamic>> searchInApp(String appQuery, String searchText) async {
     try {

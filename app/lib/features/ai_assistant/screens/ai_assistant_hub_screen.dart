@@ -257,7 +257,9 @@ class AiAssistantHubScreen extends ConsumerWidget {
 
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 78),
+                  padding: EdgeInsets.only(
+                    bottom: 88 + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
                     child: st.activeSection == AiAssistantSection.chat

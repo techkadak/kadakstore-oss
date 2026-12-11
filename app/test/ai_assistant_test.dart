@@ -279,12 +279,81 @@ void main() {
       expect(toolCalls.single.name, 'scroll_screen');
       expect(toolCalls.single.arguments['direction'], 'down');
     });
+
+    test('Falls back cleanly without tools when model returns HTTP 400 on tool schema', () async {
+      var calls = 0;
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpAdapter((opts) async {
+        calls++;
+        if (calls == 1) {
+          throw DioException(
+            requestOptions: opts,
+            response: Response(
+              requestOptions: opts,
+              statusCode: 400,
+              data: ResponseBody.fromString('{"error":{"message":"Function calling not enabled"}}', 400),
+            ),
+            type: DioExceptionType.badResponse,
+          );
+        }
+        return ResponseBody.fromString(
+          'data: ${jsonEncode({
+                'candidates': [
+                  {
+                    'content': {
+                      'parts': [
+                        {'text': 'Fallback reply works!'},
+                      ],
+                    },
+                  },
+                ],
+              })}\n\n',
+          200,
+        );
+      });
+
+      final client = AiProviderClient(dio: dio);
+      final provider = AiProviderConfig.builtInDefaults().first;
+      final events = await client
+          .streamCompletion(
+            provider: provider,
+            apiKey: 'AIzaTest',
+            modelId: 'gemini-2.5-flash',
+            history: [
+              AiChatMessage(id: 'u1', conversationId: 'c1', role: 'user', content: 'hello', createdAt: 1),
+            ],
+            systemPrompt: '',
+            temperature: 0.7,
+            enableTools: true,
+            enableGoogleSearchGrounding: false,
+          )
+          .toList();
+
+      expect(calls, 2);
+      expect(events.whereType<AiStreamTextDelta>().first.delta, 'Fallback reply works!');
+    });
   });
 
   group('Automation Engine & Natural Command Parsing', () {
     final engine = AiAutomationEngine(bridge: AiPlatformBridge());
 
-    test('Parses Hinglish & English commands including multi-step workflows', () {
+    test('Parses Hinglish & English commands including JARVIS multi-step workflows', () {
+      final greeting1 = engine.parseNaturalCommand(
+        'हेलो क्या कर रही हो',
+        assistantName: 'Ridhi',
+        automationEnabled: true,
+        screenReadAllowed: false,
+      );
+      expect(greeting1, isNull);
+
+      final greeting2 = engine.parseNaturalCommand(
+        'hello',
+        assistantName: 'Ridhi',
+        automationEnabled: true,
+        screenReadAllowed: false,
+      );
+      expect(greeting2, isNull);
+
       final openYt = engine.parseNaturalCommand(
         'Ridhi, YouTube open karo',
         assistantName: 'Ridhi',
@@ -303,15 +372,23 @@ void main() {
       expect(scrollDown?.toolName, 'scroll_screen');
       expect(scrollDown?.args['direction'], 'down');
 
-      final multi = engine.parseNaturalCommand(
-        'YouTube kholo aur search mein Android apps type karo',
+      final ytPlay = engine.parseNaturalCommand(
+        'YouTube open karke Sidhu Moose Wala ka song play kar de',
         assistantName: 'Ridhi',
         automationEnabled: true,
         screenReadAllowed: false,
       );
-      expect(multi?.toolName, 'search_in_app');
-      expect(multi?.args['app_name'], 'YouTube');
-      expect(multi?.args['query'], 'Android apps');
+      expect(ytPlay?.toolName, 'run_jarvis_task');
+      expect(ytPlay?.args['start_app'], 'YouTube');
+
+      final alarmSet = engine.parseNaturalCommand(
+        '7 baje subah ka alarm set kar de',
+        assistantName: 'Ridhi',
+        automationEnabled: true,
+        screenReadAllowed: false,
+      );
+      expect(alarmSet?.toolName, 'run_jarvis_task');
+      expect(alarmSet?.args['start_app'], 'Clock');
 
       final timer = engine.parseNaturalCommand(
         '5 minute ka timer lagao',

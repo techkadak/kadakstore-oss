@@ -114,7 +114,7 @@ class AiLiveVoiceSection extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Central Animated 3D Character & Audio-Reactive Orb
           KadakAiCharacter(
@@ -125,7 +125,7 @@ class AiLiveVoiceSection extends ConsumerWidget {
             accentColor: accent,
             themeIsDark: theme.isDark,
             animationsEnabled: s.animationsEnabled,
-            size: 224,
+            size: 184,
             audioLevel: st.voiceAudioLevel,
             showVoiceRings: true,
             onTap: () {
@@ -149,13 +149,13 @@ class AiLiveVoiceSection extends ConsumerWidget {
             active: isListening || isSpeaking || isBusy,
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Live Transcript / AI Subtitle Glass Panel
           AiGlassCard(
             theme: theme,
             borderRadius: 22,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -214,6 +214,12 @@ class AiLiveVoiceSection extends ConsumerWidget {
                     ),
                     _QuickVoiceBadge(
                       theme: theme,
+                      icon: Icons.volume_up_outlined,
+                      label: 'Test Speaker',
+                      onTap: ctrl.testVoiceSpeaker,
+                    ),
+                    _QuickVoiceBadge(
+                      theme: theme,
                       icon: Icons.tune_rounded,
                       label: 'Voice Settings',
                       onTap: () => context.push('/ai/settings'),
@@ -224,13 +230,13 @@ class AiLiveVoiceSection extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
 
           // Primary Voice Control Dock: Mute | Giant Mic / Interrupt | Pause | Chat Switch
           AiGlassCard(
             theme: theme,
             borderRadius: 999,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
