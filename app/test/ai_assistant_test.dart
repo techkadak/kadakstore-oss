@@ -13,10 +13,15 @@ import 'package:kadakstore_oss/features/ai_assistant/screens/ai_assistant_hub_sc
 import 'package:kadakstore_oss/features/ai_assistant/screens/ai_permissions_screen.dart';
 import 'package:kadakstore_oss/features/ai_assistant/screens/ai_provider_manager_screen.dart';
 import 'package:kadakstore_oss/features/ai_assistant/screens/ai_settings_screen.dart';
+import 'package:kadakstore_oss/features/ai_assistant/screens/riddhi_voice_packs_screen.dart';
 import 'package:kadakstore_oss/features/ai_assistant/services/ai_automation_engine.dart';
 import 'package:kadakstore_oss/features/ai_assistant/services/ai_platform_bridge.dart';
 import 'package:kadakstore_oss/features/ai_assistant/services/ai_provider_client.dart';
+import 'package:kadakstore_oss/features/ai_assistant/services/riddhi_diagnostics_service.dart';
+import 'package:kadakstore_oss/features/ai_assistant/services/riddhi_voice_engine.dart';
+import 'package:kadakstore_oss/features/ai_assistant/services/riddhi_wakeword_service.dart';
 import 'package:kadakstore_oss/features/ai_assistant/widgets/ai_character_widget.dart';
+import 'package:kadakstore_oss/features/ai_assistant/widgets/riddhi_floating_activation_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeHttpAdapter implements HttpClientAdapter {
@@ -481,7 +486,18 @@ void main() {
       await tester.pumpWidget(wrap(const AiPermissionsScreen()));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Permissions & Integrations'), findsOneWidget);
+      expect(find.text('Default Digital Assistant (JARVIS)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Accessibility Service'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Accessibility Service'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Shizuku Privileged API'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Shizuku Privileged API'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const AiSettingsScreen()));
@@ -490,6 +506,123 @@ void main() {
       expect(find.text('AI Themes (8 Premium Presets)'), findsOneWidget);
       expect(find.text('Liquid Glass'), findsOneWidget);
       expect(find.text('Cyber AI'), findsOneWidget);
+    });
+  });
+
+  group('Riddhi AI v1.9.0 — Wake Word BPE, Human Voice Engine, Floating Variants & Sync Safety', () {
+    test('All 10 floating activation variants & voice pack catalog are well-formed', () {
+      expect(RiddhiFloatingVariant.values.length, 10);
+      expect(RiddhiVoicePack.catalog.length, greaterThanOrEqualTo(6));
+      for (final p in RiddhiVoicePack.catalog) {
+        expect(p.archiveUrl, startsWith('https://github.com/k2-fsa/sherpa-onnx/releases/download/'));
+        expect(p.extractedFolderName, isNotEmpty);
+      }
+      expect(RiddhiEdgeVoicePreset.presets.any((v) => v.shortName == 'hi-IN-SwaraNeural'), isTrue);
+      expect(RiddhiEdgeVoicePreset.presets.any((v) => v.shortName == 'en-IN-NeerjaNeural'), isTrue);
+    });
+
+    test('Wake phrase BPE tokenizer encodes "Hey Riddhi" & "Hi Riddhi" cleanly', () {
+      const sampleVocab = '''
+<blk> 0
+<unk> 2
+▁ 20
+D 11
+Y 17
+RI 58
+▁HE 49
+▁HI 397
+▁RI 364
+H 105
+I 36
+''';
+      final rules = encodeWakePhrasesToKwsRules(['Hey Riddhi', 'Hi Riddhi', 'Riddhi'], sampleVocab);
+      final lines = rules.split('\n');
+      expect(lines.length, 3);
+      expect(lines[0], '▁HE Y ▁RI D D H I @Hey Riddhi');
+      expect(lines[1], '▁HI ▁RI D D H I @Hi Riddhi');
+      expect(lines[2], '▁RI D D H I @Riddhi');
+    });
+
+    test('Diagnostics logger redacts API keys and cloud map never contains secret keys', () {
+      final cleaned = RiddhiDiagnosticsService.redactSecrets(
+        'Failed with AIzaSyDummySecretToken123456789 and sk-abcdef1234567890 and Bearer mytokensecret1234',
+      );
+      expect(cleaned, isNot(contains('AIzaSyDummySecretToken123456789')));
+      expect(cleaned, isNot(contains('sk-abcdef1234567890')));
+      expect(cleaned, isNot(contains('mytokensecret1234')));
+
+      final settings = const AiAssistantSettings(
+        floatingVariant: RiddhiFloatingVariant.jarvisHoloCircle,
+        voiceEnginePreference: RiddhiVoiceEnginePreference.offlineNeural,
+        wakeWordEnabled: true,
+        responseStyle: RiddhiResponseStyle.balanced,
+        firebaseCloudSyncEnabled: true,
+      );
+      final roundTrip = AiAssistantSettings.fromJson(settings.toJson());
+      expect(roundTrip.floatingVariant, RiddhiFloatingVariant.jarvisHoloCircle);
+      expect(roundTrip.voiceEnginePreference, RiddhiVoiceEnginePreference.offlineNeural);
+      expect(roundTrip.wakeWordEnabled, isTrue);
+      expect(roundTrip.responseStyle, RiddhiResponseStyle.balanced);
+      expect(roundTrip.firebaseCloudSyncEnabled, isTrue);
+
+      final cloudMap = settings.toCloudSafeMap(
+        activeProviderId: 'builtin_gemini',
+        activeChatModel: 'gemini-2.5-flash',
+        activeVoiceModel: 'gemini-2.5-flash',
+      );
+      expect(cloudMap.containsKey('apiKey'), isFalse);
+      expect(cloudMap['activeProviderId'], 'builtin_gemini');
+
+      expect(RiddhiVoiceEngine.formatEdgeRate(1.25), '+25%');
+      expect(RiddhiVoiceEngine.containsDevanagari('नमस्ते रिद्धि'), isTrue);
+      expect(RiddhiVoiceEngine.containsDevanagari('Hey Riddhi'), isFalse);
+    });
+
+    testWidgets('All 10 RiddhiFloatingActivationView variants & Voice Studio screen render cleanly', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      for (final variant in RiddhiFloatingVariant.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: RiddhiFloatingActivationView(
+                  variant: variant,
+                  voiceState: VoiceInteractionState.speaking,
+                  audioLevel: 0.65,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(find.byType(RiddhiFloatingActivationView), findsOneWidget);
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildKadakTheme(
+              const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+              platformBrightness: Brightness.dark,
+            ),
+            home: const RiddhiVoicePacksScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Riddhi Human Voice Studio'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Kokoro-82M Multi-Lang Studio v1.1'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Kokoro-82M Multi-Lang Studio v1.1'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Hey Riddhi On-Device Wake Word Model'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Hey Riddhi On-Device Wake Word Model'), findsOneWidget);
     });
   });
 }

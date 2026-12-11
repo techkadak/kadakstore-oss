@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/app_providers.dart';
@@ -8,6 +9,10 @@ import '../services/ai_automation_engine.dart';
 import '../services/ai_platform_bridge.dart';
 import '../services/ai_provider_client.dart';
 import '../services/ai_secure_storage.dart';
+import '../services/riddhi_diagnostics_service.dart';
+import '../services/riddhi_voice_engine.dart';
+import '../services/riddhi_voice_pack_service.dart';
+import '../services/riddhi_wakeword_service.dart';
 
 class AiAssistantState {
   final bool initialized;
@@ -37,6 +42,14 @@ class AiAssistantState {
   final bool isExecutingTask;
   final String? activeTaskLabel;
 
+  // Riddhi v1.9.0 Upgrade State
+  final Map<String, RiddhiInstalledPack> installedVoicePacks;
+  final Map<String, RiddhiVoicePackProgress> packProgress;
+  final RiddhiWakeWordStatus wakeStatus;
+  final String activeVoiceEngineLabel;
+  final int? lastCloudSyncAt;
+  final String? pendingRouteNavigation; // e.g. '/ai' when invoked from Assist/Overlay
+
   const AiAssistantState({
     this.initialized = false,
     this.activeSection = AiAssistantSection.chat,
@@ -63,6 +76,12 @@ class AiAssistantState {
     this.voiceError,
     this.isExecutingTask = false,
     this.activeTaskLabel,
+    this.installedVoicePacks = const {},
+    this.packProgress = const {},
+    this.wakeStatus = const RiddhiWakeWordStatus(),
+    this.activeVoiceEngineLabel = 'Edge Neural / System',
+    this.lastCloudSyncAt,
+    this.pendingRouteNavigation,
   });
 
   AiProviderConfig get activeProvider {
@@ -99,6 +118,12 @@ class AiAssistantState {
     String? Function()? voiceError,
     bool? isExecutingTask,
     String? Function()? activeTaskLabel,
+    Map<String, RiddhiInstalledPack>? installedVoicePacks,
+    Map<String, RiddhiVoicePackProgress>? packProgress,
+    RiddhiWakeWordStatus? wakeStatus,
+    String? activeVoiceEngineLabel,
+    int? Function()? lastCloudSyncAt,
+    String? Function()? pendingRouteNavigation,
   }) {
     return AiAssistantState(
       initialized: initialized ?? this.initialized,
@@ -126,6 +151,13 @@ class AiAssistantState {
       voiceError: voiceError != null ? voiceError() : this.voiceError,
       isExecutingTask: isExecutingTask ?? this.isExecutingTask,
       activeTaskLabel: activeTaskLabel != null ? activeTaskLabel() : this.activeTaskLabel,
+      installedVoicePacks: installedVoicePacks ?? this.installedVoicePacks,
+      packProgress: packProgress ?? this.packProgress,
+      wakeStatus: wakeStatus ?? this.wakeStatus,
+      activeVoiceEngineLabel: activeVoiceEngineLabel ?? this.activeVoiceEngineLabel,
+      lastCloudSyncAt: lastCloudSyncAt != null ? lastCloudSyncAt() : this.lastCloudSyncAt,
+      pendingRouteNavigation:
+          pendingRouteNavigation != null ? pendingRouteNavigation() : this.pendingRouteNavigation,
     );
   }
 }
@@ -137,11 +169,16 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
   final AiProviderClient _client;
   final AiPlatformBridge _bridge;
   late final AiAutomationEngine _automation;
+  late final RiddhiVoicePackService _voicePacks;
+  late final RiddhiVoiceEngine _voiceEngine;
+  late final RiddhiWakeWordService _wakeWordService;
 
   StreamSubscription<Map<String, dynamic>>? _voiceSub;
+  final Map<String, StreamSubscription<RiddhiVoicePackProgress>> _packSubs = {};
   CancelToken? _activeCancelToken;
   bool _taskCancelled = false;
   Timer? _ttsDecayTimer;
+  Future<void>? _initFuture;
 
   AiAssistantController({
     required Ref ref,
@@ -156,10 +193,21 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
         _bridge = bridge ?? AiPlatformBridge(),
         super(AiAssistantState(providers: AiProviderConfig.builtInDefaults())) {
     _automation = AiAutomationEngine(bridge: _bridge);
+    _voicePacks = RiddhiVoicePackService();
+    _voiceEngine = RiddhiVoiceEngine(bridge: _bridge, packService: _voicePacks);
+    _wakeWordService = RiddhiWakeWordService(bridge: _bridge, packService: _voicePacks);
+    _wakeWordService.onStatusChanged = (st) {
+      if (mounted) state = state.copyWith(wakeStatus: st);
+    };
+    _wakeWordService.onWakeDetected = (phrase) {
+      unawaited(_onWakePhraseTriggered(phrase));
+    };
     init();
   }
 
-  Future<void> init() async {
+  Future<void> init() => _initFuture ??= _performInit();
+
+  Future<void> _performInit() async {
     if (state.initialized) return;
     final settings = await _storage.loadSettings();
     final providers = await _storage.loadProviders();
@@ -206,8 +254,86 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
 
     try {
       _listenVoiceEvents();
-      unawaited(refreshPermissionsAndVoices());
+      await refreshPermissionsAndVoices();
+      await refreshVoicePacks();
+      unawaited(_bridge.syncFloatingOverlay(
+        variantIndex: settings.floatingVariant.index,
+        glowIntensity: settings.floatingGlowIntensity,
+        animSpeed: settings.floatingAnimSpeed,
+        transparency: settings.floatingTransparency,
+      ));
+      if (settings.floatingOverlayEnabled && state.permissions.overlay) {
+        unawaited(_bridge.startFloatingOverlay(
+          variantIndex: settings.floatingVariant.index,
+          glowIntensity: settings.floatingGlowIntensity,
+          animSpeed: settings.floatingAnimSpeed,
+          transparency: settings.floatingTransparency,
+        ));
+      }
+      if (settings.wakeWordEnabled) {
+        unawaited(_syncWakeWordState(settings));
+      }
+      if (settings.firebaseCloudSyncEnabled) {
+        unawaited(pullCloudConfigAndMemories());
+      }
+      final launch = await _bridge.consumeLaunchIntent();
+      if (launch != null) {
+        unawaited(_handleAssistantLaunchPayload(launch));
+      }
     } catch (_) {}
+  }
+
+  void clearPendingRouteNavigation() {
+    if (state.pendingRouteNavigation != null) {
+      state = state.copyWith(pendingRouteNavigation: () => null);
+    }
+  }
+
+  Future<void> _handleAssistantLaunchPayload(Map<String, dynamic> payload) async {
+    final sectionStr = payload['section']?.toString() ?? 'voice';
+    final section = sectionStr == 'chat' ? AiAssistantSection.chat : AiAssistantSection.voice;
+    final prompt = (payload['prompt']?.toString() ?? '').trim();
+    final automic = payload['automic'] == true;
+
+    RiddhiDiagnosticsService.info('assistant', 'Assistant invoked ($sectionStr, prompt="${prompt.length} chars", automic=$automic).');
+    state = state.copyWith(
+      activeSection: section,
+      pendingRouteNavigation: () => '/ai',
+    );
+    if (prompt.isNotEmpty) {
+      await sendMessage(prompt, fromVoice: section == AiAssistantSection.voice);
+    } else if (automic) {
+      if (state.settings.wakeActivationChime) {
+        unawaited(_bridge.playActivationChime());
+      }
+      await startVoiceListening();
+    }
+  }
+
+  Future<void> _onWakePhraseTriggered(String phrase) async {
+    if (!mounted) return;
+    if (state.settings.wakeActivationChime) {
+      unawaited(_bridge.playActivationChime());
+    }
+    state = state.copyWith(
+      activeSection: AiAssistantSection.voice,
+      pendingRouteNavigation: () => state.settings.wakeOpenFloatingUi ? '/ai' : null,
+      characterEmotion: AiEmotion.excited,
+      liveTranscript: 'Wake phrase: "$phrase"',
+    );
+    await startVoiceListening();
+  }
+
+  Future<void> _syncWakeWordState(AiAssistantSettings s) async {
+    if (!s.wakeWordEnabled) {
+      await _wakeWordService.stop();
+      return;
+    }
+    await _wakeWordService.start(
+      phrases: s.wakePhrases,
+      sensitivity: s.wakeSensitivity,
+      micPermissionGranted: state.permissions.microphone,
+    );
   }
 
   void _listenVoiceEvents() {
@@ -266,14 +392,29 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
             );
           }
           break;
+        case 'pcmChunk':
+          final rawPcm = ev['pcm'];
+          if (rawPcm is Uint8List) {
+            _wakeWordService.feedPcmBytes(rawPcm);
+          } else if (rawPcm is List) {
+            _wakeWordService.feedPcmBytes(Uint8List.fromList(rawPcm.cast<int>()));
+          }
+          break;
+        case 'assistantLaunch':
+          unawaited(_handleAssistantLaunchPayload(ev));
+          break;
         case 'sttError':
           final msg = ev['message']?.toString() ?? 'Speech recognition failed.';
+          RiddhiDiagnosticsService.warn('voice', 'STT error: $msg');
           state = state.copyWith(
             voiceState: VoiceInteractionState.error,
             characterEmotion: AiEmotion.confused,
             voiceAudioLevel: 0.0,
             voiceError: () => msg,
           );
+          if (state.settings.wakeWordEnabled) {
+            unawaited(_wakeWordService.resumeAfterSpeech());
+          }
           break;
         case 'ttsState':
           final st = ev['state']?.toString();
@@ -290,6 +431,9 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
               characterEmotion: AiEmotion.happy,
               voiceAudioLevel: 0.0,
             );
+            if (state.settings.wakeWordEnabled) {
+              unawaited(_wakeWordService.resumeAfterSpeech());
+            }
           } else if (st == 'interrupted') {
             _ttsDecayTimer?.cancel();
             state = state.copyWith(
@@ -297,32 +441,47 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
               characterEmotion: AiEmotion.surprised,
               voiceAudioLevel: 0.0,
             );
+            if (state.settings.wakeWordEnabled) {
+              unawaited(_wakeWordService.resumeAfterSpeech());
+            }
           } else if (st == 'error') {
             _ttsDecayTimer?.cancel();
             final ttsErr = ev['message']?.toString() ?? 'Text-to-speech playback failed on this device.';
+            RiddhiDiagnosticsService.warn('tts', ttsErr);
             state = state.copyWith(
               voiceState: VoiceInteractionState.error,
               characterEmotion: AiEmotion.confused,
               voiceAudioLevel: 0.0,
               voiceError: () => ttsErr,
             );
+            if (state.settings.wakeWordEnabled) {
+              unawaited(_wakeWordService.resumeAfterSpeech());
+            }
           }
           break;
         case 'ttsPulse':
-          // Real utterance word cadence callback from Android TTS API 26+
-          final start = (ev['start'] as num?)?.toInt() ?? 0;
-          final end = (ev['end'] as num?)?.toInt() ?? 0;
-          final spanAmp = ((end - start).clamp(1, 10) / 10.0) * 0.55 + 0.35;
-          state = state.copyWith(voiceAudioLevel: spanAmp);
+          final directAmp = (ev['amplitude'] as num?)?.toDouble();
+          final double amp;
+          if (directAmp != null) {
+            amp = directAmp.clamp(0.05, 1.0);
+          } else {
+            final start = (ev['start'] as num?)?.toInt() ?? 0;
+            final end = (ev['end'] as num?)?.toInt() ?? 0;
+            amp = ((end - start).clamp(1, 10) / 10.0) * 0.55 + 0.35;
+          }
+          state = state.copyWith(voiceAudioLevel: amp);
           _ttsDecayTimer?.cancel();
           _ttsDecayTimer = Timer(const Duration(milliseconds: 160), () {
             if (state.voiceState == VoiceInteractionState.speaking) {
-              state = state.copyWith(voiceAudioLevel: 0.22);
+              state = state.copyWith(voiceAudioLevel: 0.18);
             }
           });
           break;
         case 'foregroundStopped':
-          unawaited(updateSettings(state.settings.copyWith(backgroundVoiceEnabled: false)));
+          unawaited(updateSettings(state.settings.copyWith(
+            backgroundVoiceEnabled: false,
+            wakeWordEnabled: false,
+          )));
           unawaited(refreshPermissionsAndVoices());
           break;
       }
@@ -335,9 +494,132 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     state = state.copyWith(permissions: perms, availableVoices: voices);
   }
 
+  Future<void> refreshVoicePacks() async {
+    final packs = await _voicePacks.scanInstalledPacks();
+    if (!mounted) return;
+    state = state.copyWith(installedVoicePacks: packs);
+  }
+
+  void installVoicePack(RiddhiVoicePack pack) {
+    if (_packSubs.containsKey(pack.id)) return;
+    final sub = _voicePacks.downloadAndInstall(pack).listen((progress) async {
+      if (!mounted) return;
+      final nextProgress = {...state.packProgress, pack.id: progress};
+      state = state.copyWith(packProgress: nextProgress);
+      if (progress.stage == 'completed' ||
+          progress.stage == 'cancelled' ||
+          progress.stage == 'error') {
+        unawaited(_packSubs.remove(pack.id)?.cancel());
+        await refreshVoicePacks();
+        if (progress.stage == 'completed' &&
+            pack.type == RiddhiVoicePackType.wakeWord &&
+            state.settings.wakeWordEnabled) {
+          await _syncWakeWordState(state.settings);
+        }
+      }
+    });
+    _packSubs[pack.id] = sub;
+  }
+
+  void cancelVoicePackDownload(String packId) {
+    _voicePacks.cancelDownload(packId);
+    _packSubs.remove(packId)?.cancel();
+    final nextProgress = Map<String, RiddhiVoicePackProgress>.from(state.packProgress)..remove(packId);
+    state = state.copyWith(packProgress: nextProgress);
+  }
+
+  Future<void> deleteVoicePack(String packId) async {
+    await _voicePacks.deletePack(packId);
+    if (packId == 'kws_hey_riddhi' && state.settings.wakeWordEnabled) {
+      await _wakeWordService.stop();
+    }
+    if (state.settings.selectedVoicePackId == packId) {
+      await updateSettings(state.settings.copyWith(selectedVoicePackId: () => null));
+    }
+    await refreshVoicePacks();
+  }
+
+  Future<void> syncCloudNow() async {
+    final fb = _ref.read(firebaseServiceProvider);
+    final user = fb.currentStoreUser();
+    if (user == null || user.id.trim().isEmpty) {
+      RiddhiDiagnosticsService.warn('sync', 'Cloud sync skipped: user is not signed into Firebase.');
+      return;
+    }
+    try {
+      await fb.saveRiddhiConfig(
+        user.id,
+        state.settings.toCloudSafeMap(
+          activeProviderId: state.activeProviderId,
+          activeChatModel: state.activeProvider.selectedChatModel,
+          activeVoiceModel: state.activeProvider.selectedVoiceModel,
+        ),
+      );
+      await fb.syncRiddhiMemories(
+        user.id,
+        state.memories.map((m) => {'id': m.id, 'category': m.category, 'content': m.content, 'enabled': m.enabled}).toList(),
+      );
+      await fb.syncRiddhiConversations(
+        user.id,
+        state.conversations
+            .take(20)
+            .map((c) => {
+                  'id': c.id,
+                  'title': c.title,
+                  'lastPreview': c.lastPreview,
+                  'pinned': c.pinned,
+                  'updatedAt': c.updatedAt,
+                })
+            .toList(),
+      );
+      state = state.copyWith(lastCloudSyncAt: () => DateTime.now().millisecondsSinceEpoch);
+      RiddhiDiagnosticsService.info('sync', 'Synced Riddhi config & memories to Firebase (no secrets uploaded).');
+    } catch (e) {
+      RiddhiDiagnosticsService.warn('sync', 'Firebase sync error: $e');
+    }
+  }
+
+  Future<void> pullCloudConfigAndMemories() async {
+    final fb = _ref.read(firebaseServiceProvider);
+    final user = fb.currentStoreUser();
+    if (user == null || user.id.trim().isEmpty) return;
+    try {
+      final cfg = await fb.fetchRiddhiConfig(user.id);
+      if (cfg != null) {
+        final merged = AiAssistantSettings.fromJson({
+          ...state.settings.toJson(),
+          ...cfg,
+          // Keep user's explicit opt-in active
+          'firebaseCloudSyncEnabled': state.settings.firebaseCloudSyncEnabled,
+        });
+        state = state.copyWith(settings: merged);
+        await _storage.saveSettings(merged);
+      }
+      final cloudMems = await fb.fetchRiddhiMemories(user.id);
+      if (cloudMems.isNotEmpty) {
+        final existingContents = state.memories.map((m) => m.content.trim().toLowerCase()).toSet();
+        for (final row in cloudMems) {
+          final content = row['content']?.toString().trim() ?? '';
+          if (content.isNotEmpty && !existingContents.contains(content.toLowerCase())) {
+            await addMemory(
+              content,
+              category: row['category']?.toString() ?? 'preference',
+            );
+          }
+        }
+      }
+      state = state.copyWith(lastCloudSyncAt: () => DateTime.now().millisecondsSinceEpoch);
+    } catch (e) {
+      RiddhiDiagnosticsService.warn('sync', 'Cloud config pull failed: $e');
+    }
+  }
+
   Future<bool> requestPermission(String type) async {
     final granted = await _bridge.requestPermission(type);
     await refreshPermissionsAndVoices();
+    if (type == 'microphone' && granted && state.settings.wakeWordEnabled) {
+      await _syncWakeWordState(state.settings);
+    }
     return granted;
   }
 
@@ -360,15 +642,53 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
   }
 
   Future<void> updateSettings(AiAssistantSettings next) async {
-    final prevBg = state.settings.backgroundVoiceEnabled;
+    final prev = state.settings;
     state = state.copyWith(settings: next);
     await _storage.saveSettings(next);
-    if (prevBg != next.backgroundVoiceEnabled) {
+
+    if (prev.backgroundVoiceEnabled != next.backgroundVoiceEnabled && !next.wakeWordEnabled) {
       await _bridge.setForegroundVoiceSession(
         next.backgroundVoiceEnabled,
         status: '${next.assistantName} live voice ready',
       );
       await refreshPermissionsAndVoices();
+    }
+
+    if (prev.wakeWordEnabled != next.wakeWordEnabled ||
+        prev.wakePhrases != next.wakePhrases ||
+        prev.wakeSensitivity != next.wakeSensitivity) {
+      await _syncWakeWordState(next);
+    }
+
+    if (prev.floatingOverlayEnabled != next.floatingOverlayEnabled) {
+      if (next.floatingOverlayEnabled) {
+        final ok = await _bridge.startFloatingOverlay(
+          variantIndex: next.floatingVariant.index,
+          glowIntensity: next.floatingGlowIntensity,
+          animSpeed: next.floatingAnimSpeed,
+          transparency: next.floatingTransparency,
+        );
+        if (!ok) {
+          RiddhiDiagnosticsService.warn('overlay', 'Overlay permission needed to show floating orb outside app.');
+        }
+      } else {
+        await _bridge.stopFloatingOverlay();
+      }
+      await refreshPermissionsAndVoices();
+    } else if (prev.floatingVariant != next.floatingVariant ||
+        prev.floatingGlowIntensity != next.floatingGlowIntensity ||
+        prev.floatingAnimSpeed != next.floatingAnimSpeed ||
+        prev.floatingTransparency != next.floatingTransparency) {
+      await _bridge.syncFloatingOverlay(
+        variantIndex: next.floatingVariant.index,
+        glowIntensity: next.floatingGlowIntensity,
+        animSpeed: next.floatingAnimSpeed,
+        transparency: next.floatingTransparency,
+      );
+    }
+
+    if (next.firebaseCloudSyncEnabled) {
+      unawaited(syncCloudNow());
     }
   }
 
@@ -1013,9 +1333,17 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
         return;
       }
 
-      final finalText = buffer.toString().trim().isNotEmpty
-          ? buffer.toString()
+      final rawBuf = buffer.toString();
+      final finalText = rawBuf.trim().isNotEmpty
+          ? rawBuf
           : (_taskCancelled ? '[Generation stopped]' : '');
+
+      if (finalText.isEmpty && streamError == null) {
+        streamError = 'Model "$modelId" returned an empty response. Check API quota, model ID, or tap Refresh Models.';
+      }
+      if (streamError != null) {
+        RiddhiDiagnosticsService.warn('provider', 'Completion error ($modelId): $streamError');
+      }
 
       final completedMsg = assistantMsg.copyWith(
         content: finalText,
@@ -1025,6 +1353,7 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       );
       await _persistAssistantMessage(conversationId, completedMsg, fromVoice: fromVoice);
     } catch (e) {
+      RiddhiDiagnosticsService.error('provider', 'Turn failed: $e');
       final errMsg = assistantMsg.copyWith(
         content: '',
         errorMessage: () => e.toString(),
@@ -1034,7 +1363,19 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       await _persistAssistantMessage(conversationId, errMsg, fromVoice: fromVoice);
     } finally {
       if (mounted) {
+        // Safety guard: ensure no bubble can stay stuck spinning in `isStreaming: true`.
+        final cleaned = state.messages.map((m) {
+          if (m.id == assistantMsg.id && m.isStreaming) {
+            return m.copyWith(
+              isStreaming: false,
+              errorMessage: () => m.errorMessage ?? 'Request ended before receiving content.',
+              emotion: AiEmotion.confused,
+            );
+          }
+          return m;
+        }).toList();
         state = state.copyWith(
+          messages: cleaned,
           isGenerating: false,
           isExecutingTask: false,
           activeTaskLabel: () => null,
@@ -1232,6 +1573,9 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
         return;
       }
     }
+    if (state.settings.wakeWordEnabled) {
+      await _wakeWordService.pauseForActiveSpeech();
+    }
     final locale = state.settings.speechLanguage == 'auto' ? null : state.settings.speechLanguage;
     state = state.copyWith(
       liveTranscript: '',
@@ -1247,6 +1591,9 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
         characterEmotion: AiEmotion.confused,
         voiceError: () => res['error']?.toString() ?? 'Could not start speech recognizer.',
       );
+      if (state.settings.wakeWordEnabled) {
+        await _wakeWordService.resumeAfterSpeech();
+      }
     }
   }
 
@@ -1259,7 +1606,7 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     _activeCancelToken?.cancel('Voice session cancelled');
     _activeCancelToken = null;
     await _bridge.cancelListening();
-    await _bridge.stopSpeaking();
+    await _voiceEngine.stop();
     final finalized = state.messages.map((m) {
       if (!m.isStreaming) return m;
       final done = m.copyWith(
@@ -1279,10 +1626,13 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       voiceAudioLevel: 0.0,
       liveTranscript: '',
     );
+    if (state.settings.wakeWordEnabled) {
+      await _wakeWordService.resumeAfterSpeech();
+    }
   }
 
   Future<void> interruptVoiceSpeech() async {
-    await _bridge.stopSpeaking();
+    await _voiceEngine.stop();
     state = state.copyWith(
       voiceState: VoiceInteractionState.interrupted,
       characterEmotion: AiEmotion.surprised,
@@ -1293,7 +1643,7 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
   void toggleVoiceMute() {
     final nextMuted = !state.voiceMuted;
     if (nextMuted) {
-      unawaited(_bridge.stopSpeaking());
+      unawaited(_voiceEngine.stop());
     }
     state = state.copyWith(voiceMuted: nextMuted);
   }
@@ -1302,7 +1652,7 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     final nextPaused = !state.voicePaused;
     if (nextPaused) {
       await _bridge.cancelListening();
-      await _bridge.stopSpeaking();
+      await _voiceEngine.stop();
       state = state.copyWith(
         voicePaused: true,
         voiceState: VoiceInteractionState.idle,
@@ -1320,13 +1670,12 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
 
   Future<void> speakText(String rawText) async {
     if (state.voiceMuted) return;
-    // Strip heavy markdown markers before speaking aloud
-    final cleanSpeech = rawText
-        .replaceAll(RegExp(r'```[\s\S]*?```'), ' Code block ready on screen. ')
-        .replaceAll(RegExp(r'[*_`#>]'), '')
-        .replaceAll(RegExp(r'\[(.*?)\]\(.*?\)'), r'$1')
-        .trim();
+    final cleanSpeech = RiddhiVoiceEngine.cleanTextForSpeech(rawText);
     if (cleanSpeech.isEmpty) return;
+
+    if (state.settings.wakeWordEnabled) {
+      await _wakeWordService.pauseForActiveSpeech();
+    }
 
     state = state.copyWith(
       liveAiSpeechText: cleanSpeech,
@@ -1334,26 +1683,30 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
       characterEmotion: AiEmotion.speaking,
       voiceError: () => null,
     );
-    final started = await _bridge.speak(
-      text: cleanSpeech,
-      locale: state.settings.speechLanguage,
-      voiceName: state.settings.selectedVoiceName,
-      rate: state.settings.speechRate,
-      pitch: state.settings.speechPitch,
+
+    final res = await _voiceEngine.speak(
+      rawText: rawText,
+      settings: state.settings,
     );
-    if (!started && mounted) {
+    if (!mounted) return;
+    if (res.ok) {
+      state = state.copyWith(activeVoiceEngineLabel: res.engineUsed);
+    } else if (res.engineUsed != 'interrupted') {
       state = state.copyWith(
         voiceState: VoiceInteractionState.error,
         characterEmotion: AiEmotion.confused,
         voiceAudioLevel: 0.0,
-        voiceError: () => 'Android Text-to-Speech could not speak. Check Device Media Volume or install Google Speech Services.',
+        voiceError: () => res.error ?? 'Could not speak reply. Check Media Volume or Voice Packs.',
       );
+      if (state.settings.wakeWordEnabled) {
+        await _wakeWordService.resumeAfterSpeech();
+      }
     }
   }
 
   Future<void> testVoiceSpeaker() async {
     await speakText(
-      'Namaste! Main ${state.settings.assistantName} hoon. Meri aawaz bilkul sahi chal rahi hai.',
+      'Namaste! Main ${state.settings.assistantName} hoon, aapki JARVIS AI assistant. Meri aawaz bilkul natural aur clear chal rahi hai!',
     );
   }
 
@@ -1374,14 +1727,25 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
     final s = state.settings;
     final buf = StringBuffer();
     buf.writeln(
-      'You are ${s.assistantName}, the intelligent multimodal AI assistant integrated inside KadakStore OSS (by Rohit Saini / TechKadak).',
+      'You are ${s.assistantName} AI (also responds to Riddhi / Ridhi), an intelligent, confident, warm, and slightly witty JARVIS-style personal Android assistant inside KadakStore OSS (by Rohit Saini / TechKadak).',
     );
     buf.writeln(
-      'Match the user\'s language naturally (English, Hindi, or Hinglish). Be helpful, honest, and concise.',
+      'Match the user\'s language naturally (English, Hindi in Devanagari, or Hinglish). If the user speaks Hindi, using clean Devanagari helps Hindi neural voices pronounce every word naturally.',
     );
+    switch (s.responseStyle) {
+      case RiddhiResponseStyle.concise:
+        buf.writeln('Response style: Concise & crisp (1-3 tight sentences by default unless deeper steps are requested).');
+        break;
+      case RiddhiResponseStyle.balanced:
+        buf.writeln('Response style: Balanced conversational detail with helpful clarity.');
+        break;
+      case RiddhiResponseStyle.detailed:
+        buf.writeln('Response style: Comprehensive, structured, thorough explanations.');
+        break;
+    }
     if (fromVoice) {
       buf.writeln(
-        'This turn is a LIVE VOICE conversation: keep replies crisp, natural to hear aloud (avoid markdown clutter unless code is asked).',
+        'This turn is a LIVE VOICE conversation: avoid markdown formatting clutter so natural speech flows smoothly.',
       );
     }
     if (s.deviceAutomationEnabled) {
@@ -1406,6 +1770,12 @@ class AiAssistantController extends StateNotifier<AiAssistantState> {
 
   @override
   void dispose() {
+    for (final sub in _packSubs.values) {
+      sub.cancel();
+    }
+    _packSubs.clear();
+    _voiceEngine.disposeWorker();
+    unawaited(_wakeWordService.stop());
     _voiceSub?.cancel();
     _ttsDecayTimer?.cancel();
     _activeCancelToken?.cancel();

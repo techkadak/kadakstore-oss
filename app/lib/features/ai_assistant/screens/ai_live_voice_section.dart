@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/ai_models.dart';
 import '../providers/ai_assistant_provider.dart';
+import '../services/riddhi_wakeword_service.dart';
 import '../theme/ai_theme.dart';
 import '../widgets/ai_character_widget.dart';
+import '../widgets/riddhi_floating_activation_view.dart';
 
 class AiLiveVoiceSection extends ConsumerWidget {
   final AiThemeTokens theme;
@@ -116,27 +118,41 @@ class AiLiveVoiceSection extends ConsumerWidget {
 
           const SizedBox(height: 10),
 
-          // Central Animated 3D Character & Audio-Reactive Orb
-          KadakAiCharacter(
-            design: s.characterDesign,
-            emotion: st.characterEmotion,
-            animStyle: s.characterAnimStyle,
-            appearance: s.characterAppearance,
-            accentColor: accent,
-            themeIsDark: theme.isDark,
-            animationsEnabled: s.animationsEnabled,
-            size: 184,
-            audioLevel: st.voiceAudioLevel,
-            showVoiceRings: true,
-            onTap: () {
-              if (isSpeaking) {
-                ctrl.interruptVoiceSpeech();
-              } else if (isListening) {
-                ctrl.stopVoiceListening();
-              } else {
-                ctrl.startVoiceListening();
-              }
-            },
+          // Central Animated 3D Character & Audio-Reactive Floating Effect
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              RiddhiFloatingActivationView(
+                variant: s.floatingVariant,
+                voiceState: st.voiceState,
+                audioLevel: st.voiceAudioLevel,
+                glowIntensity: s.floatingGlowIntensity,
+                animSpeed: s.floatingAnimSpeed,
+                transparency: 0.72,
+                size: 214,
+              ),
+              KadakAiCharacter(
+                design: s.characterDesign,
+                emotion: st.characterEmotion,
+                animStyle: s.characterAnimStyle,
+                appearance: s.characterAppearance,
+                accentColor: accent,
+                themeIsDark: theme.isDark,
+                animationsEnabled: s.animationsEnabled,
+                size: 168,
+                audioLevel: st.voiceAudioLevel,
+                showVoiceRings: true,
+                onTap: () {
+                  if (isSpeaking) {
+                    ctrl.interruptVoiceSpeech();
+                  } else if (isListening) {
+                    ctrl.stopVoiceListening();
+                  } else {
+                    ctrl.startVoiceListening();
+                  }
+                },
+              ),
+            ],
           ),
 
           const SizedBox(height: 8),
@@ -205,12 +221,28 @@ class AiLiveVoiceSection extends ConsumerWidget {
                     ),
                     _QuickVoiceBadge(
                       theme: theme,
-                      icon: s.backgroundVoiceEnabled ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                      label: s.backgroundVoiceEnabled ? 'BG Session On' : 'BG Session Off',
-                      active: s.backgroundVoiceEnabled,
+                      icon: Icons.record_voice_over_rounded,
+                      label: 'Voices & Packs',
+                      active: st.installedVoicePacks.isNotEmpty,
+                      onTap: () => context.push('/ai/voice-packs'),
+                    ),
+                    _QuickVoiceBadge(
+                      theme: theme,
+                      icon: st.wakeStatus.stage == RiddhiWakeWordStage.listening
+                          ? Icons.hearing_rounded
+                          : Icons.hearing_disabled_rounded,
+                      label: s.wakeWordEnabled ? 'Hey Riddhi: On' : 'Wake Word: Off',
+                      active: st.wakeStatus.stage == RiddhiWakeWordStage.listening,
                       onTap: () => ctrl.updateSettings(
-                        s.copyWith(backgroundVoiceEnabled: !s.backgroundVoiceEnabled),
+                        s.copyWith(wakeWordEnabled: !s.wakeWordEnabled),
                       ),
+                    ),
+                    _QuickVoiceBadge(
+                      theme: theme,
+                      icon: Icons.bubble_chart_rounded,
+                      label: s.floatingVariant.label,
+                      active: s.floatingOverlayEnabled,
+                      onTap: () => context.push('/ai/settings'),
                     ),
                     _QuickVoiceBadge(
                       theme: theme,
@@ -221,7 +253,7 @@ class AiLiveVoiceSection extends ConsumerWidget {
                     _QuickVoiceBadge(
                       theme: theme,
                       icon: Icons.tune_rounded,
-                      label: 'Voice Settings',
+                      label: 'Riddhi Settings',
                       onTap: () => context.push('/ai/settings'),
                     ),
                   ],

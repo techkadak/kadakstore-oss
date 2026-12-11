@@ -100,6 +100,83 @@ class _AiPermissionsScreenState extends ConsumerState<AiPermissionsScreen> with 
                     ),
                     const SizedBox(height: 12),
 
+                    // 0. Android Default Digital Assistant (VoiceInteractionService + RoleManager)
+                    AiGlassCard(
+                      theme: theme,
+                      borderColorOverride: p.defaultAssistant ? const Color(0xFF2ED47A).withValues(alpha: 0.45) : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.assistant_rounded, color: theme.accent, size: 22),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Default Digital Assistant (JARVIS)',
+                                  style: TextStyle(color: theme.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              _StatusChip(
+                                label: p.defaultAssistant ? 'Default Set' : 'Not Default',
+                                ok: p.defaultAssistant,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Registers Riddhi AI via Android VoiceInteractionService & RoleManager so corner-swipe or power-button hold gestures invoke Riddhi directly across the OS.',
+                            style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              _MiniStatusTag(
+                                label: 'VoiceInteraction: ${p.voiceInteractionServiceReady ? 'Ready' : 'Standby'}',
+                                theme: theme,
+                              ),
+                              _MiniStatusTag(
+                                label: 'Role Active: ${p.defaultAssistant ? 'Yes' : 'No'}',
+                                theme: theme,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              FilledButton.tonalIcon(
+                                onPressed: () => ctrl.requestPermission('assistant_role'),
+                                icon: const Icon(Icons.bolt_rounded, size: 16),
+                                label: Text(p.defaultAssistant ? 'Default Assistant Ready' : 'Set as Default Assistant'),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => ctrl.requestPermission('assistant_settings'),
+                                child: const Text('System Assist Settings'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 0b. System Floating Overlay Permission
+                    _PermissionCard(
+                      theme: theme,
+                      icon: Icons.picture_in_picture_alt_rounded,
+                      title: 'Floating Assistant Overlay (Draw Over Apps)',
+                      statusLabel: p.overlay ? (p.overlayRunning ? 'Granted & Active' : 'Granted') : 'Disabled',
+                      granted: p.overlay,
+                      description:
+                          'Allows Riddhi\'s floating orb/pill to appear above other apps for quick voice activation and drag-to-reposition controls.',
+                      actionLabel: p.overlay ? 'Manage Overlay' : 'Allow Display Over Apps',
+                      onAction: () => ctrl.requestPermission('overlay'),
+                    ),
+
                     // 1. Accessibility Service
                     _PermissionCard(
                       theme: theme,

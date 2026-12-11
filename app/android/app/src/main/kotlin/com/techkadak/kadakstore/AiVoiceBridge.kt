@@ -1,11 +1,18 @@
 package com.techkadak.kadakstore
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,8 +25,11 @@ import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.Locale
 import java.util.UUID
+import kotlin.concurrent.thread
+import kotlin.math.sqrt
 
 class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, TextToSpeech.OnInitListener {
 
@@ -36,6 +46,16 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
     private var ttsInitializing = false
     private var pendingSpeak: (() -> Unit)? = null
     private var receiverRegistered = false
+
+    private var mediaPlayer: MediaPlayer? = null
+    private var audioEnvelope: FloatArray? = null
+    private var audioDurationMs: Int = 0
+    private var pulseRunnable: Runnable? = null
+
+    @Volatile
+    private var isPcmCapturing = false
+    private var audioRecord: AudioRecord? = null
+    private var pcmThread: Thread? = null
 
     private val fgStopReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -69,6 +89,8 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
     }
 
     fun detach() {
+        stopPcmCapture()
+        stopAudioFile(interrupted = false)
         if (receiverRegistered) {
             receiverRegistered = false
             try {
@@ -238,7 +260,9 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
             result.success(mapOf("ok" to false, "error" to "Android Speech Recognition service is not available on this device."))
             return
         }
-        // Make sure TTS stops before listening so mic doesn't capture assistant echo
+        // Release continuous wake-word AudioRecord and stop active TTS so Android SpeechRecognizer gets clean mic access.
+        stopPcmCapture()
+        stopAudioFile(interrupted = true)
         try {
             tts?.stop()
         } catch (_: Throwable) {
@@ -443,6 +467,7 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
 
     fun stopSpeaking(interrupted: Boolean = true) {
         pendingSpeak = null
+        stopAudioFile(interrupted = interrupted)
         try {
             val wasSpeaking = tts?.isSpeaking == true
             tts?.stop()
@@ -451,6 +476,278 @@ class AiVoiceBridge(private val context: Context) : EventChannel.StreamHandler, 
             }
         } catch (_: Throwable) {
         }
+    }
+
+    fun playAudioFile(path: String, speed: Double, result: MethodChannel.Result) {
+        val file = File(path)
+        if (!file.exists() || file.length() <= 44) {
+            result.success(mapOf("ok" to false, "error" to "Generated audio file not found or empty."))
+            return
+        }
+        releaseSpeechRecognizer()
+        stopPcmCapture()
+        stopAudioFile(interrupted = false)
+        try {
+            tts?.stop()
+        } catch (_: Throwable) {
+        }
+
+        thread {
+            val env = extractWavAmplitudeEnvelope(file)
+            mainHandler.post {
+                try {
+                    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    val vol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 5
+                    if (vol == 0) {
+                        emitEvent(
+                            mapOf(
+                                "type" to "ttsState",
+                                "state" to "error",
+                                "message" to "Device media volume is muted (0). Turn up Media Volume to hear Riddhi."
+                            )
+                        )
+                    }
+                    @Suppress("DEPRECATION")
+                    am?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+
+                    audioEnvelope = env
+                    val mp = MediaPlayer().apply {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                        )
+                        setDataSource(file.absolutePath)
+                        prepare()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            try {
+                                val s = speed.toFloat().coerceIn(0.65f, 1.85f)
+                                if (kotlin.math.abs(s - 1.0f) > 0.04f) {
+                                    playbackParams = playbackParams.setSpeed(s)
+                                }
+                            } catch (_: Throwable) {
+                            }
+                        }
+                        audioDurationMs = duration.coerceAtLeast(1)
+                        setOnCompletionListener {
+                            stopPulseTicker()
+                            releaseMediaPlayerOnly()
+                            emitEvent(mapOf("type" to "ttsState", "state" to "done", "engine" to "file"))
+                        }
+                        setOnErrorListener { _, what, extra ->
+                            stopPulseTicker()
+                            releaseMediaPlayerOnly()
+                            emitEvent(
+                                mapOf(
+                                    "type" to "ttsState",
+                                    "state" to "error",
+                                    "message" to "Neural audio playback error ($what/$extra)."
+                                )
+                            )
+                            true
+                        }
+                        start()
+                    }
+                    mediaPlayer = mp
+                    emitEvent(mapOf("type" to "ttsState", "state" to "speaking", "engine" to "file"))
+                    startPulseTicker()
+                    result.success(mapOf("ok" to true, "durationMs" to audioDurationMs))
+                } catch (t: Throwable) {
+                    releaseMediaPlayerOnly()
+                    result.success(mapOf("ok" to false, "error" to (t.message ?: "MediaPlayer failed")))
+                }
+            }
+        }
+    }
+
+    fun stopAudioFile(interrupted: Boolean = true) {
+        stopPulseTicker()
+        val wasPlaying = try {
+            mediaPlayer?.isPlaying == true
+        } catch (_: Throwable) {
+            false
+        }
+        releaseMediaPlayerOnly()
+        if (wasPlaying && interrupted) {
+            emitEvent(mapOf("type" to "ttsState", "state" to "interrupted", "engine" to "file"))
+        }
+    }
+
+    private fun releaseMediaPlayerOnly() {
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Throwable) {
+        }
+        try {
+            mediaPlayer?.release()
+        } catch (_: Throwable) {
+        }
+        mediaPlayer = null
+        audioEnvelope = null
+        audioDurationMs = 0
+    }
+
+    private fun startPulseTicker() {
+        stopPulseTicker()
+        val r = object : Runnable {
+            override fun run() {
+                val mp = mediaPlayer ?: return
+                val playing = try {
+                    mp.isPlaying
+                } catch (_: Throwable) {
+                    false
+                }
+                if (!playing) return
+                val posMs = try {
+                    mp.currentPosition
+                } catch (_: Throwable) {
+                    0
+                }
+                val env = audioEnvelope
+                val amp = if (env != null && env.isNotEmpty() && audioDurationMs > 0) {
+                    val idx = ((posMs.toDouble() / audioDurationMs.toDouble()) * (env.size - 1))
+                        .toInt()
+                        .coerceIn(0, env.size - 1)
+                    env[idx].toDouble()
+                } else {
+                    0.55 + 0.3 * kotlin.math.sin(posMs / 95.0)
+                }
+                emitEvent(mapOf("type" to "ttsPulse", "amplitude" to amp.coerceIn(0.05, 1.0), "posMs" to posMs))
+                mainHandler.postDelayed(this, 65)
+            }
+        }
+        pulseRunnable = r
+        mainHandler.post(r)
+    }
+
+    private fun stopPulseTicker() {
+        pulseRunnable?.let { mainHandler.removeCallbacks(it) }
+        pulseRunnable = null
+    }
+
+    private fun extractWavAmplitudeEnvelope(file: File): FloatArray? {
+        return try {
+            if (!file.name.endsWith(".wav", ignoreCase = true)) return null
+            val bytes = file.readBytes()
+            if (bytes.size <= 44) return null
+            val pcmLen = bytes.size - 44
+            val sampleCount = pcmLen / 2
+            if (sampleCount <= 0) return null
+            val buckets = 180.coerceAtMost(sampleCount)
+            val perBucket = (sampleCount / buckets).coerceAtLeast(1)
+            val env = FloatArray(buckets)
+            var offset = 44
+            for (b in 0 until buckets) {
+                var sumSq = 0.0
+                var count = 0
+                for (i in 0 until perBucket) {
+                    if (offset + 1 >= bytes.size) break
+                    val lo = bytes[offset].toInt() and 0xFF
+                    val hi = bytes[offset + 1].toInt()
+                    val sample = (hi shl 8) or lo
+                    val norm = sample / 32768.0
+                    sumSq += norm * norm
+                    count++
+                    offset += 2
+                }
+                val rms = if (count > 0) sqrt(sumSq / count) else 0.0
+                env[b] = (rms * 3.4).toFloat().coerceIn(0.08f, 1.0f)
+            }
+            env
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun playActivationChime(): Boolean {
+        return try {
+            thread {
+                try {
+                    val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 55)
+                    tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 130)
+                    Thread.sleep(160)
+                    tg.release()
+                } catch (_: Throwable) {
+                }
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun startPcmCapture(result: MethodChannel.Result) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            result.success(mapOf("ok" to false, "error" to "Microphone permission is required for Hey Riddhi wake word."))
+            return
+        }
+        if (isPcmCapturing) {
+            result.success(mapOf("ok" to true, "alreadyRunning" to true))
+            return
+        }
+        releaseSpeechRecognizer()
+        val sampleRate = 16000
+        val minBuf = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(3200)
+        try {
+            val rec = AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                minBuf * 2
+            )
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                rec.release()
+                result.success(mapOf("ok" to false, "error" to "AudioRecord could not initialize microphone (may be busy)."))
+                return
+            }
+            audioRecord = rec
+            isPcmCapturing = true
+            rec.startRecording()
+            pcmThread = thread(name = "RiddhiWakePcm") {
+                val frame = ByteArray(1280) // 40ms @ 16kHz 16-bit mono
+                while (isPcmCapturing) {
+                    val read = try {
+                        rec.read(frame, 0, frame.size)
+                    } catch (_: Throwable) {
+                        -1
+                    }
+                    if (read > 0) {
+                        val copy = frame.copyOf(read)
+                        emitEvent(mapOf("type" to "pcmChunk", "pcm" to copy, "sampleRate" to sampleRate))
+                    } else if (read < 0) {
+                        break
+                    }
+                }
+            }
+            result.success(mapOf("ok" to true))
+        } catch (t: Throwable) {
+            isPcmCapturing = false
+            result.success(mapOf("ok" to false, "error" to (t.message ?: "Failed to start microphone stream.")))
+        }
+    }
+
+    fun stopPcmCapture() {
+        isPcmCapturing = false
+        try {
+            audioRecord?.stop()
+        } catch (_: Throwable) {
+        }
+        try {
+            audioRecord?.release()
+        } catch (_: Throwable) {
+        }
+        audioRecord = null
+        pcmThread = null
+    }
+
+    fun emitExternalEvent(payload: Map<String, Any?>) {
+        emitEvent(payload)
     }
 
     fun setBackgroundVoiceSession(enabled: Boolean, statusText: String?): Boolean {

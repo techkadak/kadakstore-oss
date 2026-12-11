@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0] - 2026-12-12
+### Added — RIDDHI AI System Digital Assistant, Wake Word & Natural Human Voices
+- **Android Default Digital Assistant Integration:** Implemented genuine `VoiceInteractionService`, `VoiceInteractionSessionService`, `VoiceInteractionSession`, `RoleManager.ROLE_ASSISTANT` prompt, and `ACTION_ASSIST` launcher handling so users can set **Riddhi AI** as the phone's default assistant alongside power-button/corner-swipe invocation where OEM supported.
+- **"Hey Riddhi" On-Device Wake Word (Sherpa-ONNX KWS):** Integrated local `Sherpa-ONNX` streaming Zipformer keyword spotting with custom phrase BPE tokenizer (`Hey Riddhi`, `Hi Riddhi`, `Riddhi`), activation chime, transparent foreground microphone notification, and honest wake-word availability reporting.
+- **Natural Human Neural Voices (Zero API Key):** Added multi-tier natural voice synthesis via **Sherpa-ONNX Offline Packs** (**Kokoro-82M Studio**, **Piper Hindi Priyamvada/Pratham**, **Piper English Lessac** with in-app downloader & `.tar.bz2` Isolate extractor), **Free Edge Neural Voices** (`hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`, etc.), audio waveform RMS envelope playback (`MediaPlayer`), and Android System TTS fallback.
+- **10 Premium Floating Activation Animations & System Overlay:** Built all 10 animated visual styles (`Floating Neon Orb`, `JARVIS Holographic Circle`, `Liquid Glass Pill`, `3D Robotic Face`, `Animated AI Wave`, `Purple Galaxy Orb`, `Minimal Floating Bar`, `Futuristic Radar`, `Holographic AI Ring`, `Expressive Robot Head`) plus draggable cross-app floating assistant bubble (`SYSTEM_ALERT_WINDOW`) with glow, speed, and opacity sliders.
+- **Firebase Cloud Config Sync (Zero Secrets) & Redacted Diagnostics:** Syncs preferences, themes, wake phrases, memories, and thread titles to Firestore (`users/{uid}/riddhi/*`) when signed in while keeping all LLM API keys strictly encrypted on-device, plus a copyable secret-redacted Diagnostics Log viewer and JARVIS personality response styles (`Concise`, `Balanced`, `Detailed`).
+
 ## [1.8.1] - 2026-12-12
 ### Fixed & Improved
 - **Fixed AI Chat Hanging & Spinner Bugs:** Fixed slow `gemini-2.5-flash` thinking stalls (`thinkingBudget: 0` speed optimization + 26s watchdog + 4s error stream timeout), cleaned empty/stale bubbles so Stop/Reload always clears spinners and surfaces exact HTTP/API errors immediately with one request active at a time.

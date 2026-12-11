@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../ai_assistant/providers/ai_assistant_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -30,6 +31,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     await Future.wait([
       ref.read(downloadManagerProvider.notifier).init(),
       ref.read(authProvider.notifier).init(),
+      ref.read(aiAssistantProvider.notifier).init(),
       Future<void>.delayed(const Duration(milliseconds: 2200)),
     ]);
   }
@@ -43,6 +45,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     final prefs = ref.read(settingsProvider);
     if (!prefs.onboardingCompleted) {
       context.go('/onboarding');
+      return;
+    }
+    if (ref.read(aiAssistantProvider).pendingRouteNavigation == '/ai') {
+      ref.read(aiAssistantProvider.notifier).clearPendingRouteNavigation();
+      context.go('/ai');
       return;
     }
     const routes = ['/discover', '/search', '/downloads', '/settings', '/cleaner', '/ai'];

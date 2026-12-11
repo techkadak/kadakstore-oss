@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
+import '../../features/ai_assistant/providers/ai_assistant_provider.dart';
 import '../../features/ai_assistant/screens/ai_assistant_hub_screen.dart';
 import '../../features/ai_assistant/screens/ai_permissions_screen.dart';
 import '../../features/ai_assistant/screens/ai_provider_manager_screen.dart';
 import '../../features/ai_assistant/screens/ai_settings_screen.dart';
+import '../../features/ai_assistant/screens/riddhi_voice_packs_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/cleaner/models/cleaner_models.dart';
@@ -171,6 +173,10 @@ final appRouter = GoRouter(
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const AiSettingsScreen()),
     ),
     GoRoute(
+      path: '/ai/voice-packs',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const RiddhiVoicePacksScreen()),
+    ),
+    GoRoute(
       path: '/cleaner/scan',
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerScanScreen()),
     ),
@@ -297,6 +303,10 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
       precacheImage(const AssetImage('assets/images/banner_youtube.png'), context);
       final curr = ref.read(selfUpdaterProvider);
       _maybePrompt(curr);
+      if (ref.read(aiAssistantProvider).pendingRouteNavigation == '/ai') {
+        ref.read(aiAssistantProvider.notifier).clearPendingRouteNavigation();
+        widget.navigationShell.goBranch(5);
+      }
     });
     Future<void>.delayed(const Duration(milliseconds: 600), () {
       if (mounted) _maybeTriggerStartupPromo();
@@ -366,6 +376,15 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
     ref.listen<SelfUpdateState>(selfUpdaterProvider, (prev, next) {
       _maybePrompt(next);
     });
+    ref.listen<String?>(
+      aiAssistantProvider.select((s) => s.pendingRouteNavigation),
+      (prev, next) {
+        if (next == '/ai' && mounted) {
+          ref.read(aiAssistantProvider.notifier).clearPendingRouteNavigation();
+          widget.navigationShell.goBranch(5);
+        }
+      },
+    );
 
     final tasks = ref.watch(downloadManagerProvider);
     final prefs = ref.watch(settingsProvider);

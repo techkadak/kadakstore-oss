@@ -247,4 +247,85 @@ class FirebaseService {
       'downloadedAt': FieldValue.serverTimestamp(),
     });
   }
+
+  /// Persists non-secret Riddhi Assistant configuration under `users/{uid}/riddhi/config`.
+  /// Strips sensitive secret keys defensively so API credentials never leave device secure storage.
+  Future<void> saveRiddhiConfig(String uid, Map<String, dynamic> data) async {
+    if (!_ready || uid.trim().isEmpty) return;
+    final sanitized = <String, dynamic>{};
+    data.forEach((key, value) {
+      final lower = key.toLowerCase();
+      if (!lower.contains('apikey') && !lower.contains('secret') && !lower.contains('password')) {
+        sanitized[key] = value;
+      }
+    });
+    sanitized['updatedAt'] = FieldValue.serverTimestamp();
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('riddhi')
+        .doc('config')
+        .set(sanitized, SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>?> fetchRiddhiConfig(String uid) async {
+    if (!_ready || uid.trim().isEmpty) return null;
+    try {
+      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('config').get();
+      if (!snap.exists) return null;
+      return snap.data();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> syncRiddhiMemories(String uid, List<Map<String, dynamic>> memories) async {
+    if (!_ready || uid.trim().isEmpty) return;
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('riddhi')
+        .doc('memory')
+        .set({
+          'items': memories.take(60).toList(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+
+  Future<List<Map<String, dynamic>>> fetchRiddhiMemories(String uid) async {
+    if (!_ready || uid.trim().isEmpty) return const [];
+    try {
+      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('memory').get();
+      final raw = snap.data()?['items'];
+      if (raw is! List) return const [];
+      return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> syncRiddhiConversations(String uid, List<Map<String, dynamic>> threads) async {
+    if (!_ready || uid.trim().isEmpty) return;
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('riddhi')
+        .doc('conversations')
+        .set({
+          'threads': threads.take(25).toList(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+
+  Future<List<Map<String, dynamic>>> fetchRiddhiConversations(String uid) async {
+    if (!_ready || uid.trim().isEmpty) return const [];
+    try {
+      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('conversations').get();
+      final raw = snap.data()?['threads'];
+      if (raw is! List) return const [];
+      return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 }

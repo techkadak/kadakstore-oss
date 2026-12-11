@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var shizukuBridge: ShizukuBridge
     private lateinit var aiVoiceBridge: AiVoiceBridge
     private lateinit var aiAssistantBridge: AiAssistantBridge
+    private var pendingAssistantLaunch: Map<String, Any?>? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -24,6 +25,7 @@ class MainActivity : FlutterActivity() {
         aiVoiceBridge = AiVoiceBridge(applicationContext).also { it.attach() }
         aiAssistantBridge = AiAssistantBridge(this, shizukuBridge)
         NotificationHelper.ensureChannels(applicationContext)
+        pendingAssistantLaunch = extractRiddhiLaunchPayload(intent)
 
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -249,10 +251,81 @@ class MainActivity : FlutterActivity() {
                     val kind = call.argument<String>("kind") ?: "image"
                     aiAssistantBridge.pickAttachment(kind, result)
                 }
+                "aiVoicePlayFile" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val speed = call.argument<Double>("speed") ?: 1.0
+                    aiVoiceBridge.playAudioFile(path, speed, result)
+                }
+                "aiVoiceStopFile" -> {
+                    aiVoiceBridge.stopAudioFile(interrupted = true)
+                    result.success(true)
+                }
+                "aiVoicePlayChime" -> result.success(aiVoiceBridge.playActivationChime())
+                "aiStartPcmCapture" -> aiVoiceBridge.startPcmCapture(result)
+                "aiStopPcmCapture" -> {
+                    aiVoiceBridge.stopPcmCapture()
+                    result.success(true)
+                }
+                "aiStartFloatingOverlay" -> {
+                    val config = call.argument<Map<String, Any?>>("config")
+                    result.success(aiAssistantBridge.startFloatingOverlay(config))
+                }
+                "aiStopFloatingOverlay" -> result.success(aiAssistantBridge.stopFloatingOverlay())
+                "aiSyncFloatingOverlay" -> {
+                    val config = call.argument<Map<String, Any?>>("config")
+                    result.success(aiAssistantBridge.syncOverlayConfig(config))
+                }
+                "aiConsumeLaunchIntent" -> {
+                    val payload = pendingAssistantLaunch
+                    pendingAssistantLaunch = null
+                    result.success(payload)
+                }
 
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val payload = extractRiddhiLaunchPayload(intent)
+        if (payload != null) {
+            pendingAssistantLaunch = payload
+            if (::aiVoiceBridge.isInitialized) {
+                aiVoiceBridge.emitExternalEvent(
+                    mapOf(
+                        "type" to "assistantLaunch",
+                        "section" to payload["section"],
+                        "prompt" to payload["prompt"],
+                        "automic" to payload["automic"],
+                        "fromAssist" to payload["fromAssist"]
+                    )
+                )
+            }
+        }
+    }
+
+    private fun extractRiddhiLaunchPayload(intent: Intent?): Map<String, Any?>? {
+        if (intent == null) return null
+        val uri = intent.data
+        if (uri != null && uri.scheme == "kadakstore" && uri.host == "riddhi") {
+            return mapOf(
+                "section" to (uri.getQueryParameter("section") ?: "voice"),
+                "prompt" to (uri.getQueryParameter("prompt") ?: ""),
+                "automic" to (uri.getQueryParameter("automic") == "1"),
+                "fromAssist" to true
+            )
+        }
+        if (intent.action == Intent.ACTION_ASSIST) {
+            return mapOf(
+                "section" to "voice",
+                "prompt" to "",
+                "automic" to true,
+                "fromAssist" to true
+            )
+        }
+        return null
     }
 
     override fun onDestroy() {

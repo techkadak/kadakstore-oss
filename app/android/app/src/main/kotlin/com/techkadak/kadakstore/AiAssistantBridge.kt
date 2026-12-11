@@ -2,6 +2,9 @@ package com.techkadak.kadakstore
 
 import android.Manifest
 import android.app.Activity
+import android.app.role.RoleManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -34,12 +37,16 @@ class AiAssistantBridge(
         private const val REQ_MEDIA = 9304
         private const val REQ_PICK_IMAGE = 9310
         private const val REQ_PICK_DOCUMENT = 9311
+        private const val REQ_ASSISTANT_ROLE = 9312
+        private const val REQ_OVERLAY = 9313
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var pendingPermCode: Int = 0
     private var pendingPickResult: MethodChannel.Result? = null
     private var pendingPickKind: String = ""
+    private var pendingRoleOrOverlayResult: MethodChannel.Result? = null
+    private var pendingRoleOrOverlayCode: Int = 0
 
     fun getPermissionsStatus(): Map<String, Any?> {
         val ctx = activity.applicationContext
@@ -73,8 +80,33 @@ class AiAssistantBridge(
             "contacts" to contacts,
             "accessibility" to isAccessibilityEnabled(),
             "currentPackage" to KadakAccessibilityService.currentPackageName,
+            "defaultAssistant" to isDefaultAssistant(),
+            "voiceInteractionServiceReady" to RiddhiVoiceInteractionService.isServiceReady,
+            "overlay" to Settings.canDrawOverlays(ctx),
+            "overlayRunning" to RiddhiOverlayService.isShowing,
             "shizuku" to shizukuBridge.getStatus()
         )
+    }
+
+    private fun isDefaultAssistant(): Boolean {
+        val ctx = activity.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val rm = ctx.getSystemService(RoleManager::class.java)
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && rm.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+                    return true
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        if (RiddhiVoiceInteractionService.isServiceReady) return true
+        return try {
+            val expected = ComponentName(ctx, RiddhiVoiceInteractionService::class.java).flattenToString()
+            val cur = Settings.Secure.getString(ctx.contentResolver, "assistant") ?: ""
+            cur == expected || cur.startsWith(ctx.packageName)
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun isAccessibilityEnabled(): Boolean {
@@ -146,8 +178,120 @@ class AiAssistantBridge(
                 activity.startActivity(intent)
                 result.success(true)
             }
+            "assistant_role" -> {
+                if (isDefaultAssistant()) {
+                    result.success(true)
+                    return
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    try {
+                        val rm = activity.getSystemService(RoleManager::class.java)
+                        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+                            pendingRoleOrOverlayResult = result
+                            pendingRoleOrOverlayCode = REQ_ASSISTANT_ROLE
+                            activity.startActivityForResult(
+                                rm.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT),
+                                REQ_ASSISTANT_ROLE
+                            )
+                            return
+                        }
+                    } catch (_: Throwable) {
+                    }
+                }
+                openVoiceAssistantSystemSettings()
+                result.success(isDefaultAssistant())
+            }
+            "assistant_settings" -> {
+                openVoiceAssistantSystemSettings()
+                result.success(true)
+            }
+            "overlay" -> {
+                if (Settings.canDrawOverlays(activity)) {
+                    result.success(true)
+                    return
+                }
+                try {
+                    pendingRoleOrOverlayResult = result
+                    pendingRoleOrOverlayCode = REQ_OVERLAY
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${activity.packageName}")
+                    )
+                    activity.startActivityForResult(intent, REQ_OVERLAY)
+                } catch (_: Throwable) {
+                    pendingRoleOrOverlayResult = null
+                    pendingRoleOrOverlayCode = 0
+                    result.success(false)
+                }
+            }
             else -> result.success(false)
         }
+    }
+
+    private fun openVoiceAssistantSystemSettings() {
+        val candidates = listOf(
+            Settings.ACTION_VOICE_INPUT_SETTINGS,
+            "android.settings.ASSIST_GESTURE_SETTINGS",
+            Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+            Settings.ACTION_SETTINGS
+        )
+        for (action in candidates) {
+            try {
+                activity.startActivity(Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                return
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    fun startFloatingOverlay(config: Map<String, Any?>?): Boolean {
+        val ctx = activity.applicationContext
+        if (!Settings.canDrawOverlays(ctx)) return false
+        syncOverlayConfig(config, notifyRunningService = false)
+        return try {
+            val intent = Intent(ctx, RiddhiOverlayService::class.java).apply {
+                action = RiddhiOverlayService.ACTION_SHOW
+            }
+            ContextCompat.startForegroundService(ctx, intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun stopFloatingOverlay(): Boolean {
+        val ctx = activity.applicationContext
+        return try {
+            val intent = Intent(ctx, RiddhiOverlayService::class.java).apply {
+                action = RiddhiOverlayService.ACTION_HIDE
+            }
+            ctx.startService(intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun syncOverlayConfig(config: Map<String, Any?>?, notifyRunningService: Boolean = true): Boolean {
+        if (config != null) {
+            val prefs = activity.getSharedPreferences("riddhi_overlay_prefs", Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            (config["variantIndex"] as? Number)?.toInt()?.let { editor.putInt("variantIndex", it) }
+            (config["glowIntensity"] as? Number)?.toFloat()?.let { editor.putFloat("glowIntensity", it) }
+            (config["animSpeed"] as? Number)?.toFloat()?.let { editor.putFloat("animSpeed", it) }
+            (config["transparency"] as? Number)?.toFloat()?.let { editor.putFloat("transparency", it) }
+            editor.apply()
+        }
+        if (notifyRunningService && RiddhiOverlayService.isShowing) {
+            try {
+                val intent = Intent(activity.applicationContext, RiddhiOverlayService::class.java).apply {
+                    action = RiddhiOverlayService.ACTION_UPDATE
+                }
+                activity.applicationContext.startService(intent)
+            } catch (_: Throwable) {
+            }
+        }
+        return true
     }
 
     fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray): Boolean {
@@ -521,6 +665,19 @@ class AiAssistantBridge(
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == pendingRoleOrOverlayCode && pendingRoleOrOverlayResult != null) {
+            val res = pendingRoleOrOverlayResult
+            val code = pendingRoleOrOverlayCode
+            pendingRoleOrOverlayResult = null
+            pendingRoleOrOverlayCode = 0
+            val ok = when (code) {
+                REQ_ASSISTANT_ROLE -> isDefaultAssistant() || resultCode == Activity.RESULT_OK
+                REQ_OVERLAY -> Settings.canDrawOverlays(activity)
+                else -> false
+            }
+            res?.success(ok)
+            return true
+        }
         if (requestCode != REQ_PICK_IMAGE && requestCode != REQ_PICK_DOCUMENT) return false
         val res = pendingPickResult ?: return true
         val kind = pendingPickKind

@@ -1,11 +1,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/ai_models.dart';
 import '../providers/ai_assistant_provider.dart';
+import '../services/riddhi_diagnostics_service.dart';
 import '../theme/ai_theme.dart';
 import '../widgets/ai_character_widget.dart';
+import '../widgets/riddhi_floating_activation_view.dart';
 
 class AiSettingsScreen extends ConsumerStatefulWidget {
   const AiSettingsScreen({super.key});
@@ -106,10 +109,57 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     if (ok == true) {
       await ref.read(aiAssistantProvider.notifier).updateSettings(
             s.copyWith(
-              assistantName: nameCtrl.text.trim().isEmpty ? 'Ridhi' : nameCtrl.text.trim(),
+              assistantName: nameCtrl.text.trim().isEmpty ? 'Riddhi' : nameCtrl.text.trim(),
               customSystemPrompt: promptCtrl.text.trim(),
             ),
           );
+    }
+  }
+
+  Future<void> _editWakePhrases() async {
+    final s = ref.read(aiAssistantProvider).settings;
+    final ctrl = TextEditingController(text: s.wakePhrases.join(', '));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hey Riddhi Wake Phrases'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter comma-separated wake phrases for on-device Sherpa-ONNX keyword detection:',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Wake Phrases',
+                hintText: 'Hey Riddhi, Hi Riddhi, Riddhi',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Apply')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      final list = ctrl.text
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (list.isNotEmpty) {
+        await ref.read(aiAssistantProvider.notifier).updateSettings(
+              s.copyWith(wakePhrases: list),
+            );
+      }
     }
   }
 
@@ -393,20 +443,63 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                     ),
 
                     const SizedBox(height: 16),
-                    _SectionHeading(theme: theme, title: 'Voice & Speech Engine'),
+                    _SectionHeading(theme: theme, title: 'Human Voice Studio & Speech Engine'),
                     const SizedBox(height: 8),
                     AiGlassCard(
                       theme: theme,
                       child: Column(
                         children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.graphic_eq_rounded, color: theme.accent),
+                            title: Text('Human Voice Studio & Offline Packs', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700)),
+                            subtitle: Text(
+                              'Kokoro-82M, Piper Hindi/English & Free Edge Neural (${st.installedVoicePacks.length} packs installed)',
+                              style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => context.push('/ai/voice-packs'),
+                          ),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<RiddhiVoiceEnginePreference>(
+                            initialValue: s.voiceEnginePreference,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Preferred Speech Engine', border: OutlineInputBorder()),
+                            items: RiddhiVoiceEnginePreference.values
+                                .map((v) => DropdownMenuItem(
+                                      value: v,
+                                      child: Text(v.label, overflow: TextOverflow.ellipsis),
+                                    ))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) ctrl.updateSettings(s.copyWith(voiceEnginePreference: v));
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          DropdownButtonFormField<RiddhiResponseStyle>(
+                            initialValue: s.responseStyle,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Riddhi Response Style', border: OutlineInputBorder()),
+                            items: RiddhiResponseStyle.values
+                                .map((r) => DropdownMenuItem(
+                                      value: r,
+                                      child: Text('${r.label} — ${r.subtitle}', overflow: TextOverflow.ellipsis),
+                                    ))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) ctrl.updateSettings(s.copyWith(responseStyle: v));
+                            },
+                          ),
+                          const SizedBox(height: 10),
                           DropdownButtonFormField<String>(
                             initialValue: s.speechLanguage,
+                            isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Speech Language', border: OutlineInputBorder()),
                             items: const [
-                              DropdownMenuItem(value: 'auto', child: Text('Auto Detect (Hinglish / Multi)')),
-                              DropdownMenuItem(value: 'hi-IN', child: Text('Hindi / Hinglish (hi-IN)')),
-                              DropdownMenuItem(value: 'en-IN', child: Text('English India (en-IN)')),
-                              DropdownMenuItem(value: 'en-US', child: Text('English US (en-US)')),
+                              DropdownMenuItem(value: 'auto', child: Text('Auto Detect (Hinglish / Multi)', overflow: TextOverflow.ellipsis)),
+                              DropdownMenuItem(value: 'hi-IN', child: Text('Hindi / Hinglish (hi-IN)', overflow: TextOverflow.ellipsis)),
+                              DropdownMenuItem(value: 'en-IN', child: Text('English India (en-IN)', overflow: TextOverflow.ellipsis)),
+                              DropdownMenuItem(value: 'en-US', child: Text('English US (en-US)', overflow: TextOverflow.ellipsis)),
                             ],
                             onChanged: (v) {
                               if (v != null) ctrl.updateSettings(s.copyWith(speechLanguage: v));
@@ -419,7 +512,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                                   ? s.selectedVoiceName
                                   : null,
                               isExpanded: true,
-                              decoration: const InputDecoration(labelText: 'Android TTS Voice', border: OutlineInputBorder()),
+                              decoration: const InputDecoration(labelText: 'Android System Fallback Voice', border: OutlineInputBorder()),
                               items: st.availableVoices
                                   .map((v) => DropdownMenuItem(
                                         value: v.name,
@@ -456,6 +549,149 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                             subtitle: Text('Starts persistent foreground session with Stop control', style: TextStyle(color: theme.textSecondary, fontSize: 11.5)),
                             value: s.backgroundVoiceEnabled,
                             onChanged: (v) => ctrl.updateSettings(s.copyWith(backgroundVoiceEnabled: v)),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _SectionHeading(theme: theme, title: 'Wake Word ("Hey Riddhi") & Default Assistant'),
+                    const SizedBox(height: 8),
+                    AiGlassCard(
+                      theme: theme,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.assistant_rounded, color: theme.accent),
+                            title: Text(
+                              st.permissions.defaultAssistant ? 'Riddhi is Default Assistant' : 'Set Riddhi as Default Phone Assistant',
+                              style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              st.permissions.defaultAssistant
+                                  ? 'VoiceInteractionService registered — power-hold / corner swipe ready where OEM supports it.'
+                                  : 'Open Android Digital Assistant Role prompt to replace Google Assistant / Gemini.',
+                              style: TextStyle(color: theme.textSecondary, fontSize: 11.5),
+                            ),
+                            trailing: OutlinedButton(
+                              onPressed: () => ctrl.requestPermission('assistant_role'),
+                              child: Text(st.permissions.defaultAssistant ? 'Active' : 'Set Now'),
+                            ),
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('Enable "Hey Riddhi" On-Device Wake Word', style: TextStyle(color: theme.textPrimary)),
+                            subtitle: Text(st.wakeStatus.summary, style: TextStyle(color: theme.textSecondary, fontSize: 11.5)),
+                            value: s.wakeWordEnabled,
+                            onChanged: (v) => ctrl.updateSettings(s.copyWith(wakeWordEnabled: v)),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('Active Wake Phrases', style: TextStyle(color: theme.textPrimary)),
+                            subtitle: Text(s.wakePhrases.join(' • '), style: TextStyle(color: theme.textSecondary, fontSize: 12)),
+                            trailing: const Icon(Icons.edit_outlined),
+                            onTap: _editWakePhrases,
+                          ),
+                          Row(
+                            children: [
+                              Text('Sensitivity: ${(s.wakeSensitivity * 100).round()}%', style: TextStyle(color: theme.textPrimary)),
+                              Expanded(
+                                child: Slider(
+                                  min: 0.15,
+                                  max: 0.85,
+                                  divisions: 14,
+                                  value: s.wakeSensitivity,
+                                  onChanged: (v) => ctrl.updateSettings(s.copyWith(wakeSensitivity: v)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('Play Subtle Activation Chime', style: TextStyle(color: theme.textPrimary)),
+                            value: s.wakeActivationChime,
+                            onChanged: (v) => ctrl.updateSettings(s.copyWith(wakeActivationChime: v)),
+                          ),
+                          Text(
+                            'Android transparency: Third-party apps cannot guarantee hardware-offloaded always-on listening across every screen-off OEM policy. When active, Riddhi uses a visible foreground microphone notification.',
+                            style: TextStyle(color: theme.textSecondary, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _SectionHeading(theme: theme, title: 'Floating Activation Animation (10 Variants)'),
+                    const SizedBox(height: 8),
+                    AiGlassCard(
+                      theme: theme,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RiddhiFloatingVariantPickerGrid(
+                            theme: theme,
+                            selected: s.floatingVariant,
+                            onSelected: (v) => ctrl.updateSettings(s.copyWith(floatingVariant: v)),
+                          ),
+                          const SizedBox(height: 8),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('Show Floating Assistant Orb Over Apps', style: TextStyle(color: theme.textPrimary)),
+                            subtitle: Text(
+                              st.permissions.overlay
+                                  ? 'Draggable bubble launches Live Voice or Chat anytime'
+                                  : 'Tap to grant Display Over Other Apps permission first',
+                              style: TextStyle(color: theme.textSecondary, fontSize: 11.5),
+                            ),
+                            value: s.floatingOverlayEnabled,
+                            onChanged: (v) async {
+                              if (v && !st.permissions.overlay) {
+                                final ok = await ctrl.requestPermission('overlay');
+                                if (!ok) return;
+                              }
+                              await ctrl.updateSettings(s.copyWith(floatingOverlayEnabled: v));
+                            },
+                          ),
+                          Row(
+                            children: [
+                              Text('Glow ${(s.floatingGlowIntensity * 100).round()}%', style: TextStyle(color: theme.textPrimary, fontSize: 12)),
+                              Expanded(
+                                child: Slider(
+                                  min: 0.2,
+                                  max: 1.0,
+                                  value: s.floatingGlowIntensity,
+                                  onChanged: (v) => ctrl.updateSettings(s.copyWith(floatingGlowIntensity: v)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Text('Speed ${s.floatingAnimSpeed.toStringAsFixed(1)}x', style: TextStyle(color: theme.textPrimary, fontSize: 12)),
+                              Expanded(
+                                child: Slider(
+                                  min: 0.6,
+                                  max: 1.8,
+                                  value: s.floatingAnimSpeed,
+                                  onChanged: (v) => ctrl.updateSettings(s.copyWith(floatingAnimSpeed: v)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Text('Opacity ${(s.floatingTransparency * 100).round()}%', style: TextStyle(color: theme.textPrimary, fontSize: 12)),
+                              Expanded(
+                                child: Slider(
+                                  min: 0.45,
+                                  max: 1.0,
+                                  value: s.floatingTransparency,
+                                  onChanged: (v) => ctrl.updateSettings(s.copyWith(floatingTransparency: v)),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -610,6 +846,105 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                                 onPressed: st.conversations.isEmpty ? null : ctrl.clearAllChats,
                                 icon: const Icon(Icons.delete_sweep_outlined, size: 16, color: Colors.redAccent),
                                 label: const Text('Clear All Chats', style: TextStyle(color: Colors.redAccent)),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _SectionHeading(theme: theme, title: 'Firebase Cloud Sync (Zero API Secrets)'),
+                    const SizedBox(height: 8),
+                    AiGlassCard(
+                      theme: theme,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('Sync Preferences & Memory to Account', style: TextStyle(color: theme.textPrimary)),
+                            subtitle: Text(
+                              'Syncs theme, voice settings, memories, and thread titles to Firestore. API keys NEVER leave encrypted device storage.',
+                              style: TextStyle(color: theme.textSecondary, fontSize: 11.5),
+                            ),
+                            value: s.firebaseCloudSyncEnabled,
+                            onChanged: (v) => ctrl.updateSettings(s.copyWith(firebaseCloudSyncEnabled: v)),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: ctrl.syncCloudNow,
+                                icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                                label: const Text('Sync Now'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: ctrl.pullCloudConfigAndMemories,
+                                icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                                label: const Text('Pull from Account'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _SectionHeading(theme: theme, title: 'Riddhi Diagnostics Log (Redacted)'),
+                    const SizedBox(height: 8),
+                    AiGlassCard(
+                      theme: theme,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (RiddhiDiagnosticsService.entries.isEmpty)
+                            Text('No recent diagnostic events.', style: TextStyle(color: theme.textSecondary, fontSize: 12))
+                          else
+                            for (final d in RiddhiDiagnosticsService.entries.toList().reversed.take(6))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  d.formatLine(),
+                                  style: TextStyle(
+                                    color: d.severity == RiddhiLogSeverity.error
+                                        ? Colors.redAccent
+                                        : d.severity == RiddhiLogSeverity.warn
+                                            ? Colors.amber
+                                            : theme.textSecondary,
+                                    fontSize: 11,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  final report = RiddhiDiagnosticsService.buildExportText(
+                                    activeProvider: st.activeProvider.name,
+                                    activeModel: st.activeProvider.selectedChatModel,
+                                    voiceEngineLabel: st.activeVoiceEngineLabel,
+                                    wakeStatus: st.wakeStatus.summary,
+                                    assistantRoleStatus: st.permissions.defaultAssistant ? 'Default Assistant' : 'Not Default',
+                                  );
+                                  Clipboard.setData(ClipboardData(text: report));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Copied redacted Riddhi diagnostics report')),
+                                  );
+                                },
+                                icon: const Icon(Icons.copy_all_rounded, size: 16),
+                                label: const Text('Copy Diagnostics'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  RiddhiDiagnosticsService.clear();
+                                  setState(() {});
+                                },
+                                icon: const Icon(Icons.clear_all_rounded, size: 16),
+                                label: const Text('Clear Logs'),
                               ),
                             ],
                           ),

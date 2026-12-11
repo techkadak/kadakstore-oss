@@ -274,4 +274,96 @@ class AiPlatformBridge {
       return null;
     }
   }
+
+  Future<Map<String, dynamic>> playAudioFile(String path, {double speed = 1.0}) async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>('aiVoicePlayFile', {
+        'path': path,
+        'speed': speed,
+      });
+      return res ?? const {'ok': false, 'error': 'Audio playback failed'};
+    } catch (e) {
+      return {'ok': false, 'error': e.toString()};
+    }
+  }
+
+  Future<void> stopAudioFile() async {
+    try {
+      await _channel.invokeMethod('aiVoiceStopFile');
+    } catch (_) {}
+  }
+
+  Future<void> playActivationChime() async {
+    try {
+      await _channel.invokeMethod('aiVoicePlayChime');
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> startPcmCapture() async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>('aiStartPcmCapture');
+      return res ?? const {'ok': false, 'error': 'PCM capture unavailable'};
+    } catch (e) {
+      return {'ok': false, 'error': e.toString()};
+    }
+  }
+
+  Future<void> stopPcmCapture() async {
+    try {
+      await _channel.invokeMethod('aiStopPcmCapture');
+    } catch (_) {}
+  }
+
+  Future<bool> startFloatingOverlay({
+    required int variantIndex,
+    required double glowIntensity,
+    required double animSpeed,
+    required double transparency,
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('aiStartFloatingOverlay', {
+            'config': {
+              'variantIndex': variantIndex,
+              'glowIntensity': glowIntensity,
+              'animSpeed': animSpeed,
+              'transparency': transparency,
+            },
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> stopFloatingOverlay() async {
+    try {
+      await _channel.invokeMethod('aiStopFloatingOverlay');
+    } catch (_) {}
+  }
+
+  Future<void> syncFloatingOverlay({
+    required int variantIndex,
+    required double glowIntensity,
+    required double animSpeed,
+    required double transparency,
+  }) async {
+    try {
+      await _channel.invokeMethod('aiSyncFloatingOverlay', {
+        'config': {
+          'variantIndex': variantIndex,
+          'glowIntensity': glowIntensity,
+          'animSpeed': animSpeed,
+          'transparency': transparency,
+        },
+      });
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> consumeLaunchIntent() async {
+    try {
+      return await _channel.invokeMapMethod<String, dynamic>('aiConsumeLaunchIntent');
+    } catch (_) {
+      return null;
+    }
+  }
 }
