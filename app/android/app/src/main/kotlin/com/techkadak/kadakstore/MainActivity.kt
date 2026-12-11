@@ -1,5 +1,6 @@
 package com.techkadak.kadakstore
 
+import android.content.Intent
 import android.os.Build
 import android.os.StatFs
 import io.flutter.embedding.android.FlutterActivity
@@ -10,16 +11,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private lateinit var apkInstaller: ApkInstaller
+    private lateinit var cleanerBridge: CleanerBridge
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
+        cleanerBridge = CleanerBridge(this)
         NotificationHelper.ensureChannels(applicationContext)
 
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.techkadak.kadakstore/install_events"
         ).setStreamHandler(apkInstaller)
+
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.techkadak.kadakstore/cleaner_events"
+        ).setStreamHandler(cleanerBridge)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -102,8 +110,66 @@ class MainActivity : FlutterActivity() {
                     NotificationHelper.cancelNotification(applicationContext, id)
                     result.success(true)
                 }
+
+                // ---- Phone Cleaner Bridge ----
+                "cleanerStorageOverview" -> cleanerBridge.getStorageOverview(result)
+                "cleanerPermissionStatus" -> result.success(cleanerBridge.getPermissionStatus())
+                "cleanerRequestMediaPermissions" -> {
+                    val types = call.argument<List<String>>("types") ?: listOf("images", "videos", "audio")
+                    cleanerBridge.requestMediaPermissions(types, result)
+                }
+                "cleanerPickSafFolder" -> cleanerBridge.pickSafFolder(result)
+                "cleanerRevokeSafFolder" -> {
+                    val uri = call.argument<String>("uri") ?: ""
+                    result.success(cleanerBridge.revokeSafFolder(uri))
+                }
+                "cleanerOpenAppSettings" -> {
+                    cleanerBridge.openAppStorageSettings()
+                    result.success(true)
+                }
+                "cleanerOpenSystemStorage" -> result.success(cleanerBridge.openSystemStorageScreen())
+                "cleanerOpenSystemDownloads" -> result.success(cleanerBridge.openSystemDownloads())
+                "cleanerOpenFile" -> {
+                    val uri = call.argument<String>("uri") ?: ""
+                    val mime = call.argument<String>("mimeType")
+                    result.success(cleanerBridge.openFileInSystem(uri, mime))
+                }
+                "cleanerStartScan" -> cleanerBridge.startFullScan(result)
+                "cleanerCancelScan" -> {
+                    cleanerBridge.cancelScan()
+                    result.success(true)
+                }
+                "cleanerGetThumbnail" -> {
+                    val uri = call.argument<String>("uri") ?: ""
+                    val maxPx = call.argument<Int>("maxPx") ?: 192
+                    cleanerBridge.getMediaThumbnail(uri, maxPx, result)
+                }
+                "cleanerDeleteItems" -> {
+                    val items = call.argument<List<Map<String, Any?>>>("items") ?: emptyList()
+                    cleanerBridge.deleteItems(items, result)
+                }
+
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        if (::cleanerBridge.isInitialized && cleanerBridge.onRequestPermissionsResult(requestCode)) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (::cleanerBridge.isInitialized && cleanerBridge.onActivityResult(requestCode, resultCode, data)) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 }

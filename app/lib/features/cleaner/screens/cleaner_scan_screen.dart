@@ -1,0 +1,734 @@
+import 'dart:async';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../models/cleaner_models.dart';
+import '../providers/cleaner_provider.dart';
+import '../widgets/cleaner_action_helper.dart';
+import '../widgets/cleaner_anime_mascot.dart';
+import '../widgets/cleaner_file_tile.dart';
+import '../widgets/cleaner_theme.dart';
+
+class CleanerScanScreen extends ConsumerStatefulWidget {
+  const CleanerScanScreen({super.key});
+
+  @override
+  ConsumerState<CleanerScanScreen> createState() => _CleanerScanScreenState();
+}
+
+class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _waveCtrl;
+  bool _completedOnce = false;
+
+  static const _steps = [
+    ('junk', 'Junk Files', Icons.auto_delete_rounded),
+    ('duplicate_photos', 'Duplicate Photos', Icons.collections_rounded),
+    ('similar_photos', 'Similar Photos', Icons.burst_mode_rounded),
+    ('videos', 'Videos', Icons.movie_rounded),
+    ('old_downloads', 'Old Downloads', Icons.history_rounded),
+    ('large_files', 'Large Files', Icons.sd_storage_rounded),
+    ('documents', 'Documents', Icons.description_rounded),
+    ('apk_files', 'APK Files', Icons.android_rounded),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _waveCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _kickOffScan();
+    });
+  }
+
+  Future<void> _kickOffScan() async {
+    final notifier = ref.read(cleanerProvider.notifier);
+    final perms = ref.read(cleanerProvider).permissions;
+    if (!perms.anyMediaGranted && perms.safFolders.isEmpty) {
+      await notifier.requestMediaPermissions(['images', 'videos', 'audio']);
+    }
+    if (!mounted) return;
+    final res = await notifier.startQuickScan();
+    if (!mounted) return;
+    if (res != null) {
+      setState(() => _completedOnce = true);
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (mounted) {
+        context.pushReplacement('/cleaner/results');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _waveCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(cleanerProvider);
+    final prog = state.scanProgress;
+    final pct = _completedOnce ? 100 : (prog.progress * 100).round();
+
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && state.scanning) {
+          ref.read(cleanerProvider.notifier).cancelScan();
+        }
+      },
+      child: Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF1E1B4B),
+                Color(0xFF1E3A8A),
+                Color(0xFF312E81),
+              ],
+            ),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Moving Glowing Scanning Wave across the screen
+              if (state.scanning)
+                IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _waveCtrl,
+                    builder: (_, _) => CustomPaint(
+                      painter: _ScanLaserWavePainter(progress: _waveCtrl.value),
+                    ),
+                  ),
+                ),
+
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () {
+                              if (state.scanning) {
+                                ref.read(cleanerProvider.notifier).cancelScan();
+                              }
+                              context.pop();
+                            },
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const Expanded(
+                            child: Text(
+                              'Deep Storage Scan',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => context.push('/cleaner/permissions'),
+                            icon: const Icon(
+                              Icons.shield_outlined,
+                              color: CleanerColors.cyan,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Access',
+                              style: TextStyle(color: CleanerColors.cyan),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // Center 3D Ring + Scanning Mascot (Inspired by Ref Image 3)
+                    CleanerProgressRing(
+                      progress: _completedOnce ? 1.0 : prog.progress,
+                      size: 190,
+                      strokeWidth: 14,
+                      centerChild: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          KadakCleanerMascot(
+                            state: _completedOnce
+                                ? MascotState.success
+                                : state.mascotState,
+                            size: 112,
+                          ),
+                          Text(
+                            '$pct%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Text(
+                      _completedOnce ? 'Scan Complete!' : prog.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        '${prog.scannedCount} files inspected • ${prog.currentPath}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    // 8 Live Category Checkpoints
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        itemCount: _steps.length,
+                        itemBuilder: (context, idx) {
+                          final (_, label, icon) = _steps[idx];
+                          final done =
+                              _completedOnce || idx < prog.stepIndex;
+                          final active =
+                              !_completedOnce && idx == prog.stepIndex;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? CleanerColors.cyan.withValues(alpha: 0.18)
+                                  : Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: active
+                                    ? CleanerColors.cyan
+                                    : Colors.white.withValues(alpha: 0.14),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  icon,
+                                  size: 19,
+                                  color: done
+                                      ? CleanerColors.mint
+                                      : (active
+                                          ? CleanerColors.cyan
+                                          : Colors.white54),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      color: done || active
+                                          ? Colors.white
+                                          : Colors.white60,
+                                      fontWeight: active
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ),
+                                if (done)
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: CleanerColors.mint,
+                                    size: 18,
+                                  )
+                                else if (active)
+                                  const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: CleanerColors.cyan,
+                                    ),
+                                  )
+                                else
+                                  const Icon(
+                                    Icons.circle_outlined,
+                                    color: Colors.white30,
+                                    size: 16,
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: state.scanning
+                            ? OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  side: const BorderSide(color: Colors.white38),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                ),
+                                onPressed: () async {
+                                  await ref
+                                      .read(cleanerProvider.notifier)
+                                      .cancelScan();
+                                  if (context.mounted) context.pop();
+                                },
+                                icon: const Icon(Icons.stop_circle_outlined),
+                                label: const Text('Cancel Scan'),
+                              )
+                            : CleanerGradientButton(
+                                label: _completedOnce
+                                    ? 'View Scan Results'
+                                    : 'Retry Scan',
+                                icon: Icons.analytics_rounded,
+                                onPressed: _completedOnce
+                                    ? () =>
+                                        context.pushReplacement('/cleaner/results')
+                                    : _kickOffScan,
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanLaserWavePainter extends CustomPainter {
+  final double progress;
+  const _ScanLaserWavePainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height * progress;
+    final band = Rect.fromLTWH(0, y - 48, size.width, 96);
+    canvas.drawRect(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            CleanerColors.cyan.withValues(alpha: 0.28),
+            CleanerColors.mint.withValues(alpha: 0.55),
+            CleanerColors.cyan.withValues(alpha: 0.28),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
+        ).createShader(band),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanLaserWavePainter old) =>
+      old.progress != progress;
+}
+
+class CleanerResultsScreen extends ConsumerWidget {
+  const CleanerResultsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(cleanerProvider);
+    final scan = state.scanResult;
+
+    if (scan == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Scan Results')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const KadakCleanerMascot(state: MascotState.thinking, size: 140),
+              const SizedBox(height: 12),
+              const Text('No recent scan data yet.'),
+              const SizedBox(height: 14),
+              CleanerGradientButton(
+                label: 'Run Quick Scan',
+                icon: Icons.radar_rounded,
+                onPressed: () => context.pushReplacement('/cleaner/scan'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final recommendedItems = [
+      ...scan.junkItems,
+      for (final g in scan.exactDuplicatePhotoGroups) ...g.items.skip(1),
+      for (final g in scan.duplicateFileGroups) ...g.items.skip(1),
+    ];
+    final previewVideosAndShots =
+        (scan.largeFiles.where((f) => f.isVisualMedia).toList() +
+                scan.screenshots)
+            .take(8)
+            .toList();
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          // Top Mint-Cyan Curved Summary Hero (Inspired by Ref Image 3 Right Screen)
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(context).padding.top + 8,
+                16,
+                22,
+              ),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF0EA5E9),
+                    Color(0xFF10B981),
+                    Color(0xFF6366F1),
+                  ],
+                ),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(30),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Scan Results',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Rescan',
+                        onPressed: () => context.pushReplacement('/cleaner/scan'),
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              formatCleanerBytes(scan.totalReclaimableBytes),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              'Reclaimable • ${scan.scannedTotalFiles} files scanned',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const KadakCleanerMascot(
+                        state: MascotState.thinking,
+                        size: 92,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                _ResultModuleRow(
+                  icon: Icons.auto_delete_rounded,
+                  color: CleanerColors.coral,
+                  title: 'Junk & Residual Files',
+                  subtitle:
+                      '${scan.junkItems.length} temp files & empty folders • Safe to review',
+                  sizeLabel: formatCleanerBytes(scan.junkTotalBytes),
+                  buttonLabel: 'Review',
+                  onTap: () => context.push('/cleaner/junk'),
+                ),
+                _ResultModuleRow(
+                  icon: Icons.collections_rounded,
+                  color: CleanerColors.cyan,
+                  title: 'Duplicate & Similar Photos',
+                  subtitle:
+                      '${scan.exactDuplicatePhotoGroups.length} exact • ${scan.similarPhotoGroups.length} similar • ${scan.blurryPhotos.length} blurry',
+                  sizeLabel: formatCleanerBytes(
+                    scan.exactDupPhotoReclaimBytes + scan.similarPhotoReclaimBytes,
+                  ),
+                  buttonLabel: 'Inspect',
+                  onTap: () => context.push('/cleaner/duplicate-photos'),
+                ),
+                _ResultModuleRow(
+                  icon: Icons.file_copy_rounded,
+                  color: CleanerColors.purple,
+                  title: 'Duplicate Files (Hash Verified)',
+                  subtitle:
+                      '${scan.duplicateFileGroups.length} groups across images, video, audio & docs',
+                  sizeLabel: formatCleanerBytes(scan.duplicateFilesReclaimBytes),
+                  buttonLabel: 'Inspect',
+                  onTap: () => context.push('/cleaner/duplicate-files'),
+                ),
+                _ResultModuleRow(
+                  icon: Icons.sd_storage_rounded,
+                  color: CleanerColors.electricBlue,
+                  title: 'Large Files Manager',
+                  subtitle:
+                      '${scan.largeFiles.length} heavy videos, images & documents',
+                  sizeLabel: formatCleanerBytes(scan.largeFilesTotalBytes),
+                  buttonLabel: 'Manage',
+                  onTap: () => context.push('/cleaner/large-files'),
+                ),
+                _ResultModuleRow(
+                  icon: Icons.pie_chart_rounded,
+                  color: CleanerColors.mint,
+                  title: 'Storage Analyzer & Top Folders',
+                  subtitle: '${scan.topFolders.length} accessible folders mapped',
+                  sizeLabel: formatCleanerBytes(scan.storageOverview.usedBytes),
+                  buttonLabel: 'Analyze',
+                  onTap: () => context.push('/cleaner/analyzer'),
+                ),
+
+                if (previewVideosAndShots.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Selective Media Preview',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/cleaner/large-files'),
+                        child: const Text('See all'),
+                      ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: 108,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: previewVideosAndShots.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, idx) {
+                        final item = previewVideosAndShots[idx];
+                        return GestureDetector(
+                          onTap: () =>
+                              showCleanerFilePreviewSheet(context, ref, item),
+                          child: SizedBox(
+                            width: 78,
+                            child: Column(
+                              children: [
+                                CleanerThumbnailBox(
+                                  item: item,
+                                  size: 72,
+                                  radius: 16,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  formatCleanerBytes(item.sizeBytes),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+          child: CleanerGradientButton(
+            label: recommendedItems.isEmpty
+                ? 'Storage Looks Clean!'
+                : 'Clean Recommended (${formatCleanerBytes(scan.totalReclaimableBytes)})',
+            icon: Icons.cleaning_services_rounded,
+            onPressed: recommendedItems.isEmpty
+                ? null
+                : () => runConfirmedCleanup(
+                      context,
+                      ref,
+                      items: recommendedItems,
+                      actionTitle: 'Recommended Cleanup',
+                    ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultModuleRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final String sizeLabel;
+  final String buttonLabel;
+  final VoidCallback onTap;
+
+  const _ResultModuleRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.sizeLabel,
+    required this.buttonLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CleanerGlassCard(
+        onTap: onTap,
+        glowColor: color,
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  sizeLabel,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                CleanerGradientButton(
+                  label: buttonLabel,
+                  icon: Icons.chevron_right_rounded,
+                  compact: true,
+                  gradient: LinearGradient(
+                    colors: [color, CleanerColors.electricBlue],
+                  ),
+                  onPressed: onTap,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -45,7 +45,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       context.go('/onboarding');
       return;
     }
-    const routes = ['/discover', '/search', '/downloads', '/settings'];
+    const routes = ['/discover', '/search', '/downloads', '/settings', '/cleaner'];
     final target = routes[prefs.theme.startupTabIndex.clamp(0, routes.length - 1)];
     context.go(target);
   }

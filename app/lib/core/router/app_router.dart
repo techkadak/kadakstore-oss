@@ -6,6 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/auth/auth_screen.dart';
+import '../../features/cleaner/models/cleaner_models.dart';
+import '../../features/cleaner/screens/cleaner_action_screens.dart';
+import '../../features/cleaner/screens/cleaner_dashboard_screen.dart';
+import '../../features/cleaner/screens/cleaner_duplicates_screens.dart';
+import '../../features/cleaner/screens/cleaner_junk_apk_screens.dart';
+import '../../features/cleaner/screens/cleaner_large_analyzer_screens.dart';
+import '../../features/cleaner/screens/cleaner_scan_screen.dart';
 import '../../features/compare/compare_apps_screen.dart';
 import '../../features/discover/discover_screen.dart';
 import '../../features/downloads/downloads_screen.dart';
@@ -129,7 +136,74 @@ final appRouter = GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/cleaner',
+              builder: (_, _) => const CleanerDashboardScreen(),
+            ),
+          ],
+        ),
       ],
+    ),
+    GoRoute(
+      path: '/cleaner/scan',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerScanScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/results',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerResultsScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/junk',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerJunkScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/duplicate-photos',
+      pageBuilder: (ctx, state) => _kadakPage(
+        ctx,
+        state,
+        CleanerDuplicatePhotosScreen(initialTab: state.uri.queryParameters['tab']),
+      ),
+    ),
+    GoRoute(
+      path: '/cleaner/duplicate-files',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerDuplicateFilesScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/large-files',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerLargeFilesScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/analyzer',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerAnalyzerScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/cleaning',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerProgressScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/complete',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerCompleteScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/permissions',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerPermissionsScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/history',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CleanerHistoryScreen()),
+    ),
+    GoRoute(
+      path: '/cleaner/tool/:tool',
+      pageBuilder: (ctx, state) {
+        final raw = state.pathParameters['tool'] ?? 'apkFinder';
+        final toolType = CleanerToolkitType.values.firstWhere(
+          (t) => t.name == raw,
+          orElse: () => CleanerToolkitType.apkFinder,
+        );
+        return _kadakPage(ctx, state, CleanerToolkitScreen(toolType: toolType));
+      },
     ),
     GoRoute(
       path: '/app/:id',
@@ -442,6 +516,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             icon: Icons.tune_outlined,
             activeIcon: Icons.tune_rounded,
             label: 'Hub',
+          ),
+          const KadakNavDestination(
+            icon: Icons.cleaning_services_outlined,
+            activeIcon: Icons.cleaning_services_rounded,
+            label: 'Cleaner',
           ),
         ],
       ),

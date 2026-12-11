@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.0] - 2026-12-11
+### Added
+- **3D Anime Phone Cleaner Tab ("Kira" Smart Storage Engine):** Added an independent **Cleaner** bottom navigation tab featuring an interactive 3D-shaded anime mascot (`KadakCleanerMascot`) with 9 animated states (`idle`, `welcome`, `scanning`, `searching`, `thinking`, `cleaning`, `success`, `warning`, `permission`), liquid wave storage hero, glowing gradient progress rings, and Bezier storage trend charts.
+- **Complete 12-Screen Cleaning Workflow:** Implemented Cleaner Dashboard, Live Quick Scan Screen, Scan Results Screen, Junk Cleaner, Duplicate Photos (Exact SHA-256 + Visually Similar dHash + Blurry Laplacian score), Duplicate Files, Large Files Manager, Storage Analyzer, Cleaning Progress Screen, Cleaning Complete Screen, Android 13–16 Scoped Permission & SAF Folder Manager, and SQLite-persisted Cleaning History.
+- **Useful Utilities & Real Android Integration:** Added Empty Folder Finder, Old Downloads Manager, Screenshots Organizer, Blurry Photo Check, Unused Media Finder, APK Finder, and Android system shortcuts via real `MediaStore`, `StorageStatsManager`, Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`), and `MediaStore.createDeleteRequest` with mandatory user confirmation.
+
 ## [1.6.0] - 2026-12-11
 ### Added
 - **3D Sequential Community Promo Banners on App Open:** Launches a frosted cinema-blur 3D perspective stage displaying the custom TechKadak Instagram Follow banner first, with floating levitation, diagonal holographic gloss sweep, neon aura shadows, and live touch-tilt physics.

@@ -14,7 +14,7 @@ class LocalDatabase {
     final dbPath = p.join(dir.path, 'kadakstore_v1.db');
     _db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE cached_apps (
@@ -66,6 +66,26 @@ class LocalDatabase {
             updated_at INTEGER NOT NULL
           )
         ''');
+        await database.execute('''
+          CREATE TABLE cleaner_history (
+            id TEXT PRIMARY KEY,
+            action_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            items_affected INTEGER NOT NULL DEFAULT 0,
+            bytes_freed INTEGER NOT NULL DEFAULT 0,
+            scanned_count INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+          )
+        ''');
+        await database.execute('''
+          CREATE TABLE storage_history (
+            id TEXT PRIMARY KEY,
+            total_bytes INTEGER NOT NULL,
+            used_bytes INTEGER NOT NULL,
+            free_bytes INTEGER NOT NULL,
+            recorded_at INTEGER NOT NULL
+          )
+        ''');
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -73,6 +93,28 @@ class LocalDatabase {
             CREATE TABLE IF NOT EXISTS watched_repos (
               full_name TEXT PRIMARY KEY,
               added_at INTEGER NOT NULL
+            )
+          ''');
+        }
+        if (oldVersion < 3) {
+          await database.execute('''
+            CREATE TABLE IF NOT EXISTS cleaner_history (
+              id TEXT PRIMARY KEY,
+              action_type TEXT NOT NULL,
+              title TEXT NOT NULL,
+              items_affected INTEGER NOT NULL DEFAULT 0,
+              bytes_freed INTEGER NOT NULL DEFAULT 0,
+              scanned_count INTEGER NOT NULL DEFAULT 0,
+              created_at INTEGER NOT NULL
+            )
+          ''');
+          await database.execute('''
+            CREATE TABLE IF NOT EXISTS storage_history (
+              id TEXT PRIMARY KEY,
+              total_bytes INTEGER NOT NULL,
+              used_bytes INTEGER NOT NULL,
+              free_bytes INTEGER NOT NULL,
+              recorded_at INTEGER NOT NULL
             )
           ''');
         }
@@ -330,5 +372,77 @@ class LocalDatabase {
   Future<void> deleteVaultBackup(String path) async {
     final f = File(path);
     if (await f.exists()) await f.delete();
+  }
+
+  // Phone Cleaner History & Storage Trend Snapshots
+  Future<void> insertCleanerHistory({
+    required String id,
+    required String actionType,
+    required String title,
+    required int itemsAffected,
+    required int bytesFreed,
+    required int scannedCount,
+    int? createdAtMillis,
+  }) async {
+    final database = await db;
+    await database.insert(
+      'cleaner_history',
+      {
+        'id': id,
+        'action_type': actionType,
+        'title': title,
+        'items_affected': itemsAffected,
+        'bytes_freed': bytesFreed,
+        'scanned_count': scannedCount,
+        'created_at': createdAtMillis ?? DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> loadCleanerHistory({int limit = 60}) async {
+    final database = await db;
+    return database.query('cleaner_history', orderBy: 'created_at DESC', limit: limit);
+  }
+
+  Future<void> clearCleanerHistory() async {
+    final database = await db;
+    await database.delete('cleaner_history');
+  }
+
+  Future<void> recordStorageSnapshot({
+    required int totalBytes,
+    required int usedBytes,
+    required int freeBytes,
+  }) async {
+    if (totalBytes <= 0) return;
+    final database = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // Keep at most one snapshot per 15 minutes unless forced by cleanup
+    final recent = await database.query('storage_history', orderBy: 'recorded_at DESC', limit: 1);
+    if (recent.isNotEmpty) {
+      final lastTs = (recent.first['recorded_at'] as num?)?.toInt() ?? 0;
+      final lastUsed = (recent.first['used_bytes'] as num?)?.toInt() ?? 0;
+      if ((now - lastTs) < 15 * 60 * 1000 && (lastUsed - usedBytes).abs() < 512 * 1024) {
+        return;
+      }
+    }
+    await database.insert(
+      'storage_history',
+      {
+        'id': 'snap_$now',
+        'total_bytes': totalBytes,
+        'used_bytes': usedBytes,
+        'free_bytes': freeBytes,
+        'recorded_at': now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> loadStorageHistory({int limit = 20}) async {
+    final database = await db;
+    final rows = await database.query('storage_history', orderBy: 'recorded_at DESC', limit: limit);
+    return rows.reversed.toList();
   }
 }

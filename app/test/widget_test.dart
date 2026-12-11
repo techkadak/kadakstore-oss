@@ -127,6 +127,37 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     await tester.tap(find.text('Downloads'));
     expect(selected, 2);
+
+    // Also verify 5-tab bar with Cleaner + Expandable + trigger fits without overflow
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildKadakTheme(
+          const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+          platformBrightness: Brightness.dark,
+        ),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800)),
+          child: Scaffold(
+            bottomNavigationBar: KadakBottomNav(
+              currentIndex: 4,
+              onSelect: (i) => selected = i,
+              menuOpen: false,
+              onMenuToggle: () {},
+              destinations: const [
+                KadakNavDestination(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Discover'),
+                KadakNavDestination(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
+                KadakNavDestination(icon: Icons.download, activeIcon: Icons.download_done, label: 'Downloads', badgeCount: 3),
+                KadakNavDestination(icon: Icons.tune, activeIcon: Icons.tune, label: 'Hub'),
+                KadakNavDestination(icon: Icons.cleaning_services_outlined, activeIcon: Icons.cleaning_services_rounded, label: 'Cleaner'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Cleaner'));
+    expect(selected, 4);
   });
 
   testWidgets('KadakBottomNav triggers expandable + menu toggle callback', (tester) async {
