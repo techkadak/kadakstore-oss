@@ -1,7 +1,7 @@
 name: kadakstore_oss
 description: "KadakStore OSS — Futuristic Android Open Source App Store powered by GitHub"
 publish_to: 'none'
-version: 1.7.0+9
+version: 1.8.0+10
 
 environment:
   sdk: ^3.10.0
@@ -21,6 +21,7 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   cached_network_image: ^3.4.1
   flutter_markdown_plus: ^1.0.3
+  markdown: ^7.4.0
   url_launcher: ^6.3.1
   app_links: ^6.3.3
   share_plus: ^10.1.3

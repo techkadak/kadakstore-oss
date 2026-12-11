@@ -14,7 +14,7 @@ class LocalDatabase {
     final dbPath = p.join(dir.path, 'kadakstore_v1.db');
     _db = await openDatabase(
       dbPath,
-      version: 3,
+      version: 4,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE cached_apps (
@@ -86,6 +86,7 @@ class LocalDatabase {
             recorded_at INTEGER NOT NULL
           )
         ''');
+        await _createAiTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -117,6 +118,9 @@ class LocalDatabase {
               recorded_at INTEGER NOT NULL
             )
           ''');
+        }
+        if (oldVersion < 4) {
+          await _createAiTables(database);
         }
       },
     );
@@ -444,5 +448,144 @@ class LocalDatabase {
     final database = await db;
     final rows = await database.query('storage_history', orderBy: 'recorded_at DESC', limit: limit);
     return rows.reversed.toList();
+  }
+
+  static Future<void> _createAiTables(Database database) async {
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS ai_conversations (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        provider_id TEXT,
+        model_id TEXT,
+        last_preview TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS ai_messages (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        attachments_json TEXT NOT NULL DEFAULT '[]',
+        tool_steps_json TEXT NOT NULL DEFAULT '[]',
+        emotion TEXT NOT NULL DEFAULT 'calm',
+        error_message TEXT,
+        provider_label TEXT,
+        model_id TEXT,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX IF NOT EXISTS idx_ai_msg_conv_time
+      ON ai_messages(conversation_id, created_at)
+    ''');
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS ai_memories (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        content TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'user',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS ai_action_history (
+        id TEXT PRIMARY KEY,
+        command_text TEXT NOT NULL,
+        steps_json TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> upsertAiConversation(Map<String, dynamic> row) async {
+    final database = await db;
+    await database.insert('ai_conversations', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, dynamic>>> loadAiConversations({String query = ''}) async {
+    final database = await db;
+    final q = query.trim();
+    if (q.isEmpty) {
+      return database.query('ai_conversations', orderBy: 'pinned DESC, updated_at DESC', limit: 200);
+    }
+    return database.query(
+      'ai_conversations',
+      where: 'title LIKE ? OR last_preview LIKE ?',
+      whereArgs: ['%$q%', '%$q%'],
+      orderBy: 'pinned DESC, updated_at DESC',
+      limit: 200,
+    );
+  }
+
+  Future<void> deleteAiConversation(String conversationId) async {
+    final database = await db;
+    await database.delete('ai_messages', where: 'conversation_id = ?', whereArgs: [conversationId]);
+    await database.delete('ai_conversations', where: 'id = ?', whereArgs: [conversationId]);
+  }
+
+  Future<void> clearAllAiConversations() async {
+    final database = await db;
+    await database.delete('ai_messages');
+    await database.delete('ai_conversations');
+  }
+
+  Future<void> upsertAiMessage(Map<String, dynamic> row) async {
+    final database = await db;
+    await database.insert('ai_messages', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, dynamic>>> loadAiMessages(String conversationId) async {
+    final database = await db;
+    return database.query(
+      'ai_messages',
+      where: 'conversation_id = ?',
+      whereArgs: [conversationId],
+      orderBy: 'created_at ASC',
+    );
+  }
+
+  Future<void> deleteAiMessagesAfter(String conversationId, int createdAtMillis) async {
+    final database = await db;
+    await database.delete(
+      'ai_messages',
+      where: 'conversation_id = ? AND created_at > ?',
+      whereArgs: [conversationId, createdAtMillis],
+    );
+  }
+
+  Future<void> upsertAiMemory(Map<String, dynamic> row) async {
+    final database = await db;
+    await database.insert('ai_memories', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, dynamic>>> loadAiMemories() async {
+    final database = await db;
+    return database.query('ai_memories', orderBy: 'created_at DESC', limit: 200);
+  }
+
+  Future<void> deleteAiMemory(String id) async {
+    final database = await db;
+    await database.delete('ai_memories', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> insertAiActionLog(Map<String, dynamic> row) async {
+    final database = await db;
+    await database.insert('ai_action_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, dynamic>>> loadAiActionLogs({int limit = 80}) async {
+    final database = await db;
+    return database.query('ai_action_history', orderBy: 'created_at DESC', limit: limit);
+  }
+
+  Future<void> clearAiActionLogs() async {
+    final database = await db;
+    await database.delete('ai_action_history');
   }
 }

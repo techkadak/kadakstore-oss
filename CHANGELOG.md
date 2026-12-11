@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0] - 2026-12-11
+### Added
+- **Multimodal AI Assistant & Live Voice Tab:** Added a dedicated 6th **AI** bottom navigation tab featuring two seamlessly shared modes — **Chat Assistant** and full-screen **Live Voice** — sharing active provider, model config, long-term memory, and conversation history.
+- **Custom AI Provider & Live Model Fetcher:** Added built-in Google Gemini Native (`v1beta/models`), OpenAI Compatible (OpenAI, Groq, OpenRouter, DeepSeek, Custom Base URL proxies), Anthropic Claude, and Local Ollama support with Android Keystore encrypted keys (`FlutterSecureStorage`), custom HTTP headers, capability toggles, separate Chat/Voice model selection, and live test conversation.
+- **3D Expressive Robotic AI Character & Audio-Reactive Orb:** Created 4 customizable 3D characters (`Astra Helmet`, `Echo Mecha`, `Lumi Orb`, `Mochi Cloud`) with 14 context-aware emotional expressions, breathing/float physics, real microphone RMS waves, and real Android TTS word-cadence lip synchronization across 9 voice states.
+- **Voice-Command Android Device Automation & Permissions Center:** Implemented Android `AccessibilityService` automation (`launch_app`, multi-step `search_in_app`, `scroll_screen`, `tap_element`, `navigate_device`, `set_timer`, `create_reminder`, explicit `read_screen`), official `dev.rikka.shizuku` API status & authorization, optional foreground voice session notification, SAF attachments, SQLite memory & action history, and 8 AI Themes (`Liquid Glass`, `Aurora Gradient`, `Pastel AI`, `Deep Space`, `Dark Neon`, `Purple Galaxy`, `Minimal White`, `Cyber AI`).
+
 ## [1.7.0] - 2026-12-11
 ### Added
 - **3D Anime Phone Cleaner Tab ("Kira" Smart Storage Engine):** Added an independent **Cleaner** bottom navigation tab featuring an interactive 3D-shaded anime mascot (`KadakCleanerMascot`) with 9 animated states (`idle`, `welcome`, `scanning`, `searching`, `thinking`, `cleaning`, `success`, `warning`, `permission`), liquid wave storage hero, glowing gradient progress rings, and Bezier storage trend charts.

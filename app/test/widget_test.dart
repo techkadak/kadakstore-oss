@@ -149,6 +149,7 @@ void main() {
                 KadakNavDestination(icon: Icons.download, activeIcon: Icons.download_done, label: 'Downloads', badgeCount: 3),
                 KadakNavDestination(icon: Icons.tune, activeIcon: Icons.tune, label: 'Hub'),
                 KadakNavDestination(icon: Icons.cleaning_services_outlined, activeIcon: Icons.cleaning_services_rounded, label: 'Cleaner'),
+                KadakNavDestination(icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome_rounded, label: 'AI'),
               ],
             ),
           ),
@@ -158,6 +159,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Cleaner'));
     expect(selected, 4);
+    await tester.tap(find.text('AI'));
+    expect(selected, 5);
   });
 
   testWidgets('KadakBottomNav triggers expandable + menu toggle callback', (tester) async {

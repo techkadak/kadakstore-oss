@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Allows KadakStore AI Assistant to execute user-approved voice navigation commands (scroll, back, home, tap, and search text input) only when you invoke them.</string>
+</resources>

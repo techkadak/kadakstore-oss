@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
+import '../../features/ai_assistant/screens/ai_assistant_hub_screen.dart';
+import '../../features/ai_assistant/screens/ai_permissions_screen.dart';
+import '../../features/ai_assistant/screens/ai_provider_manager_screen.dart';
+import '../../features/ai_assistant/screens/ai_settings_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/cleaner/models/cleaner_models.dart';
@@ -144,7 +148,27 @@ final appRouter = GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/ai',
+              builder: (_, _) => const AiAssistantHubScreen(),
+            ),
+          ],
+        ),
       ],
+    ),
+    GoRoute(
+      path: '/ai/providers',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const AiProviderManagerScreen()),
+    ),
+    GoRoute(
+      path: '/ai/permissions',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const AiPermissionsScreen()),
+    ),
+    GoRoute(
+      path: '/ai/settings',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const AiSettingsScreen()),
     ),
     GoRoute(
       path: '/cleaner/scan',
@@ -521,6 +545,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             icon: Icons.cleaning_services_outlined,
             activeIcon: Icons.cleaning_services_rounded,
             label: 'Cleaner',
+          ),
+          const KadakNavDestination(
+            icon: Icons.auto_awesome_outlined,
+            activeIcon: Icons.auto_awesome_rounded,
+            label: 'AI',
           ),
         ],
       ),
