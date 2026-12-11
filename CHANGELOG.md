@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0] - 2026-12-11
+### Added
+- **Floating Expandable Tab Bar & Sliding Bubble (`Video 1`):** Magnetic spring-sliding frosted highlight pill across bottom nav tabs, plus morphing circular `+` to `×` trigger revealing a 3×3 blurred Quick-Action Grid (`Pulse Feed`, `Compare`, `Orbital Vault`, `Surprise Me`, `Stats & XP`, `Themes`, `App Tour`, `Updates`, `Account`).
+- **Playful Elastic Pull-to-Refresh Header (`Video 2`):** Bouncing radar-emblem refresh banner animating smoothly during live GitHub sync.
+- **Orbital Bookmark Vault & Typewriter Taglines (`Video 3`):** Interactive tilting bookmark pocket surrounded by spinning concentric orbital app rings + blinking-cursor typewriter taglines.
+- **3D Rotating Cube Spotlight, Stacked Color Deck & Volt-Lime Bar Chart Analytics (`Video 4`):** Full `3D Rotating Cube` mode in Featured Spotlight, layered pastel/lime `StackedColorDeck` for Starter Packs, and animated vertical bar chart statistics inside Explorer Profile & Stats.
+
 ## [1.4.0] - 2026-12-11
 ### Added
 - **4 Photo-Matched Full-UI Themes (20 Total):** Berry Cream Velvet, Volt Olive Obsidian, Mirage Desert Glass, and Frosted Mint Wellness.

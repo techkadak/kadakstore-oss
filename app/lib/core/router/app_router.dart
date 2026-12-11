@@ -19,8 +19,10 @@ import '../models/models.dart';
 import '../providers/app_providers.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
+import '../widgets/expandable_dock_menu.dart';
 import '../widgets/glass_surface.dart';
 import '../widgets/kadak_bottom_nav.dart';
+import '../widgets/orbital_bookmarks_sheet.dart';
 
 CustomTransitionPage<T> _kadakPage<T>(
   BuildContext context,
@@ -180,6 +182,7 @@ class _MainNavigationShell extends ConsumerStatefulWidget {
 
 class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   String? _promptedTag;
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -294,15 +297,80 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
                 ),
               ),
             ),
+          ExpandableDockMenuOverlay(
+            visible: _menuOpen,
+            onDismiss: () => setState(() => _menuOpen = false),
+            actions: [
+              ExpandableMenuAction(
+                icon: Icons.bolt_rounded,
+                label: 'Pulse Feed',
+                onTap: () => context.push('/pulse'),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.compare_arrows_rounded,
+                label: 'Compare',
+                onTap: () => context.push('/compare'),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.track_changes_rounded,
+                label: 'Orbital Vault',
+                onTap: () {
+                  final cat = ref.read(catalogProvider);
+                  final saved = cat.allKnownApps.where((a) => cat.favoriteIds.contains(a.id)).toList();
+                  showOrbitalBookmarkVaultSheet(context, saved, cat.allKnownApps);
+                },
+              ),
+              ExpandableMenuAction(
+                icon: Icons.casino_outlined,
+                label: 'Surprise Me',
+                onTap: () {
+                  final pool = ref.read(catalogProvider).allKnownApps;
+                  if (pool.isEmpty) return;
+                  final pick = pool[math.Random().nextInt(pool.length)];
+                  context.push('/app/${pick.id}', extra: pick);
+                },
+              ),
+              ExpandableMenuAction(
+                icon: Icons.bar_chart_rounded,
+                label: 'Stats & XP',
+                onTap: () => showExplorerBadgesSheet(context, ref),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.palette_outlined,
+                label: 'Themes',
+                onTap: () => context.push('/theme-studio'),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.auto_awesome_rounded,
+                label: 'App Tour',
+                onTap: () => context.go('/onboarding'),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.system_update_rounded,
+                label: 'App Update',
+                onTap: () => context.push('/self-update'),
+              ),
+              ExpandableMenuAction(
+                icon: Icons.person_outline_rounded,
+                label: 'Account',
+                onTap: () => context.push('/auth'),
+              ),
+            ],
+          ),
         ],
       ),
       bottomNavigationBar: KadakBottomNav(
         currentIndex: widget.navigationShell.currentIndex,
         enableHaptics: prefs.hapticFeedback,
-        onSelect: (index) => widget.navigationShell.goBranch(
-          index,
-          initialLocation: index == widget.navigationShell.currentIndex,
-        ),
+        menuOpen: _menuOpen,
+        onMenuToggle: () => setState(() => _menuOpen = !_menuOpen),
+        onSelect: (index) {
+          if (_menuOpen) setState(() => _menuOpen = false);
+          widget.navigationShell.goBranch(
+            index,
+            initialLocation: index == widget.navigationShell.currentIndex,
+          );
+        },
         destinations: [
           const KadakNavDestination(
             icon: Icons.explore_outlined,

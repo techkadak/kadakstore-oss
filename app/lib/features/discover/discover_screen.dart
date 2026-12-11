@@ -12,6 +12,8 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/orbital_bookmarks_sheet.dart';
+import '../../core/widgets/stacked_deck_cards.dart';
 import '../pulse/pulse_feed_screen.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
@@ -168,14 +170,28 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      '${feed.dailyRadar.take(15).length} fresh today • ${catalog.dataSource.toUpperCase()}',
-                                      style: Theme.of(context).textTheme.labelSmall,
+                                    Expanded(
+                                      child: TypewriterTagline(
+                                        lines: [
+                                          '${feed.dailyRadar.take(15).length} fresh drops today • ${catalog.dataSource.toUpperCase()}',
+                                          'SHA-256 verified APKs • Zero ads',
+                                          'Pull down for live GitHub Radar sync',
+                                        ],
+                                        style: Theme.of(context).textTheme.labelSmall,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Orbital Vault',
+                            onPressed: () {
+                              final saved = catalog.allKnownApps.where((a) => catalog.favoriteIds.contains(a.id)).toList();
+                              showOrbitalBookmarkVaultSheet(context, saved, catalog.allKnownApps);
+                            },
+                            icon: Icon(Icons.bookmarks_outlined, color: tokens.secondary),
                           ),
                           IconButton(
                             tooltip: 'Explorer Badges',
@@ -237,6 +253,14 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     ],
                   ),
                 ),
+              ),
+            ),
+
+            // Video 2: Playful Elastic Pull-to-Refresh Header Banner
+            SliverToBoxAdapter(
+              child: KadakAnimatedRefreshBanner(
+                refreshing: catalog.refreshing,
+                subtitle: 'Syncing 15 fresh GitHub OSS drops...',
               ),
             ),
 
@@ -468,11 +492,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  tokens.spotlightStyle == SpotlightMotionStyle.cinema3d
-                                      ? '3D'
-                                      : tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck
-                                          ? 'DECK'
-                                          : 'FLOW',
+                                  tokens.spotlightStyle == SpotlightMotionStyle.cube3d
+                                      ? 'CUBE'
+                                      : tokens.spotlightStyle == SpotlightMotionStyle.cinema3d
+                                          ? '3D'
+                                          : tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck
+                                              ? 'DECK'
+                                              : 'FLOW',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
@@ -518,7 +544,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
                             Matrix4 transform = Matrix4.identity();
                             if (motionScale > 0) {
-                              if (tokens.spotlightStyle == SpotlightMotionStyle.cinema3d) {
+                              if (tokens.spotlightStyle == SpotlightMotionStyle.cube3d) {
+                                final angleY = (rawDelta.clamp(-1.0, 1.0)) * (math.pi * 0.42);
+                                transform = Matrix4.identity()
+                                  ..setEntry(3, 2, 0.0018)
+                                  ..rotateY(angleY)
+                                  ..scaleByDouble(1.0 - (delta * 0.06), 1.0 - (delta * 0.06), 1.0, 1.0);
+                              } else if (tokens.spotlightStyle == SpotlightMotionStyle.cinema3d) {
                                 final scale = 1.0 - (delta * 0.08);
                                 final tiltY = (rawDelta.clamp(-1.0, 1.0)) * 0.24;
                                 transform = Matrix4.identity()
@@ -666,54 +698,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: 106,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: StarterPack.defaults.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemBuilder: (context, idx) {
-                        final pack = StarterPack.defaults[idx];
-                        return SizedBox(
-                          width: 224,
-                          child: KadakSurface(
-                            padding: const EdgeInsets.all(12),
-                            onTap: () => _showStarterPackSheet(context, pack, catalog.allKnownApps),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.bolt_rounded, size: 18, color: tokens.primary),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        pack.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  pack.subtitle,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
-                                ),
-                                Text(
-                                  '${pack.repoFullNames.length} apps • Tap to install bundle',
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: tokens.primary),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                  // Video 4: Stacked Layered Color Deck for Starter Packs
+                  StackedColorDeck(
+                    packs: StarterPack.defaults,
+                    onSelectPack: (pack) => _showStarterPackSheet(context, pack, catalog.allKnownApps),
                   ),
                 ],
               ),

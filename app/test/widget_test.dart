@@ -127,6 +127,32 @@ void main() {
     expect(selected, 2);
   });
 
+  testWidgets('KadakBottomNav triggers expandable + menu toggle callback', (tester) async {
+    var toggled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildKadakTheme(
+          const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+          platformBrightness: Brightness.dark,
+        ),
+        home: Scaffold(
+          bottomNavigationBar: KadakBottomNav(
+            currentIndex: 0,
+            onSelect: (_) {},
+            menuOpen: false,
+            onMenuToggle: () => toggled = true,
+            destinations: const [
+              KadakNavDestination(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Discover'),
+              KadakNavDestination(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    expect(toggled, isTrue);
+  });
+
   testWidgets('AuthScreen Login V7 flips smoothly between Sign In and Create Account', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

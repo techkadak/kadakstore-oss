@@ -39,6 +39,7 @@ enum CardAppearance {
 }
 
 enum SpotlightMotionStyle {
+  cube3d('3D Rotating Cube'),
   cinema3d('Cinema 3D Stack'),
   editorialDeck('Editorial Deck'),
   classic('Classic Parallax');

@@ -9,6 +9,7 @@ import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/stacked_deck_cards.dart';
 
 // #25: Live "Release Notes Pulse" Feed
 class PulseFeedScreen extends ConsumerStatefulWidget {
@@ -225,6 +226,13 @@ Future<void> showExplorerBadgesSheet(BuildContext context, WidgetRef ref) async 
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            VoltLimeAnalyticsCard(
+              totalApps: catalog.allKnownApps.length,
+              freshDaily: catalog.feed.dailyRadar.take(15).length,
+              downloads: completedCount,
+              favorites: catalog.favoriteIds.length,
             ),
             const SizedBox(height: 16),
             ...badges.map((b) => Padding(
