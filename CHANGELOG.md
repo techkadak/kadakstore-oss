@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-11
+### Added
+- **3D Sequential Community Promo Banners on App Open:** Launches a frosted cinema-blur 3D perspective stage displaying the custom TechKadak Instagram Follow banner first, with floating levitation, diagonal holographic gloss sweep, neon aura shadows, and live touch-tilt physics.
+- **3D Y-Axis Flip Transition (Instagram -> YouTube):** Closing or skipping the Instagram card flips it smoothly in 3D (`180°` Y-axis perspective rotation) into the aligned TechKadak YouTube Subscribe card; tapping either card redirects directly to Instagram (`@techkadak`) or YouTube (`@aakuop`).
+- **Startup Banner Controls & Preview:** Added a `Show Startup Promo Banners` toggle and instant `3D Community Promo Banners` replay button in Settings, cleanly sequenced so banners never overlap in-app update dialogs.
+
 ## [1.5.0] - 2026-12-11
 ### Added
 - **Floating Expandable Tab Bar & Sliding Bubble (`Video 1`):** Magnetic spring-sliding frosted highlight pill across bottom nav tabs, plus morphing circular `+` to `×` trigger revealing a 3×3 blurred Quick-Action Grid (`Pulse Feed`, `Compare`, `Orbital Vault`, `Surprise Me`, `Stats & XP`, `Themes`, `App Tour`, `Updates`, `Account`).

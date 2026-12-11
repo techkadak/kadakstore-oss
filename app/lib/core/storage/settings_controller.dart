@@ -16,6 +16,7 @@ class AppPreferencesState {
   final bool hapticFeedback;
   final bool autoCleanInstallerApks;
   final bool dailyDigestNotifications;
+  final bool showStartupBanners;
   final bool shizukuPreferred;
   final String downloadMirror; // direct | ghproxy | kkgithub
   final String backendBaseUrl;
@@ -34,6 +35,7 @@ class AppPreferencesState {
     this.hapticFeedback = true,
     this.autoCleanInstallerApks = false,
     this.dailyDigestNotifications = true,
+    this.showStartupBanners = true,
     this.shizukuPreferred = false,
     this.downloadMirror = 'direct',
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
@@ -53,6 +55,7 @@ class AppPreferencesState {
     bool? hapticFeedback,
     bool? autoCleanInstallerApks,
     bool? dailyDigestNotifications,
+    bool? showStartupBanners,
     bool? shizukuPreferred,
     String? downloadMirror,
     String? backendBaseUrl,
@@ -71,6 +74,7 @@ class AppPreferencesState {
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
       autoCleanInstallerApks: autoCleanInstallerApks ?? this.autoCleanInstallerApks,
       dailyDigestNotifications: dailyDigestNotifications ?? this.dailyDigestNotifications,
+      showStartupBanners: showStartupBanners ?? this.showStartupBanners,
       shizukuPreferred: shizukuPreferred ?? this.shizukuPreferred,
       downloadMirror: downloadMirror ?? this.downloadMirror,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
@@ -125,6 +129,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       hapticFeedback: prefsMap['hapticFeedback'] != false,
       autoCleanInstallerApks: prefsMap['autoCleanInstallerApks'] == true,
       dailyDigestNotifications: prefsMap['dailyDigestNotifications'] != false,
+      showStartupBanners: prefsMap['showStartupBanners'] != false,
       shizukuPreferred: prefsMap['shizukuPreferred'] == true,
       downloadMirror: prefsMap['downloadMirror']?.toString() ?? 'direct',
       backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
@@ -149,6 +154,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'hapticFeedback': state.hapticFeedback,
         'autoCleanInstallerApks': state.autoCleanInstallerApks,
         'dailyDigestNotifications': state.dailyDigestNotifications,
+        'showStartupBanners': state.showStartupBanners,
         'shizukuPreferred': state.shizukuPreferred,
         'downloadMirror': state.downloadMirror,
         'backendBaseUrl': state.backendBaseUrl,
@@ -176,6 +182,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? hapticFeedback,
     bool? autoCleanInstallerApks,
     bool? dailyDigestNotifications,
+    bool? showStartupBanners,
     bool? shizukuPreferred,
     String? downloadMirror,
     String? backendBaseUrl,
@@ -190,6 +197,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       hapticFeedback: hapticFeedback,
       autoCleanInstallerApks: autoCleanInstallerApks,
       dailyDigestNotifications: dailyDigestNotifications,
+      showStartupBanners: showStartupBanners,
       shizukuPreferred: shizukuPreferred,
       downloadMirror: downloadMirror,
       backendBaseUrl: backendBaseUrl?.trim(),

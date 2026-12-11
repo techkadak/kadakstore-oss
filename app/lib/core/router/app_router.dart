@@ -23,6 +23,7 @@ import '../widgets/expandable_dock_menu.dart';
 import '../widgets/glass_surface.dart';
 import '../widgets/kadak_bottom_nav.dart';
 import '../widgets/orbital_bookmarks_sheet.dart';
+import '../widgets/social_promo_popup.dart';
 
 CustomTransitionPage<T> _kadakPage<T>(
   BuildContext context,
@@ -181,15 +182,26 @@ class _MainNavigationShell extends ConsumerStatefulWidget {
 }
 
 class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
+  static bool _promoShownThisLaunch = false;
+
   String? _promptedTag;
   bool _menuOpen = false;
+  bool _showingUpdateDialog = false;
+  bool _showingPromoDialog = false;
+  SelfUpdateInfo? _deferredUpdateInfo;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      precacheImage(const AssetImage('assets/images/banner_instagram.png'), context);
+      precacheImage(const AssetImage('assets/images/banner_youtube.png'), context);
       final curr = ref.read(selfUpdaterProvider);
       _maybePrompt(curr);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      if (mounted) _maybeTriggerStartupPromo();
     });
   }
 
@@ -199,6 +211,10 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
         next.availableUpdate != null &&
         _promptedTag != next.availableUpdate!.tagName) {
       _promptedTag = next.availableUpdate!.tagName;
+      if (_showingPromoDialog) {
+        _deferredUpdateInfo = next.availableUpdate;
+        return;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showUpdateDialog(next.availableUpdate!);
       });
@@ -206,11 +222,45 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   }
 
   void _showUpdateDialog(SelfUpdateInfo info) {
+    if (_showingUpdateDialog) return;
+    _showingUpdateDialog = true;
     showDialog<void>(
       context: context,
       barrierDismissible: !info.isMandatory,
       builder: (_) => _InAppUpdatePopupDialog(info: info),
-    );
+    ).whenComplete(() {
+      _showingUpdateDialog = false;
+      if (mounted) _maybeTriggerStartupPromo();
+    });
+  }
+
+  Future<void> _maybeTriggerStartupPromo() async {
+    if (!mounted ||
+        _promoShownThisLaunch ||
+        _showingUpdateDialog ||
+        _showingPromoDialog) {
+      return;
+    }
+    final prefs = ref.read(settingsProvider);
+    if (!prefs.showStartupBanners) return;
+
+    _promoShownThisLaunch = true;
+    _showingPromoDialog = true;
+    try {
+      await showSocialPromoSequence(
+        context,
+        enableHaptics: prefs.hapticFeedback,
+      );
+    } finally {
+      _showingPromoDialog = false;
+      final pending = _deferredUpdateInfo;
+      _deferredUpdateInfo = null;
+      if (pending != null && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showUpdateDialog(pending);
+        });
+      }
+    }
   }
 
   @override

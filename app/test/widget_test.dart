@@ -2,12 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kadakstore_oss/core/config/app_config.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
 import 'package:kadakstore_oss/core/providers/app_providers.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/widgets/app_card.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
+import 'package:kadakstore_oss/core/widgets/social_promo_popup.dart';
 import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
@@ -183,5 +185,75 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
 
     expect(find.text('Welcome Back'), findsOneWidget);
+  });
+
+  testWidgets('SocialPromoPopupDialog flips 3D from Instagram to YouTube and opens exact links', (tester) async {
+    final launchedUris = <Uri>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildKadakTheme(
+          const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+          platformBrightness: Brightness.dark,
+        ),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => showSocialPromoSequence(
+                  ctx,
+                  enableHaptics: false,
+                  onOpenUrl: (uri) async {
+                    launchedUris.add(uri);
+                    return true;
+                  },
+                ),
+                child: const Text('Open Promo'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Promo'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    // Step 1: Instagram card appears first
+    expect(find.byKey(const Key('social_promo_card_instagram')), findsOneWidget);
+    expect(find.textContaining('INSTAGRAM'), findsOneWidget);
+
+    // Cancel / Close on Instagram flips in 3D to YouTube card
+    await tester.tap(find.byKey(const Key('social_promo_close_btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byKey(const Key('social_promo_card_youtube')), findsOneWidget);
+    expect(find.textContaining('YOUTUBE'), findsOneWidget);
+
+    // Tapping YouTube card opens YouTube URL and dismisses dialog cleanly
+    await tester.tap(find.byKey(const Key('social_promo_card_youtube')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(launchedUris.map((u) => u.toString()), contains(AppConfig.youtubeUrl));
+    expect(find.byKey(const Key('social_promo_card_youtube')), findsNothing);
+
+    // Also test tapping Instagram card directly opens Instagram URL and flips to YouTube
+    await tester.tap(find.text('Open Promo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await tester.tap(find.byKey(const Key('social_promo_card_instagram')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(launchedUris.map((u) => u.toString()), contains(AppConfig.instagramUrl));
+    expect(find.byKey(const Key('social_promo_card_youtube')), findsOneWidget);
   });
 }

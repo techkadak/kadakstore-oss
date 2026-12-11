@@ -1,6 +1,6 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kadakstore_oss/core/config/app_config.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
 import 'package:kadakstore_oss/core/network/github_api_service.dart';
 import 'package:kadakstore_oss/core/services/kadak_power_features.dart';
@@ -167,5 +167,16 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     final decoded = decodeCollectionShareCode(encodeCollectionShareCode(col));
     expect(decoded?.name, 'Privacy');
     expect(decoded?.appIds, ['bitwarden-android']);
+  });
+
+  test('Bundled promo banner assets load cleanly and social URLs are valid', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final ig = await rootBundle.load('assets/images/banner_instagram.png');
+    final yt = await rootBundle.load('assets/images/banner_youtube.png');
+    expect(ig.lengthInBytes, greaterThan(10000));
+    expect(yt.lengthInBytes, greaterThan(10000));
+    expect(Uri.parse(AppConfig.instagramUrl).host, contains('instagram.com'));
+    expect(Uri.parse(AppConfig.youtubeUrl).host, contains('youtube.com'));
+    expect(Uri.parse(AppConfig.telegramUrl).host, contains('t.me'));
   });
 }

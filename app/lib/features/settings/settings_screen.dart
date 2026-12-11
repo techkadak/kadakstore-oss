@@ -11,6 +11,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/social_promo_popup.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -213,6 +214,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: const Text('Replay intro animation & detailed feature guide'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.go('/onboarding'),
+                ),
+                ListTile(
+                  leading: Icon(Icons.layers_rounded, color: tokens.primary),
+                  title: const Text('3D Community Promo Banners'),
+                  subtitle: const Text('Preview Instagram & YouTube 3D flip pop-up cards'),
+                  trailing: const Icon(Icons.play_circle_outline_rounded),
+                  onTap: () => showSocialPromoSequence(
+                    context,
+                    enableHaptics: prefs.hapticFeedback,
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.campaign_outlined),
+                  title: const Text('Show Startup Promo Banners'),
+                  subtitle: const Text('Show 3D Instagram & YouTube cards on app open'),
+                  value: prefs.showStartupBanners,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(showStartupBanners: v),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.verified_user_outlined),
@@ -533,7 +551,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: [
                     FilledButton.tonalIcon(
                       onPressed: () => launchUrl(
-                        Uri.parse('https://youtube.com/@aakuop?si=72BoeKCjpOrHItQH'),
+                        Uri.parse(AppConfig.youtubeUrl),
                         mode: LaunchMode.externalApplication,
                       ),
                       icon: const Icon(Icons.play_circle_fill_rounded, size: 18, color: Color(0xFFFF0000)),
@@ -541,7 +559,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     FilledButton.tonalIcon(
                       onPressed: () => launchUrl(
-                        Uri.parse('https://www.instagram.com/techkadak?knvt=MTh3b2hnbzk4OTAwZg=='),
+                        Uri.parse(AppConfig.instagramUrl),
                         mode: LaunchMode.externalApplication,
                       ),
                       icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Color(0xFFE1306C)),
@@ -549,7 +567,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     FilledButton.tonalIcon(
                       onPressed: () => launchUrl(
-                        Uri.parse('https://t.me/techkadak'),
+                        Uri.parse(AppConfig.telegramUrl),
                         mode: LaunchMode.externalApplication,
                       ),
                       icon: const Icon(Icons.send_rounded, size: 18, color: Color(0xFF229ED9)),

@@ -4,6 +4,9 @@ class AppConfig {
   static const String githubOwner = 'techkadak';
   static const String githubRepo = 'kadakstore-oss';
   static const String githubRepoUrl = 'https://github.com/techkadak/kadakstore-oss';
+  static const String youtubeUrl = 'https://youtube.com/@aakuop?si=72BoeKCjpOrHItQH';
+  static const String instagramUrl = 'https://www.instagram.com/techkadak?knvt=MTh3b2hnbzk4OTAwZg==';
+  static const String telegramUrl = 'https://t.me/techkadak';
   static const String dailyRadarCdnUrl =
       'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/daily-radar.json';
   static const String dailyRadarRawUrl =

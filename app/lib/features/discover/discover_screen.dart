@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -691,7 +692,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           label: const Text('TechKadak YT'),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => launchUrl(
-                            Uri.parse('https://youtube.com/@aakuop?si=72BoeKCjpOrHItQH'),
+                            Uri.parse(AppConfig.youtubeUrl),
                             mode: LaunchMode.externalApplication,
                           ),
                         ),
