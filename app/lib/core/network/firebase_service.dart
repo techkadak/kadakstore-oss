@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/models.dart';
 import '../theme/theme_models.dart';
 
@@ -248,82 +249,215 @@ class FirebaseService {
     });
   }
 
-  /// Persists non-secret Riddhi Assistant configuration under `users/{uid}/riddhi/config`.
-  /// Strips sensitive secret keys defensively so API credentials never leave device secure storage.
-  Future<void> saveRiddhiConfig(String uid, Map<String, dynamic> data) async {
-    if (!_ready || uid.trim().isEmpty) return;
-    final sanitized = <String, dynamic>{};
-    data.forEach((key, value) {
-      final lower = key.toLowerCase();
-      if (!lower.contains('apikey') && !lower.contains('secret') && !lower.contains('password')) {
-        sanitized[key] = value;
-      }
-    });
-    sanitized['updatedAt'] = FieldValue.serverTimestamp();
-    await _db
-        .collection('users')
-        .doc(uid)
-        .collection('riddhi')
-        .doc('config')
-        .set(sanitized, SetOptions(merge: true));
-  }
+  // ---- Tech Kadak Daily Streak, Learning & Rewards Backend Sync ----
 
-  Future<Map<String, dynamic>?> fetchRiddhiConfig(String uid) async {
+  Future<String?> syncFcmTokenIfPermitted(String uid) async {
     if (!_ready || uid.trim().isEmpty) return null;
     try {
-      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('config').get();
-      if (!snap.exists) return null;
-      return snap.data();
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _db.collection('users').doc(uid).set({
+          'fcmToken': token,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+      return token;
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> syncRiddhiMemories(String uid, List<Map<String, dynamic>> memories) async {
-    if (!_ready || uid.trim().isEmpty) return;
-    await _db
-        .collection('users')
-        .doc(uid)
-        .collection('riddhi')
-        .doc('memory')
-        .set({
-          'items': memories.take(60).toList(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-  }
-
-  Future<List<Map<String, dynamic>>> fetchRiddhiMemories(String uid) async {
-    if (!_ready || uid.trim().isEmpty) return const [];
+  Future<Map<String, dynamic>?> fetchUserStreakProfile(String uid) async {
+    if (!_ready || uid.trim().isEmpty) return null;
     try {
-      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('memory').get();
-      final raw = snap.data()?['items'];
-      if (raw is! List) return const [];
-      return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      final userDoc = await _db.collection('users').doc(uid).get();
+      final historySnap = await _db
+          .collection('users')
+          .doc(uid)
+          .collection('streakHistory')
+          .orderBy('completedAt', descending: true)
+          .limit(366)
+          .get();
+      final achSnap = await _db.collection('users').doc(uid).collection('achievements').get();
+      final rewardsSnap = await _db.collection('users').doc(uid).collection('rewards').get();
+
+      return {
+        'user': userDoc.data() ?? <String, dynamic>{},
+        'history': {for (final d in historySnap.docs) d.id: d.data()},
+        'achievements': {for (final d in achSnap.docs) d.id: d.data()},
+        'rewards': {for (final d in rewardsSnap.docs) d.id: d.data()},
+      };
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<void> syncRiddhiConversations(String uid, List<Map<String, dynamic>> threads) async {
-    if (!_ready || uid.trim().isEmpty) return;
-    await _db
-        .collection('users')
-        .doc(uid)
-        .collection('riddhi')
-        .doc('conversations')
-        .set({
-          'threads': threads.take(25).toList(),
+  /// Atomically commits a qualified daily activity to Firestore using `runTransaction`
+  /// so a calendar date `YYYY-MM-DD` can never receive duplicate streak increments or rewards.
+  Future<bool> commitStreakActivityAtomic({
+    required String uid,
+    required String dateYmd,
+    required String activityType,
+    required String activityId,
+    required int awardedXp,
+    required Map<String, dynamic> updatedUserFields,
+    required Map<String, dynamic>? publicProfileFields,
+    Map<String, Map<String, dynamic>> unlockedAchievements = const {},
+    Map<String, Map<String, dynamic>> newlyCreatedRewards = const {},
+  }) async {
+    if (!_ready || uid.trim().isEmpty) return false;
+    final userRef = _db.collection('users').doc(uid);
+    final dayRef = userRef.collection('streakHistory').doc(dateYmd);
+
+    try {
+      await _db.runTransaction((tx) async {
+        final daySnap = await tx.get(dayRef);
+        final alreadyCompletedDay = daySnap.exists && (daySnap.data()?['completed'] == true);
+
+        final mergedUser = <String, dynamic>{
+          ...updatedUserFields,
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        };
+        if (alreadyCompletedDay) {
+          // Ensure another device's completed day isn't downgraded
+          mergedUser.remove('currentStreak');
+          mergedUser.remove('totalLearningDays');
+        }
+        tx.set(userRef, mergedUser, SetOptions(merge: true));
+
+        if (!alreadyCompletedDay) {
+          tx.set(dayRef, {
+            'completed': true,
+            'activityType': activityType,
+            'activityId': activityId,
+            'earnedXP': awardedXp.clamp(0, 500),
+            'completedAt': FieldValue.serverTimestamp(),
+          });
+        }
+
+        for (final entry in unlockedAchievements.entries) {
+          final achRef = userRef.collection('achievements').doc(entry.key);
+          tx.set(
+            achRef,
+            {
+              ...entry.value,
+              'unlockedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
+
+        for (final entry in newlyCreatedRewards.entries) {
+          final rewardRef = userRef.collection('rewards').doc(entry.key);
+          tx.set(
+            rewardRef,
+            {
+              ...entry.value,
+              'createdAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
+
+        if (publicProfileFields != null) {
+          tx.set(
+            _db.collection('publicProfiles').doc(uid),
+            {
+              ...publicProfileFields,
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  Future<List<Map<String, dynamic>>> fetchRiddhiConversations(String uid) async {
-    if (!_ready || uid.trim().isEmpty) return const [];
+  /// Atomically marks a reward chest claimed in Firestore so double-tapping cannot duplicate loot.
+  Future<bool> claimRewardChestAtomic({
+    required String uid,
+    required String rewardId,
+    required Map<String, dynamic> rewardPatch,
+    required Map<String, dynamic> userPatch,
+    Map<String, dynamic>? publicProfileFields,
+  }) async {
+    if (!_ready || uid.trim().isEmpty) return false;
+    final userRef = _db.collection('users').doc(uid);
+    final rewardRef = userRef.collection('rewards').doc(rewardId);
+
     try {
-      final snap = await _db.collection('users').doc(uid).collection('riddhi').doc('conversations').get();
-      final raw = snap.data()?['threads'];
-      if (raw is! List) return const [];
-      return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(rewardRef);
+        if (snap.exists && snap.data()?['claimed'] == true) {
+          return;
+        }
+        tx.set(
+          rewardRef,
+          {
+            ...rewardPatch,
+            'claimed': true,
+            'claimedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+        tx.set(
+          userRef,
+          {
+            ...userPatch,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+        if (publicProfileFields != null) {
+          tx.set(
+            _db.collection('publicProfiles').doc(uid),
+            {
+              ...publicProfileFields,
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> syncStreakSettingsAndCustomization({
+    required String uid,
+    required Map<String, dynamic> fields,
+    Map<String, dynamic>? publicProfileFields,
+  }) async {
+    if (!_ready || uid.trim().isEmpty) return;
+    try {
+      await _db.collection('users').doc(uid).set({
+        ...fields,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (publicProfileFields != null) {
+        await _db.collection('publicProfiles').doc(uid).set({
+          ...publicProfileFields,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    } catch (_) {}
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPublicCommunityStreaks({int limit = 20}) async {
+    if (!_ready) return const [];
+    try {
+      final snap = await _db
+          .collection('publicProfiles')
+          .where('streakPublicVisible', isEqualTo: true)
+          .orderBy('currentStreak', descending: true)
+          .limit(limit)
+          .get();
+      return snap.docs.map((d) => {'uid': d.id, ...d.data()}).toList();
     } catch (_) {
       return const [];
     }

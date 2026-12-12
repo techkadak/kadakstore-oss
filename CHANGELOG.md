@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.0] - 2026-12-12
+### Removed
+- Removed all AI Chat Assistant & Live Voice (`Riddhi AI`, `Sherpa-ONNX`, `edge_tts`, accessibility automation, floating overlay, and default voice interaction services) as requested, slimming the release APK dramatically.
+
+### Added — Tech Kadak Daily Streak, Learning & Rewards System
+- **Original 3D Organic Blob Mascot Family:** Created the green frosted-mint 3D mascot (`KadakMascotWidget`) inspired by the wellness companion aesthetic across **6 variants** (`Green Mint`, `Sunny Gold`, `Cosmic Grape`, `Sky Azure`, `Blaze Coral`, `Blossom Berry`) and **15 reactive animation states** plus equippable chest skins & profile frames.
+- **Full-Screen Animated Streak Celebration & Mega Treasure Chests:** Built Duolingo-style flame takeover celebration (`Previous N -> N+1` digit flip + 7-day strip + shareable milestones) and interactive shaking **5-rarity Treasure Chest reveals** (`Common`, `Rare`, `Epic`, `Legendary`, `MEGA`) with 3D card flips, `2x XP` boosts, bonus XP, Streak Freezes, and cosmetic unlocks.
+- **Bilingual Daily Learning & Interactive Quizzes (12 Categories):** Fresh daily lessons, Android tips, open-source app guides, AI challenges, practical tutorials, and scored quizzes in both **English** & **Hinglish**.
+- **Complete 14-Screen Gamification Suite & Atomic Firebase Backend:** Added Streak Dashboard (`Streak` bottom tab), Daily Learning, Daily Quiz, Interactive Monthly Streak Calendar, 16 Achievements, Pin-to-Profile Badges, 11 Permanent Milestone Titles (`1d Beginner` to `365d Ultimate Tech Legend`), Treasure Vault, Streak Freeze protection/recovery, Learning History, Level 1–100 XP Roadmap, Public/Private Streak Profile + Leaderboard, Mascot/Timezone Studio, Notification Scheduler (`AlarmManager` + FCM), Cloud Functions v2, and hardened `firestore.rules`.
+
 ## [1.9.0] - 2026-12-12
 ### Added — RIDDHI AI System Digital Assistant, Wake Word & Natural Human Voices
 - **Android Default Digital Assistant Integration:** Implemented genuine `VoiceInteractionService`, `VoiceInteractionSessionService`, `VoiceInteractionSession`, `RoleManager.ROLE_ASSISTANT` prompt, and `ACTION_ASSIST` launcher handling so users can set **Riddhi AI** as the phone's default assistant alongside power-button/corner-swipe invocation where OEM supported.

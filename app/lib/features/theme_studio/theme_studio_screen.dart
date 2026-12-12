@@ -458,7 +458,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                       DropdownMenuItem(value: 2, child: Text('Downloads')),
                       DropdownMenuItem(value: 3, child: Text('Hub')),
                       DropdownMenuItem(value: 4, child: Text('Cleaner')),
-                      DropdownMenuItem(value: 5, child: Text('AI Assistant')),
+                      DropdownMenuItem(value: 5, child: Text('Streak & Learn')),
                     ],
                     onChanged: (v) {
                       if (v != null) _apply(ref, config.copyWith(startupTabIndex: v));

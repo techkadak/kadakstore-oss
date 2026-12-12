@@ -1,0 +1,930 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures for
+    // KadakStore OSS (com.techkadak.kadakstore):
+    //
+    // 1. Collection: users
+    //    Document ID: {userId} (Firebase Auth UID)
+    //    Access: Strictly owner-only read/write (contains PII: email, fcmToken).
+    //    Fields:
+    //      - uid: string (optional on partial merge, must equal userId & auth.uid; immutable once set)
+    //      - email: string | null (optional, valid email <= 320 chars or null)
+    //      - displayName: string (optional on partial merge, 1..120 chars; cannot be deleted once set)
+    //      - username: string (optional, 1..64 chars)
+    //      - avatarUrl: string | null (optional, valid http/https URL <= 2048 chars or null)
+    //      - createdAt: timestamp (optional, recent/server time on create; immutable once set)
+    //      - updatedAt: timestamp (optional, recent/server time when modified)
+    //      - currentStreak: int (optional, 0..10000; create <= 1, update <= prev + 1)
+    //      - longestStreak: int (optional, 0..10000; create <= 1, update prev..prev+1)
+    //      - totalLearningDays: int (optional, 0..100000; create <= 1, update prev..prev+1)
+    //      - totalXP: int (optional, 0..10000000; create <= 500, update prev..prev+500)
+    //      - currentLevel: int (optional, 1..100; create <= 5, update prev..prev+4)
+    //      - streakFreezes: int (optional, 0..30; create <= 2, update <= prev + 2)
+    //      - streakPublicVisible: bool (optional)
+    //      - currentTitle: string (optional, 0..80 chars)
+    //      - selectedBadge: string (optional, 0..64 chars)
+    //      - timezone: string (optional, 1..64 chars)
+    //      - lastQualifiedActivityDate: string (optional, "" or YYYY-MM-DD)
+    //      - selectedMascot: string (optional, 1..48 chars)
+    //      - activeSkin: string (optional, 1..48 chars)
+    //      - activeFrame: string (optional, 0..48 chars)
+    //      - fcmToken: string (optional, 0..512 chars)
+    //      - unlockedTitles: list<string> (optional, max 30 items)
+    //      - unlockedCosmetics: list<string> (optional, max 50 items)
+    //      - xpBoostUntilMs: int (optional, >= 0, bounded <= now + 30m on client write)
+    //      - streakAtRiskReminders: bool (optional)
+    //      - dailyReminderEnabled: bool (optional)
+    //
+    // 2. Collection: users/{userId}/favorites
+    //    Document ID: {appId} (1..128 chars)
+    //    Fields:
+    //      - appId: string (required, must equal document ID, 1..128 chars)
+    //      - createdAt: timestamp (required, recent/server time)
+    //
+    // 3. Collection: users/{userId}/collections
+    //    Document ID: {collectionId} (auto-generated)
+    //    Fields:
+    //      - name: string (required, 1..80 chars)
+    //      - description: string (required, 0..300 chars)
+    //      - appIds: list<string> (required, max 200 items, each string 1..128 chars)
+    //      - createdAt: timestamp (required, recent/server time on create; immutable on update)
+    //
+    // 4. Collection: users/{userId}/downloads
+    //    Document ID: {downloadId} (auto-generated, append-only create; no update)
+    //    Fields:
+    //      - appId: string (required, 1..128 chars)
+    //      - version: string (required, 0..64 chars)
+    //      - sha256Verified: bool (required)
+    //      - downloadedAt: timestamp (required, recent/server time)
+    //
+    // 5. Document: users/{userId}/meta/preferences
+    //    Fields:
+    //      - theme: map (required, ThemeStudioConfig keys only, max 34 keys, bounded types)
+    //      - updatedAt: timestamp (required, recent/server time)
+    //
+    // 6. Collection: users/{userId}/streakHistory
+    //    Document ID: {date} (must match YYYY-MM-DD; create-once, no update/delete)
+    //    Fields:
+    //      - completed: bool (required)
+    //      - activityType: string (required, one of ['lesson', 'tip', 'appGuide', 'quiz', 'aiChallenge', 'tutorial', 'knowledgeTask'])
+    //      - earnedXP: int (required, 0..500)
+    //      - date: string (optional, must equal document ID)
+    //      - freezeUsed: bool (optional)
+    //      - activityId: string (optional, 0..128 chars)
+    //      - activityTitle: string (optional, 0..160 chars)
+    //      - topic: string (optional, 0..80 chars)
+    //      - completedAt: timestamp (optional, recent/server time)
+    //      - createdAt: timestamp (optional, recent/server time)
+    //      - updatedAt: timestamp (optional, recent/server time)
+    //
+    // 7. Collection: users/{userId}/achievements
+    //    Document ID: {achievementId} (1..80 chars; no delete)
+    //    Fields:
+    //      - unlocked: bool (required; once true cannot revert to false)
+    //      - progress: int (required, 0..1000000)
+    //      - maxProgress: int (optional, 1..1000000 when present)
+    //      - id: string (optional, must equal achievementId)
+    //      - achievementId: string (optional, must equal achievementId)
+    //      - title: string (optional, 0..120 chars)
+    //      - description: string (optional, 0..300 chars)
+    //      - category: string (optional, 0..48 chars)
+    //      - xpReward: int (optional, 0..1000)
+    //      - unlockedAtMs: int | null (optional, >= 0)
+    //      - unlockedAt: timestamp | null (optional, immutable once non-null)
+    //      - createdAt: timestamp (optional, immutable once set)
+    //      - updatedAt: timestamp (optional)
+    //
+    // 8. Collection: users/{userId}/rewards
+    //    Document ID: {rewardId} (1..80 chars; no delete)
+    //    Fields:
+    //      - rewardType: string (optional if chestRarity set, 1..48 chars)
+    //      - chestRarity / rarity: string (optional if rewardType set, enum)
+    //      - claimed: bool (required; once true cannot revert to false)
+    //      - id: string (optional, must equal rewardId)
+    //      - rewardId: string (optional, must equal rewardId)
+    //      - rewardKey / itemId: string (optional, 0..64 chars)
+    //      - title: string (optional, 0..120 chars)
+    //      - reason / description: string (optional, 0..300 chars)
+    //      - unlocked: bool (optional)
+    //      - milestoneDays: int (optional, 0..10000)
+    //      - xpBonus / bonusXp / awardedXp: int (optional, 0..500)
+    //      - grants2xBoost: bool (optional)
+    //      - grantsFreezes / awardedFreezes: int (optional, 0..5)
+    //      - unlockedCosmeticId: string | null (optional, 0..64 chars)
+    //      - unlockedCosmeticLabel: string | null (optional, 0..120 chars)
+    //      - createdAtMs: int (optional, >= 0)
+    //      - claimedAtMs: int | null (optional, >= 0)
+    //      - unlockedAt: timestamp | null (optional, immutable once non-null)
+    //      - claimedAt: timestamp | null (optional, immutable once non-null)
+    //      - createdAt: timestamp (optional, immutable once set)
+    //      - updatedAt: timestamp (optional)
+    //
+    // 8b. Collection: users/{userId}/completedActivities
+    //     Document ID: {activityId} (1..96 chars; create-once, no update/delete)
+    //     Fields:
+    //       - activityId: string (required, must equal document ID)
+    //       - activityType: string (required, qualifying activity enum)
+    //       - earnedXP: int (required, 0..500)
+    //       - completedAt: timestamp (required, recent/server time)
+    //
+    // 9. Collection: users/{userId}/riddhi/{docId}
+    //    Retired Riddhi Assistant data — strictly denied for client read/write.
+    //
+    // 10. Collection: publicProfiles
+    //     Document ID: {userId}
+    //     Access: Read allowed if doc missing (resource == null),
+    //             streakPublicVisible == true, or isOwner(userId).
+    //             Write owner-only; PII (email, phoneNumber, fcmToken) strictly forbidden.
+    //     Fields:
+    //       - uid: string (optional, must equal userId; immutable once set)
+    //       - displayName: string (required when streakPublicVisible == true, 1..120 chars)
+    //       - username: string (optional, 1..64 chars)
+    //       - avatarUrl: string | null (optional, valid http/https URL <= 2048 chars or null)
+    //       - streakPublicVisible: bool (required)
+    //       - currentStreak: int (optional, 0..10000; consistent with users/{userId} or capped)
+    //       - longestStreak: int (optional, 0..10000; consistent with users/{userId} or capped)
+    //       - totalLearningDays: int (optional, 0..100000; consistent with users/{userId} or capped)
+    //       - totalXP: int (optional, 0..10000000; consistent with users/{userId} or capped)
+    //       - currentLevel: int (optional, 1..100; consistent with users/{userId} or capped)
+    //       - currentTitle: string (optional, 0..80 chars)
+    //       - selectedBadge: string (optional, 0..64 chars)
+    //       - selectedMascot: string (optional, 1..48 chars)
+    //       - activeSkin: string (optional, 1..48 chars)
+    //       - activeFrame: string (optional, 0..48 chars)
+    //       - lastQualifiedActivityDate: string (optional, "" or YYYY-MM-DD)
+    //       - updatedAt: timestamp (optional, recent/server time when modified)
+    //
+    // 11. Collection: apps/{appId}/reviews
+    //     Document ID: {reviewId} (author's Firebase Auth UID)
+    //     Access: Publicly readable OSS app reviews (zero PII);
+    //             create/update/delete strictly limited to review owner (reviewId == auth.uid).
+    //     Fields:
+    //       - userId: string (required, must equal reviewId & auth.uid; immutable)
+    //       - username: string (required, 1..64 chars)
+    //       - displayName: string (required, 1..120 chars)
+    //       - avatarUrl: string | null (optional, valid http/https URL <= 2048 chars or null)
+    //       - rating: int (required, 1..5)
+    //       - title: string (required, 0..120 chars)
+    //       - body: string (required, 0..4000 chars)
+    //       - appVersion: string (required, 0..64 chars)
+    //       - updatedAt: timestamp (required, recent/server time when modified)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() &&
+        'uid' in resource.data &&
+        request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        !('uid' in resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+          request.resource.data[field].size() >= minLen &&
+          request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 2048 &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 320 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validates YYYY-MM-DD date IDs and logical month (01-12) / day (01-31) ranges.
+    function isValidDateOnly(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isScopedPath(path) {
+      return path is string &&
+        path.size() <= 512 &&
+        path.matches("^users/" + request.auth.uid + "/.*");
+    }
+
+    function isPositive(field) {
+      return request.resource.data[field] is number && request.resource.data[field] > 0;
+    }
+
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    function isValidMap(mapData, allowedKeys) {
+      return mapData is map && mapData.keys().hasOnly(allowedKeys);
+    }
+
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    // Allows FieldValue.serverTimestamp() (== request.time) and minor client clock skew.
+    function isValidClientOrServerTime(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time + duration.value(1, 'm');
+    }
+
+    function isStrRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStrMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function validIntStepUp(newVal, oldVal, maxDelta) {
+      return oldVal is int && newVal >= oldVal && newVal <= oldVal + maxDelta;
+    }
+
+    function validIntCapUp(newVal, oldVal, maxDelta) {
+      return oldVal is int && newVal <= oldVal + maxDelta;
+    }
+
+    function isValidShortStrList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 ||
+          (listVal[0] is string &&
+            listVal[0].size() <= maxItemLen &&
+            listVal[listVal.size() - 1] is string &&
+            listVal[listVal.size() - 1].size() <= maxItemLen));
+    }
+
+    function isTimestampUnchangedOrRecent(field) {
+      return !(field in request.resource.data) ||
+        (field in resource.data && request.resource.data[field] == resource.data[field]) ||
+        isValidClientOrServerTime(request.resource.data[field]);
+    }
+
+    function isImmutableTimestampIfSet(field) {
+      return !(field in resource.data) ||
+        resource.data[field] == null ||
+        (field in request.resource.data && request.resource.data[field] == resource.data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // --- 1. Users Document (`users/{userId}`) ---
+
+    function isValidUser(userId, data) {
+      return data.keys().size() > 0 &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'username', 'avatarUrl',
+          'createdAt', 'updatedAt',
+          'currentStreak', 'longestStreak', 'totalLearningDays',
+          'totalXP', 'currentLevel', 'streakFreezes', 'streakPublicVisible',
+          'currentTitle', 'selectedBadge', 'timezone',
+          'lastQualifiedActivityDate', 'selectedMascot',
+          'activeSkin', 'activeFrame', 'fcmToken',
+          'unlockedTitles', 'unlockedCosmetics', 'xpBoostUntilMs',
+          'streakAtRiskReminders', 'dailyReminderEnabled'
+        ]) &&
+        (!('uid' in data) || (data.uid is string && data.uid == userId)) &&
+        (!('email' in data) || data.email == null || isValidEmail(data.email)) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120)) &&
+        (!('username' in data) || (data.username is string && data.username.size() >= 1 && data.username.size() <= 64)) &&
+        (!('avatarUrl' in data) || data.avatarUrl == null || isValidUrl(data.avatarUrl)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+        (!('currentStreak' in data) || (data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000)) &&
+        (!('longestStreak' in data) || (data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000)) &&
+        (!('totalLearningDays' in data) || (data.totalLearningDays is int && data.totalLearningDays >= 0 && data.totalLearningDays <= 100000)) &&
+        (!('totalXP' in data) || (data.totalXP is int && data.totalXP >= 0 && data.totalXP <= 10000000)) &&
+        (!('currentLevel' in data) || (data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 100)) &&
+        (!('streakFreezes' in data) || (data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 30)) &&
+        (!('streakPublicVisible' in data) || data.streakPublicVisible is bool) &&
+        (!('streakAtRiskReminders' in data) || data.streakAtRiskReminders is bool) &&
+        (!('dailyReminderEnabled' in data) || data.dailyReminderEnabled is bool) &&
+        (!('currentTitle' in data) || (data.currentTitle is string && data.currentTitle.size() <= 80)) &&
+        (!('selectedBadge' in data) || (data.selectedBadge is string && data.selectedBadge.size() <= 64)) &&
+        (!('timezone' in data) || (data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64)) &&
+        (!('lastQualifiedActivityDate' in data) ||
+          (data.lastQualifiedActivityDate is string &&
+            (data.lastQualifiedActivityDate == '' || isValidDateOnly(data.lastQualifiedActivityDate)))) &&
+        (!('selectedMascot' in data) || (data.selectedMascot is string && data.selectedMascot.size() >= 1 && data.selectedMascot.size() <= 48)) &&
+        (!('activeSkin' in data) || (data.activeSkin is string && data.activeSkin.size() >= 1 && data.activeSkin.size() <= 48)) &&
+        (!('activeFrame' in data) || (data.activeFrame is string && data.activeFrame.size() <= 48)) &&
+        (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+        (!('unlockedTitles' in data) || (data.unlockedTitles is list && data.unlockedTitles.size() <= 30)) &&
+        (!('unlockedCosmetics' in data) || (data.unlockedCosmetics is list && data.unlockedCosmetics.size() <= 50)) &&
+        (!('xpBoostUntilMs' in data) || (data.xpBoostUntilMs is int && data.xpBoostUntilMs >= 0 && data.xpBoostUntilMs <= 9999999999999));
+    }
+
+    function isValidUserCreate(userId, data) {
+      return isValidUser(userId, data) &&
+        (!('createdAt' in data) || isValidClientOrServerTime(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidClientOrServerTime(data.updatedAt)) &&
+        (!('currentStreak' in data) || data.currentStreak <= 1) &&
+        (!('longestStreak' in data) || data.longestStreak <= 1) &&
+        (!('totalLearningDays' in data) || data.totalLearningDays <= 1) &&
+        (!('totalXP' in data) || data.totalXP <= 500) &&
+        (!('currentLevel' in data) || data.currentLevel <= 5) &&
+        (!('streakFreezes' in data) || data.streakFreezes <= 2) &&
+        (!('xpBoostUntilMs' in data) || data.xpBoostUntilMs <= request.time.toMillis() + 1800000);
+    }
+
+    function isValidUserUpdate(userId, data) {
+      let prev = resource.data;
+      return isValidUser(userId, data) &&
+        (!('uid' in prev) || ('uid' in data && data.uid == prev.uid)) &&
+        (!('displayName' in prev) || 'displayName' in data) &&
+        (!('createdAt' in prev) || prev.createdAt == null || ('createdAt' in data && data.createdAt == prev.createdAt)) &&
+        (!('createdAt' in data) || ('createdAt' in prev) || isValidClientOrServerTime(data.createdAt)) &&
+        (!('updatedAt' in data) || (('updatedAt' in prev && data.updatedAt == prev.updatedAt) || isValidClientOrServerTime(data.updatedAt))) &&
+        (!('xpBoostUntilMs' in data) ||
+          data.xpBoostUntilMs <= prev.get('xpBoostUntilMs', 0) ||
+          data.xpBoostUntilMs <= request.time.toMillis() + 1800000) &&
+        // Client-side delta caps (Admin SDK / Cloud Functions bypass rules)
+        (!('currentStreak' in data) || (prev.get('currentStreak', 0) is int && data.currentStreak <= prev.get('currentStreak', 0) + 1)) &&
+        (!('longestStreak' in data) || (prev.get('longestStreak', 0) is int && data.longestStreak >= prev.get('longestStreak', 0) && data.longestStreak <= prev.get('longestStreak', 0) + 1)) &&
+        (!('totalLearningDays' in data) || (prev.get('totalLearningDays', 0) is int && data.totalLearningDays >= prev.get('totalLearningDays', 0) && data.totalLearningDays <= prev.get('totalLearningDays', 0) + 1)) &&
+        (!('totalXP' in data) || (prev.get('totalXP', 0) is int && data.totalXP >= prev.get('totalXP', 0) && data.totalXP <= prev.get('totalXP', 0) + 500)) &&
+        (!('currentLevel' in data) || (prev.get('currentLevel', 1) is int && data.currentLevel >= prev.get('currentLevel', 1) && data.currentLevel <= prev.get('currentLevel', 1) + 4)) &&
+        (!('streakFreezes' in data) || (prev.get('streakFreezes', 0) is int && data.streakFreezes <= prev.get('streakFreezes', 0) + 2));
+    }
+
+    // --- 2. Favorites (`users/{userId}/favorites/{appId}`) ---
+
+    function isValidFavorite(appId, data) {
+      return appId.size() >= 1 && appId.size() <= 128 &&
+        hasOnlyAllowedFields(['appId', 'createdAt']) &&
+        hasRequiredFields(['appId', 'createdAt']) &&
+        data.appId is string &&
+        data.appId == appId &&
+        data.createdAt is timestamp;
+    }
+
+    // --- 3. Collections (`users/{userId}/collections/{collectionId}`) ---
+
+    function isValidUserCollection(data) {
+      return hasOnlyAllowedFields(['name', 'description', 'appIds', 'createdAt']) &&
+        hasRequiredFields(['name', 'description', 'appIds', 'createdAt']) &&
+        validStringLength('name', 1, 80) &&
+        validStringLength('description', 0, 300) &&
+        isValidList(data.appIds, 200) &&
+        (data.appIds.size() == 0 ||
+          (data.appIds[0] is string &&
+            data.appIds[0].size() >= 1 &&
+            data.appIds[0].size() <= 128 &&
+            data.appIds[data.appIds.size() - 1] is string &&
+            data.appIds[data.appIds.size() - 1].size() >= 1 &&
+            data.appIds[data.appIds.size() - 1].size() <= 128)) &&
+        data.createdAt is timestamp;
+    }
+
+    // --- 4. Downloads (`users/{userId}/downloads/{downloadId}`) ---
+
+    function isValidDownloadRecord(data) {
+      return hasOnlyAllowedFields(['appId', 'version', 'sha256Verified', 'downloadedAt']) &&
+        hasRequiredFields(['appId', 'version', 'sha256Verified', 'downloadedAt']) &&
+        validStringLength('appId', 1, 128) &&
+        validStringLength('version', 0, 64) &&
+        data.sha256Verified is bool &&
+        isValidClientOrServerTime(data.downloadedAt);
+    }
+
+    // --- 5. Theme Preferences (`users/{userId}/meta/preferences`) ---
+
+    function allowedThemeConfigKeys() {
+      return [
+        'preset', 'themeMode',
+        'customPrimaryArgb', 'customSecondaryArgb',
+        'customBackgroundArgb', 'customAccentArgb',
+        'cardAppearance', 'navBarStyle', 'iconShape',
+        'animationIntensity', 'cornerRadius', 'fontFamily',
+        'spotlightStyle', 'homeLayout', 'canvasEffect',
+        'showQuickInstallOnCard', 'showCardMetaPills', 'cardDescriptionLines',
+        'pageTransition', 'showNavLabels', 'startupTabIndex',
+        'customGreetingName', 'compactHeader', 'buttonChipShape',
+        'downloadAnimStyle', 'glassBlurSigma', 'borderThickness',
+        'shadowDepth', 'uiFontScale', 'enableSoundFx',
+        'adaptiveCardTint', 'enableCardSwipes', 'zenMinimalDetails',
+        'navBadgeStyle'
+      ];
+    }
+
+    function isValidThemeStringsAndBools(t) {
+      return (!('preset' in t) || (t.preset is string && t.preset.size() <= 40)) &&
+        (!('themeMode' in t) || (t.themeMode is string && t.themeMode.size() <= 16)) &&
+        (!('cardAppearance' in t) || (t.cardAppearance is string && t.cardAppearance.size() <= 32)) &&
+        (!('navBarStyle' in t) || (t.navBarStyle is string && t.navBarStyle.size() <= 32)) &&
+        (!('iconShape' in t) || (t.iconShape is string && t.iconShape.size() <= 32)) &&
+        (!('animationIntensity' in t) || (t.animationIntensity is string && t.animationIntensity.size() <= 32)) &&
+        (!('fontFamily' in t) || (t.fontFamily is string && t.fontFamily.size() <= 32)) &&
+        (!('spotlightStyle' in t) || (t.spotlightStyle is string && t.spotlightStyle.size() <= 32)) &&
+        (!('homeLayout' in t) || (t.homeLayout is string && t.homeLayout.size() <= 32)) &&
+        (!('canvasEffect' in t) || (t.canvasEffect is string && t.canvasEffect.size() <= 32)) &&
+        (!('pageTransition' in t) || (t.pageTransition is string && t.pageTransition.size() <= 32)) &&
+        (!('buttonChipShape' in t) || (t.buttonChipShape is string && t.buttonChipShape.size() <= 32)) &&
+        (!('downloadAnimStyle' in t) || (t.downloadAnimStyle is string && t.downloadAnimStyle.size() <= 32)) &&
+        (!('navBadgeStyle' in t) || (t.navBadgeStyle is string && t.navBadgeStyle.size() <= 32)) &&
+        (!('customGreetingName' in t) || (t.customGreetingName is string && t.customGreetingName.size() <= 80)) &&
+        (!('showQuickInstallOnCard' in t) || t.showQuickInstallOnCard is bool) &&
+        (!('showCardMetaPills' in t) || t.showCardMetaPills is bool) &&
+        (!('showNavLabels' in t) || t.showNavLabels is bool) &&
+        (!('compactHeader' in t) || t.compactHeader is bool) &&
+        (!('enableSoundFx' in t) || t.enableSoundFx is bool) &&
+        (!('adaptiveCardTint' in t) || t.adaptiveCardTint is bool) &&
+        (!('enableCardSwipes' in t) || t.enableCardSwipes is bool) &&
+        (!('zenMinimalDetails' in t) || t.zenMinimalDetails is bool);
+    }
+
+    function isValidThemeNumbers(t) {
+      return (!('customPrimaryArgb' in t) || t.customPrimaryArgb == null || t.customPrimaryArgb is int) &&
+        (!('customSecondaryArgb' in t) || t.customSecondaryArgb == null || t.customSecondaryArgb is int) &&
+        (!('customBackgroundArgb' in t) || t.customBackgroundArgb == null || t.customBackgroundArgb is int) &&
+        (!('customAccentArgb' in t) || t.customAccentArgb == null || t.customAccentArgb is int) &&
+        (!('cornerRadius' in t) || isNumberInRange(t.cornerRadius, 0, 40)) &&
+        (!('cardDescriptionLines' in t) || isIntInRange(t.cardDescriptionLines, 1, 5)) &&
+        (!('startupTabIndex' in t) || isIntInRange(t.startupTabIndex, 0, 10)) &&
+        (!('glassBlurSigma' in t) || isNumberInRange(t.glassBlurSigma, 0, 40)) &&
+        (!('borderThickness' in t) || isNumberInRange(t.borderThickness, 0, 10)) &&
+        (!('shadowDepth' in t) || isNumberInRange(t.shadowDepth, 0, 10)) &&
+        (!('uiFontScale' in t) || isNumberInRange(t.uiFontScale, 0.5, 2.0));
+    }
+
+    function isValidUserPreferences(data) {
+      return hasOnlyAllowedFields(['theme', 'updatedAt']) &&
+        hasRequiredFields(['theme', 'updatedAt']) &&
+        isValidMap(data.theme, allowedThemeConfigKeys()) &&
+        data.theme.keys().size() > 0 &&
+        isValidThemeStringsAndBools(data.theme) &&
+        isValidThemeNumbers(data.theme) &&
+        isValidClientOrServerTime(data.updatedAt);
+    }
+
+    // --- 6. Streak History (`users/{userId}/streakHistory/{date}`) ---
+
+    function isValidStreakHistoryEntry(date, data) {
+      let allowedTypes = [
+        'lesson', 'tip', 'appGuide', 'quiz',
+        'aiChallenge', 'tutorial', 'knowledgeTask'
+      ];
+      return isValidDateOnly(date) &&
+        hasOnlyAllowedFields([
+          'date', 'completed', 'activityType', 'earnedXP',
+          'freezeUsed', 'activityId', 'activityTitle', 'topic',
+          'completedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['completed', 'activityType', 'earnedXP']) &&
+        (!('date' in data) || (data.date is string && data.date == date)) &&
+        data.completed is bool &&
+        data.activityType is string &&
+        data.activityType in allowedTypes &&
+        isIntInRange(data.earnedXP, 0, 500) &&
+        (!('freezeUsed' in data) || data.freezeUsed is bool) &&
+        isValidOptionalString('activityId', 0, 128) &&
+        isValidOptionalString('activityTitle', 0, 160) &&
+        isValidOptionalString('topic', 0, 80) &&
+        (!('completedAt' in data) || isValidClientOrServerTime(data.completedAt)) &&
+        (!('createdAt' in data) || isValidClientOrServerTime(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidClientOrServerTime(data.updatedAt));
+    }
+
+    // --- 7. Achievements (`users/{userId}/achievements/{achievementId}`) ---
+
+    function isValidAchievement(achievementId, data) {
+      return achievementId.size() >= 1 && achievementId.size() <= 80 &&
+        hasOnlyAllowedFields([
+          'id', 'achievementId', 'title', 'description', 'category',
+          'unlocked', 'progress', 'maxProgress', 'xpReward',
+          'unlockedAtMs', 'unlockedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['unlocked', 'progress']) &&
+        (!('id' in data) || (data.id is string && data.id == achievementId)) &&
+        (!('achievementId' in data) || (data.achievementId is string && data.achievementId == achievementId)) &&
+        (!('title' in data) || isStrMax(data.title, 120)) &&
+        (!('description' in data) || isStrMax(data.description, 300)) &&
+        (!('category' in data) || isStrMax(data.category, 48)) &&
+        data.unlocked is bool &&
+        isIntInRange(data.progress, 0, 1000000) &&
+        (!('maxProgress' in data) || isIntInRange(data.maxProgress, 1, 1000000)) &&
+        (!('xpReward' in data) || isIntInRange(data.xpReward, 0, 1000)) &&
+        (!('unlockedAtMs' in data) || data.unlockedAtMs == null || isIntInRange(data.unlockedAtMs, 0, 9999999999999)) &&
+        (!('unlockedAt' in data) || data.unlockedAt == null || data.unlockedAt is timestamp) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAchievementCreate(achievementId, data) {
+      return isValidAchievement(achievementId, data) &&
+        (!('unlockedAt' in data) || data.unlockedAt == null || isValidClientOrServerTime(data.unlockedAt)) &&
+        (!('createdAt' in data) || isValidClientOrServerTime(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidClientOrServerTime(data.updatedAt));
+    }
+
+    function isValidAchievementUpdate(achievementId, data) {
+      return isValidAchievement(achievementId, data) &&
+        (!resource.data.get('unlocked', false) || data.unlocked == true) &&
+        isImmutableTimestampIfSet('createdAt') &&
+        (!('createdAt' in data) || ('createdAt' in resource.data) || isValidClientOrServerTime(data.createdAt)) &&
+        isImmutableTimestampIfSet('unlockedAt') &&
+        (!('unlockedAt' in data) ||
+          data.unlockedAt == null ||
+          resource.data.get('unlockedAt', null) != null ||
+          isValidClientOrServerTime(data.unlockedAt)) &&
+        isTimestampUnchangedOrRecent('updatedAt');
+    }
+
+    // --- 8. Rewards (`users/{userId}/rewards/{rewardId}`) ---
+
+    function allowedRewardFields() {
+      return [
+        'id', 'rewardId', 'rewardType', 'rewardKey', 'itemId',
+        'rarity', 'chestRarity', 'title', 'reason', 'description',
+        'claimed', 'unlocked', 'milestoneDays',
+        'xpBonus', 'bonusXp', 'awardedXp',
+        'grants2xBoost', 'grantsFreezes', 'awardedFreezes',
+        'unlockedCosmeticId', 'unlockedCosmeticLabel',
+        'createdAtMs', 'claimedAtMs',
+        'unlockedAt', 'claimedAt', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidReward(rewardId, data) {
+      let validRarities = ['common', 'rare', 'epic', 'legendary', 'mega'];
+      return rewardId.size() >= 1 && rewardId.size() <= 80 &&
+        data.keys().hasOnly(allowedRewardFields()) &&
+        data.keys().hasAll(['claimed']) &&
+        ('rewardType' in data || 'chestRarity' in data) &&
+        (!('id' in data) || (data.id is string && data.id == rewardId)) &&
+        (!('rewardId' in data) || (data.rewardId is string && data.rewardId == rewardId)) &&
+        (!('rewardType' in data) || isStrRange(data.rewardType, 1, 48)) &&
+        (!('rarity' in data) || (data.rarity is string && data.rarity in validRarities)) &&
+        (!('chestRarity' in data) || (data.chestRarity is string && data.chestRarity in validRarities)) &&
+        (!('rewardKey' in data) || isStrMax(data.rewardKey, 64)) &&
+        (!('itemId' in data) || isStrMax(data.itemId, 64)) &&
+        (!('title' in data) || isStrMax(data.title, 120)) &&
+        (!('reason' in data) || isStrMax(data.reason, 300)) &&
+        (!('description' in data) || isStrMax(data.description, 300)) &&
+        data.claimed is bool &&
+        (!('unlocked' in data) || data.unlocked is bool) &&
+        (!('grants2xBoost' in data) || data.grants2xBoost is bool) &&
+        (!('milestoneDays' in data) || isIntInRange(data.milestoneDays, 0, 10000)) &&
+        (!('xpBonus' in data) || isIntInRange(data.xpBonus, 0, 500)) &&
+        (!('bonusXp' in data) || isIntInRange(data.bonusXp, 0, 500)) &&
+        (!('awardedXp' in data) || isIntInRange(data.awardedXp, 0, 500)) &&
+        (!('grantsFreezes' in data) || isIntInRange(data.grantsFreezes, 0, 5)) &&
+        (!('awardedFreezes' in data) || isIntInRange(data.awardedFreezes, 0, 5)) &&
+        (!('unlockedCosmeticId' in data) || data.unlockedCosmeticId == null || isStrMax(data.unlockedCosmeticId, 64)) &&
+        (!('unlockedCosmeticLabel' in data) || data.unlockedCosmeticLabel == null || isStrMax(data.unlockedCosmeticLabel, 120)) &&
+        (!('createdAtMs' in data) || isIntInRange(data.createdAtMs, 0, 9999999999999)) &&
+        (!('claimedAtMs' in data) || data.claimedAtMs == null || isIntInRange(data.claimedAtMs, 0, 9999999999999)) &&
+        (!('unlockedAt' in data) || data.unlockedAt == null || data.unlockedAt is timestamp) &&
+        (!('claimedAt' in data) || data.claimedAt == null || data.claimedAt is timestamp) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidRewardCreate(rewardId, data) {
+      return isValidReward(rewardId, data) &&
+        (!('unlockedAt' in data) || data.unlockedAt == null || isValidClientOrServerTime(data.unlockedAt)) &&
+        (!('claimedAt' in data) || data.claimedAt == null || isValidClientOrServerTime(data.claimedAt)) &&
+        (!('createdAt' in data) || isValidClientOrServerTime(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidClientOrServerTime(data.updatedAt));
+    }
+
+    function isValidRewardUpdate(rewardId, data) {
+      return isValidReward(rewardId, data) &&
+        (!resource.data.get('claimed', false) || data.claimed == true) &&
+        isImmutableTimestampIfSet('createdAt') &&
+        (!('createdAt' in data) || ('createdAt' in resource.data) || isValidClientOrServerTime(data.createdAt)) &&
+        isImmutableTimestampIfSet('unlockedAt') &&
+        (!('unlockedAt' in data) ||
+          data.unlockedAt == null ||
+          resource.data.get('unlockedAt', null) != null ||
+          isValidClientOrServerTime(data.unlockedAt)) &&
+        isImmutableTimestampIfSet('claimedAt') &&
+        (!('claimedAt' in data) ||
+          data.claimedAt == null ||
+          resource.data.get('claimedAt', null) != null ||
+          isValidClientOrServerTime(data.claimedAt)) &&
+        isTimestampUnchangedOrRecent('updatedAt');
+    }
+
+    // --- 8b. Completed Activities (`users/{userId}/completedActivities/{activityId}`) ---
+
+    function isValidCompletedActivity(activityId, data) {
+      let allowedTypes = [
+        'lesson', 'tip', 'appGuide', 'quiz',
+        'aiChallenge', 'tutorial', 'knowledgeTask'
+      ];
+      return activityId.size() >= 1 && activityId.size() <= 96 &&
+        data.keys().hasOnly(['activityId', 'activityType', 'earnedXP', 'completedAt']) &&
+        data.keys().hasAll(['activityId', 'activityType', 'earnedXP', 'completedAt']) &&
+        data.activityId is string &&
+        data.activityId == activityId &&
+        data.activityType is string &&
+        data.activityType in allowedTypes &&
+        isIntInRange(data.earnedXP, 0, 500) &&
+        isValidClientOrServerTime(data.completedAt);
+    }
+
+    // --- 9. Public Profiles (`publicProfiles/{userId}`) ---
+
+    function allowedPublicProfileFields() {
+      return [
+        'uid', 'displayName', 'username', 'avatarUrl',
+        'streakPublicVisible',
+        'currentStreak', 'longestStreak', 'totalLearningDays',
+        'totalXP', 'currentLevel',
+        'currentTitle', 'selectedBadge', 'selectedMascot',
+        'activeSkin', 'activeFrame', 'lastQualifiedActivityDate',
+        'updatedAt'
+      ];
+    }
+
+    function isValidPublicProfile(userId, data) {
+      return !data.keys().hasAny(['email', 'phoneNumber', 'fcmToken', 'role', 'isAdmin']) &&
+        data.keys().hasOnly(allowedPublicProfileFields()) &&
+        data.keys().hasAll(['streakPublicVisible']) &&
+        (!('uid' in data) || (data.uid is string && data.uid == userId)) &&
+        data.streakPublicVisible is bool &&
+        (!data.streakPublicVisible || ('displayName' in data && isStrRange(data.displayName, 1, 120))) &&
+        (!('displayName' in data) || isStrRange(data.displayName, 1, 120)) &&
+        (!('username' in data) || isStrRange(data.username, 1, 64)) &&
+        (!('avatarUrl' in data) || data.avatarUrl == null || isValidUrl(data.avatarUrl)) &&
+        data.streakPublicVisible is bool &&
+        (!('currentStreak' in data) || isIntInRange(data.currentStreak, 0, 10000)) &&
+        (!('longestStreak' in data) || isIntInRange(data.longestStreak, 0, 10000)) &&
+        (!('totalLearningDays' in data) || isIntInRange(data.totalLearningDays, 0, 100000)) &&
+        (!('totalXP' in data) || isIntInRange(data.totalXP, 0, 10000000)) &&
+        (!('currentLevel' in data) || isIntInRange(data.currentLevel, 1, 100)) &&
+        (!('currentTitle' in data) || isStrMax(data.currentTitle, 80)) &&
+        (!('selectedBadge' in data) || isStrMax(data.selectedBadge, 64)) &&
+        (!('selectedMascot' in data) || isStrRange(data.selectedMascot, 1, 48)) &&
+        (!('activeSkin' in data) || isStrRange(data.activeSkin, 1, 48)) &&
+        (!('activeFrame' in data) || isStrMax(data.activeFrame, 48)) &&
+        (!('lastQualifiedActivityDate' in data) ||
+          (data.lastQualifiedActivityDate is string &&
+            (data.lastQualifiedActivityDate == '' || isValidDateOnly(data.lastQualifiedActivityDate)))) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isPublicProfileWithinUserDoc(userDocData, data) {
+      return (!('currentStreak' in data) || data.currentStreak <= userDocData.get('currentStreak', 0)) &&
+        (!('longestStreak' in data) || data.longestStreak <= userDocData.get('longestStreak', 0)) &&
+        (!('totalLearningDays' in data) || data.totalLearningDays <= userDocData.get('totalLearningDays', 0)) &&
+        (!('totalXP' in data) || data.totalXP <= userDocData.get('totalXP', 0)) &&
+        (!('currentLevel' in data) || data.currentLevel <= userDocData.get('currentLevel', 1));
+    }
+
+    function isValidPublicProfileCreate(userId, data) {
+      return isValidPublicProfile(userId, data) &&
+        (!('updatedAt' in data) || isValidClientOrServerTime(data.updatedAt)) &&
+        (existsAfter(/databases/$(database)/documents/users/$(userId))
+          ? isPublicProfileWithinUserDoc(getAfter(/databases/$(database)/documents/users/$(userId)).data, data)
+          : ((!('currentStreak' in data) || data.currentStreak <= 1) &&
+              (!('longestStreak' in data) || data.longestStreak <= 1) &&
+              (!('totalLearningDays' in data) || data.totalLearningDays <= 1) &&
+              (!('totalXP' in data) || data.totalXP <= 500) &&
+              (!('currentLevel' in data) || data.currentLevel <= 5)));
+    }
+
+    function isValidPublicProfileUpdate(userId, data) {
+      let prev = resource.data;
+      return isValidPublicProfile(userId, data) &&
+        (!('uid' in prev) || ('uid' in data && data.uid == prev.uid)) &&
+        (!('updatedAt' in data) || (('updatedAt' in prev && data.updatedAt == prev.updatedAt) || isValidClientOrServerTime(data.updatedAt))) &&
+        (existsAfter(/databases/$(database)/documents/users/$(userId))
+          ? isPublicProfileWithinUserDoc(getAfter(/databases/$(database)/documents/users/$(userId)).data, data)
+          : ((!('currentStreak' in data) || validIntCapUp(data.currentStreak, prev.get('currentStreak', 0), 1)) &&
+              (!('longestStreak' in data) || validIntStepUp(data.longestStreak, prev.get('longestStreak', 0), 1)) &&
+              (!('totalLearningDays' in data) || validIntStepUp(data.totalLearningDays, prev.get('totalLearningDays', 0), 1)) &&
+              (!('totalXP' in data) || validIntStepUp(data.totalXP, prev.get('totalXP', 0), 500)) &&
+              (!('currentLevel' in data) || validIntStepUp(data.currentLevel, prev.get('currentLevel', 1), 4))));
+    }
+
+    // --- 10. App Reviews (`apps/{appId}/reviews/{reviewId}`) ---
+
+    function isValidAppReview(appId, reviewId, data) {
+      return appId.size() >= 1 && appId.size() <= 128 &&
+        reviewId.size() >= 1 && reviewId.size() <= 128 &&
+        hasOnlyAllowedFields([
+          'userId', 'username', 'displayName', 'avatarUrl',
+          'rating', 'title', 'body', 'appVersion', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'userId', 'username', 'displayName',
+          'rating', 'title', 'body', 'appVersion', 'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == reviewId &&
+        data.userId == request.auth.uid &&
+        validStringLength('username', 1, 64) &&
+        validStringLength('displayName', 1, 120) &&
+        (!('avatarUrl' in data) || data.avatarUrl == null || isValidUrl(data.avatarUrl)) &&
+        isIntInRange(data.rating, 1, 5) &&
+        validStringLength('title', 0, 120) &&
+        validStringLength('body', 0, 4000) &&
+        validStringLength('appVersion', 0, 64) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Match Rules
+    // ===============================================================
+
+    // Private User Document & Subcollections
+    match /users/{userId} {
+      // Strictly owner-only: users/{userId} stores email & fcmToken PII.
+      // Public streak showcase data belongs in publicProfiles/{userId}.
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        userId.size() >= 1 && userId.size() <= 128 &&
+        isValidUserCreate(userId, request.resource.data);
+      allow update: if isOwner(userId) &&
+        isValidUserUpdate(userId, request.resource.data);
+      allow delete: if false;
+
+      // Saved Favorites (`users/{userId}/favorites/{appId}`)
+      match /favorites/{appId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidFavorite(appId, request.resource.data) &&
+          isValidClientOrServerTime(request.resource.data.createdAt);
+        allow update: if isOwner(userId) &&
+          isValidFavorite(appId, request.resource.data) &&
+          isTimestampUnchangedOrRecent('createdAt');
+        allow delete: if isOwner(userId);
+      }
+
+      // Custom App Collections (`users/{userId}/collections/{collectionId}`)
+      match /collections/{collectionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidUserCollection(request.resource.data) &&
+          isValidClientOrServerTime(request.resource.data.createdAt);
+        allow update: if isOwner(userId) &&
+          isValidUserCollection(request.resource.data) &&
+          isImmutableTimestampIfSet('createdAt');
+        allow delete: if isOwner(userId);
+      }
+
+      // Download History Audit Log (`users/{userId}/downloads/{downloadId}`)
+      match /downloads/{downloadId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidDownloadRecord(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      // Theme Studio Preferences (`users/{userId}/meta/preferences`)
+      match /meta/preferences {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidUserPreferences(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Daily Streak History (`users/{userId}/streakHistory/{date}`)
+      match /streakHistory/{date} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidStreakHistoryEntry(date, request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Learning Achievements (`users/{userId}/achievements/{achievementId}`)
+      match /achievements/{achievementId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidAchievementCreate(achievementId, request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidAchievementUpdate(achievementId, request.resource.data);
+        allow delete: if false;
+      }
+
+      // Streak & Learning Rewards (`users/{userId}/rewards/{rewardId}`)
+      match /rewards/{rewardId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidRewardCreate(rewardId, request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidRewardUpdate(rewardId, request.resource.data);
+        allow delete: if false;
+      }
+
+      // Completed Learning Activities (`users/{userId}/completedActivities/{activityId}`)
+      match /completedActivities/{activityId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidCompletedActivity(activityId, request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Retired Riddhi Assistant subcollection — locked down
+      match /riddhi/{docId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Public Streak & Showcase Profiles (`publicProfiles/{userId}`)
+    // Strictly PII-free; readable only if missing, opted-in public, or owner.
+    match /publicProfiles/{userId} {
+      allow read: if resource == null ||
+        resource.data.streakPublicVisible == true ||
+        isOwner(userId);
+      allow create: if isOwner(userId) &&
+        userId.size() >= 1 && userId.size() <= 128 &&
+        isValidPublicProfileCreate(userId, request.resource.data);
+      allow update: if isOwner(userId) &&
+        isValidPublicProfileUpdate(userId, request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Open-Source App Reviews (`apps/{appId}/reviews/{reviewId}`)
+    // Intentionally public read (guest browsing supported, zero PII stored);
+    // writes strictly limited to the review author (reviewId == auth.uid).
+    match /apps/{appId}/reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isOwner(reviewId) &&
+        isValidAppReview(appId, reviewId, request.resource.data) &&
+        isValidClientOrServerTime(request.resource.data.updatedAt);
+      allow update: if isOwner(reviewId) &&
+        isValidAppReview(appId, reviewId, request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        isTimestampUnchangedOrRecent('updatedAt');
+      allow delete: if isOwner(reviewId);
+    }
+
+    // Default Deny Fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

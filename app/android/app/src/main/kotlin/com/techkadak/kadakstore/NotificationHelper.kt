@@ -6,7 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -17,6 +16,7 @@ object NotificationHelper {
 
     private const val CHANNEL_DOWNLOADS = "kadakstore_downloads"
     private const val CHANNEL_UPDATES = "kadakstore_updates"
+    private const val CHANNEL_STREAK = "kadakstore_streak"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -35,8 +35,16 @@ object NotificationHelper {
             ).apply {
                 description = "Alerts when new open-source app updates are available"
             }
+            val streakChannel = NotificationChannel(
+                CHANNEL_STREAK,
+                "Daily Streak & Learning Rewards",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Daily learning reminders, streak-at-risk alerts, and milestone rewards"
+            }
             nm.createNotificationChannel(downloadsChannel)
             nm.createNotificationChannel(updatesChannel)
+            nm.createNotificationChannel(streakChannel)
         }
     }
 
@@ -96,6 +104,35 @@ object NotificationHelper {
             builder.setProgress(0, 0, false)
             builder.setAutoCancel(true)
         }
+        nm.notify(id, builder.build())
+    }
+
+    fun showStreakNotification(
+        context: Context,
+        id: Int,
+        title: String,
+        body: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val pendingIntent = launchIntent?.let {
+            PendingIntent.getActivity(
+                context,
+                id,
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_STREAK)
+            .setSmallIcon(android.R.drawable.star_big_on)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
         nm.notify(id, builder.build())
     }
 

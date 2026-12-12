@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/glass_surface.dart';
-import '../ai_assistant/providers/ai_assistant_provider.dart';
+import '../streak/providers/streak_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -31,7 +31,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     await Future.wait([
       ref.read(downloadManagerProvider.notifier).init(),
       ref.read(authProvider.notifier).init(),
-      ref.read(aiAssistantProvider.notifier).init(),
+      ref.read(streakProvider.notifier).init(),
       Future<void>.delayed(const Duration(milliseconds: 2200)),
     ]);
   }
@@ -47,12 +47,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       context.go('/onboarding');
       return;
     }
-    if (ref.read(aiAssistantProvider).pendingRouteNavigation == '/ai') {
-      ref.read(aiAssistantProvider.notifier).clearPendingRouteNavigation();
-      context.go('/ai');
-      return;
-    }
-    const routes = ['/discover', '/search', '/downloads', '/settings', '/cleaner', '/ai'];
+    const routes = ['/discover', '/search', '/downloads', '/settings', '/cleaner', '/streak'];
     final target = routes[prefs.theme.startupTabIndex.clamp(0, routes.length - 1)];
     context.go(target);
   }
@@ -355,13 +350,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     _OnboardingSlide(
       number: '04',
+      badge: 'DAILY STREAK, LEARNING & REWARDS',
+      icon: Icons.local_fire_department_rounded,
+      title: 'Learn Tech Daily, Earn Streaks & Unlock Chests',
+      subtitle: 'Meet your organic 3D Tech Kadak companion — complete 2-minute lessons, quizzes & app guides daily.',
+      points: [
+        _OnboardingFeaturePoint('Daily Android tips, open-source app guides & cybersecurity in English/Hinglish'),
+        _OnboardingFeaturePoint('Animated 3D mascot variants, permanent ranks & interactive Treasure Chests'),
+        _OnboardingFeaturePoint('Firebase Streak Freeze protection & timezone-safe daily progress sync'),
+      ],
+    ),
+    _OnboardingSlide(
+      number: '05',
       badge: 'WHAT WE HAVE VS WHAT WE NEVER DO',
       icon: Icons.shield_outlined,
       title: 'Honest, Transparent & Built for Privacy',
       subtitle: 'Clear breakdown of what KadakStore OSS delivers and what you will never deal with here.',
       points: [
         _OnboardingFeaturePoint('100% Free open-source catalog & direct GitHub APK downloads'),
-        _OnboardingFeaturePoint('Optional Firebase Cloud Sync for Favorites, Collections & Reviews'),
+        _OnboardingFeaturePoint('Optional Firebase Cloud Sync for Favorites, Streaks & Reviews'),
         _OnboardingFeaturePoint('NO ads, NO hidden analytics trackers, NO paid subscriptions', included: false),
         _OnboardingFeaturePoint('NO forced login required — full Guest browsing works anytime', included: false),
       ],

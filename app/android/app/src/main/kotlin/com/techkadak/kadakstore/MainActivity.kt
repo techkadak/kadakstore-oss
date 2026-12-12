@@ -13,19 +13,13 @@ class MainActivity : FlutterActivity() {
     private lateinit var apkInstaller: ApkInstaller
     private lateinit var cleanerBridge: CleanerBridge
     private lateinit var shizukuBridge: ShizukuBridge
-    private lateinit var aiVoiceBridge: AiVoiceBridge
-    private lateinit var aiAssistantBridge: AiAssistantBridge
-    private var pendingAssistantLaunch: Map<String, Any?>? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
         cleanerBridge = CleanerBridge(this)
         shizukuBridge = ShizukuBridge(applicationContext).also { it.attachListeners() }
-        aiVoiceBridge = AiVoiceBridge(applicationContext).also { it.attach() }
-        aiAssistantBridge = AiAssistantBridge(this, shizukuBridge)
         NotificationHelper.ensureChannels(applicationContext)
-        pendingAssistantLaunch = extractRiddhiLaunchPayload(intent)
 
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -36,11 +30,6 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.techkadak.kadakstore/cleaner_events"
         ).setStreamHandler(cleanerBridge)
-
-        EventChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "com.techkadak.kadakstore/ai_voice_events"
-        ).setStreamHandler(aiVoiceBridge)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -70,6 +59,9 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(installed)
                 }
+                "shizukuStatus" -> result.success(shizukuBridge.getStatus())
+                "shizukuRequestPermission" -> shizukuBridge.requestPermission(result)
+                "shizukuOpenApp" -> result.success(shizukuBridge.openShizukuApp())
                 "canInstallPackages" -> result.success(apkInstaller.canRequestPackageInstalls())
                 "openInstallPermissionSettings" -> {
                     apkInstaller.openInstallPermissionSettings(this)
@@ -124,6 +116,29 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                // ---- Daily Streak & Learning Notifications ----
+                "streakScheduleReminders" -> {
+                    val dailyEnabled = call.argument<Boolean>("dailyEnabled") ?: true
+                    val dailyHour = call.argument<Int>("dailyHour") ?: 19
+                    val dailyMinute = call.argument<Int>("dailyMinute") ?: 30
+                    val riskEnabled = call.argument<Boolean>("riskEnabled") ?: true
+                    StreakReminderReceiver.scheduleDailyReminders(
+                        applicationContext,
+                        dailyEnabled,
+                        dailyHour,
+                        dailyMinute,
+                        riskEnabled
+                    )
+                    result.success(true)
+                }
+                "streakShowInstantNotification" -> {
+                    val id = call.argument<Int>("id") ?: 7703
+                    val title = call.argument<String>("title") ?: "Tech Kadak Streak"
+                    val body = call.argument<String>("body") ?: ""
+                    NotificationHelper.showStreakNotification(applicationContext, id, title, body)
+                    result.success(true)
+                }
+
                 // ---- Phone Cleaner Bridge ----
                 "cleanerStorageOverview" -> cleanerBridge.getStorageOverview(result)
                 "cleanerPermissionStatus" -> result.success(cleanerBridge.getPermissionStatus())
@@ -162,175 +177,13 @@ class MainActivity : FlutterActivity() {
                     cleanerBridge.deleteItems(items, result)
                 }
 
-                // ---- AI Assistant, Voice & Device Automation Bridge ----
-                "aiGetPermissionsStatus" -> result.success(aiAssistantBridge.getPermissionsStatus())
-                "aiRequestPermission" -> {
-                    val type = call.argument<String>("type") ?: ""
-                    aiAssistantBridge.requestPermission(type, result)
-                }
-                "shizukuStatus" -> result.success(shizukuBridge.getStatus())
-                "shizukuRequestPermission" -> shizukuBridge.requestPermission(result)
-                "shizukuOpenApp" -> result.success(shizukuBridge.openShizukuApp())
-                "aiVoiceAvailable" -> result.success(aiVoiceBridge.isSpeechRecognitionAvailable())
-                "aiVoiceGetVoices" -> aiVoiceBridge.getAvailableVoices(result)
-                "aiVoiceStartListening" -> {
-                    val locale = call.argument<String>("locale")
-                    aiVoiceBridge.startListening(locale, result)
-                }
-                "aiVoiceStopListening" -> {
-                    aiVoiceBridge.stopListening()
-                    result.success(true)
-                }
-                "aiVoiceCancelListening" -> {
-                    aiVoiceBridge.cancelListening()
-                    result.success(true)
-                }
-                "aiVoiceSpeak" -> {
-                    val text = call.argument<String>("text") ?: ""
-                    val locale = call.argument<String>("locale")
-                    val voiceName = call.argument<String>("voiceName")
-                    val rate = call.argument<Double>("rate") ?: 1.0
-                    val pitch = call.argument<Double>("pitch") ?: 1.0
-                    aiVoiceBridge.speak(text, locale, voiceName, rate, pitch, result)
-                }
-                "aiVoiceStopSpeaking" -> {
-                    aiVoiceBridge.stopSpeaking(interrupted = true)
-                    result.success(true)
-                }
-                "aiVoiceSetForegroundSession" -> {
-                    val enabled = call.argument<Boolean>("enabled") ?: false
-                    val status = call.argument<String>("status")
-                    result.success(aiVoiceBridge.setBackgroundVoiceSession(enabled, status))
-                }
-                "aiListInstalledApps" -> aiAssistantBridge.listInstalledLauncherApps(result)
-                "aiLaunchAppByQuery" -> {
-                    val query = call.argument<String>("query") ?: ""
-                    aiAssistantBridge.launchAppByQuery(query, result)
-                }
-                "aiOpenAndroidSettings" -> {
-                    val section = call.argument<String>("section") ?: "main"
-                    result.success(aiAssistantBridge.openAndroidSettings(section))
-                }
-                "aiSetTimer" -> {
-                    val seconds = call.argument<Int>("seconds") ?: 0
-                    val label = call.argument<String>("label") ?: "Kadak AI Timer"
-                    result.success(aiAssistantBridge.setTimer(seconds, label))
-                }
-                "aiSetAlarm" -> {
-                    val hour = call.argument<Int>("hour") ?: 7
-                    val minute = call.argument<Int>("minute") ?: 0
-                    val label = call.argument<String>("label") ?: "Kadak AI Alarm"
-                    result.success(aiAssistantBridge.setAlarmIntent(hour, minute, label))
-                }
-                "aiCreateReminder" -> {
-                    val title = call.argument<String>("title") ?: "Reminder"
-                    val minutes = call.argument<Int>("minutesFromNow") ?: 30
-                    result.success(aiAssistantBridge.createReminder(title, minutes))
-                }
-                "aiAccessibilityAction" -> {
-                    val action = call.argument<String>("action") ?: ""
-                    val direction = call.argument<String>("direction")
-                    val query = call.argument<String>("query")
-                    val text = call.argument<String>("text")
-                    val submit = call.argument<Boolean>("submit") ?: false
-                    val index = call.argument<Int>("index")
-                    val x = call.argument<Number>("x")?.toDouble()
-                    val y = call.argument<Number>("y")?.toDouble()
-                    aiAssistantBridge.executeAccessibilityAction(action, direction, query, text, submit, index, x, y, result)
-                }
-                "aiSearchInApp" -> {
-                    val appQuery = call.argument<String>("appQuery") ?: ""
-                    val searchText = call.argument<String>("searchText") ?: ""
-                    aiAssistantBridge.searchInApp(appQuery, searchText, result)
-                }
-                "aiLookupContacts" -> {
-                    val query = call.argument<String>("query") ?: ""
-                    aiAssistantBridge.lookupContacts(query, result)
-                }
-                "aiPickAttachment" -> {
-                    val kind = call.argument<String>("kind") ?: "image"
-                    aiAssistantBridge.pickAttachment(kind, result)
-                }
-                "aiVoicePlayFile" -> {
-                    val path = call.argument<String>("path") ?: ""
-                    val speed = call.argument<Double>("speed") ?: 1.0
-                    aiVoiceBridge.playAudioFile(path, speed, result)
-                }
-                "aiVoiceStopFile" -> {
-                    aiVoiceBridge.stopAudioFile(interrupted = true)
-                    result.success(true)
-                }
-                "aiVoicePlayChime" -> result.success(aiVoiceBridge.playActivationChime())
-                "aiStartPcmCapture" -> aiVoiceBridge.startPcmCapture(result)
-                "aiStopPcmCapture" -> {
-                    aiVoiceBridge.stopPcmCapture()
-                    result.success(true)
-                }
-                "aiStartFloatingOverlay" -> {
-                    val config = call.argument<Map<String, Any?>>("config")
-                    result.success(aiAssistantBridge.startFloatingOverlay(config))
-                }
-                "aiStopFloatingOverlay" -> result.success(aiAssistantBridge.stopFloatingOverlay())
-                "aiSyncFloatingOverlay" -> {
-                    val config = call.argument<Map<String, Any?>>("config")
-                    result.success(aiAssistantBridge.syncOverlayConfig(config))
-                }
-                "aiConsumeLaunchIntent" -> {
-                    val payload = pendingAssistantLaunch
-                    pendingAssistantLaunch = null
-                    result.success(payload)
-                }
-
                 else -> result.notImplemented()
             }
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        val payload = extractRiddhiLaunchPayload(intent)
-        if (payload != null) {
-            pendingAssistantLaunch = payload
-            if (::aiVoiceBridge.isInitialized) {
-                aiVoiceBridge.emitExternalEvent(
-                    mapOf(
-                        "type" to "assistantLaunch",
-                        "section" to payload["section"],
-                        "prompt" to payload["prompt"],
-                        "automic" to payload["automic"],
-                        "fromAssist" to payload["fromAssist"]
-                    )
-                )
-            }
-        }
-    }
-
-    private fun extractRiddhiLaunchPayload(intent: Intent?): Map<String, Any?>? {
-        if (intent == null) return null
-        val uri = intent.data
-        if (uri != null && uri.scheme == "kadakstore" && uri.host == "riddhi") {
-            return mapOf(
-                "section" to (uri.getQueryParameter("section") ?: "voice"),
-                "prompt" to (uri.getQueryParameter("prompt") ?: ""),
-                "automic" to (uri.getQueryParameter("automic") == "1"),
-                "fromAssist" to true
-            )
-        }
-        if (intent.action == Intent.ACTION_ASSIST) {
-            return mapOf(
-                "section" to "voice",
-                "prompt" to "",
-                "automic" to true,
-                "fromAssist" to true
-            )
-        }
-        return null
-    }
-
     override fun onDestroy() {
         if (::shizukuBridge.isInitialized) shizukuBridge.detachListeners()
-        if (::aiVoiceBridge.isInitialized) aiVoiceBridge.detach()
         super.onDestroy()
     }
 
@@ -339,9 +192,6 @@ class MainActivity : FlutterActivity() {
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
-        if (::aiAssistantBridge.isInitialized && aiAssistantBridge.onRequestPermissionsResult(requestCode, grantResults)) {
-            return
-        }
         if (::cleanerBridge.isInitialized && cleanerBridge.onRequestPermissionsResult(requestCode)) {
             return
         }
@@ -350,9 +200,6 @@ class MainActivity : FlutterActivity() {
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (::aiAssistantBridge.isInitialized && aiAssistantBridge.onActivityResult(requestCode, resultCode, data)) {
-            return
-        }
         if (::cleanerBridge.isInitialized && cleanerBridge.onActivityResult(requestCode, resultCode, data)) {
             return
         }

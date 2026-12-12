@@ -12,6 +12,9 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/social_promo_popup.dart';
+import '../streak/models/streak_models.dart';
+import '../streak/providers/streak_provider.dart';
+import '../streak/widgets/kadak_mascot_widget.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -156,6 +159,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
+
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final st = ref.watch(streakProvider);
+            final p = st.profile;
+            final eval = st.healthEvaluation();
+            final badge = StreakAchievementDef.all.where((b) => b.id == p.selectedBadge).firstOrNull;
+            return KadakSurface(
+              padding: const EdgeInsets.all(14),
+              onTap: () => context.push('/streak/profile'),
+              child: Row(
+                children: [
+                  KadakMascotWidget(
+                    variant: p.mascotVariant,
+                    animState: KadakMascotAnimState.idleBreathing,
+                    skinId: p.activeSkin,
+                    frameId: p.activeFrame,
+                    size: 52,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${eval.displayStreak}d Streak • ${p.currentTitle} • Lvl ${p.currentLevel}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          '${p.totalXP} XP • ${p.unlockedAchievementCount} Badges${badge != null ? ' • ${badge.title}' : ''}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF7A00)),
+                ],
+              ),
+            );
+          }),
 
           const SizedBox(height: 16),
           _SectionTitle('Appearance & Motion'),

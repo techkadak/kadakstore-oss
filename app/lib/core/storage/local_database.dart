@@ -14,7 +14,7 @@ class LocalDatabase {
     final dbPath = p.join(dir.path, 'kadakstore_v1.db');
     _db = await openDatabase(
       dbPath,
-      version: 4,
+      version: 5,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE cached_apps (
@@ -86,7 +86,7 @@ class LocalDatabase {
             recorded_at INTEGER NOT NULL
           )
         ''');
-        await _createAiTables(database);
+        await _createStreakTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -119,8 +119,12 @@ class LocalDatabase {
             )
           ''');
         }
-        if (oldVersion < 4) {
-          await _createAiTables(database);
+        if (oldVersion < 5) {
+          await database.execute('DROP TABLE IF EXISTS ai_messages');
+          await database.execute('DROP TABLE IF EXISTS ai_conversations');
+          await database.execute('DROP TABLE IF EXISTS ai_memories');
+          await database.execute('DROP TABLE IF EXISTS ai_action_history');
+          await _createStreakTables(database);
         }
       },
     );
@@ -450,142 +454,116 @@ class LocalDatabase {
     return rows.reversed.toList();
   }
 
-  static Future<void> _createAiTables(Database database) async {
+  static Future<void> _createStreakTables(Database database) async {
     await database.execute('''
-      CREATE TABLE IF NOT EXISTS ai_conversations (
-        id TEXT PRIMARY KEY,
-        title TEXT NOT NULL,
-        pinned INTEGER NOT NULL DEFAULT 0,
-        provider_id TEXT,
-        model_id TEXT,
-        last_preview TEXT NOT NULL DEFAULT '',
-        created_at INTEGER NOT NULL,
+      CREATE TABLE IF NOT EXISTS streak_state (
+        key TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
         updated_at INTEGER NOT NULL
       )
     ''');
     await database.execute('''
-      CREATE TABLE IF NOT EXISTS ai_messages (
-        id TEXT PRIMARY KEY,
-        conversation_id TEXT NOT NULL,
-        role TEXT NOT NULL,
-        content TEXT NOT NULL,
-        attachments_json TEXT NOT NULL DEFAULT '[]',
-        tool_steps_json TEXT NOT NULL DEFAULT '[]',
-        emotion TEXT NOT NULL DEFAULT 'calm',
-        error_message TEXT,
-        provider_label TEXT,
-        model_id TEXT,
-        created_at INTEGER NOT NULL
+      CREATE TABLE IF NOT EXISTS streak_history (
+        date_ymd TEXT PRIMARY KEY,
+        completed INTEGER NOT NULL DEFAULT 1,
+        frozen INTEGER NOT NULL DEFAULT 0,
+        activity_type TEXT NOT NULL,
+        activity_id TEXT NOT NULL DEFAULT '',
+        earned_xp INTEGER NOT NULL DEFAULT 0,
+        completed_at INTEGER NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await database.execute('''
-      CREATE INDEX IF NOT EXISTS idx_ai_msg_conv_time
-      ON ai_messages(conversation_id, created_at)
-    ''');
-    await database.execute('''
-      CREATE TABLE IF NOT EXISTS ai_memories (
+      CREATE TABLE IF NOT EXISTS streak_learning_log (
         id TEXT PRIMARY KEY,
+        activity_id TEXT NOT NULL,
+        activity_type TEXT NOT NULL,
+        title TEXT NOT NULL,
         category TEXT NOT NULL,
-        content TEXT NOT NULL,
-        source TEXT NOT NULL DEFAULT 'user',
-        enabled INTEGER NOT NULL DEFAULT 1,
-        created_at INTEGER NOT NULL
+        earned_xp INTEGER NOT NULL DEFAULT 0,
+        quiz_score INTEGER,
+        quiz_total INTEGER,
+        date_ymd TEXT NOT NULL,
+        completed_at INTEGER NOT NULL
       )
     ''');
     await database.execute('''
-      CREATE TABLE IF NOT EXISTS ai_action_history (
+      CREATE TABLE IF NOT EXISTS streak_freeze_history (
         id TEXT PRIMARY KEY,
-        command_text TEXT NOT NULL,
-        steps_json TEXT NOT NULL,
-        status TEXT NOT NULL,
+        action TEXT NOT NULL,
+        date_ymd TEXT NOT NULL,
+        note TEXT NOT NULL,
         created_at INTEGER NOT NULL
       )
     ''');
   }
 
-  Future<void> upsertAiConversation(Map<String, dynamic> row) async {
+  Future<void> saveStreakSnapshot(String jsonPayload) async {
     final database = await db;
-    await database.insert('ai_conversations', row, conflictAlgorithm: ConflictAlgorithm.replace);
-  }
-
-  Future<List<Map<String, dynamic>>> loadAiConversations({String query = ''}) async {
-    final database = await db;
-    final q = query.trim();
-    if (q.isEmpty) {
-      return database.query('ai_conversations', orderBy: 'pinned DESC, updated_at DESC', limit: 200);
-    }
-    return database.query(
-      'ai_conversations',
-      where: 'title LIKE ? OR last_preview LIKE ?',
-      whereArgs: ['%$q%', '%$q%'],
-      orderBy: 'pinned DESC, updated_at DESC',
-      limit: 200,
+    await database.insert(
+      'streak_state',
+      {
+        'key': 'profile_v1',
+        'payload_json': jsonPayload,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
-  Future<void> deleteAiConversation(String conversationId) async {
+  Future<String?> loadStreakSnapshot() async {
     final database = await db;
-    await database.delete('ai_messages', where: 'conversation_id = ?', whereArgs: [conversationId]);
-    await database.delete('ai_conversations', where: 'id = ?', whereArgs: [conversationId]);
+    final rows = await database.query('streak_state', where: 'key = ?', whereArgs: ['profile_v1'], limit: 1);
+    if (rows.isEmpty) return null;
+    return rows.first['payload_json'] as String?;
   }
 
-  Future<void> clearAllAiConversations() async {
+  Future<void> upsertStreakDayRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.delete('ai_messages');
-    await database.delete('ai_conversations');
+    await database.insert('streak_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> upsertAiMessage(Map<String, dynamic> row) async {
+  Future<List<Map<String, dynamic>>> loadStreakDayRows() async {
     final database = await db;
-    await database.insert('ai_messages', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    return database.query('streak_history', orderBy: 'date_ymd DESC', limit: 400);
   }
 
-  Future<List<Map<String, dynamic>>> loadAiMessages(String conversationId) async {
+  Future<List<Map<String, dynamic>>> loadUnsyncedStreakDayRows() async {
     final database = await db;
-    return database.query(
-      'ai_messages',
-      where: 'conversation_id = ?',
-      whereArgs: [conversationId],
-      orderBy: 'created_at ASC',
-    );
+    return database.query('streak_history', where: 'synced = 0', orderBy: 'date_ymd ASC');
   }
 
-  Future<void> deleteAiMessagesAfter(String conversationId, int createdAtMillis) async {
+  Future<void> markStreakDaySynced(String dateYmd) async {
     final database = await db;
-    await database.delete(
-      'ai_messages',
-      where: 'conversation_id = ? AND created_at > ?',
-      whereArgs: [conversationId, createdAtMillis],
-    );
+    await database.update('streak_history', {'synced': 1}, where: 'date_ymd = ?', whereArgs: [dateYmd]);
   }
 
-  Future<void> upsertAiMemory(Map<String, dynamic> row) async {
+  Future<void> insertLearningLogRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.insert('ai_memories', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    await database.insert('streak_learning_log', row, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<Map<String, dynamic>>> loadAiMemories() async {
+  Future<List<Map<String, dynamic>>> loadLearningLogRows({int limit = 200}) async {
     final database = await db;
-    return database.query('ai_memories', orderBy: 'created_at DESC', limit: 200);
+    return database.query('streak_learning_log', orderBy: 'completed_at DESC', limit: limit);
   }
 
-  Future<void> deleteAiMemory(String id) async {
+  Future<void> insertFreezeHistoryRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.delete('ai_memories', where: 'id = ?', whereArgs: [id]);
+    await database.insert('streak_freeze_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> insertAiActionLog(Map<String, dynamic> row) async {
+  Future<List<Map<String, dynamic>>> loadFreezeHistoryRows() async {
     final database = await db;
-    await database.insert('ai_action_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    return database.query('streak_freeze_history', orderBy: 'created_at DESC', limit: 60);
   }
 
-  Future<List<Map<String, dynamic>>> loadAiActionLogs({int limit = 80}) async {
+  Future<void> clearAllStreakLocalData() async {
     final database = await db;
-    return database.query('ai_action_history', orderBy: 'created_at DESC', limit: limit);
-  }
-
-  Future<void> clearAiActionLogs() async {
-    final database = await db;
-    await database.delete('ai_action_history');
+    await database.delete('streak_state');
+    await database.delete('streak_history');
+    await database.delete('streak_learning_log');
+    await database.delete('streak_freeze_history');
   }
 }

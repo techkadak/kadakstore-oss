@@ -15,6 +15,9 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../streak/models/streak_models.dart';
+import '../streak/providers/streak_provider.dart';
+import '../streak/screens/streak_celebration_screen.dart';
 
 class AppDetailsScreen extends ConsumerStatefulWidget {
   final String appId;
@@ -773,13 +776,50 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     const SizedBox(height: 8),
                     KadakSurface(
                       padding: const EdgeInsets.all(14),
-                      child: MarkdownBody(
-                        data: app.description.length > 4500
-                            ? '${app.description.substring(0, 4500)}\n\n*...view full README on GitHub.*'
-                            : app.description,
-                        onTapLink: (_, href, _) {
-                          if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          MarkdownBody(
+                            data: app.description.length > 4500
+                                ? '${app.description.substring(0, 4500)}\n\n*...view full README on GitHub.*'
+                                : app.description,
+                            onTapLink: (_, href, _) {
+                              if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          Builder(builder: (context) {
+                            final streakCtrl = ref.read(streakProvider.notifier);
+                            final streakState = ref.watch(streakProvider);
+                            final guideId = 'app_guide_${app.id}';
+                            final studied = streakState.profile.completedLessonIds.contains(guideId);
+                            return FilledButton.tonalIcon(
+                              onPressed: studied
+                                  ? null
+                                  : () async {
+                                      final out = await streakCtrl.completeQualifyingActivity(
+                                        type: QualifyingActivityType.appGuide,
+                                        activityId: guideId,
+                                        title: '${app.name} Detailed Guide',
+                                        category: 'Open-Source Apps',
+                                        applyFreezeIfMissedOneDay: streakState.healthEvaluation().canUseFreezeToRecover,
+                                      );
+                                      if (!context.mounted || out.alreadyCompletedActivity) return;
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => StreakCelebrationScreen(outcome: out),
+                                        ),
+                                      );
+                                    },
+                              icon: Icon(studied ? Icons.check_circle_rounded : Icons.local_fire_department_rounded),
+                              label: Text(
+                                studied
+                                    ? 'App Guide Studied ✓'
+                                    : 'Complete App Guide & Count Toward Daily Streak (+30 XP)',
+                              ),
+                            );
+                          }),
+                        ],
                       ),
                     ),
                   ],
