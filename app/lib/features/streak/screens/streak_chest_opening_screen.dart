@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import '../widgets/streak_fire_and_rings.dart';
 
@@ -43,6 +46,8 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
     with TickerProviderStateMixin {
   late final AnimationController _idleCtrl;
   late final AnimationController _openCtrl;
+  late final StreakSoundManager _sound;
+  Timer? _shakeTimer;
 
   bool _isOpened = false;
   bool _claiming = false;
@@ -52,9 +57,20 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
   @override
   void initState() {
     super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
     _idleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
     _openCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
     _cards = _buildCards(widget.chest);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _sound.play(StreakSoundId.chestAppear, bypassCooldown: true);
+      _sound.startBgm(StreakSoundId.bgmTreasureChest);
+      _shakeTimer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+        if (mounted && !_isOpened) {
+          _sound.play(StreakSoundId.chestShake);
+        }
+      });
+    });
   }
 
   List<_ChestRewardCardData> _buildCards(StreakRewardChest c) {
@@ -113,10 +129,17 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
 
   Future<void> _tapToOpenChest() async {
     if (_isOpened || _claiming) return;
+    _shakeTimer?.cancel();
+    _shakeTimer = null;
     setState(() {
       _isOpened = true;
       _claiming = true;
     });
+    _sound.playChestOpeningSequence(
+      screenToken: this,
+      rarity: widget.chest.rarity,
+      chestId: widget.chest.id,
+    );
     await _openCtrl.forward();
     await ref.read(streakProvider.notifier).openTreasureChest(widget.chest.id);
     if (!mounted) return;
@@ -127,15 +150,20 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
   }
 
   void _advanceCard() {
+    _sound.play(StreakSoundId.rewardCollected, bypassCooldown: true);
     if (_cardIndex + 1 < _cards.length) {
       setState(() => _cardIndex++);
+      _sound.play(StreakSoundId.uiCardSelect);
     } else {
+      _sound.play(StreakSoundId.uiPopupClose);
       Navigator.of(context).pop();
     }
   }
 
   @override
   void dispose() {
+    _shakeTimer?.cancel();
+    _sound.cancelScreenSequences(this, stopBgmToo: true, stopSfxToo: true);
     _idleCtrl.dispose();
     _openCtrl.dispose();
     super.dispose();

@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.0] - 2026-12-13
+### Added — Tech Kadak Premium Streak Sound Effects & Audio System
+- **60 Original Studio-Synthesized Vorbis (`.ogg`) Audio Assets:** Built a complete normalized, clipping-free audio library (`app/assets/audio/`) covering Daily Streak events, 8 progressively grander Milestone Fanfares (`3d` to `365d`), 10 expressive Mascot Reactions, 6 optional Mascot Vocal Phrases (`"Yay!"`, `"Amazing!"`, `"You did it!"`, `"Seven days! Fantastic!"`, `"Keep learning!"`, `"New badge unlocked!"`), Badges/Titles/XP/Level-Up, 7-stage Treasure Chest Audio (`Common` to `MEGA`), UI interactions, and 4 optional ambient BGM loops.
+- **Native Android `SoundPool` + `Media3 ExoPlayer` Engine (`StreakAudioEngine.kt`):** Preloaded zero-latency `SoundPool` SFX playback, `Media3 ExoPlayer` BGM with automatic Android AudioFocus handling, Silent Mode & in-call awareness, synchronized tactile vibration, and lifecycle-safe pause/resume/release.
+- **Synchronized Timelines & Anti-Replay (`StreakSoundManager`):** Syncs 7-step signature Streak Celebration audio and 7-stage Treasure Chest audio with on-screen animation timelines, prevents duplicate overlapping sounds via cooldowns, persists anti-replay keys across restarts, stops active audio on screen close, and exposes a dedicated **Sound & Audio Settings** screen (`/streak/sound`) with category mutes, sliders, vibration/silent controls, reset, and live sound previews.
+
 ## [2.0.0] - 2026-12-12
 ### Removed
 - Removed all AI Chat Assistant & Live Voice (`Riddhi AI`, `Sherpa-ONNX`, `edge_tts`, accessibility automation, floating overlay, and default voice interaction services) as requested, slimming the release APK dramatically.

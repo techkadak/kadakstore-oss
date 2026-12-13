@@ -6,6 +6,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/storage/local_database.dart';
 import '../models/streak_models.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 
 class StreakCompletionOutcome {
   final bool streakIncremented;
@@ -13,6 +14,8 @@ class StreakCompletionOutcome {
   final int newStreak;
   final int awardedXp;
   final bool xpBoostActive;
+  final int previousLevel;
+  final int newLevel;
   final StreakMilestone? unlockedMilestone;
   final List<StreakAchievementDef> newlyUnlockedAchievements;
   final StreakRewardChest? unlockedChest;
@@ -24,6 +27,8 @@ class StreakCompletionOutcome {
     required this.newStreak,
     required this.awardedXp,
     required this.xpBoostActive,
+    this.previousLevel = 1,
+    this.newLevel = 1,
     this.unlockedMilestone,
     this.newlyUnlockedAchievements = const [],
     this.unlockedChest,
@@ -158,6 +163,7 @@ class StreakController extends StateNotifier<StreakState> {
 
     unawaited(_syncWithFirebaseIfSignedIn());
     unawaited(_scheduleNativeReminders(loadedProfile));
+    unawaited(_ref.read(streakSoundProvider.notifier).init());
   }
 
   Map<String, dynamic> _decodeMap(String raw) {
@@ -173,6 +179,7 @@ class StreakController extends StateNotifier<StreakState> {
       mascotOverrideAnim: anim,
       mascotTriggerTick: state.mascotTriggerTick + 1,
     );
+    _ref.read(streakSoundProvider.notifier).playMascotReaction(anim);
   }
 
   Future<StreakCompletionOutcome> completeQualifyingActivity({
@@ -464,6 +471,8 @@ class StreakController extends StateNotifier<StreakState> {
       newStreak: nextStreak,
       awardedXp: awardedXp,
       xpBoostActive: p.xpBoostUntilMs > now.millisecondsSinceEpoch,
+      previousLevel: p.currentLevel,
+      newLevel: nextLevel,
       unlockedMilestone: hitMilestone,
       newlyUnlockedAchievements: newlyUnlocked,
       unlockedChest: generatedChest,

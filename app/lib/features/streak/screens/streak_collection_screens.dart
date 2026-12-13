@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import '../widgets/streak_fire_and_rings.dart';
 import 'streak_chest_opening_screen.dart';
@@ -11,11 +13,33 @@ import 'streak_chest_opening_screen.dart';
 // ---------------------------------------------------------------------------
 // Screen 5: Achievement Collection (16 Real Progress-Tracked Achievements)
 // ---------------------------------------------------------------------------
-class StreakAchievementsScreen extends ConsumerWidget {
+class StreakAchievementsScreen extends ConsumerStatefulWidget {
   const StreakAchievementsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StreakAchievementsScreen> createState() => _StreakAchievementsScreenState();
+}
+
+class _StreakAchievementsScreenState extends ConsumerState<StreakAchievementsScreen> {
+  late final StreakSoundManager _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sound.startBgm(StreakSoundId.bgmAchievementScreen);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sound.stopBgm();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final st = ref.watch(streakProvider);
     final p = st.profile;
 
@@ -98,11 +122,33 @@ class StreakAchievementsScreen extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 // Screen 6: Badge Collection (Pin Selected Badge to Profile)
 // ---------------------------------------------------------------------------
-class StreakBadgesScreen extends ConsumerWidget {
+class StreakBadgesScreen extends ConsumerStatefulWidget {
   const StreakBadgesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StreakBadgesScreen> createState() => _StreakBadgesScreenState();
+}
+
+class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
+  late final StreakSoundManager _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sound.startBgm(StreakSoundId.bgmAchievementScreen);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sound.stopBgm();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final st = ref.watch(streakProvider);
     final ctrl = ref.read(streakProvider.notifier);
     final p = st.profile;
@@ -129,6 +175,7 @@ class StreakBadgesScreen extends ConsumerWidget {
             onTap: !unlocked
                 ? null
                 : () {
+                    _sound.play(StreakSoundId.rewardCollected, bypassCooldown: true);
                     ctrl.updateSettings(p.copyWith(selectedBadge: b.id));
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Pinned "${b.title}" badge to your Profile!')),
@@ -178,11 +225,33 @@ class StreakBadgesScreen extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 // Screen 7: Permanent Streak Milestone Titles & Ranks (1 Day -> 365 Days)
 // ---------------------------------------------------------------------------
-class StreakTitlesScreen extends ConsumerWidget {
+class StreakTitlesScreen extends ConsumerStatefulWidget {
   const StreakTitlesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StreakTitlesScreen> createState() => _StreakTitlesScreenState();
+}
+
+class _StreakTitlesScreenState extends ConsumerState<StreakTitlesScreen> {
+  late final StreakSoundManager _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sound.startBgm(StreakSoundId.bgmAchievementScreen);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sound.stopBgm();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final st = ref.watch(streakProvider);
     final p = st.profile;
 
@@ -341,6 +410,7 @@ class StreakChestsScreen extends ConsumerWidget {
                         if (!chest.claimed)
                           FilledButton(
                             onPressed: () {
+                              ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTap);
                               Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => StreakChestOpeningScreen(chest: chest)),
                               );

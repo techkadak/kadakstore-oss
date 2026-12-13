@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import '../widgets/streak_fire_and_rings.dart';
 import 'streak_chest_opening_screen.dart';
@@ -25,10 +27,12 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
     with TickerProviderStateMixin {
   late final AnimationController _stageCtrl;
   late final AnimationController _particleCtrl;
+  late final StreakSoundManager _sound;
 
   @override
   void initState() {
     super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
     _stageCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
@@ -37,10 +41,23 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
       vsync: this,
       duration: const Duration(milliseconds: 2800),
     )..repeat();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final p = ref.read(streakProvider).profile;
+      final todayYmd = StreakDateEngine.ymdInTimezone(p.timezone);
+      _sound.playCelebrationTimeline(
+        screenToken: this,
+        outcome: widget.outcome,
+        dateYmd: todayYmd,
+        currentLevel: widget.outcome.newLevel,
+        previousLevel: widget.outcome.previousLevel,
+      );
+    });
   }
 
   @override
   void dispose() {
+    _sound.cancelScreenSequences(this, stopBgmToo: true, stopSfxToo: true);
     _stageCtrl.dispose();
     _particleCtrl.dispose();
     super.dispose();
@@ -296,6 +313,8 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                                   ),
                                   onPressed: () {
+                                    _sound.play(StreakSoundId.uiTap);
+                                    _sound.cancelScreenSequences(this, stopBgmToo: true, stopSfxToo: true);
                                     Navigator.of(context).pushReplacement(
                                       MaterialPageRoute(
                                         builder: (_) => StreakChestOpeningScreen(chest: o.unlockedChest!),
@@ -318,6 +337,7 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                                 ),
                                 onPressed: () {
+                                  _sound.play(StreakSoundId.uiTap);
                                   Share.share(
                                     'Just hit a ${o.newStreak}-Day Tech Learning Streak (${p.currentTitle}) on Tech Kadak / KadakStore OSS!',
                                   );
@@ -330,7 +350,10 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
                               ),
                               const SizedBox(height: 6),
                               TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
+                                onPressed: () {
+                                  _sound.play(StreakSoundId.uiPopupClose);
+                                  Navigator.of(context).pop();
+                                },
                                 child: const Text(
                                   'CONTINUE',
                                   style: TextStyle(

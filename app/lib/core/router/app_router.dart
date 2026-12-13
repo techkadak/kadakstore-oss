@@ -8,11 +8,14 @@ import '../../features/app_details/app_details_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash_onboarding/splash_onboarding_screen.dart';
 import '../../features/streak/models/streak_models.dart';
+import '../../features/streak/models/streak_sound_models.dart';
 import '../../features/streak/screens/streak_calendar_xp_screens.dart';
 import '../../features/streak/screens/streak_collection_screens.dart';
 import '../../features/streak/screens/streak_dashboard_screen.dart';
 import '../../features/streak/screens/streak_learn_quiz_screens.dart';
 import '../../features/streak/screens/streak_profile_settings_screens.dart';
+import '../../features/streak/screens/streak_sound_settings_screen.dart';
+import '../../features/streak/services/streak_sound_manager.dart';
 import '../../features/theme_studio/theme_studio_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/cleaner/models/cleaner_models.dart';
@@ -217,6 +220,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/streak/notifications',
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const StreakNotificationSettingsScreen()),
+    ),
+    GoRoute(
+      path: '/streak/sound',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const StreakSoundSettingsScreen()),
     ),
     GoRoute(
       path: '/cleaner/scan',
@@ -559,9 +566,20 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
         currentIndex: widget.navigationShell.currentIndex,
         enableHaptics: prefs.hapticFeedback,
         menuOpen: _menuOpen,
-        onMenuToggle: () => setState(() => _menuOpen = !_menuOpen),
+        onMenuToggle: () {
+          final nextOpen = !_menuOpen;
+          ref.read(streakSoundProvider.notifier).play(
+                nextOpen ? StreakSoundId.uiPopupOpen : StreakSoundId.uiPopupClose,
+              );
+          setState(() => _menuOpen = nextOpen);
+        },
         onSelect: (index) {
           if (_menuOpen) setState(() => _menuOpen = false);
+          if (index != widget.navigationShell.currentIndex) {
+            ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTabSwitch);
+          } else {
+            ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTap);
+          }
           widget.navigationShell.goBranch(
             index,
             initialLocation: index == widget.navigationShell.currentIndex,

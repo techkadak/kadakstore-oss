@@ -6,8 +6,10 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 
 // ---------------------------------------------------------------------------
@@ -269,7 +271,10 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                       final v = KadakMascotVariant.values[idx];
                       final selected = v == p.mascotVariant;
                       return GestureDetector(
-                        onTap: () => ctrl.updateSettings(p.copyWith(mascotVariant: v)),
+                        onTap: () {
+                          ref.read(streakSoundProvider.notifier).play(StreakSoundId.mascotHappy);
+                          ctrl.updateSettings(p.copyWith(mascotVariant: v));
+                        },
                         child: Container(
                           width: 96,
                           padding: const EdgeInsets.all(6),
@@ -312,7 +317,10 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                     return ChoiceChip(
                       label: Text(stAnim.label, style: const TextStyle(fontSize: 10.5)),
                       selected: _previewAnim == stAnim,
-                      onSelected: (_) => setState(() => _previewAnim = stAnim),
+                      onSelected: (_) {
+                        ref.read(streakSoundProvider.notifier).playMascotReaction(stAnim);
+                        setState(() => _previewAnim = stAnim);
+                      },
                     );
                   }).toList(),
                 ),
@@ -339,9 +347,12 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                     );
                   }).toList(),
                   onChanged: (v) {
+                    final sound = ref.read(streakSoundProvider.notifier);
                     if (v != null && (v == 'default' || p.unlockedCosmetics.contains(v))) {
+                      sound.play(StreakSoundId.uiCardSelect);
                       ctrl.updateSettings(p.copyWith(activeSkin: v));
                     } else if (v != null) {
+                      sound.play(StreakSoundId.uiError);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Earn Milestone Treasure Chests to unlock this skin!')),
                       );
@@ -364,9 +375,12 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                     );
                   }).toList(),
                   onChanged: (v) {
+                    final sound = ref.read(streakSoundProvider.notifier);
                     if (v != null && (v == 'none' || p.unlockedCosmetics.contains(v))) {
+                      sound.play(StreakSoundId.uiCardSelect);
                       ctrl.updateSettings(p.copyWith(activeFrame: v));
                     } else if (v != null) {
+                      sound.play(StreakSoundId.uiError);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Open Streak Chests to unlock this frame!')),
                       );
@@ -398,6 +412,23 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                   },
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          KadakSurface(
+            padding: const EdgeInsets.all(6),
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.volume_up_rounded),
+                title: const Text('Sound & Audio Settings', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('Master sound, mascot voices, BGM & sound library preview'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTap);
+                  context.push('/streak/sound');
+                },
+              ),
             ),
           ),
         ],
@@ -436,7 +467,10 @@ class StreakNotificationSettingsScreen extends ConsumerWidget {
                     title: const Text('Daily Learning Reminder'),
                     subtitle: Text('Scheduled daily at $timeStr local time'),
                     value: p.dailyReminderEnabled,
-                    onChanged: (v) => ctrl.updateSettings(p.copyWith(dailyReminderEnabled: v)),
+                    onChanged: (v) {
+                      ref.read(streakSoundProvider.notifier).play(v ? StreakSoundId.uiToggleOn : StreakSoundId.uiToggleOff);
+                      ctrl.updateSettings(p.copyWith(dailyReminderEnabled: v));
+                    },
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -483,8 +517,10 @@ class StreakNotificationSettingsScreen extends ConsumerWidget {
                     width: double.infinity,
                     child: FilledButton.tonalIcon(
                       onPressed: () async {
+                        final sound = ref.read(streakSoundProvider.notifier);
                         await ref.read(platformServiceProvider).requestNotificationPermission();
                         await ctrl.sendTestNotification();
+                        sound.play(StreakSoundId.uiSuccess);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Triggered sample Tech Kadak streak notification!')),

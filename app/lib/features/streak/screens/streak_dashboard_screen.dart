@@ -7,8 +7,10 @@ import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../data/streak_curriculum.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import '../widgets/streak_fire_and_rings.dart';
 import 'streak_chest_opening_screen.dart';
@@ -20,6 +22,8 @@ class StreakDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(streakProvider);
     final ctrl = ref.read(streakProvider.notifier);
+    final sound = ref.read(streakSoundProvider.notifier);
+    final soundSettings = ref.watch(streakSoundProvider);
     final prefs = ref.watch(settingsProvider);
     final tokens = context.tokens;
     final p = st.profile;
@@ -71,12 +75,26 @@ class StreakDashboardScreen extends ConsumerWidget {
                 label: Text(p.languageMode.label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                 onPressed: () {
                   final next = isHi ? StreakLanguageMode.english : StreakLanguageMode.hinglish;
+                  sound.play(isHi ? StreakSoundId.uiToggleOff : StreakSoundId.uiToggleOn);
                   ctrl.updateSettings(p.copyWith(languageMode: next));
                 },
               ),
               IconButton(
+                tooltip: 'Sound & Audio Settings',
+                onPressed: () {
+                  sound.play(StreakSoundId.uiTap);
+                  context.push('/streak/sound');
+                },
+                icon: Icon(
+                  soundSettings.masterEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                ),
+              ),
+              IconButton(
                 tooltip: 'Streak Settings',
-                onPressed: () => context.push('/streak/settings'),
+                onPressed: () {
+                  sound.play(StreakSoundId.uiTap);
+                  context.push('/streak/settings');
+                },
                 icon: const Icon(Icons.tune_rounded),
               ),
             ],
@@ -144,7 +162,9 @@ class StreakDashboardScreen extends ConsumerWidget {
                   FilledButton.icon(
                     onPressed: () async {
                       final ok = await ctrl.activateStreakFreezeProtection(coverYesterday: true);
+                      sound.play(ok ? StreakSoundId.uiSuccess : StreakSoundId.uiError);
                       if (ok && context.mounted) {
+                        sound.play(StreakSoundId.mascotHappy);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Streak Freeze activated for yesterday! Complete today\'s lesson next.')),
                         );
@@ -165,6 +185,7 @@ class StreakDashboardScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(14),
               borderColor: nextChest.rarity.color,
               onTap: () {
+                sound.play(StreakSoundId.uiCardSelect);
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => StreakChestOpeningScreen(chest: nextChest)),
                 );
@@ -260,12 +281,18 @@ class StreakDashboardScreen extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      onPressed: () => context.push('/streak/learn', extra: todayLesson),
+                      onPressed: () {
+                        sound.play(StreakSoundId.uiTap);
+                        context.push('/streak/learn', extra: todayLesson);
+                      },
                       icon: const Icon(Icons.menu_book_rounded, size: 18),
                       label: Text(todayDone ? 'Read Lesson Again' : 'Start Daily Lesson (${todayLesson.readMinutes}m)'),
                     ),
                     FilledButton.tonalIcon(
-                      onPressed: () => context.push('/streak/quiz'),
+                      onPressed: () {
+                        sound.play(StreakSoundId.uiTap);
+                        context.push('/streak/quiz');
+                      },
                       icon: const Icon(Icons.quiz_rounded, size: 18),
                       label: const Text('Take Daily Quiz'),
                     ),
@@ -490,39 +517,44 @@ class _HubTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KadakSurface(
-      padding: const EdgeInsets.all(10),
-      borderRadius: 20,
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(14),
+    return Consumer(
+      builder: (context, ref, _) => KadakSurface(
+        padding: const EdgeInsets.all(10),
+        borderRadius: 20,
+        onTap: () {
+          ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiCardSelect);
+          onTap();
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: color, size: 22),
             ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 1),
+            const SizedBox(height: 6),
             Text(
-              subtitle!,
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
             ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 1),
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w700),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

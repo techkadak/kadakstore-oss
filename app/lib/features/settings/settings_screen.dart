@@ -232,6 +232,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: prefs.hapticFeedback,
                   onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(hapticFeedback: v),
                 ),
+                ListTile(
+                  leading: Icon(Icons.volume_up_rounded, color: tokens.primary),
+                  title: const Text('Streak Sound & Audio Settings'),
+                  subtitle: const Text('UI SFX, Mascot voices, BGM & sound library preview'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/streak/sound'),
+                ),
               ],
             ),
           ),

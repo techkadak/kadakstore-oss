@@ -7,8 +7,10 @@ import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../data/streak_curriculum.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import 'streak_celebration_screen.dart';
 
@@ -26,10 +28,15 @@ class StreakDailyLearnScreen extends ConsumerStatefulWidget {
 
 class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen> {
   DailyLearningCategory? _filterCategory;
+  late final StreakSoundManager _sound;
 
   @override
   void initState() {
     super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sound.startBgm(StreakSoundId.bgmLearningSession);
+    });
     if (widget.initialLesson != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -41,6 +48,12 @@ class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen>
         }
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _sound.stopBgm();
+    super.dispose();
   }
 
   @override
@@ -83,7 +96,10 @@ class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen>
                   child: ChoiceChip(
                     label: const Text('All Topics'),
                     selected: _filterCategory == null,
-                    onSelected: (_) => setState(() => _filterCategory = null),
+                    onSelected: (_) {
+                      _sound.play(StreakSoundId.uiTabSwitch);
+                      setState(() => _filterCategory = null);
+                    },
                   ),
                 ),
                 for (final cat in DailyLearningCategory.values)
@@ -93,7 +109,10 @@ class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen>
                       avatar: Icon(cat.icon, size: 15, color: cat.color),
                       label: Text(cat.label),
                       selected: _filterCategory == cat,
-                      onSelected: (_) => setState(() => _filterCategory = cat),
+                      onSelected: (_) {
+                        _sound.play(StreakSoundId.uiTabSwitch);
+                        setState(() => _filterCategory = cat);
+                      },
                     ),
                   ),
               ],
@@ -110,9 +129,12 @@ class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen>
                   padding: const EdgeInsets.only(bottom: 12),
                   child: KadakSurface(
                     padding: const EdgeInsets.all(14),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => LessonReaderScreen(lesson: lesson)),
-                    ),
+                    onTap: () {
+                      _sound.play(StreakSoundId.uiCardSelect);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => LessonReaderScreen(lesson: lesson)),
+                      );
+                    },
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -324,6 +346,7 @@ class LessonReaderScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: () async {
+              final sound = ref.read(streakSoundProvider.notifier);
               final outcome = await ctrl.completeQualifyingActivity(
                 type: lesson.activityType,
                 activityId: lesson.id,
@@ -333,11 +356,13 @@ class LessonReaderScreen extends ConsumerWidget {
               );
               if (!context.mounted) return;
               if (outcome.alreadyCompletedActivity) {
+                sound.play(StreakSoundId.uiError);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Already completed previously! Try a fresh lesson or quiz for XP.')),
                 );
                 return;
               }
+              sound.play(StreakSoundId.streakActivityComplete);
               await Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => StreakCelebrationScreen(outcome: outcome)),
               );
@@ -376,6 +401,22 @@ class _StreakDailyQuizScreenState extends ConsumerState<StreakDailyQuizScreen> {
   int? _pickedOption;
   bool _answered = false;
   bool _finished = false;
+  late final StreakSoundManager _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _sound = ref.read(streakSoundProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sound.startBgm(StreakSoundId.bgmLearningSession);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sound.stopBgm();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -453,11 +494,20 @@ class _StreakDailyQuizScreenState extends ConsumerState<StreakDailyQuizScreen> {
                           onTap: _answered
                               ? null
                               : () {
+                                  final isCorrect = i == q.correctIndex;
                                   setState(() {
                                     _pickedOption = i;
                                     _answered = true;
-                                    if (i == q.correctIndex) _score++;
+                                    if (isCorrect) _score++;
                                   });
+                                  if (isCorrect) {
+                                    _sound.play(StreakSoundId.uiSuccess);
+                                    _sound.play(StreakSoundId.mascotHappy);
+                                    _sound.play(StreakSoundId.xpReward);
+                                  } else {
+                                    _sound.play(StreakSoundId.uiError);
+                                    _sound.play(StreakSoundId.mascotThinking);
+                                  }
                                 },
                           child: Row(
                             children: [
@@ -489,13 +539,22 @@ class _StreakDailyQuizScreenState extends ConsumerState<StreakDailyQuizScreen> {
                     FilledButton(
                       onPressed: () {
                         if (_qIndex + 1 < questions.length) {
+                          _sound.play(StreakSoundId.uiTap);
                           setState(() {
                             _qIndex++;
                             _pickedOption = null;
                             _answered = false;
                           });
                         } else {
+                          final passed = _score >= (questions.length / 2).ceil();
                           setState(() => _finished = true);
+                          if (passed) {
+                            _sound.play(StreakSoundId.uiProgressComplete);
+                            _sound.play(StreakSoundId.mascotVictory);
+                            _sound.play(StreakSoundId.voiceYouDidIt);
+                          } else {
+                            _sound.play(StreakSoundId.mascotSad);
+                          }
                         }
                       },
                       child: Text(_qIndex + 1 < questions.length ? 'Next Question' : 'See Quiz Results'),

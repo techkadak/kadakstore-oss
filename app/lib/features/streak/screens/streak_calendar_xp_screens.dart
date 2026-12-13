@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../models/streak_models.dart';
+import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
 import '../services/streak_date_engine.dart';
+import '../services/streak_sound_manager.dart';
 import '../widgets/kadak_mascot_widget.dart';
 import '../widgets/streak_fire_and_rings.dart';
 
@@ -250,6 +252,8 @@ class StreakFreezeScreen extends ConsumerWidget {
     final eval = st.healthEvaluation();
 
     Future<void> confirmFreeze({required bool coverYesterday}) async {
+      final sound = ref.read(streakSoundProvider.notifier);
+      sound.play(StreakSoundId.uiPopupOpen);
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -260,13 +264,21 @@ class StreakFreezeScreen extends ConsumerWidget {
                 : 'This will spend 1 Streak Freeze to arm a 48-hour protection shield for ${eval.todayYmd}. Freezes never expire while unused in your inventory, and active shields cover 1 missed calendar day.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () {
+                sound.play(StreakSoundId.uiPopupClose);
+                Navigator.pop(ctx, false);
+              },
+              child: const Text('Cancel'),
+            ),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Activate Freeze')),
           ],
         ),
       );
       if (ok == true) {
         final applied = await ctrl.activateStreakFreezeProtection(coverYesterday: coverYesterday);
+        sound.play(applied ? StreakSoundId.uiSuccess : StreakSoundId.uiError);
+        if (applied) sound.play(StreakSoundId.mascotHappy);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

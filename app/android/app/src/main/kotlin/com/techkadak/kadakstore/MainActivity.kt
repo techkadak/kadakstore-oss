@@ -13,12 +13,14 @@ class MainActivity : FlutterActivity() {
     private lateinit var apkInstaller: ApkInstaller
     private lateinit var cleanerBridge: CleanerBridge
     private lateinit var shizukuBridge: ShizukuBridge
+    private lateinit var streakAudioEngine: StreakAudioEngine
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
         cleanerBridge = CleanerBridge(this)
         shizukuBridge = ShizukuBridge(applicationContext).also { it.attachListeners() }
+        streakAudioEngine = StreakAudioEngine(applicationContext)
         NotificationHelper.ensureChannels(applicationContext)
 
         EventChannel(
@@ -139,6 +141,45 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                // ---- Daily Streak Native Audio Engine (SoundPool + Media3 ExoPlayer) ----
+                "audioPreload" -> {
+                    val rawMap = call.argument<Map<String, String>>("assets") ?: emptyMap()
+                    streakAudioEngine.preloadSounds(rawMap)
+                    result.success(true)
+                }
+                "audioPlaySfx" -> {
+                    val id = call.argument<String>("id") ?: ""
+                    val volume = (call.argument<Double>("volume") ?: 0.85).toFloat()
+                    val respectSilent = call.argument<Boolean>("respectSilentMode") ?: true
+                    result.success(streakAudioEngine.playSfx(id, volume, respectSilent))
+                }
+                "audioStopAllSfx" -> {
+                    streakAudioEngine.stopAllSfx()
+                    result.success(true)
+                }
+                "audioPlayBgm" -> {
+                    val assetPath = call.argument<String>("assetPath") ?: ""
+                    val volume = (call.argument<Double>("volume") ?: 0.30).toFloat()
+                    val respectSilent = call.argument<Boolean>("respectSilentMode") ?: true
+                    streakAudioEngine.playBgm(assetPath, volume, respectSilent)
+                    result.success(true)
+                }
+                "audioSetBgmVolume" -> {
+                    val volume = (call.argument<Double>("volume") ?: 0.30).toFloat()
+                    streakAudioEngine.setBgmVolume(volume)
+                    result.success(true)
+                }
+                "audioStopBgm" -> {
+                    streakAudioEngine.stopBgm()
+                    result.success(true)
+                }
+                "audioVibrate" -> {
+                    val durationMs = call.argument<Int>("durationMs") ?: 24
+                    val respectSilent = call.argument<Boolean>("respectSilentMode") ?: true
+                    streakAudioEngine.vibrate(durationMs, respectSilent)
+                    result.success(true)
+                }
+
                 // ---- Phone Cleaner Bridge ----
                 "cleanerStorageOverview" -> cleanerBridge.getStorageOverview(result)
                 "cleanerPermissionStatus" -> result.success(cleanerBridge.getPermissionStatus())
@@ -182,7 +223,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onPause() {
+        if (::streakAudioEngine.isInitialized) streakAudioEngine.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::streakAudioEngine.isInitialized) streakAudioEngine.onResume()
+    }
+
     override fun onDestroy() {
+        if (::streakAudioEngine.isInitialized) streakAudioEngine.release()
         if (::shizukuBridge.isInitialized) shizukuBridge.detachListeners()
         super.onDestroy()
     }
