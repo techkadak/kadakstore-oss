@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/animations/kadak_animations.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -68,8 +69,12 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                 final app = items[idx];
                 final health = evaluateRepoHealth(app);
                 final summary = summarizeChangelog(app.changelog);
-                return KadakSurface(
-                  padding: const EdgeInsets.all(14),
+                return KadakDeckOverlapItem(
+                  index: idx,
+                  child: KadakScrollReveal(
+                    index: idx,
+                    child: KadakSurface(
+                      padding: const EdgeInsets.all(14),
                   onTap: () => context.push('/app/${app.id}', extra: app),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,6 +149,8 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                         ],
                       ),
                     ],
+                  ),
+                ),
                   ),
                 );
               },

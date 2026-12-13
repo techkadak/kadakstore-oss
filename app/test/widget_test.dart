@@ -43,9 +43,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.ensureVisible(find.text('Nothing OS Inspired'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Nothing OS Inspired'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(container.read(settingsProvider).theme.preset, ThemePresetId.nothingOs);
   });

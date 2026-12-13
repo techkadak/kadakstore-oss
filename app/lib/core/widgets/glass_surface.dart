@@ -1,10 +1,12 @@
+import 'dart:math' as math;
 import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
 
-class KadakGradientScaffold extends StatelessWidget {
+class KadakGradientScaffold extends StatefulWidget {
   final Widget body;
   final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar;
@@ -21,13 +23,57 @@ class KadakGradientScaffold extends StatelessWidget {
   });
 
   @override
+  State<KadakGradientScaffold> createState() => _KadakGradientScaffoldState();
+}
+
+class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ambientCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambientCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 14),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tokens = context.tokens;
+    final shouldAnimate = !KadakMotion.isReducedMotion(context) &&
+        tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
+        (tokens.useGlow ||
+            tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
+            tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
+    if (shouldAnimate) {
+      if (!_ambientCtrl.isAnimating) _ambientCtrl.repeat(reverse: true);
+    } else {
+      if (_ambientCtrl.isAnimating) _ambientCtrl.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ambientCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final showAmbient = tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
+        (tokens.useGlow ||
+            tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
+            tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
+
     return Scaffold(
-      extendBody: extendBody,
-      appBar: appBar,
-      bottomNavigationBar: bottomNavigationBar,
-      floatingActionButton: floatingActionButton,
+      extendBody: widget.extendBody,
+      appBar: widget.appBar,
+      bottomNavigationBar: widget.bottomNavigationBar,
+      floatingActionButton: widget.floatingActionButton,
       body: Stack(
         children: [
           Positioned.fill(
@@ -39,72 +85,87 @@ class KadakGradientScaffold extends StatelessWidget {
           if (tokens.dotMatrix || tokens.canvasEffect == CanvasEffectStyle.cyberGrid)
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _DotMatrixPainter(
-                    color: tokens.textSecondary.withValues(alpha: 0.14),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _DotMatrixPainter(
+                      color: tokens.textSecondary.withValues(alpha: 0.14),
+                    ),
                   ),
                 ),
               ),
             ),
-          if (tokens.canvasEffect == CanvasEffectStyle.auroraMesh)
+          if (showAmbient)
             Positioned.fill(
               child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.75, -0.55),
-                      radius: 0.95,
-                      colors: [
-                        tokens.primary.withValues(alpha: 0.22),
-                        Colors.transparent,
-                      ],
-                    ),
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _ambientCtrl,
+                    builder: (context, _) {
+                      final t = _ambientCtrl.value;
+                      final dx = math.sin(t * math.pi * 2) * 24;
+                      final dy = math.cos(t * math.pi * 2) * 18;
+                      return Stack(
+                        children: [
+                          if (tokens.canvasEffect == CanvasEffectStyle.auroraMesh)
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(
+                                    center: Alignment(
+                                      -0.75 + t * 0.25,
+                                      -0.55 + math.sin(t * math.pi) * 0.15,
+                                    ),
+                                    radius: 0.98,
+                                    colors: [
+                                      tokens.primary.withValues(alpha: 0.22),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Positioned(
+                            top: -90 + dy,
+                            right: -70 + dx,
+                            child: Container(
+                              width: 260,
+                              height: 260,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    tokens.primary.withValues(alpha: 0.22),
+                                    tokens.primary.withValues(alpha: 0.0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: -110 - dy,
+                            left: -80 - dx,
+                            child: Container(
+                              width: 280,
+                              height: 280,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    tokens.secondary.withValues(alpha: 0.18),
+                                    tokens.secondary.withValues(alpha: 0.0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
             ),
-          if (tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
-              (tokens.useGlow || tokens.canvasEffect == CanvasEffectStyle.glowOrbs || tokens.canvasEffect == CanvasEffectStyle.auroraMesh)) ...[
-            Positioned(
-              top: -90,
-              right: -70,
-              child: IgnorePointer(
-                child: Container(
-                  width: 260,
-                  height: 260,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        tokens.primary.withValues(alpha: 0.22),
-                        tokens.primary.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -110,
-              left: -80,
-              child: IgnorePointer(
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        tokens.secondary.withValues(alpha: 0.18),
-                        tokens.secondary.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          Positioned.fill(child: body),
+          Positioned.fill(child: widget.body),
         ],
       ),
     );

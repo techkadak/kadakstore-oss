@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/animations/kadak_animations.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
@@ -29,6 +30,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   final PageController _spotlightCtrl = PageController(viewportFraction: 0.88);
   double _pageOffset = 0;
   int _selectedFeedTab = 0;
+  bool? _feedGridOverride;
 
   static const _feedTabs = [
     'Daily Radar',
@@ -572,15 +574,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             }
 
                             final indexStr = (index + 1).toString().padLeft(2, '0');
-                            return Transform(
-                              alignment: Alignment.center,
-                              transform: transform,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 12, bottom: 6),
-                                child: KadakSurface(
-                                  padding: const EdgeInsets.all(16),
-                                  onTap: () => context.push('/app/${app.id}', extra: app),
-                                  child: Stack(
+                            final isFocused = delta < 0.35;
+                            final spotlightBody = KadakSurface(
+                              padding: const EdgeInsets.all(16),
+                              onTap: () => context.push('/app/${app.id}', extra: app),
+                              child: Stack(
                                     children: [
                                       if (tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck)
                                         Positioned(
@@ -662,7 +660,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                       ),
                                     ],
                                   ),
-                                ),
+                                );
+                            return Transform(
+                              alignment: Alignment.center,
+                              transform: transform,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 12, bottom: 6),
+                                child: (!tokens.neoBrutalist && isFocused)
+                                    ? KadakNeonBorderCard(
+                                        borderRadius: tokens.cardRadius,
+                                        borderWidth: 1.8,
+                                        child: spotlightBody,
+                                      )
+                                    : spotlightBody,
                               ),
                             );
                           },
@@ -741,26 +751,39 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
 
-            // Feed Selector Tabs (Daily Radar, Trending, Recently Released, etc.)
+            // Feed Selector Tabs + Video 2 Smart Grid Toggle
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
-                child: SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _feedTabs.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, idx) {
-                      final selected = idx == _selectedFeedTab;
-                      return ChoiceChip(
-                        selected: selected,
-                        label: Text(_feedTabs[idx]),
-                        onSelected: (_) => setState(() => _selectedFeedTab = idx),
-                      );
-                    },
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.only(left: 16, right: 8),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _feedTabs.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, idx) {
+                            final selected = idx == _selectedFeedTab;
+                            return ChoiceChip(
+                              selected: selected,
+                              label: Text(_feedTabs[idx]),
+                              onSelected: (_) => setState(() => _selectedFeedTab = idx),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: KadakSmartGridToggle(
+                        isGrid: _feedGridOverride ?? (tokens.homeLayout == HomeLayoutStyle.bentoGrid),
+                        onChanged: (v) => setState(() => _feedGridOverride = v),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -794,7 +817,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   ),
                 ),
               )
-            else if (tokens.homeLayout == HomeLayoutStyle.bentoGrid)
+            else if (_feedGridOverride ?? (tokens.homeLayout == HomeLayoutStyle.bentoGrid))
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                 sliver: SliverGrid.builder(
@@ -811,15 +834,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     final hasUpdate = installed != null &&
                         app.latestVersion != null &&
                         compareSemVer(app.latestVersion!, installed.versionName) > 0;
-                    return AppCard(
-                      app: app,
-                      gridTile: true,
-                      isFavorite: catalog.favoriteIds.contains(app.id),
-                      isInstalled: installed != null,
-                      hasUpdate: hasUpdate,
-                      enableHaptics: prefs.hapticFeedback,
-                      onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
-                      onTap: () => context.push('/app/${app.id}', extra: app),
+                    return KadakScrollReveal(
+                      key: ValueKey('grid-$_selectedFeedTab-${app.id}'),
+                      index: index,
+                      child: AppCard(
+                        app: app,
+                        gridTile: true,
+                        isFavorite: catalog.favoriteIds.contains(app.id),
+                        isInstalled: installed != null,
+                        hasUpdate: hasUpdate,
+                        enableHaptics: prefs.hapticFeedback,
+                        onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                        onTap: () => context.push('/app/${app.id}', extra: app),
+                      ),
                     );
                   },
                 ),
@@ -836,33 +863,26 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     final hasUpdate = installed != null &&
                         app.latestVersion != null &&
                         compareSemVer(app.latestVersion!, installed.versionName) > 0;
-                    return TweenAnimationBuilder<double>(
+                    return KadakPerspectiveRollItem(
                       key: ValueKey('$_selectedFeedTab-${app.id}'),
-                      tween: Tween(begin: 0, end: 1),
-                      duration: tokens.motionDuration(260 + (index.clamp(0, 6) * 40)),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, value, child) => Opacity(
-                        opacity: tokens.animationIntensity.scale == 0 ? 1 : value,
-                        child: Transform.translate(
-                          offset: Offset(0, tokens.animationIntensity.scale == 0 ? 0 : (1 - value) * 14),
-                          child: child,
+                      child: KadakScrollReveal(
+                        index: index,
+                        child: AppCard(
+                          app: app,
+                          compact: tokens.homeLayout == HomeLayoutStyle.compactList,
+                          isFavorite: catalog.favoriteIds.contains(app.id),
+                          isInstalled: installed != null,
+                          hasUpdate: hasUpdate,
+                          enableHaptics: prefs.hapticFeedback,
+                          onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                          onQuickInstallTap: () {
+                            ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Queued ${app.name} APK download.')),
+                            );
+                          },
+                          onTap: () => context.push('/app/${app.id}', extra: app),
                         ),
-                      ),
-                      child: AppCard(
-                        app: app,
-                        compact: tokens.homeLayout == HomeLayoutStyle.compactList,
-                        isFavorite: catalog.favoriteIds.contains(app.id),
-                        isInstalled: installed != null,
-                        hasUpdate: hasUpdate,
-                        enableHaptics: prefs.hapticFeedback,
-                        onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
-                        onQuickInstallTap: () {
-                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Queued ${app.name} APK download.')),
-                          );
-                        },
-                        onTap: () => context.push('/app/${app.id}', extra: app),
                       ),
                     );
                   },

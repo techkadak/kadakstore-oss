@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/animations/kadak_animations.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../models/streak_models.dart';
 import '../models/streak_sound_models.dart';
@@ -55,61 +56,74 @@ class _StreakAchievementsScreenState extends ConsumerState<StreakAchievementsScr
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: KadakSurface(
-              padding: const EdgeInsets.all(14),
-              borderColor: prog.unlocked ? def.rarity.color.withValues(alpha: 0.55) : null,
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: (prog.unlocked ? def.rarity.color : Colors.grey).withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      def.icon,
-                      color: prog.unlocked ? def.rarity.color : Colors.grey,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+            child: KadakScrollReveal(
+              index: idx,
+              child: KadakBadgeShowcaseCard(
+                unlocked: prog.unlocked,
+                isLegendary: def.rarity.name == 'legendary',
+                glowColor: def.rarity.color,
+                child: KadakSurface(
+                  padding: const EdgeInsets.all(14),
+                  borderColor: prog.unlocked ? def.rarity.color.withValues(alpha: 0.55) : null,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: (prog.unlocked ? def.rarity.color : Colors.grey).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          def.icon,
+                          color: prog.unlocked ? def.rarity.color : Colors.grey,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(def.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(def.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: def.rarity.color.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    def.rarity.label,
+                                    style: TextStyle(color: def.rarity.color, fontSize: 10.5, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ],
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: def.rarity.color.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                def.rarity.label,
-                                style: TextStyle(color: def.rarity.color, fontSize: 10.5, fontWeight: FontWeight.w800),
-                              ),
+                            const SizedBox(height: 3),
+                            Text(def.description, style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: 8),
+                            KadakAnimatedProgressBar(
+                              value: ratio,
+                              height: 6,
+                              color: def.rarity.color,
+                              secondaryColor: def.rarity.color.withValues(alpha: 0.7),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              prog.unlocked
+                                  ? 'Unlocked!'
+                                  : '${prog.progress} / ${def.maxProgress} (${def.categoryLabel})',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(def.description, style: Theme.of(context).textTheme.bodySmall),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(value: ratio, color: def.rarity.color),
-                        const SizedBox(height: 3),
-                        Text(
-                          prog.unlocked
-                              ? 'Unlocked!'
-                              : '${prog.progress} / ${def.maxProgress} (${def.categoryLabel})',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           );
@@ -169,51 +183,59 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
           final unlocked = p.achievements[b.id]?.unlocked == true;
           final selected = p.selectedBadge == b.id;
 
-          return KadakSurface(
-            padding: const EdgeInsets.all(14),
-            borderColor: selected ? b.rarity.color : null,
-            onTap: !unlocked
-                ? null
-                : () {
-                    _sound.play(StreakSoundId.rewardCollected, bypassCooldown: true);
-                    ctrl.updateSettings(p.copyWith(selectedBadge: b.id));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Pinned "${b.title}" badge to your Profile!')),
-                    );
-                  },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: unlocked
-                        ? LinearGradient(colors: [b.rarity.color, b.rarity.color.withValues(alpha: 0.6)])
-                        : null,
-                    color: unlocked ? null : Colors.grey.withValues(alpha: 0.2),
-                  ),
-                  child: Icon(b.icon, color: unlocked ? Colors.white : Colors.grey, size: 30),
+          return KadakScrollReveal(
+            index: idx,
+            child: KadakBadgeShowcaseCard(
+              unlocked: unlocked,
+              isLegendary: b.rarity.name == 'legendary',
+              glowColor: b.rarity.color,
+              child: KadakSurface(
+                padding: const EdgeInsets.all(14),
+                borderColor: selected ? b.rarity.color : null,
+                onTap: !unlocked
+                    ? null
+                    : () {
+                        _sound.play(StreakSoundId.rewardCollected, bypassCooldown: true);
+                        ctrl.updateSettings(p.copyWith(selectedBadge: b.id));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Pinned "${b.title}" badge to your Profile!')),
+                        );
+                      },
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: unlocked
+                            ? LinearGradient(colors: [b.rarity.color, b.rarity.color.withValues(alpha: 0.6)])
+                            : null,
+                        color: unlocked ? null : Colors.grey.withValues(alpha: 0.2),
+                      ),
+                      child: Icon(b.icon, color: unlocked ? Colors.white : Colors.grey, size: 30),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      b.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      unlocked ? (selected ? 'Pinned on Profile ✓' : 'Tap to Pin') : b.rarity.label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? b.rarity.color : (unlocked ? const Color(0xFF22C55E) : Colors.grey),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  b.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  unlocked ? (selected ? 'Pinned on Profile ✓' : 'Tap to Pin') : b.rarity.label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? b.rarity.color : (unlocked ? const Color(0xFF22C55E) : Colors.grey),
-                  ),
-                ),
-              ],
+              ),
             ),
           );
         },

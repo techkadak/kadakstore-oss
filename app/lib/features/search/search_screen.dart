@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import '../../core/animations/kadak_animations.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
@@ -22,6 +23,8 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _queryCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _searchFocused = false;
   final SpeechToText _speech = SpeechToText();
   Timer? _debounce;
 
@@ -46,6 +49,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory;
+    _searchFocus.addListener(() {
+      if (mounted) setState(() => _searchFocused = _searchFocus.hasFocus);
+    });
     _init();
   }
 
@@ -72,6 +78,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void dispose() {
     _debounce?.cancel();
     _queryCtrl.dispose();
+    _searchFocus.dispose();
     _speech.stop();
     super.dispose();
   }
@@ -390,10 +397,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _queryCtrl,
-                    onChanged: _onQueryChanged,
-                    onSubmitted: _performLiveSearch,
+                  child: KadakNeonBorderCard(
+                    active: _searchFocused || _listening,
+                    borderRadius: 18,
+                    borderWidth: 1.6,
+                    child: TextField(
+                      focusNode: _searchFocus,
+                      controller: _queryCtrl,
+                      onChanged: _onQueryChanged,
+                      onSubmitted: _performLiveSearch,
                     decoration: InputDecoration(
                       hintText: _listening ? 'Listening...' : 'Search GitHub OSS Android apps...',
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -418,6 +430,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ),
                 ),
@@ -605,24 +618,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+                    physics: const BouncingScrollPhysics(),
                     itemCount: results.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, idx) {
                       final app = results[idx];
                       final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
-                      return AppCard(
-                        app: app,
-                        isFavorite: catalog.favoriteIds.contains(app.id),
-                        isInstalled: installed != null,
-                        enableHaptics: prefs.hapticFeedback,
-                        onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
-                        onQuickInstallTap: () {
-                          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Queued ${app.name} APK download.')),
-                          );
-                        },
-                        onTap: () => context.push('/app/${app.id}', extra: app),
+                      return KadakPerspectiveRollItem(
+                        child: KadakScrollReveal(
+                          index: idx,
+                          child: AppCard(
+                            app: app,
+                            isFavorite: catalog.favoriteIds.contains(app.id),
+                            isInstalled: installed != null,
+                            enableHaptics: prefs.hapticFeedback,
+                            onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                            onQuickInstallTap: () {
+                              ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Queued ${app.name} APK download.')),
+                              );
+                            },
+                            onTap: () => context.push('/app/${app.id}', extra: app),
+                          ),
+                        ),
                       );
                     },
                   ),

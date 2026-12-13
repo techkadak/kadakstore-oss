@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/animations/kadak_animations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
@@ -215,10 +216,14 @@ class StreakDashboardScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
 
-          // Today's Qualifying Activity Spotlight Card
-          KadakSurface(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+          // Today's Qualifying Activity Spotlight Card (Video 1 Rotating Neon Border when pending)
+          KadakNeonBorderCard(
+            active: !todayDone,
+            borderRadius: tokens.cardRadius,
+            borderWidth: 1.8,
+            child: KadakSurface(
+              padding: const EdgeInsets.all(16),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -300,6 +305,7 @@ class StreakDashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
           ),
 
           const SizedBox(height: 12),
@@ -394,6 +400,41 @@ class StreakDashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Video 6: Interactive Layered Wallet Stack for Streak Vault & Tokens
+          KadakWalletStack(
+            pocketTitle: 'Streak Rewards & Protection Vault',
+            pocketValue: '${p.totalXP} XP • Level ${p.currentLevel}',
+            pocketSubtitle: '${p.unclaimedChestCount} Chest(s) • ${p.streakFreezes} Freeze(s) • Tap to fan cards',
+            cards: [
+              KadakWalletCardItem(
+                title: 'Treasure Chests',
+                subtitle: p.unclaimedChestCount > 0 ? '${p.unclaimedChestCount} ready to open!' : 'Milestone & Explorer Vault',
+                badge: '${p.rewards.length} Total',
+                icon: Icons.card_giftcard_rounded,
+                gradient: const [Color(0xFFF59E0B), Color(0xFFEF4444)],
+                onTap: () => context.push('/streak/chests'),
+              ),
+              KadakWalletCardItem(
+                title: 'Streak Freeze Shield',
+                subtitle: 'Protects your streak if you miss 1 day',
+                badge: '${p.streakFreezes} Left',
+                icon: Icons.ac_unit_rounded,
+                gradient: const [Color(0xFF0EA5E9), Color(0xFF6366F1)],
+                onTap: () => context.push('/streak/freeze'),
+              ),
+              KadakWalletCardItem(
+                title: 'Badges & Titles',
+                subtitle: '${p.unlockedAchievementCount}/${StreakAchievementDef.all.length} Achievements',
+                badge: p.currentTitle,
+                icon: Icons.emoji_events_rounded,
+                gradient: const [Color(0xFF10B981), Color(0xFF0D9488)],
+                onTap: () => context.push('/streak/achievements'),
+              ),
+            ],
           ),
 
           const SizedBox(height: 14),

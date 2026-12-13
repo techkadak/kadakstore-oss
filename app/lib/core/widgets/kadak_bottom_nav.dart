@@ -105,7 +105,15 @@ class KadakBottomNav extends StatelessWidget {
                     ),
                     border: tokens.neoBrutalist
                         ? Border.all(color: tokens.border, width: 1.6)
-                        : Border.all(color: tokens.primary.withValues(alpha: 0.28), width: 1),
+                        : Border.all(color: tokens.primary.withValues(alpha: 0.34), width: 1),
+                    boxShadow: !tokens.neoBrutalist && tokens.useGlow
+                        ? [
+                            BoxShadow(
+                              color: tokens.primary.withValues(alpha: 0.22),
+                              blurRadius: 12,
+                            ),
+                          ]
+                        : null,
                   ),
                 ),
               ),

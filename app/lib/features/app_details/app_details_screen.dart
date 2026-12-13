@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
+import '../../core/animations/kadak_animations.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -512,24 +513,35 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     ),
                   ),
 
-                  // Screenshots Gallery
+                  // Screenshots Gallery (Video 4: 3D Stamp Carousel)
                   if (app.screenshots.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text('Screenshots', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 10),
-                    SizedBox(
-                      height: 250,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: app.screenshots.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, idx) => GestureDetector(
-                          onTap: () => _openFullscreenScreenshot(app.screenshots, idx),
+                    KadakCarousel3D(
+                      height: 256,
+                      viewportFraction: 0.68,
+                      itemCount: app.screenshots.length,
+                      itemBuilder: (_, idx, isFocused) => GestureDetector(
+                        onTap: () => _openFullscreenScreenshot(app.screenshots, idx),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(tokens.cardRadius * 0.8),
+                            boxShadow: isFocused
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.28),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ]
+                                : null,
+                          ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(tokens.cardRadius * 0.8),
                             child: CachedNetworkImage(
                               imageUrl: app.screenshots[idx],
-                              height: 250,
+                              height: 244,
                               fit: BoxFit.cover,
                               errorWidget: (_, _, _) => const SizedBox.shrink(),
                             ),
