@@ -20,7 +20,14 @@ enum ThemePresetId {
   berryCreamVelvet('Berry Cream Velvet', 'Warm blush cream, deep plum velvet & peach pills'),
   voltOliveObsidian('Volt Olive Obsidian', 'Deep olive-black canvas with electric volt lime deck'),
   mirageDesertGlass('Mirage Desert Glass', 'Frosted sand-taupe glass with amber & aqua accents'),
-  frostedMintWellness('Frosted Mint Wellness', 'Misty eucalyptus glass & crisp spruce pill dock');
+  frostedMintWellness('Frosted Mint Wellness', 'Misty eucalyptus glass & crisp spruce pill dock'),
+  neoTactileGlass('Neo-Tactile Glass', 'Slate frost glass, glowing cyan rings & royal blue pills'),
+  pastelEditorial('Pastel Editorial', 'Blush cream canvas, lavender sky cards & editorial serif'),
+  roseGlassNoir('Rose Glass Noir', 'Translucent rose-tinted glass over deep obsidian bloom'),
+  arcDialMinimal('Arc Dial Minimal', 'Clean porcelain white with pastel orbital ring accents'),
+  focusAuroraGlass('Focus Aurora Glass', 'Indigo-to-peach liquid aurora with frosted bento cards'),
+  warmClay3d('Warm Clay 3D', 'Warm porcelain glow cards over soft 3D sky clay'),
+  soroyaLiquidFrost('SoRoya Liquid Frost', 'Icy lavender-pink liquid glass & auto-compact pill dock');
 
   final String label;
   final String description;
@@ -50,6 +57,7 @@ enum SpotlightMotionStyle {
 
 enum NavBarStyle {
   floatingGlass('Floating Glass Pill'),
+  soRoyaPill('Liquid Compact Pill'),
   capsuleDock('Capsule Dock'),
   neonRail('Neon Glow Bar'),
   minimalFlat('Minimal Sleek Bar');

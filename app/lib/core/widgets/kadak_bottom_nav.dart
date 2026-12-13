@@ -44,6 +44,7 @@ class KadakBottomNav extends StatelessWidget {
     final isFlat = style == NavBarStyle.minimalFlat;
     final radius = switch (style) {
       NavBarStyle.floatingGlass => 32.0,
+      NavBarStyle.soRoyaPill => 999.0,
       NavBarStyle.capsuleDock => 999.0,
       NavBarStyle.neonRail => 22.0,
       NavBarStyle.minimalFlat => 0.0,
@@ -78,7 +79,9 @@ class KadakBottomNav extends StatelessWidget {
                     ),
                   ],
       ),
-      child: LayoutBuilder(
+      child: style == NavBarStyle.soRoyaPill
+          ? _buildSoRoyaCompactRow(context, tokens)
+          : LayoutBuilder(
         builder: (context, constraints) {
           final count = destinations.isEmpty ? 1 : destinations.length;
           final itemW = constraints.maxWidth / count;
@@ -293,6 +296,137 @@ class KadakBottomNav extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Image 7 (SoRoya) Auto-Compacting Text-Aware Liquid Glass Pill Bar:
+  /// Inactive tabs compact into frosted circular icon pills, while the active
+  /// tab expands dynamically to fit its icon + label + active dot.
+  Widget _buildSoRoyaCompactRow(BuildContext context, KadakDesignTokens tokens) {
+    final dur = tokens.motionDuration(300);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(destinations.length, (i) {
+        final dest = destinations[i];
+        final active = i == currentIndex;
+        final activeTextColor =
+            tokens.primary.computeLuminance() > 0.62 ? Colors.black : tokens.textPrimary;
+
+        return Flexible(
+          flex: active ? 3 : 1,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (enableHaptics) HapticFeedback.selectionClick();
+              if (tokens.enableSoundFx) SystemSound.play(SystemSoundType.click);
+              onSelect(i);
+            },
+            child: Center(
+              child: AnimatedSize(
+                duration: dur,
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: dur,
+                  curve: Curves.easeOutCubic,
+                  height: 50,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: active ? 10 : 0,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? tokens.primary.withValues(alpha: 0.18)
+                        : tokens.surfaceAlt.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: active
+                          ? tokens.primary.withValues(alpha: 0.52)
+                          : tokens.border.withValues(alpha: 0.32),
+                      width: active ? 1.3 : 1.0,
+                    ),
+                    boxShadow: active && tokens.useGlow
+                        ? [
+                            BoxShadow(
+                              color: tokens.primary.withValues(alpha: 0.28),
+                              blurRadius: 14,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: dur,
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: active
+                              ? LinearGradient(
+                                  colors: [tokens.primary, tokens.secondary],
+                                )
+                              : null,
+                          color: active ? null : Colors.transparent,
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(
+                              active ? dest.activeIcon : dest.icon,
+                              size: 19,
+                              color: active ? Colors.white : tokens.textSecondary,
+                            ),
+                            if (dest.badgeCount > 0)
+                              Positioned(
+                                right: -2,
+                                top: -2,
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    color: tokens.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (active) ...[
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            dest.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: activeTextColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: tokens.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
     );
   }
 }

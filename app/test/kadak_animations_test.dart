@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kadakstore_oss/core/animations/kadak_animations.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
+import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 Widget _wrapWithTheme(Widget child, {bool disableAnimations = false}) {
   const cfg = ThemeStudioConfig();
@@ -123,5 +124,44 @@ void main() {
     await tester.drag(find.byType(PageView), const Offset(-260, 0));
     await tester.pumpAndSettle();
     expect(find.text('Slide 1'), findsOneWidget);
+  });
+
+  testWidgets('KadakBottomNav soRoyaPill auto-compacts inactive tabs and expands active tab',
+      (tester) async {
+    int selected = 0;
+    const cfg = ThemeStudioConfig(
+      preset: ThemePresetId.soroyaLiquidFrost,
+      navBarStyle: NavBarStyle.soRoyaPill,
+    );
+    final theme = buildKadakTheme(cfg, platformBrightness: Brightness.light);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            bottomNavigationBar: KadakBottomNav(
+              currentIndex: selected,
+              onSelect: (i) => setState(() => selected = i),
+              destinations: const [
+                KadakNavDestination(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Discover'),
+                KadakNavDestination(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
+                KadakNavDestination(icon: Icons.local_fire_department_outlined, activeIcon: Icons.local_fire_department, label: 'Streak'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Only active tab label ('Discover') is expanded; inactive labels are compacted
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Search'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(selected, 1);
+    expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Discover'), findsNothing);
   });
 }

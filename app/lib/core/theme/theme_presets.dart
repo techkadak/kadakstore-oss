@@ -533,5 +533,156 @@ PresetPalette paletteForPreset(
         suggestedFont: FontFamilyChoice.inter,
         useGlow: true,
       );
+
+    case ThemePresetId.neoTactileGlass:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFF3B82F6),
+              secondary: Color(0xFF22D3EE),
+              accent: Color(0xFF38BDF8),
+              bgTop: Color(0xFF26303D),
+              bgBottom: Color(0xFF141A22),
+              surface: Color(0x99344152),
+              surfaceAlt: Color(0xCC242E3B),
+              border: Color(0x6638BDF8),
+              textPrimary: Color(0xFFF1F5F9),
+              textSecondary: Color(0xFFAAB8C8),
+              suggestedCard: CardAppearance.glass,
+              suggestedNav: NavBarStyle.soRoyaPill,
+              suggestedFont: FontFamilyChoice.inter,
+              useGlow: true,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFF2563EB),
+              secondary: Color(0xFF06B6D4),
+              accent: Color(0xFF38BDF8),
+              bgTop: Color(0xFFE5ECF4),
+              bgBottom: Color(0xFFC9D4E2),
+              surface: Color(0xCCEEF3F8),
+              surfaceAlt: Color(0xE6FFFFFF),
+              border: Color(0xAAFFFFFF),
+              textPrimary: Color(0xFF111827),
+              textSecondary: Color(0xFF4B5563),
+              suggestedCard: CardAppearance.glass,
+              suggestedNav: NavBarStyle.soRoyaPill,
+              suggestedFont: FontFamilyChoice.inter,
+              useGlow: true,
+            );
+
+    case ThemePresetId.pastelEditorial:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFF6B7AFF),
+        secondary: Color(0xFFC97B9B),
+        accent: Color(0xFF8B5CF6),
+        bgTop: Color(0xFFFFF6F3),
+        bgBottom: Color(0xFFFDECE8),
+        surface: Color(0xF5FFFFFF),
+        surfaceAlt: Color(0xFFF9F1F4),
+        border: Color(0x44C97B9B),
+        textPrimary: Color(0xFF1F1D2B),
+        textSecondary: Color(0xFF6E6A7C),
+        suggestedCard: CardAppearance.elevated,
+        suggestedNav: NavBarStyle.floatingGlass,
+        suggestedFont: FontFamilyChoice.spaceGrotesk,
+        pastelBloom: true,
+      );
+
+    case ThemePresetId.roseGlassNoir:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFFF28B82),
+        secondary: Color(0xFFE8B4B8),
+        accent: Color(0xFFFFD6D6),
+        bgTop: Color(0xFF281015),
+        bgBottom: Color(0xFF100608),
+        surface: Color(0x884A2229),
+        surfaceAlt: Color(0xB85E2B34),
+        border: Color(0x55F4B4B8),
+        textPrimary: Color(0xFFFFF5F5),
+        textSecondary: Color(0xFFE2BFC2),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.neonRail,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+      );
+
+    case ThemePresetId.arcDialMinimal:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFC054D9),
+        secondary: Color(0xFF38BDF8),
+        accent: Color(0xFFF59E0B),
+        bgTop: Color(0xFFF9FAFB),
+        bgBottom: Color(0xFFEEF1F5),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFF3F4F6),
+        border: Color(0xFFE5E7EB),
+        textPrimary: Color(0xFF111827),
+        textSecondary: Color(0xFF6B7280),
+        suggestedCard: CardAppearance.outlined,
+        suggestedNav: NavBarStyle.soRoyaPill,
+        suggestedFont: FontFamilyChoice.inter,
+      );
+
+    case ThemePresetId.focusAuroraGlass:
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFF93C5FD),
+        secondary: Color(0xFFFDBA74),
+        accent: Color(0xFFF472B6),
+        bgTop: Color(0xFF243B82),
+        bgBottom: Color(0xFFE2876B),
+        surface: Color(0x44FFFFFF),
+        surfaceAlt: Color(0x66FFFFFF),
+        border: Color(0x77FFFFFF),
+        textPrimary: Color(0xFFFFFFFF),
+        textSecondary: Color(0xFFE2E8F0),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.soRoyaPill,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+      );
+
+    case ThemePresetId.warmClay3d:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFF59E0B),
+        secondary: Color(0xFFD946EF),
+        accent: Color(0xFF10B981),
+        bgTop: Color(0xFFE3EAF2),
+        bgBottom: Color(0xFFCCD7E4),
+        surface: Color(0xEBFAF3EB),
+        surfaceAlt: Color(0xF5FFFFFF),
+        border: Color(0xCCFFFFFF),
+        textPrimary: Color(0xFF1E293B),
+        textSecondary: Color(0xFF526071),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.capsuleDock,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+      );
+
+    case ThemePresetId.soroyaLiquidFrost:
+      return const PresetPalette(
+        defaultBrightness: Brightness.light,
+        primary: Color(0xFFEC4899),
+        secondary: Color(0xFF6366F1),
+        accent: Color(0xFFA855F7),
+        bgTop: Color(0xFFEDE9FE),
+        bgBottom: Color(0xFFFCE7F3),
+        surface: Color(0xB8FFFFFF),
+        surfaceAlt: Color(0xDDFFFFFF),
+        border: Color(0xCCFFFFFF),
+        textPrimary: Color(0xFF1E1B4B),
+        textSecondary: Color(0xFF5B557A),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.soRoyaPill,
+        suggestedFont: FontFamilyChoice.inter,
+        useGlow: true,
+        pastelBloom: true,
+      );
   }
 }
