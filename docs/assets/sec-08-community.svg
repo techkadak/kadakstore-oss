@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="64" viewBox="0 0 960 64" fill="none">
+  <defs>
+    <linearGradient id="bg_08" x1="0" y1="0" x2="960" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070C0A"/>
+      <stop offset="55%" stop-color="#0C1410"/>
+      <stop offset="100%" stop-color="#070B09"/>
+    </linearGradient>
+    <linearGradient id="stroke_08" x1="0" y1="0" x2="960" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9DFF00" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#2CC56F" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#9DFF00" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="pill_08" x1="0" y1="0" x2="48" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9DFF00"/>
+      <stop offset="100%" stop-color="#2CC56F"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="4" width="958" height="56" rx="14" fill="url(#bg_08)" stroke="url(#stroke_08)" stroke-width="1.2"/>
+  <path d="M18 4 H6 A2 2 0 0 0 4 6 V16" stroke="#9DFF00" stroke-width="2" stroke-linecap="round"/>
+  <path d="M942 60 H954 A2 2 0 0 0 956 58 V48" stroke="#9DFF00" stroke-width="2" stroke-linecap="round"/>
+  <rect x="14" y="14" width="44" height="36" rx="9" fill="url(#pill_08)"/>
+  <text x="36" y="38" text-anchor="middle" fill="#060A07" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="900" letter-spacing="1">08</text>
+  <text x="72" y="38" fill="#F3FFF7" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="800" letter-spacing="2.2">CHANGELOG, DEVELOPER &amp; LICENSE</text>
+  <text x="932" y="36" text-anchor="end" fill="#9DFF00" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2">ROHIT SAINI · MIT OPEN SOURCE</text>
+  <rect x="942" y="24" width="3" height="16" rx="1.5" fill="#9DFF00"/>
+</svg>

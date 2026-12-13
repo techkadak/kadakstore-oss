@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.1] - 2026-12-13
+### Added — 7 Reference UI Themes & Auto-Compacting Liquid Compact Pill Dock
+- **7 New Reference Full-UI Presets (27 Total in Theme Studio):** Added `Neo-Tactile Glass`, `Pastel Editorial`, `Rose Glass Noir`, `Arc Dial Minimal`, `Focus Aurora Glass`, `Warm Clay 3D`, and `SoRoya Liquid Frost` to `ThemePresetId` & `ThemePresets`, expanding Theme Studio to 27 complete end-to-end themes.
+- **Auto-Compacting Text-Aware Liquid Glass Nav Bar (`NavBarStyle.soRoyaPill` / `Liquid Compact Pill`):** Added an interactive auto-compacting pill dock where inactive tabs collapse into frosted circular icon pills while the active tab dynamically expands (`AnimatedSize` + `AnimatedContainer`) to display its gradient icon badge, text label, and active dot indicator.
+- **Test Coverage:** Updated `core_logic_test.dart` for all 27 presets JSON round-tripping and added `Liquid Compact Pill` widget verification to `kadak_animations_test.dart` (34 total Flutter tests passing).
+
+## [2.2.0] - 2026-12-13
+### Added — Global 120Hz Animation Engine, 3D Scroll FX & Motion Showcase
+- **Global Animation Engine (`app/lib/core/animations/`):** Built reusable `KadakMotion`, `KadakSpringButton`, `KadakAnimatedProgressBar`, `KadakNeonBorderCard` (rotating `SweepGradient` neon border + bloom inside `RepaintBoundary`), `KadakScrollReveal`, `KadakPerspectiveRollItem` (3D `rotateX` cylindrical scroll), `KadakDeckOverlapItem`, `KadakCarousel3D`, `KadakSmartGridToggle`, interactive `KadakWalletStack`, and rarity-aware `KadakBadgeShowcaseCard` + `KadakAnimatedRingProgress`, all respecting reduced-motion & `animationIntensity`.
+- **Ambient Motion & Screen Integrations:** Upgraded `KadakGradientScaffold` with slow 14s ambient aurora/orb drift (`RepaintBoundary`), added Neo-Tactile active pill glow in `KadakBottomNav`, and integrated 3D scroll effects, smart grid toggle, 3D screenshot carousel, spotlight neon borders, interactive wallet vault, and badge unlock sparkles across Discover, Search, App Details, Pulse Feed, Streak Dashboard, Achievements, and Badges.
+
 ## [2.1.0] - 2026-12-13
 ### Added — Tech Kadak Premium Streak Sound Effects & Audio System
 - **60 Original Studio-Synthesized Vorbis (`.ogg`) Audio Assets:** Built a complete normalized, clipping-free audio library (`app/assets/audio/`) covering Daily Streak events, 8 progressively grander Milestone Fanfares (`3d` to `365d`), 10 expressive Mascot Reactions, 6 optional Mascot Vocal Phrases (`"Yay!"`, `"Amazing!"`, `"You did it!"`, `"Seven days! Fantastic!"`, `"Keep learning!"`, `"New badge unlocked!"`), Badges/Titles/XP/Level-Up, 7-stage Treasure Chest Audio (`Common` to `MEGA`), UI interactions, and 4 optional ambient BGM loops.
