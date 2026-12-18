@@ -162,14 +162,17 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
       inactiveWidth = innerWidth;
       activeWidth = innerWidth;
     } else {
-      final desiredActive = showLabels ? 112.0 : 52.0;
+      final desiredActive = showLabels ? 124.0 : 52.0;
       inactiveWidth = ((innerWidth - desiredActive) / (count - 1)).clamp(
         23.0,
         38.0,
       );
+      // Cap must leave room for chip + gap + the longest label
+      // ('Downloads'/'Discover') + dot inside the slot padding,
+      // otherwise the active Row overflows on wide windows.
       activeWidth = math.min(
         innerWidth - inactiveWidth * (count - 1),
-        showLabels ? 140.0 : 64.0,
+        showLabels ? 156.0 : 64.0,
       );
     }
 
@@ -626,8 +629,13 @@ class _NavTab extends StatelessWidget {
           iconChip,
           if (showLabel) ...[
             SizedBox(width: compact ? 5 : 7),
-            Flexible(child: label),
-            if (active && width >= 124) ...[
+            // Scale down instead of overflowing while the slot width
+            // animates between inactive/active sizes or the label is
+            // long for the available slot.
+            Flexible(
+              child: FittedBox(fit: BoxFit.scaleDown, child: label),
+            ),
+            if (active && width >= 148) ...[
               const SizedBox(width: 5),
               Container(
                 width: 4,
