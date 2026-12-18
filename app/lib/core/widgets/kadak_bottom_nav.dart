@@ -172,7 +172,7 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
       // otherwise the active Row overflows on wide windows.
       activeWidth = math.min(
         innerWidth - inactiveWidth * (count - 1),
-        showLabels ? 156.0 : 64.0,
+        showLabels ? 168.0 : 64.0,
       );
     }
 
@@ -555,51 +555,57 @@ class _NavTab extends StatelessWidget {
     // 320dp phone), so it scales with the slot width.
     final chipSize =
         labelBelowIcon ? 34.0 : (math.min(width, 34.0) - 3).clamp(20.0, 29.0);
-    final iconSize = labelBelowIcon ? 19.0 : chipSize * 0.64;
 
-    final iconChip = AnimatedContainer(
-      duration: dur,
-      curve: Curves.easeOutCubic,
-      width: chipSize,
-      height: chipSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: active
-            ? LinearGradient(colors: [tokens.primary, tokens.secondary])
-            : null,
-        color: active ? null : tokens.surfaceAlt.withValues(alpha: 0.45),
-        border: active
-            ? null
-            : Border.all(
-                color: tokens.border.withValues(alpha: 0.32),
-                width: 1.0,
-              ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Icon(
-            active ? destination.activeIcon : destination.icon,
-            size: iconSize,
-            color: active ? Colors.white : tokens.textSecondary,
-          ),
-          if (destination.badgeCount > 0)
-            Positioned(
-              right: -5,
-              top: -5,
-              child: _NavBadge(
-                count: destination.badgeCount,
-                style: tokens.navBadgeStyle,
-              ),
+    // Plain Container (not AnimatedContainer): the chip size follows the
+    // actual slot width every frame during the expand/collapse animation,
+    // so a size tween lagging behind could overflow narrow mid-animation
+    // slots. The slot's own width animation provides the motion.
+    Widget buildIconChip(double size) {
+      final effectiveIconSize =
+          labelBelowIcon ? 19.0 : math.max(0.0, size * 0.64);
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: active
+              ? LinearGradient(colors: [tokens.primary, tokens.secondary])
+              : null,
+          color: active ? null : tokens.surfaceAlt.withValues(alpha: 0.45),
+          border: active
+              ? null
+              : Border.all(
+                  color: tokens.border.withValues(alpha: 0.32),
+                  width: 1.0,
+                ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Icon(
+              active ? destination.activeIcon : destination.icon,
+              size: effectiveIconSize,
+              color: active ? Colors.white : tokens.textSecondary,
             ),
-        ],
-      ),
-    );
+            if (destination.badgeCount > 0)
+              Positioned(
+                right: -5,
+                top: -5,
+                child: _NavBadge(
+                  count: destination.badgeCount,
+                  style: tokens.navBadgeStyle,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
     final label = Text(
       destination.label,
       maxLines: 1,
+      softWrap: false,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: TextStyle(
@@ -609,33 +615,42 @@ class _NavTab extends StatelessWidget {
       ),
     );
 
-    final Widget content;
-    if (labelBelowIcon) {
-      content = Column(
-        mainAxisSize: MainAxisSize.min,
+    // Content is built from the *actual* (possibly mid-animation) slot
+    // width via LayoutBuilder below, so fixed children (chip, gap, dot)
+    // can never exceed the slot while it animates between inactive and
+    // active sizes. The label is a plain Flexible + ellipsis Text: it
+    // shrinks to whatever space remains and can never overflow.
+    Widget buildContent(double actualWidth) {
+      final effectiveChipSize = math.min(chipSize, math.max(0.0, actualWidth));
+      if (labelBelowIcon) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            buildIconChip(effectiveChipSize),
+            if (showLabel) ...[
+              const SizedBox(height: 3),
+              Flexible(child: label),
+            ],
+          ],
+        );
+      }
+      final gap = compact ? 5.0 : 7.0;
+      // Only show the label once the slot is wide enough for chip + gap
+      // + a readable label; during the expand animation it fades in by
+      // appearing once there is room instead of overflowing.
+      final labelFits =
+          showLabel && actualWidth >= effectiveChipSize + gap + 24;
+      final dotFits = active && labelFits && actualWidth >= 150;
+      return Row(
+        mainAxisSize: labelFits ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          iconChip,
-          if (showLabel) ...[const SizedBox(height: 3), Flexible(child: label)],
-        ],
-      );
-    } else {
-      content = Row(
-        // Max size so the Flexible label is bounded by the slot width
-        // and ellipsizes instead of overflowing on narrow phones.
-        mainAxisSize: showLabel ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          iconChip,
-          if (showLabel) ...[
-            SizedBox(width: compact ? 5 : 7),
-            // Scale down instead of overflowing while the slot width
-            // animates between inactive/active sizes or the label is
-            // long for the available slot.
-            Flexible(
-              child: FittedBox(fit: BoxFit.scaleDown, child: label),
-            ),
-            if (active && width >= 148) ...[
+          buildIconChip(effectiveChipSize),
+          if (labelFits) ...[
+            SizedBox(width: gap),
+            Flexible(child: label),
+            if (dotFits) ...[
               const SizedBox(width: 5),
               Container(
                 width: 4,
@@ -700,7 +715,15 @@ class _NavTab extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Center(child: content),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: buildContent(
+                constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : width,
+              ),
+            ),
+          ),
         ),
       ),
     );
