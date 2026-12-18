@@ -1,6 +1,7 @@
 /// Miku Browser — pure-Dart core logic (search engines, smart address-bar
 /// resolution, tracker/ad domain matching) plus the small data models the
 /// browser persists. Kept free of Flutter imports so it is unit-testable.
+library;
 
 class SearchEngine {
   final String id;

@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -55,6 +55,7 @@ class _BrowserTab {
   int findActive = 0;
   InAppWebViewController? controller;
   PullToRefreshController? pullToRefresh;
+  late final FindInteractionController findController;
   final GlobalKey webViewKey = GlobalKey();
 
   _BrowserTab({
@@ -63,7 +64,15 @@ class _BrowserTab {
     required this.isHome,
     required this.url,
     required this.desktopMode,
-  });
+  }) {
+    findController = FindInteractionController(
+      onFindResultReceived:
+          (controller, activeMatchOrdinal, numberOfMatches, isDoneCounting) {
+            findActive = activeMatchOrdinal + 1;
+            findMatches = numberOfMatches;
+          },
+    );
+  }
 }
 
 class _MikuBrowserScreenState extends State<MikuBrowserScreen>
@@ -634,6 +643,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
           : URLRequest(url: WebUri(tab.url), headers: _requestHeaders()),
       initialSettings: _webViewSettings(tab),
       pullToRefreshController: tab.pullToRefresh,
+      findInteractionController: tab.findController,
       onWebViewCreated: (controller) {
         tab.controller = controller;
         if (!tab.isHome && tab.url != 'about:blank') {
@@ -822,11 +832,6 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         }
         _lastScrollY = y;
       },
-      onFindResultReceived:
-          (controller, activeMatchOrdinal, numberOfMatches, isDoneCounting) {
-            tab.findActive = activeMatchOrdinal + 1;
-            tab.findMatches = numberOfMatches;
-          },
       onEnterFullscreen: (controller) {
         setState(() => _fullscreen = true);
         unawaited(
@@ -1946,31 +1951,31 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   ),
                   onChanged: (v) async {
                     if (v.isEmpty) {
-                      await _tab.controller?.clearMatches();
+                      await _tab.findController.clearMatches();
                       setSheet(() {
                         matches = 0;
                         active = 0;
                       });
                       return;
                     }
-                    await _tab.controller?.findAllAsync(find: v);
+                    await _tab.findController.findAll(find: v);
                   },
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.keyboard_arrow_up_rounded),
                 onPressed: () =>
-                    unawaited(_tab.controller?.findNext(forward: false)),
+                    unawaited(_tab.findController.findNext(forward: false)),
               ),
               IconButton(
                 icon: const Icon(Icons.keyboard_arrow_down_rounded),
                 onPressed: () =>
-                    unawaited(_tab.controller?.findNext(forward: true)),
+                    unawaited(_tab.findController.findNext(forward: true)),
               ),
               IconButton(
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () async {
-                  await _tab.controller?.clearMatches();
+                  await _tab.findController.clearMatches();
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
               ),
@@ -1980,7 +1985,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       ),
     );
     // Match counts are shown from the tab state updated by
-    // onFindResultReceived; refresh the sheet shortly after typing.
+    // FindInteractionController.onFindResultReceived; refresh the sheet shortly after typing.
     unawaited(
       Future<void>.delayed(const Duration(milliseconds: 700), () {
         matches = _tab.findMatches;

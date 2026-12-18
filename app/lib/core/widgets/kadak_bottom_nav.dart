@@ -119,9 +119,12 @@ class KadakBottomNav extends StatelessWidget {
               // Video 1: Morphing Circular '+' -> '×' Expandable Tab Bar Menu Trigger
               GestureDetector(
                 onTap: () {
-                  if (enableHaptics) HapticFeedback.mediumImpact();
-                  if (tokens.enableSoundFx)
+                  if (enableHaptics) {
+                    HapticFeedback.mediumImpact();
+                  }
+                  if (tokens.enableSoundFx) {
                     SystemSound.play(SystemSoundType.click);
+                  }
                   onMenuToggle?.call();
                 },
                 child: ClipOval(
