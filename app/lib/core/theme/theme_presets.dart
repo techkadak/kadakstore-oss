@@ -17,6 +17,16 @@ class PresetPalette {
   final CardAppearance suggestedCard;
   final NavBarStyle suggestedNav;
   final FontFamilyChoice suggestedFont;
+  // Full-UI character applied when the preset is selected in Theme Studio,
+  // so choosing a theme restyles shapes/layout/canvas — not just colours.
+  final double suggestedCornerRadius;
+  final CanvasEffectStyle suggestedCanvasEffect;
+  final ButtonChipShape suggestedButtonShape;
+  final HomeLayoutStyle suggestedHomeLayout;
+  final AppIconShape suggestedIconShape;
+  final double suggestedGlassBlur;
+  final double suggestedBorderThickness;
+  final double suggestedShadowDepth;
   final bool useGlow;
   final bool dotMatrix;
   final bool neoBrutalist;
@@ -38,12 +48,50 @@ class PresetPalette {
     this.suggestedCard = CardAppearance.glass,
     this.suggestedNav = NavBarStyle.floatingGlass,
     this.suggestedFont = FontFamilyChoice.spaceGrotesk,
+    this.suggestedCornerRadius = 20.0,
+    this.suggestedCanvasEffect = CanvasEffectStyle.glowOrbs,
+    this.suggestedButtonShape = ButtonChipShape.pill,
+    this.suggestedHomeLayout = HomeLayoutStyle.detailedList,
+    this.suggestedIconShape = AppIconShape.squircle,
+    this.suggestedGlassBlur = 14.0,
+    this.suggestedBorderThickness = 1.2,
+    this.suggestedShadowDepth = 1.0,
     this.useGlow = false,
     this.dotMatrix = false,
     this.neoBrutalist = false,
     this.folderTabs = false,
     this.pastelBloom = false,
   });
+
+  /// Applies this preset's full UI character (colours via [preset], plus
+  /// card/nav/font, corner radius, canvas effect, button shape, home layout,
+  /// icon shape, glass blur, border thickness and shadow depth) onto
+  /// [config]. Unrelated user preferences (animation intensity, greeting,
+  /// startup tab, download style, etc.) are preserved; custom colour
+  /// overrides are cleared so the preset palette shows as designed.
+  ThemeStudioConfig applyTo(ThemeStudioConfig config, ThemePresetId preset) {
+    return config.copyWith(
+      preset: preset,
+      themeMode: defaultBrightness == Brightness.light
+          ? ThemeModeChoice.light
+          : ThemeModeChoice.dark,
+      cardAppearance: suggestedCard,
+      navBarStyle: suggestedNav,
+      fontFamily: suggestedFont,
+      cornerRadius: suggestedCornerRadius,
+      canvasEffect: suggestedCanvasEffect,
+      buttonChipShape: suggestedButtonShape,
+      homeLayout: suggestedHomeLayout,
+      iconShape: suggestedIconShape,
+      glassBlurSigma: suggestedGlassBlur,
+      borderThickness: suggestedBorderThickness,
+      shadowDepth: suggestedShadowDepth,
+      customPrimaryArgb: () => null,
+      customSecondaryArgb: () => null,
+      customBackgroundArgb: () => null,
+      customAccentArgb: () => null,
+    );
+  }
 }
 
 PresetPalette paletteForPreset(
@@ -376,6 +424,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.brutalist,
         suggestedNav: NavBarStyle.capsuleDock,
         suggestedFont: FontFamilyChoice.spaceGrotesk,
+        suggestedCornerRadius: 12.0,
+        suggestedCanvasEffect: CanvasEffectStyle.cleanMatte,
+        suggestedButtonShape: ButtonChipShape.sharpBrutalist,
+        suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+        suggestedIconShape: AppIconShape.roundedSquare,
+        suggestedGlassBlur: 0.0,
+        suggestedBorderThickness: 2.5,
+        suggestedShadowDepth: 1.8,
         neoBrutalist: true,
       );
 
@@ -415,6 +471,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.brutalist,
         suggestedNav: NavBarStyle.capsuleDock,
         suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 14.0,
+        suggestedCanvasEffect: CanvasEffectStyle.cyberGrid,
+        suggestedButtonShape: ButtonChipShape.sharpBrutalist,
+        suggestedHomeLayout: HomeLayoutStyle.detailedList,
+        suggestedIconShape: AppIconShape.roundedSquare,
+        suggestedGlassBlur: 0.0,
+        suggestedBorderThickness: 2.2,
+        suggestedShadowDepth: 1.6,
         dotMatrix: true,
         neoBrutalist: true,
       );
@@ -455,6 +519,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.elevated,
         suggestedNav: NavBarStyle.capsuleDock,
         suggestedFont: FontFamilyChoice.spaceGrotesk,
+        suggestedCornerRadius: 26.0,
+        suggestedCanvasEffect: CanvasEffectStyle.cleanMatte,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+        suggestedIconShape: AppIconShape.circle,
+        suggestedGlassBlur: 6.0,
+        suggestedBorderThickness: 1.0,
+        suggestedShadowDepth: 1.1,
         useGlow: true,
         pastelBloom: true,
       );
@@ -587,6 +659,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.elevated,
         suggestedNav: NavBarStyle.floatingGlass,
         suggestedFont: FontFamilyChoice.spaceGrotesk,
+        suggestedCornerRadius: 26.0,
+        suggestedCanvasEffect: CanvasEffectStyle.cleanMatte,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.detailedList,
+        suggestedIconShape: AppIconShape.roundedSquare,
+        suggestedGlassBlur: 8.0,
+        suggestedBorderThickness: 0.8,
+        suggestedShadowDepth: 0.7,
         pastelBloom: true,
       );
 
@@ -606,6 +686,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.glass,
         suggestedNav: NavBarStyle.neonRail,
         suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 24.0,
+        suggestedCanvasEffect: CanvasEffectStyle.glowOrbs,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.detailedList,
+        suggestedIconShape: AppIconShape.squircle,
+        suggestedGlassBlur: 22.0,
+        suggestedBorderThickness: 1.0,
+        suggestedShadowDepth: 1.5,
         useGlow: true,
       );
 
@@ -643,6 +731,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.glass,
         suggestedNav: NavBarStyle.soRoyaPill,
         suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 24.0,
+        suggestedCanvasEffect: CanvasEffectStyle.auroraMesh,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+        suggestedIconShape: AppIconShape.squircle,
+        suggestedGlassBlur: 22.0,
+        suggestedBorderThickness: 1.0,
+        suggestedShadowDepth: 1.3,
         useGlow: true,
       );
 
@@ -662,6 +758,14 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.glass,
         suggestedNav: NavBarStyle.capsuleDock,
         suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 28.0,
+        suggestedCanvasEffect: CanvasEffectStyle.glowOrbs,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+        suggestedIconShape: AppIconShape.circle,
+        suggestedGlassBlur: 20.0,
+        suggestedBorderThickness: 0.8,
+        suggestedShadowDepth: 1.4,
         useGlow: true,
       );
 
@@ -681,8 +785,69 @@ PresetPalette paletteForPreset(
         suggestedCard: CardAppearance.glass,
         suggestedNav: NavBarStyle.soRoyaPill,
         suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 28.0,
+        suggestedCanvasEffect: CanvasEffectStyle.auroraMesh,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+        suggestedIconShape: AppIconShape.circle,
+        suggestedGlassBlur: 24.0,
+        suggestedBorderThickness: 0.8,
+        suggestedShadowDepth: 1.2,
         useGlow: true,
         pastelBloom: true,
       );
+    case ThemePresetId.noorRamadanGold:
+      return isDark
+          ? const PresetPalette(
+              defaultBrightness: Brightness.dark,
+              primary: Color(0xFFF2C14E),
+              secondary: Color(0xFFB98A44),
+              accent: Color(0xFFFFE3A3),
+              bgTop: Color(0xFF2A1D0E),
+              bgBottom: Color(0xFF140D05),
+              surface: Color(0xCC3A2A14),
+              surfaceAlt: Color(0xE64A3517),
+              border: Color(0x66F2C14E),
+              textPrimary: Color(0xFFFFF6E0),
+              textSecondary: Color(0xFFD8BE8A),
+              suggestedCard: CardAppearance.glass,
+              suggestedNav: NavBarStyle.capsuleDock,
+              suggestedFont: FontFamilyChoice.inter,
+              suggestedCornerRadius: 26.0,
+              suggestedCanvasEffect: CanvasEffectStyle.glowOrbs,
+              suggestedButtonShape: ButtonChipShape.pill,
+              suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+              suggestedIconShape: AppIconShape.circle,
+              suggestedGlassBlur: 18.0,
+              suggestedBorderThickness: 1.0,
+              suggestedShadowDepth: 1.2,
+              useGlow: true,
+            )
+          : const PresetPalette(
+              defaultBrightness: Brightness.light,
+              primary: Color(0xFFD97706),
+              secondary: Color(0xFF8A7A52),
+              accent: Color(0xFFF59E0B),
+              bgTop: Color(0xFFFBF3DF),
+              bgBottom: Color(0xFFF3E7C8),
+              surface: Color(0xF5FFFDF4),
+              surfaceAlt: Color(0xFFF7ECD2),
+              border: Color(0xFFE7D3A1),
+              textPrimary: Color(0xFF3B2A12),
+              textSecondary: Color(0xFF7A6A45),
+              suggestedCard: CardAppearance.elevated,
+              suggestedNav: NavBarStyle.capsuleDock,
+              suggestedFont: FontFamilyChoice.inter,
+              suggestedCornerRadius: 26.0,
+              suggestedCanvasEffect: CanvasEffectStyle.glowOrbs,
+              suggestedButtonShape: ButtonChipShape.pill,
+              suggestedHomeLayout: HomeLayoutStyle.bentoGrid,
+              suggestedIconShape: AppIconShape.circle,
+              suggestedGlassBlur: 16.0,
+              suggestedBorderThickness: 1.0,
+              suggestedShadowDepth: 1.2,
+              useGlow: true,
+              pastelBloom: true,
+            );
   }
 }

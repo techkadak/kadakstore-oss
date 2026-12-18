@@ -116,7 +116,7 @@ KadakStore OSS organizes its entire suite cleanly across **6 main bottom navigat
 <div id="theme-studio" align="center">
   <img src="docs/assets/sec-03-themes.svg" alt="03 · Theme Studio and 120Hz Motion" width="100%" />
   <br /><br />
-  <img src="docs/assets/themes-studio-showcase.jpg" alt="KadakStore OSS 27 Full-UI Themes and Auto-Compacting Liquid Compact Pill Showcase" width="100%" />
+  <img src="docs/assets/themes-studio-showcase.jpg" alt="KadakStore OSS 28 Full-UI Themes and Auto-Compacting Liquid Compact Pill Showcase" width="100%" />
 </div>
 
 <br />
@@ -141,11 +141,11 @@ KadakStore OSS organizes its entire suite cleanly across **6 main bottom navigat
    - **Background & Motion Styles:** `4` Canvas Effects (`Aurora Mesh`, `Cyber Dot Grid`, `Glow Orbs`, `Pure Clean Matte` with continuous 14s ambient drift in [`KadakGradientScaffold`](app/lib/core/widgets/glass_surface.dart)), `4` Spotlight Motions (`3D Rotating Cube`, `Cinema 3D Stack`, `Editorial Deck`, `Classic Parallax`), and `4` Page Transitions (`Cinema Hero Zoom`, `3D Card Flip`, `Smooth Slide`, `Crisp Fade`).
 
 <details>
-<summary><strong>▸ Expand Full Catalog: All 27 Theme Studio Presets & 12 Custom Download Progress Visualizers</strong></summary>
+<summary><strong>▸ Expand Full Catalog: All 28 Theme Studio Presets & 12 Custom Download Progress Visualizers</strong></summary>
 
 <br />
 
-#### Complete Registry of 27 Built-In Full-UI Themes (`ThemePresetId`)
+#### Complete Registry of 28 Built-In Full-UI Themes (`ThemePresetId`)
 
 | # | Theme Name | Aesthetic Direction | # | Theme Name | Aesthetic Direction |
 | :---: | :--- | :--- | :---: | :--- | :--- |
@@ -162,7 +162,7 @@ KadakStore OSS organizes its entire suite cleanly across **6 main bottom navigat
 | `11` | **Minimal Black & White** | Pure monochrome high-contrast focus | `25` | **Focus Aurora Glass** | Indigo-to-peach liquid aurora with frosted bento cards |
 | `12` | **Premium Dynamic** | Time-adaptive horizon tones & sheen | `26` | **Warm Clay 3D** | Warm porcelain glow cards over soft 3D sky clay |
 | `13` | **Neo-Brutalist Lime** | Cream cards, `2px` ink borders & neon lime pop | `27` | **SoRoya Liquid Frost** | Icy lavender-pink liquid glass & auto-compact pill dock |
-| `14` | **Retro Folder Bento** | Folder-tab cards, hard shadows & vibrant icons | | | |
+| `14` | **Retro Folder Bento** | Folder-tab cards, hard shadows & vibrant icons | `28` | **Noor Ramadan Gold** | Warm cream & gold by day, deep evening brown & gold by night |
 
 #### 12 Animated Downloading Progress Visualizers (`DownloadAnimStyle`)
 `Liquid Wave` · `Neon Cyber Pulse` · `Orbital Radar` · `Pixel Equalizer` · `DNA Helix Stream` · `Nitro Speed Gauge` · `Kinetic Dot Wave` · `Data Packet Beam` · `Silk Ribbon` · `Rocket Thrust` · `Brutalist Ink` · `Pulse EKG`
@@ -248,7 +248,7 @@ flowchart TB
     subgraph FLUTTER["Flutter 3 Android App (app/lib/)"]
         direction LR
         NAV["KadakBottomNav + Liquid Compact Pill + 3x3 Dock"]:::ui
-        ENGINE["Theme Studio (27 Presets) + 120Hz Motion Engine"]:::ui
+        ENGINE["Theme Studio (28 Presets) + 120Hz Motion Engine"]:::ui
         MODULES["Discover · Search · Downloads · Kira Cleaner · Daily Streak"]:::ui
         STORAGE["sqflite Cache + SecureStorage + Dio Queue"]:::ui
     end
@@ -322,7 +322,7 @@ kadakstore-oss/
 │   │   ├── core/router/                 # GoRouter shell, page transitions & dock orchestration
 │   │   ├── core/services/               # Starter Packs, Changelog summarizer & power features
 │   │   ├── core/storage/                # LocalDatabase (sqflite) & SettingsController
-│   │   ├── core/theme/                  # 27 presets, KadakDesignTokens & Material You theme engine
+│   │   ├── core/theme/                  # 28 presets, KadakDesignTokens & Material You theme engine
 │   │   ├── core/widgets/                # GlassSurface, KadakBottomNav, DownloadAnimations, LAN Beam
 │   │   └── features/                    # admin, app_details, auth, cleaner, compare, discover,
 │   │                                    # downloads, pulse, search, settings, splash_onboarding,

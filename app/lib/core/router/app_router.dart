@@ -627,129 +627,485 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
   final SelfUpdateInfo info;
   const _InAppUpdatePopupDialog({required this.info});
 
+  /// Strips lightweight Markdown markers so release notes read cleanly as
+  /// plain text in the pop-up (old notes may contain **bold** / `code`).
+  static String _clean(String line) {
+    return line
+        .replaceAllMapped(
+          RegExp(r'\[([^\]]+)\]\([^)]*\)'),
+          (m) => m.group(1) ?? '',
+        )
+        .replaceAll('**', '')
+        .replaceAll('__', '')
+        .replaceAll('`', '')
+        .trim();
+  }
+
+  /// Parses release notes into ordered sections. Markdown headings
+  /// (### Added / ### Kya Naya Hai ...) become section titles instead of
+  /// being dropped; bullets before any heading land in a default section.
+  static Map<String, List<String>> _parseSections(String notes) {
+    final sections = <String, List<String>>{};
+    var current = 'Kya Naya Hai ✨';
+    for (final raw in notes.split('\n')) {
+      final line = raw.trim();
+      if (line.isEmpty) continue;
+      if (line.startsWith('#')) {
+        final heading = _clean(line.replaceFirst(RegExp(r'^#+\s*'), ''));
+        if (heading.isNotEmpty) current = heading;
+        continue;
+      }
+      final item = _clean(line.replaceFirst(RegExp(r'^[-*•]\s*'), ''));
+      if (item.isEmpty) continue;
+      sections.putIfAbsent(current, () => []).add(item);
+    }
+    return sections;
+  }
+
+  static IconData _iconFor(String line) {
+    final l = line.toLowerCase();
+    if (l.contains('theme') || l.contains('palette') || l.contains('colour') || l.contains('color')) {
+      return Icons.palette_rounded;
+    }
+    if (l.contains('sign') || l.contains('sha') || l.contains('security') || l.contains('safe') || l.contains('key')) {
+      return Icons.shield_rounded;
+    }
+    if (l.contains('fix') || l.contains('bug')) return Icons.bug_report_rounded;
+    if (l.contains('speed') || l.contains('performance') || l.contains('fast')) {
+      return Icons.bolt_rounded;
+    }
+    if (l.contains('download')) return Icons.download_rounded;
+    if (l.contains('ui') || l.contains('design') || l.contains('layout') || l.contains('pop-up') || l.contains('popup')) {
+      return Icons.auto_awesome_rounded;
+    }
+    if (l.contains('new') || l.contains('naya') || l.contains('add') || l.contains('feature')) {
+      return Icons.auto_awesome_rounded;
+    }
+    if (l.contains('update')) return Icons.system_update_rounded;
+    return Icons.check_circle_rounded;
+  }
+
+  Widget _chip(BuildContext context, IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _featureRow(BuildContext context, String line) {
+    final tokens = context.tokens;
+    // Split "LEAD: rest" / "LEAD — rest" so the lead reads as a mini-title.
+    String? lead;
+    var rest = line;
+    for (final sep in const [' — ', ': ']) {
+      final at = line.indexOf(sep);
+      if (at > 0 && at <= 48) {
+        lead = line.substring(0, at).trim();
+        rest = line.substring(at + sep.length).trim();
+        break;
+      }
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: tokens.surface.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(tokens.cardRadius),
+        border: Border.all(color: tokens.border.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [tokens.primary, tokens.secondary]),
+              borderRadius: BorderRadius.circular(11),
+              boxShadow: tokens.useGlow
+                  ? [
+                      BoxShadow(
+                        color: tokens.primary.withValues(alpha: 0.45),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(_iconFor(line), size: 16, color: Colors.white),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (lead != null)
+                  Text(
+                    lead,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: tokens.textPrimary,
+                        ),
+                  ),
+                Text(
+                  rest,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        height: 1.35,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(selfUpdaterProvider);
     final tokens = context.tokens;
-
-    final notesLines = info.releaseNotes
-        .split('\n')
-        .map((l) => l.trim().replaceFirst(RegExp(r'^[-*•]\s*'), ''))
-        .where((l) => l.isNotEmpty && !l.startsWith('#'))
-        .take(6)
-        .toList();
+    final sections = _parseSections(info.releaseNotes);
+    final accent = info.isMandatory ? tokens.danger : tokens.primary;
+    final radius = tokens.cardRadius + 8;
 
     return PopScope(
       canPop: !info.isMandatory && !state.downloading,
-      child: AlertDialog(
-        titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: Container(
               decoration: BoxDecoration(
-                color: (info.isMandatory ? tokens.danger : tokens.primary).withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [tokens.bgTop, tokens.bgBottom],
+                ),
+                border: Border.all(color: tokens.border),
+                borderRadius: BorderRadius.circular(radius),
               ),
-              child: Icon(
-                Icons.system_update_rounded,
-                color: info.isMandatory ? tokens.danger : tokens.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    info.isMandatory ? 'Critical Update Ready' : 'App Update Available',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    'v${state.currentVersion} → v${info.latestVersion}',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.primary),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Signed GitHub Release • ${formatBytes(info.apkSizeBytes)}${info.apkSha256 != null ? ' • SHA-256' : ''}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
-              Text("What's New", style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              if (notesLines.isEmpty)
-                const Text('New features, UI improvements, and bug fixes.')
-              else
-                ...notesLines.map(
-                  (line) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
+                  // Gradient header — follows the user's selected theme.
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          accent.withValues(alpha: 0.92),
+                          tokens.secondary.withValues(alpha: 0.92),
+                          tokens.accent.withValues(alpha: 0.85),
+                        ],
+                      ),
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.check_circle_rounded, size: 15, color: tokens.success),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text(line, style: Theme.of(context).textTheme.bodySmall)),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.55),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.rocket_launch_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                info.isMandatory
+                                    ? 'Zaroori Update Aa Gaya! 🚨'
+                                    : 'Naya Update Aa Gaya! 🔥',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.15,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _chip(
+                              context,
+                              Icons.swap_horiz_rounded,
+                              'v${state.currentVersion} → v${info.latestVersion}',
+                              Colors.white,
+                            ),
+                            _chip(
+                              context,
+                              Icons.inventory_2_rounded,
+                              formatBytes(info.apkSizeBytes),
+                              Colors.white,
+                            ),
+                            _chip(
+                              context,
+                              Icons.verified_rounded,
+                              info.apkSha256 != null
+                                  ? 'SHA-256 Verified'
+                                  : 'Signed APK',
+                              Colors.white,
+                            ),
+                            if (info.isMandatory)
+                              _chip(
+                                context,
+                                Icons.priority_high_rounded,
+                                'Mandatory',
+                                Colors.white,
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                ),
-              if (state.downloading) ...[
-                const SizedBox(height: 14),
-                LinearProgressIndicator(value: state.downloadProgress),
-                const SizedBox(height: 6),
-                Text(
-                  '${(state.downloadProgress * 100).toStringAsFixed(0)}% downloading & verifying checksum...',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ],
-              if (state.error != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  state.error!,
-                  style: TextStyle(color: tokens.danger, fontSize: 12),
-                ),
-              ],
-            ],
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (sections.isEmpty)
+                            _featureRow(
+                              context,
+                              'Naye features, UI improvements aur bug fixes ke saath fresh update ready hai.',
+                            )
+                          else
+                            for (final entry in sections.entries) ...[
+                              Text(
+                                entry.key,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w900,
+                                      color: tokens.textPrimary,
+                                    ),
+                              ),
+                              const SizedBox(height: 9),
+                              ...entry.value
+                                  .take(8)
+                                  .map((line) => _featureRow(context, line)),
+                              const SizedBox(height: 8),
+                            ],
+                          if (state.downloading) ...[
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: state.downloadProgress,
+                                minHeight: 10,
+                                backgroundColor:
+                                    tokens.surfaceAlt.withValues(alpha: 0.7),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(accent),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${(state.downloadProgress * 100).toStringAsFixed(0)}% download ho raha hai… checksum verify karke install hoga 🚀',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: tokens.textSecondary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          if (state.error != null) ...[
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: tokens.danger.withValues(alpha: 0.12),
+                                borderRadius:
+                                    BorderRadius.circular(tokens.cardRadius),
+                                border: Border.all(
+                                  color: tokens.danger.withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(Icons.error_rounded,
+                                      size: 17, color: tokens.danger),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      state.error!,
+                                      style: TextStyle(
+                                        color: tokens.danger,
+                                        fontSize: 12.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!state.downloading)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                      child: Row(
+                        children: [
+                          if (!info.isMandatory) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  ref
+                                      .read(selfUpdaterProvider.notifier)
+                                      .dismissDialog();
+                                  Navigator.pop(context);
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                                child: const Text('Baad Mein'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [accent, tokens.secondary],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: tokens.useGlow
+                                    ? [
+                                        BoxShadow(
+                                          color:
+                                              accent.withValues(alpha: 0.45),
+                                          blurRadius: 16,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onPressed: () {
+                                    if (state.downloadedPath != null) {
+                                      ref
+                                          .read(platformServiceProvider)
+                                          .installApk(state.downloadedPath!);
+                                    } else {
+                                      ref
+                                          .read(selfUpdaterProvider.notifier)
+                                          .downloadAndInstallGithubUpdate();
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 12,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          state.downloadedPath != null
+                                              ? Icons.install_mobile_rounded
+                                              : Icons.download_rounded,
+                                          size: 19,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            state.downloadedPath != null
+                                                ? 'Abhi Install Karo'
+                                                : (state.error != null
+                                                    ? 'Phir Try Karo'
+                                                    : 'Abhi Update Karo'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
-        actions: [
-          if (!info.isMandatory && !state.downloading)
-            TextButton(
-              onPressed: () {
-                ref.read(selfUpdaterProvider.notifier).dismissDialog();
-                Navigator.pop(context);
-              },
-              child: const Text('Later'),
-            ),
-          if (!state.downloading)
-            FilledButton.icon(
-              onPressed: () {
-                if (state.downloadedPath != null) {
-                  ref.read(platformServiceProvider).installApk(state.downloadedPath!);
-                } else {
-                  ref.read(selfUpdaterProvider.notifier).downloadAndInstallGithubUpdate();
-                }
-              },
-              icon: Icon(
-                state.downloadedPath != null ? Icons.install_mobile_rounded : Icons.download_rounded,
-                size: 18,
-              ),
-              label: Text(
-                state.downloadedPath != null
-                    ? 'Install Update'
-                    : (state.error != null ? 'Retry Update' : 'Update Now'),
-              ),
-            ),
-        ],
       ),
     );
   }

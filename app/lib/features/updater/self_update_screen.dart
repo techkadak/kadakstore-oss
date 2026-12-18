@@ -113,7 +113,12 @@ class SelfUpdateScreen extends ConsumerWidget {
                     'Size: ${formatBytes(state.availableUpdate!.apkSizeBytes)} • ${state.availableUpdate!.apkSha256 != null ? 'SHA-256 published' : 'Signed APK'}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Kya Naya Hai 🔥',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 8),
                   MarkdownBody(data: state.availableUpdate!.releaseNotes.isEmpty ? 'Bug fixes and performance improvements.' : state.availableUpdate!.releaseNotes),
                   const SizedBox(height: 16),
                   if (state.downloading) ...[

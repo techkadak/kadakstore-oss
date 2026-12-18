@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.3.0] - 2026-12-18
+### Kya Naya Hai 🔥
+- 🎨 NOOR RAMADAN GOLD THEME: Cream aur gold wala royal naya theme aa gaya hai, raat mein deep brown aur gold glow ke saath!
+- ✨ FULL-UI THEMES: Ab theme select karte hi pura app waisa ho jayega — colours, shapes, dock, layout, background sab kuch!
+- 🌙 28 SIGNATURE THEMES: Theme Studio mein ab total 28 mast themes hain, har mood ke liye ek perfect look!
+- 🚀 UPDATE POP-UP BHI NAYA: Ye wala pop-up ab stylish hai aur saaf dikhata hai ki update mein kya-kya naya aaya hai!
+- 🛡️ SAME KEY, SAFE UPDATE: Update hamesha usi authorised key se signed hoga, taaki app ke andar se hi bina dikkat install ho jaye!
+- 🔢 CHHOTI GALTI FIX: Theme Studio mein themes ki ginti ab sahi dikhegi, purana galat number hata diya hai!
+
+### Details
+- **Noor Ramadan Gold (`noorRamadanGold`):** Warm cream & gold surfaces with amber accents in light mode, deep evening brown & gold glass in dark mode — inspired by the Ramadan reference UI. Theme Studio now has **28 presets** total.
+- **Full-UI Theme Apply:** Selecting a theme in Theme Studio (or shuffling a random theme) now applies the preset's complete character — colours, card appearance, nav bar, font, corner radius, canvas effect, button shape, home layout, icon shape, glass blur, border thickness and shadow depth. The reference-photo themes (Warm Clay 3D, SoRoya Liquid Frost, Focus Aurora Glass, Pastel Editorial, Rose Glass Noir, Neo-Brutalist Lime, Berry Cream Velvet, Bauhaus Dotted Studio, Noor Ramadan Gold) each carry distinctive shape/layout values; unrelated preferences (animation, greeting, startup tab) are preserved.
+- **Stylish In-App Update Pop-Up:** Gradient themed header, version/size/SHA chips, section-wise feature cards with icons, styled download progress, and Hinglish actions (Abhi Update Karo / Baad Mein).
+- **Fixed:** Theme Studio heading now shows the real preset count instead of a stale hard-coded number.
+- **Release Signing Safeguard:** The release workflow now fails if the authorised signing-key secrets are missing, instead of silently falling back to debug signing — every release APK is signed with the same authorised key so in-app updates install cleanly over previous versions.
+
 ## [2.2.1] - 2026-12-13
 ### Added — 7 Reference UI Themes & Auto-Compacting Liquid Compact Pill Dock
 - **7 New Reference Full-UI Presets (27 Total in Theme Studio):** Added `Neo-Tactile Glass`, `Pastel Editorial`, `Rose Glass Noir`, `Arc Dial Minimal`, `Focus Aurora Glass`, `Warm Clay 3D`, and `SoRoya Liquid Frost` to `ThemePresetId` & `ThemePresets`, expanding Theme Studio to 27 complete end-to-end themes.

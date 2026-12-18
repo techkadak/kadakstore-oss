@@ -98,20 +98,7 @@ class ThemeStudioScreen extends ConsumerWidget {
             onPressed: () {
               final p = ThemePresetId.values[math.Random().nextInt(ThemePresetId.values.length)];
               final pal = paletteForPreset(p, targetBrightness: Theme.of(context).brightness);
-              _apply(
-                ref,
-                config.copyWith(
-                  preset: p,
-                  themeMode: pal.defaultBrightness == Brightness.light ? ThemeModeChoice.light : ThemeModeChoice.dark,
-                  cardAppearance: pal.suggestedCard,
-                  navBarStyle: pal.suggestedNav,
-                  fontFamily: pal.suggestedFont,
-                  customPrimaryArgb: () => null,
-                  customSecondaryArgb: () => null,
-                  customBackgroundArgb: () => null,
-                  customAccentArgb: () => null,
-                ),
-              );
+              _apply(ref, pal.applyTo(config, p));
             },
             icon: const Icon(Icons.shuffle_rounded),
           ),
@@ -183,7 +170,7 @@ class ThemeStudioScreen extends ConsumerWidget {
           ),
 
           const SizedBox(height: 20),
-          Text('20 Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text('${ThemePresetId.values.length} Signature Themes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -205,20 +192,7 @@ class ThemeStudioScreen extends ConsumerWidget {
               return KadakSurface(
                 padding: const EdgeInsets.all(12),
                 borderColor: selected ? tokens.primary : null,
-                onTap: () => _apply(
-                  ref,
-                  config.copyWith(
-                    preset: preset,
-                    themeMode: p.defaultBrightness == Brightness.light ? ThemeModeChoice.light : ThemeModeChoice.dark,
-                    cardAppearance: p.suggestedCard,
-                    navBarStyle: p.suggestedNav,
-                    fontFamily: p.suggestedFont,
-                    customPrimaryArgb: () => null,
-                    customSecondaryArgb: () => null,
-                    customBackgroundArgb: () => null,
-                    customAccentArgb: () => null,
-                  ),
-                ),
+                onTap: () => _apply(ref, p.applyTo(config, preset)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

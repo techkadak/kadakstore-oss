@@ -6,6 +6,7 @@ import 'package:kadakstore_oss/core/network/github_api_service.dart';
 import 'package:kadakstore_oss/core/services/kadak_power_features.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
+import 'package:kadakstore_oss/core/theme/theme_presets.dart';
 
 void main() {
   test('compareSemVer handles v prefixes and multi-digit segments', () {
@@ -49,8 +50,8 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 27 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 27);
+  test('All 28 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 28);
     expect(DownloadAnimStyle.values.length, 12);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
@@ -72,6 +73,37 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
       expect(tokens, isNotNull);
       expect(tokens!.cardRadius, 18);
     }
+  });
+
+  test('Preset applyTo restyles full UI and preserves unrelated prefs', () {
+    const base = ThemeStudioConfig(
+      customGreetingName: 'Aaku',
+      startupTabIndex: 2,
+      animationIntensity: AnimationIntensity.expressive,
+    );
+    final brutal = paletteForPreset(
+      ThemePresetId.neoBrutalistLime,
+      targetBrightness: Brightness.light,
+    ).applyTo(base, ThemePresetId.neoBrutalistLime);
+    expect(brutal.buttonChipShape, ButtonChipShape.sharpBrutalist);
+    expect(brutal.glassBlurSigma, 0);
+    expect(brutal.borderThickness, greaterThan(2));
+    expect(brutal.homeLayout, HomeLayoutStyle.bentoGrid);
+    expect(brutal.customGreetingName, 'Aaku');
+    expect(brutal.startupTabIndex, 2);
+    expect(brutal.animationIntensity, AnimationIntensity.expressive);
+
+    final noorLight = paletteForPreset(
+      ThemePresetId.noorRamadanGold,
+      targetBrightness: Brightness.light,
+    ).applyTo(base, ThemePresetId.noorRamadanGold);
+    expect(noorLight.themeMode, ThemeModeChoice.light);
+    expect(noorLight.cornerRadius, 26);
+    final noorDark = paletteForPreset(
+      ThemePresetId.noorRamadanGold,
+      targetBrightness: Brightness.dark,
+    ).applyTo(base, ThemePresetId.noorRamadanGold);
+    expect(noorDark.themeMode, ThemeModeChoice.dark);
   });
 
   test('Bundled daily-radar.json asset loads 50+ real GitHub & Play Store OSS apps', () async {

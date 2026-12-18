@@ -27,7 +27,8 @@ enum ThemePresetId {
   arcDialMinimal('Arc Dial Minimal', 'Clean porcelain white with pastel orbital ring accents'),
   focusAuroraGlass('Focus Aurora Glass', 'Indigo-to-peach liquid aurora with frosted bento cards'),
   warmClay3d('Warm Clay 3D', 'Warm porcelain glow cards over soft 3D sky clay'),
-  soroyaLiquidFrost('SoRoya Liquid Frost', 'Icy lavender-pink liquid glass & auto-compact pill dock');
+  soroyaLiquidFrost('SoRoya Liquid Frost', 'Icy lavender-pink liquid glass & auto-compact pill dock'),
+  noorRamadanGold('Noor Ramadan Gold', 'Warm cream & gold by day, deep evening brown & gold by night');
 
   final String label;
   final String description;
