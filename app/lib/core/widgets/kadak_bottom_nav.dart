@@ -145,8 +145,9 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
   }
 
   /// Exact slot widths so the active label always fits: inactive tabs get
-  /// a fixed icon slot, the active tab gets the remaining width (capped).
-  /// With room to spare and labels enabled, every tab shows icon + label.
+  /// a fixed icon-only slot, the active tab expands to icon + label
+  /// (auto-adjust pill). Wide windows keep the same behaviour and centre
+  /// the slots instead of showing every label.
   Widget _buildTabRow(
     BuildContext context,
     KadakDesignTokens tokens,
@@ -155,12 +156,11 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
   ) {
     final count = widget.destinations.length;
     final showLabels = tokens.showNavLabels;
-    final showAllLabels = showLabels && innerWidth >= count * 64;
     final double inactiveWidth;
     final double activeWidth;
-    if (showAllLabels || count <= 1) {
-      inactiveWidth = innerWidth / count;
-      activeWidth = inactiveWidth;
+    if (count <= 1) {
+      inactiveWidth = innerWidth;
+      activeWidth = innerWidth;
     } else {
       final desiredActive = showLabels ? 112.0 : 52.0;
       inactiveWidth = ((innerWidth - desiredActive) / (count - 1)).clamp(
@@ -177,8 +177,10 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
       count,
       (i) => i == widget.currentIndex ? activeWidth : inactiveWidth,
     );
+    final totalWidth = widths.fold<double>(0, (sum, w) => sum + w);
+    final startOffset = math.max(0.0, (innerWidth - totalWidth) / 2);
     final centers = <double>[];
-    var acc = 0.0;
+    var acc = startOffset;
     for (final w in widths) {
       centers.add(acc + w / 2);
       acc += w;
@@ -279,25 +281,31 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
               ),
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(count, (i) {
-              final dest = widget.destinations[i];
-              final active = dragging ? i == preview : i == widget.currentIndex;
-              return Transform.scale(
-                scale: dragging && i == preview ? 1.14 : 1.0,
-                child: _NavTab(
-                  destination: dest,
-                  active: active,
-                  width: widths[i],
-                  compact: compact,
-                  showLabel: showAllLabels || (active && showLabels),
-                  labelBelowIcon: showAllLabels,
-                  enableHaptics: widget.enableHaptics,
-                  onTap: () => widget.onSelect(i),
-                ),
-              );
-            }),
+          Positioned(
+            left: startOffset,
+            top: 0,
+            bottom: 0,
+            width: totalWidth,
+            child: Row(
+              children: List.generate(count, (i) {
+                final dest = widget.destinations[i];
+                final active =
+                    dragging ? i == preview : i == widget.currentIndex;
+                return Transform.scale(
+                  scale: dragging && i == preview ? 1.14 : 1.0,
+                  child: _NavTab(
+                    destination: dest,
+                    active: active,
+                    width: widths[i],
+                    compact: compact,
+                    showLabel: active && showLabels,
+                    labelBelowIcon: false,
+                    enableHaptics: widget.enableHaptics,
+                    onTap: () => widget.onSelect(i),
+                  ),
+                );
+              }),
+            ),
           ),
         ],
       ),
