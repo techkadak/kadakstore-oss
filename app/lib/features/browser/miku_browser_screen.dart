@@ -746,10 +746,10 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         }
         return null;
       },
-      onDownloadStartRequest: (controller, request) async {
+      onDownloadStarting: (controller, request) async {
         final url = request.url.toString();
         final name = request.suggestedFilename ?? '';
-        if (!mounted) return;
+        if (!mounted) return DownloadStartResponse(handled: true);
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -772,6 +772,9 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         if (confirmed == true) {
           await _startDownload(url, suggestedName: name);
         }
+        // The app handles the download itself; the platform must not
+        // start a second one.
+        return DownloadStartResponse(handled: true);
       },
       onCreateWindow: (controller, action) async {
         final url = action.request.url?.toString();
