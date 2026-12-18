@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<defs>
+<radialGradient id="glow" cx="82%" cy="38%" r="55%">
+<stop offset="0%" stop-color="#1E4D0A"/><stop offset="55%" stop-color="#0A1F06"/><stop offset="100%" stop-color="#050806"/>
+</radialGradient>
+<linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="#C6FF4D"/><stop offset="100%" stop-color="#7ED900"/>
+</linearGradient>
+<pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+<path d="M64 0H0V64" fill="none" stroke="#9DFF00" stroke-opacity="0.09"/>
+</pattern>
+</defs>
+<rect width="1280" height="640" fill="url(#glow)"/>
+<rect width="1280" height="640" fill="url(#grid)"/>
+<rect width="1280" height="5" fill="#9DFF00"/><rect y="635" width="1280" height="5" fill="#9DFF00"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="64" y="112" font-size="30" font-weight="800" letter-spacing="6" fill="#9DFF00">TECH KADAK</text>
+<text x="60" y="212" font-size="92" font-weight="900" fill="#FFFFFF">KADAKSTORE</text>
+<text x="60" y="312" font-size="92" font-weight="900" fill="url(#lime)">OSS</text>
+<text x="64" y="372" font-size="28" font-weight="700" letter-spacing="2" fill="#FFFFFF">DISCOVER · VERIFY · INSTALL · MASTER</text>
+<text x="64" y="420" font-size="25" fill="#AAB4AC">Open-source Android app store — 28 themes,</text>
+<text x="64" y="454" font-size="25" fill="#AAB4AC">Miku Browser, liquid-glass UI, in-app updates.</text>
+<rect x="64" y="492" width="452" height="54" rx="27" fill="#0A1608" stroke="#9DFF00" stroke-width="2"/>
+<text x="90" y="527" font-size="23" font-weight="800" fill="#FFFFFF">v2.5.0 · FREE · OPEN SOURCE</text>
+<text x="64" y="592" font-size="22" fill="#AAB4AC">@techkadak · Tech in Hinglish</text>
+</g>
+<g transform="translate(1017,320)">
+<circle r="212" fill="#0B100E" stroke="#9DFF00" stroke-width="5"/>
+<circle r="232" fill="none" stroke="#2CC56F" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 14"/>
+<g transform="translate(0,-38)">
+<path d="M-72 30 a72 72 0 0 1 144 0 z" fill="url(#lime)"/>
+<line x1="-46" y1="-52" x2="-72" y2="-92" stroke="#9DFF00" stroke-width="9" stroke-linecap="round"/>
+<line x1="46" y1="-52" x2="72" y2="-92" stroke="#9DFF00" stroke-width="9" stroke-linecap="round"/>
+<circle cx="-30" cy="-8" r="9" fill="#050806"/><circle cx="30" cy="-8" r="9" fill="#050806"/>
+<rect x="-72" y="42" width="144" height="104" rx="26" fill="url(#lime)"/>
+<rect x="-112" y="48" width="30" height="92" rx="15" fill="url(#lime)"/>
+<rect x="82" y="48" width="30" height="92" rx="15" fill="url(#lime)"/>
+<path d="M0 66 v44 M-20 92 l20 20 20-20" stroke="#050806" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text y="168" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="900" fill="#FFFFFF">KadakStore <tspan fill="#9DFF00">OSS</tspan></text>
+</g>
+</svg>

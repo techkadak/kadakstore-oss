@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520">
+<rect width="1280" height="520" fill="#050806"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="640" y="62" text-anchor="middle" font-size="34" font-weight="800" fill="#FFFFFF">KADAKSTORE <tspan fill="#9DFF00">ARCHITECTURE</tspan></text>
+<g font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+<rect x="60" y="130" width="340" height="130" rx="22" fill="#0B100E" stroke="#9DFF00" stroke-width="2"/>
+<text x="230" y="182">FLUTTER APP</text><text x="230" y="216" font-size="17" font-weight="400" fill="#AAB4AC">Riverpod · go_router · 28 themes</text>
+<rect x="470" y="130" width="340" height="130" rx="22" fill="#0B100E" stroke="#9DFF00" stroke-width="2"/>
+<text x="640" y="182">KOTLIN BRIDGES</text><text x="640" y="216" font-size="17" font-weight="400" fill="#AAB4AC">APK inspector · cleaner · installer</text>
+<rect x="880" y="130" width="340" height="130" rx="22" fill="#0B100E" stroke="#9DFF00" stroke-width="2"/>
+<text x="1050" y="182">ANDROID SYSTEM</text><text x="1050" y="216" font-size="17" font-weight="400" fill="#AAB4AC">PackageInstaller · MediaStore · WebView</text>
+<rect x="60" y="330" width="340" height="130" rx="22" fill="#0B100E" stroke="#2CC56F" stroke-width="2"/>
+<text x="230" y="382">CATALOG</text><text x="230" y="416" font-size="17" font-weight="400" fill="#AAB4AC">GitHub releases · daily radar JSON</text>
+<rect x="470" y="330" width="340" height="130" rx="22" fill="#0B100E" stroke="#2CC56F" stroke-width="2"/>
+<text x="640" y="382">BACKEND</text><text x="640" y="416" font-size="17" font-weight="400" fill="#AAB4AC">Node.js · discovery · PostgreSQL</text>
+<rect x="880" y="330" width="340" height="130" rx="22" fill="#0B100E" stroke="#2CC56F" stroke-width="2"/>
+<text x="1050" y="382">FIREBASE</text><text x="1050" y="416" font-size="17" font-weight="400" fill="#AAB4AC">Auth · Firestore sync · messaging</text>
+</g>
+<g stroke="#9DFF00" stroke-width="3" fill="none">
+<path d="M400 195 H462"/><path d="M810 195 H872"/><path d="M230 260 V322"/><path d="M640 260 V322"/><path d="M1050 260 V322"/>
+</g></g></svg>
