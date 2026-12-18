@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/cleaner_models.dart';
 import '../providers/cleaner_provider.dart';
 import '../widgets/cleaner_anime_mascot.dart';
@@ -29,7 +30,13 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
     _vortexCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_vortexCtrl, context);
   }
 
   @override

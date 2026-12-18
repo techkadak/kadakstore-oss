@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../theme/kadak_theme.dart';
 
 class KadakShimmerBox extends StatefulWidget {
@@ -24,7 +25,13 @@ class _KadakShimmerBoxState extends State<KadakShimmerBox> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1350))..repeat();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1350));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_controller, context);
   }
 
   @override
@@ -37,7 +44,7 @@ class _KadakShimmerBoxState extends State<KadakShimmerBox> with SingleTickerProv
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final radius = widget.borderRadius ?? tokens.cardRadius;
-    if (tokens.animationIntensity.scale == 0) {
+    if (KadakMotion.isReducedMotion(context)) {
       return Container(
         width: widget.width,
         height: widget.height,

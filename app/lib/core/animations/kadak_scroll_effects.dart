@@ -71,18 +71,93 @@ class _KadakScrollRevealState extends State<KadakScrollReveal>
       animation: _curved,
       builder: (context, child) {
         final t = _curved.value;
+        // Settled: hand back the bare child so no Opacity/Transform
+        // layers stay alive for every card while scrolling.
+        if (t >= 1.0) return child!;
         final scale = widget.beginScale + (1.0 - widget.beginScale) * t;
         final dy = (1.0 - t) * widget.slideOffsetY;
         return Opacity(
           opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, dy),
-            child: Transform.scale(scale: scale, child: child),
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..translateByDouble(0.0, dy, 0.0, 1.0)
+              ..scaleByDouble(scale, scale, 1.0, 1.0),
+            child: child,
           ),
         );
       },
       child: widget.child,
     );
+  }
+}
+
+/// Caches an item's offset inside the scroll content so scroll-driven
+/// effects do not call `localToGlobal` (a full ancestor-matrix walk) for
+/// every item on every scroll frame. The cache is measured once, then
+/// per-frame position is pure arithmetic: `contentTop - pixels`.
+/// Invalidated when dependencies change (rotation/theme), when the item
+/// height or viewport size changes, and when scrolling goes idle (so
+/// content shifting above the item is re-measured on the next scroll).
+mixin _CachedScrollGeometry<T extends StatefulWidget> on State<T> {
+  double? _contentTop;
+  double _cachedHeight = -1;
+  double _cachedViewport = -1;
+  ScrollPosition? _listenedPosition;
+
+  void _invalidateGeometry() => _contentTop = null;
+
+  void _watchScrollIdle(ScrollPosition? pos) {
+    if (identical(pos, _listenedPosition)) return;
+    _listenedPosition?.isScrollingNotifier.removeListener(_onScrollIdleChanged);
+    _listenedPosition = pos;
+    pos?.isScrollingNotifier.addListener(_onScrollIdleChanged);
+    _invalidateGeometry();
+  }
+
+  void _onScrollIdleChanged() {
+    if (_listenedPosition?.isScrollingNotifier.value == false) {
+      _invalidateGeometry();
+    }
+  }
+
+  @override
+  void dispose() {
+    _listenedPosition?.isScrollingNotifier.removeListener(_onScrollIdleChanged);
+    super.dispose();
+  }
+
+  /// Normalized -1..1 position of the item centre in the viewport, or
+  /// null when geometry is not measurable yet (pre-layout / detached).
+  double? scrollNorm(
+    ScrollPosition pos, {
+    required double centerFactor,
+    required double rangeFactor,
+  }) {
+    final vpHeight = pos.viewportDimension;
+    if (vpHeight <= 0) return null;
+    final renderObj = context.findRenderObject();
+    if (renderObj is! RenderBox || !renderObj.hasSize || !renderObj.attached) {
+      return null;
+    }
+    if (_contentTop == null ||
+        _cachedHeight != renderObj.size.height ||
+        _cachedViewport != vpHeight) {
+      // One matrix walk per (re)measure, not per frame. Measure the
+      // item top relative to the viewport's render object, then store
+      // its offset inside the scroll content (relativeTop + pixels).
+      final viewportObj = pos.context.storageContext.findRenderObject();
+      if (viewportObj is! RenderBox || !viewportObj.attached) return null;
+      final relativeTop =
+          renderObj.localToGlobal(Offset.zero, ancestor: viewportObj).dy;
+      _contentTop = relativeTop + pos.pixels;
+      _cachedHeight = renderObj.size.height;
+      _cachedViewport = vpHeight;
+    }
+    final itemTopInViewport = _contentTop! - pos.pixels;
+    final itemCenterY = itemTopInViewport + _cachedHeight * 0.5;
+    return ((itemCenterY - vpHeight * centerFactor) / (vpHeight * rangeFactor))
+        .clamp(-1.0, 1.0);
   }
 }
 
@@ -106,13 +181,15 @@ class KadakPerspectiveRollItem extends StatefulWidget {
       _KadakPerspectiveRollItemState();
 }
 
-class _KadakPerspectiveRollItemState extends State<KadakPerspectiveRollItem> {
+class _KadakPerspectiveRollItemState extends State<KadakPerspectiveRollItem>
+    with _CachedScrollGeometry {
   ScrollPosition? _position;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
+    _watchScrollIdle(_position);
   }
 
   @override
@@ -126,34 +203,22 @@ class _KadakPerspectiveRollItemState extends State<KadakPerspectiveRollItem> {
     return AnimatedBuilder(
       animation: pos,
       builder: (context, child) {
-        final renderObj = context.findRenderObject();
-        if (renderObj is! RenderBox || !renderObj.hasSize || !renderObj.attached) {
-          return child!;
-        }
-        final vpHeight = pos.viewportDimension;
-        if (vpHeight <= 0) return child!;
-
-        final topLeft = renderObj.localToGlobal(Offset.zero);
-        final itemCenterY = topLeft.dy + renderObj.size.height * 0.5;
-        final vpCenterY = vpHeight * 0.55;
-        final norm = ((itemCenterY - vpCenterY) / (vpHeight * 0.65)).clamp(-1.0, 1.0);
+        final norm = scrollNorm(pos, centerFactor: 0.55, rangeFactor: 0.65);
+        if (norm == null) return child!;
         final absNorm = norm.abs();
-
-        // Only apply subtle 3D tilt near viewport edges
+        // Near the viewport centre the tilt is invisible; skip the
+        // Transform layer entirely for focused items. No Opacity layer:
+        // scale+tilt carry the depth cue without a saveLayer per card.
+        if (absNorm < 0.04) return child!;
         final tilt = norm * widget.maxTiltRadians * intensity;
         final scale = 1.0 - (absNorm * (1.0 - widget.minScale) * intensity);
-        final opacity = (1.0 - absNorm * 0.18 * intensity).clamp(0.75, 1.0);
-
-        return Opacity(
-          opacity: opacity,
-          child: Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, KadakMotion.perspectiveDepth)
-              ..rotateX(tilt)
-              ..scaleByDouble(scale, scale, 1.0, 1.0),
-            child: child,
-          ),
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, KadakMotion.perspectiveDepth)
+            ..rotateX(tilt)
+            ..scaleByDouble(scale, scale, 1.0, 1.0),
+          child: child,
         );
       },
       child: widget.child,
@@ -177,13 +242,15 @@ class KadakDeckOverlapItem extends StatefulWidget {
   State<KadakDeckOverlapItem> createState() => _KadakDeckOverlapItemState();
 }
 
-class _KadakDeckOverlapItemState extends State<KadakDeckOverlapItem> {
+class _KadakDeckOverlapItemState extends State<KadakDeckOverlapItem>
+    with _CachedScrollGeometry {
   ScrollPosition? _position;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
+    _watchScrollIdle(_position);
   }
 
   @override
@@ -198,26 +265,17 @@ class _KadakDeckOverlapItemState extends State<KadakDeckOverlapItem> {
     return AnimatedBuilder(
       animation: pos,
       builder: (context, child) {
-        final renderObj = context.findRenderObject();
-        if (renderObj is! RenderBox || !renderObj.hasSize || !renderObj.attached) {
-          return child!;
-        }
-        final vpHeight = pos.viewportDimension;
-        if (vpHeight <= 0) return child!;
-        final topLeft = renderObj.localToGlobal(Offset.zero);
-        final centerY = topLeft.dy + renderObj.size.height * 0.5;
-        final norm = ((centerY - vpHeight * 0.52) / (vpHeight * 0.7)).clamp(-1.0, 1.0);
-        final absNorm = norm.abs();
-
+        final norm = scrollNorm(pos, centerFactor: 0.52, rangeFactor: 0.7);
+        if (norm == null || norm.abs() < 0.04) return child!;
         final angleZ = norm * 0.032 * dir * intensity;
-        final scale = 1.0 - (absNorm * 0.055 * intensity);
-
-        return Transform.rotate(
-          angle: angleZ,
-          child: Transform.scale(
-            scale: scale,
-            child: child,
-          ),
+        final scale = 1.0 - (norm.abs() * 0.055 * intensity);
+        // Single merged transform instead of nested rotate+scale layers.
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..rotateZ(angleZ)
+            ..scaleByDouble(scale, scale, 1.0, 1.0),
+          child: child,
         );
       },
       child: widget.child,
@@ -287,9 +345,12 @@ class _KadakCarousel3DState extends State<KadakCarousel3D> {
             );
           }
 
+          // Child is built once per PageView item, outside the
+          // AnimatedBuilder: page ticks only recompute the transform,
+          // never the card content (images, text) inside.
           return AnimatedBuilder(
             animation: _ctrl,
-            builder: (context, _) {
+            builder: (context, child) {
               final page = _ctrl.hasClients && _ctrl.position.haveDimensions
                   ? (_ctrl.page ?? _focusedIndex.toDouble())
                   : _focusedIndex.toDouble();
@@ -300,33 +361,24 @@ class _KadakCarousel3DState extends State<KadakCarousel3D> {
               final tiltZ = delta * 0.055 * intensity;
               final rotateY = delta * 0.16 * intensity;
               final dy = absDelta * 8.0 * intensity;
-              final opacity = (1.0 - absDelta * 0.22 * intensity).clamp(0.65, 1.0);
 
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                  child: Opacity(
-                    opacity: opacity,
-                    child: Transform.translate(
-                      offset: Offset(0, dy),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, KadakMotion.perspectiveDepth)
-                          ..rotateY(rotateY)
-                          ..rotateZ(tiltZ)
-                          ..scaleByDouble(scale, scale, 1.0, 1.0),
-                        child: widget.itemBuilder(
-                          context,
-                          index,
-                          absDelta < 0.35,
-                        ),
-                      ),
-                    ),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, KadakMotion.perspectiveDepth)
+                      ..translateByDouble(0.0, dy, 0.0, 1.0)
+                      ..rotateY(rotateY)
+                      ..rotateZ(tiltZ)
+                      ..scaleByDouble(scale, scale, 1.0, 1.0),
+                    child: child,
                   ),
                 ),
               );
             },
+            child: widget.itemBuilder(context, index, index == _focusedIndex),
           );
         },
       ),

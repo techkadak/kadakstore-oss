@@ -52,6 +52,7 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
               }
               final app = filtered[idx - 1];
               return ListTile(
+                key: ValueKey('compare-pick-${app.id}'),
                 leading: AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 42),
                 title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('${app.category} • ★ ${formatCompactCount(app.stars)}'),
@@ -66,9 +67,8 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider);
+    final apps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
     final tokens = context.tokens;
-    final apps = catalog.allKnownApps;
 
     final left = apps.where((a) => a.id == _leftId).firstOrNull ?? (apps.isNotEmpty ? apps.first : null);
     final right = apps.where((a) => a.id == _rightId).firstOrNull ??
@@ -79,7 +79,12 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
       body: left == null || right == null
           ? const Center(child: Text('Load catalog apps first to compare.'))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+              padding: EdgeInsets.fromLTRB(
+                (MediaQuery.sizeOf(context).width - 860).clamp(32.0, double.infinity) / 2,
+                8,
+                (MediaQuery.sizeOf(context).width - 860).clamp(32.0, double.infinity) / 2,
+                40,
+              ),
               children: [
                 Row(
                   children: [

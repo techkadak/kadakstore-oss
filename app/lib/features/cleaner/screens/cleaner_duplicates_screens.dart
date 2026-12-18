@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/widgets/kadak_responsive_grid.dart';
 import '../models/cleaner_models.dart';
 import '../providers/cleaner_provider.dart';
 import '../widgets/cleaner_action_helper.dart';
@@ -269,16 +270,18 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: group.items.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: kadakResponsiveGridDelegate(
+                maxCrossAxisExtent: 200,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
                 childAspectRatio: 0.92,
+                textScale: MediaQuery.textScalerOf(context).scale(1),
               ),
               itemBuilder: (context, idx) {
                 final item = group.items[idx];
                 final selected = selectedIds.contains(item.id);
                 return GestureDetector(
+                  key: ValueKey('dup-${item.id}'),
                   onTap: () => onToggle(item.id),
                   onLongPress: () =>
                       showCleanerFilePreviewSheet(context, ref, item),

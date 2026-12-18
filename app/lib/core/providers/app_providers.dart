@@ -316,7 +316,7 @@ class CatalogState {
   final String dataSource; // cache | github | backend
   final DateTime? lastSyncedAt;
 
-  const CatalogState({
+  CatalogState({
     this.feed = const DiscoverFeed(),
     this.favoriteIds = const {},
     this.collections = const [],
@@ -329,17 +329,33 @@ class CatalogState {
     this.error,
     this.dataSource = 'cache',
     this.lastSyncedAt,
-  });
+    List<StoreApp>? allKnownAppsCache,
+    List<StoreApp>? appsWithUpdatesCache,
+  })  : _allKnownAppsCache = allKnownAppsCache,
+        _appsWithUpdatesCache = appsWithUpdatesCache;
+
+  // Derived-list caches. Identity-stable while [feed]/[installedPackages]
+  // are unchanged, so Riverpod `.select()` on these getters does not
+  // rebuild watchers on unrelated state ticks (loading, favorites, ...).
+  // [copyWith] only carries a cache forward when its inputs are identical.
+  List<StoreApp>? _allKnownAppsCache;
+  List<StoreApp>? _appsWithUpdatesCache;
 
   List<StoreApp> get appsWithUpdates {
-    return allKnownApps.where((app) {
+    final cached = _appsWithUpdatesCache;
+    if (cached != null) return cached;
+    final result = List<StoreApp>.unmodifiable(allKnownApps.where((app) {
       if (app.packageName == null || app.latestVersion == null || !app.downloadAvailable) return false;
       final inst = installedPackages[app.packageName!];
       return inst != null && compareSemVer(app.latestVersion!, inst.versionName) > 0;
-    }).toList();
+    }));
+    _appsWithUpdatesCache = result;
+    return result;
   }
 
   List<StoreApp> get allKnownApps {
+    final cached = _allKnownAppsCache;
+    if (cached != null) return cached;
     final map = <String, StoreApp>{};
     for (final list in [
       feed.spotlight,
@@ -355,7 +371,9 @@ class CatalogState {
         map[a.id] = a;
       }
     }
-    return map.values.toList();
+    final result = List<StoreApp>.unmodifiable(map.values);
+    _allKnownAppsCache = result;
+    return result;
   }
 
   CatalogState copyWith({
@@ -385,6 +403,13 @@ class CatalogState {
         error: error != null ? error() : this.error,
         dataSource: dataSource ?? this.dataSource,
         lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+        // Invalidate derived caches exactly when their inputs change.
+        allKnownAppsCache: identical(feed ?? this.feed, this.feed) ? _allKnownAppsCache : null,
+        appsWithUpdatesCache:
+            identical(feed ?? this.feed, this.feed) &&
+                    identical(installedPackages ?? this.installedPackages, this.installedPackages)
+                ? _appsWithUpdatesCache
+                : null,
       );
 }
 
@@ -396,7 +421,7 @@ class CatalogController extends StateNotifier<CatalogState> {
   final Ref _ref;
 
   CatalogController(this._db, this._github, this._backend, this._platform, this._ref)
-      : super(const CatalogState());
+      : super(CatalogState());
 
   Future<void> init() async {
     final favs = await _db.getLocalFavorites();

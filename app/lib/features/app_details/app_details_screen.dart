@@ -16,6 +16,7 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_responsive_grid.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/screens/streak_celebration_screen.dart';
@@ -87,19 +88,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   void _openFullscreenScreenshot(List<String> shots, int initialIndex) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-          body: PageView.builder(
-            controller: PageController(initialPage: initialIndex),
-            itemCount: shots.length,
-            itemBuilder: (_, idx) => InteractiveViewer(
-              child: Center(
-                child: CachedNetworkImage(imageUrl: shots[idx], fit: BoxFit.contain),
-              ),
-            ),
-          ),
-        ),
+        builder: (_) => _FullscreenScreenshots(shots: shots, initialIndex: initialIndex),
       ),
     );
   }
@@ -123,7 +112,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     final titleCtrl = TextEditingController();
     final bodyCtrl = TextEditingController();
 
-    await showDialog<void>(
+    try {
+      await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -160,12 +150,16 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             FilledButton(
               onPressed: () async {
+                // Capture before pop: controllers are disposed when
+                // the dialog future completes.
+                final title = titleCtrl.text.trim();
+                final body = bodyCtrl.text.trim();
                 Navigator.pop(ctx);
                 await ref.read(catalogProvider.notifier).postAppReview(
                       appId: app.id,
                       rating: rating,
-                      title: titleCtrl.text.trim(),
-                      body: bodyCtrl.text.trim(),
+                      title: title,
+                      body: body,
                       appVersion: app.latestVersion ?? '',
                     );
                 _hydrate();
@@ -174,8 +168,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             ),
           ],
         ),
-      ),
-    );
+        ),
+      );
+    } finally {
+      titleCtrl.dispose();
+      bodyCtrl.dispose();
+    }
   }
 
   Future<void> _openAddToCollectionSheet(StoreApp app) async {
@@ -186,7 +184,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     }
     final collections = ref.read(catalogProvider).collections;
     final nameCtrl = TextEditingController();
-    await showModalBottomSheet<void>(
+    try {
+      await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(20),
@@ -231,75 +230,24 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             ),
           ],
         ),
-      ),
-    );
+        ),
+      );
+    } finally {
+      nameCtrl.dispose();
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final app = _app;
-    final tokens = context.tokens;
-    final catalog = ref.watch(catalogProvider);
-    final downloads = ref.watch(downloadManagerProvider);
 
-    if (app == null) {
-      return KadakGradientScaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    final isFav = catalog.favoriteIds.contains(app.id);
-    final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
-    final hasUpdate = installed != null &&
-        app.latestVersion != null &&
-        compareSemVer(app.latestVersion!, installed.versionName) > 0;
-    final activeTask = downloads.where((t) => t.appId == app.id).firstOrNull;
-    final inspectedPermissions = (activeTask?.detectedPermissions.isNotEmpty == true)
-        ? activeTask!.detectedPermissions
-        : app.permissions;
-
-    return KadakGradientScaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            actions: [
-              IconButton(
-                tooltip: 'Save to collection',
-                onPressed: () => _openAddToCollectionSheet(app),
-                icon: const Icon(Icons.playlist_add_rounded),
-              ),
-              IconButton(
-                tooltip: 'Favorite',
-                onPressed: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
-                icon: Icon(
-                  isFav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                  color: isFav ? tokens.primary : null,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Compare app',
-                onPressed: () => context.push('/compare?left=${app.id}'),
-                icon: const Icon(Icons.compare_arrows_rounded),
-              ),
-              IconButton(
-                tooltip: 'Share Poster Card & QR',
-                onPressed: () => showSharePosterSheet(context, app),
-                icon: const Icon(Icons.share_rounded),
-              ),
-            ],
-          ),
-          if (_loadingDetails)
-            const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Hero Summary Card
+  Widget _buildHeroCard(
+    BuildContext context, {
+    required StoreApp app,
+    required KadakDesignTokens tokens,
+    required InstalledPackageInfo? installed,
+    required bool hasUpdate,
+    required DownloadTaskItem? activeTask,
+    required ({int sdk, List<String> abis}) device,
+  }) {
+    return // Hero Summary Card
                   KadakSurface(
                     padding: const EdgeInsets.all(18),
                     child: Column(
@@ -389,13 +337,13 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: (app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                            color: (app.minSdk == null || app.minSdk! <= device.sdk
                                     ? tokens.success
                                     : tokens.danger)
                                 .withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: (app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                              color: (app.minSdk == null || app.minSdk! <= device.sdk
                                       ? tokens.success
                                       : tokens.danger)
                                   .withValues(alpha: 0.4),
@@ -404,20 +352,20 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                           child: Row(
                             children: [
                               Icon(
-                                app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                app.minSdk == null || app.minSdk! <= device.sdk
                                     ? Icons.check_circle_rounded
                                     : Icons.warning_amber_rounded,
                                 size: 17,
-                                color: app.minSdk == null || app.minSdk! <= catalog.deviceSdk
+                                color: app.minSdk == null || app.minSdk! <= device.sdk
                                     ? tokens.success
                                     : tokens.danger,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  app.minSdk == null || app.minSdk! <= catalog.deviceSdk
-                                      ? 'Compatible with your device (API ${catalog.deviceSdk} • ${catalog.deviceAbis.firstOrNull ?? 'arm64-v8a'})'
-                                      : 'Requires Android API ${app.minSdk}+ (Device: API ${catalog.deviceSdk})',
+                                  app.minSdk == null || app.minSdk! <= device.sdk
+                                      ? 'Compatible with your device (API ${device.sdk} • ${device.abis.firstOrNull ?? 'arm64-v8a'})'
+                                      : 'Requires Android API ${app.minSdk}+ (Device: API ${device.sdk})',
                                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                         color: tokens.textPrimary,
                                         fontWeight: FontWeight.w600,
@@ -511,15 +459,32 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                         ],
                       ],
                     ),
-                  ),
+                  );
+  }
 
-                  // Screenshots Gallery (Video 4: 3D Stamp Carousel)
-                  if (app.screenshots.isNotEmpty) ...[
+  Widget _buildScreenshots(
+    BuildContext context, {
+    required StoreApp app,
+    required KadakDesignTokens tokens,
+  }) {
+    if (app.screenshots.isEmpty) return const SizedBox.shrink();
+    final media = MediaQuery.of(context);
+    // Landscape phones are short: cap carousel height to the viewport.
+    final carouselHeight = media.size.height < 500
+        ? (media.size.height * 0.52).clamp(170.0, 256.0)
+        : 256.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final decodeWidth =
+            (constraints.maxWidth * 0.68 * media.devicePixelRatio).round().clamp(120, 1200);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
                     const SizedBox(height: 20),
                     Text('Screenshots', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 10),
                     KadakCarousel3D(
-                      height: 256,
+                      height: carouselHeight,
                       viewportFraction: 0.68,
                       itemCount: app.screenshots.length,
                       itemBuilder: (_, idx, isFocused) => GestureDetector(
@@ -541,15 +506,131 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             borderRadius: BorderRadius.circular(tokens.cardRadius * 0.8),
                             child: CachedNetworkImage(
                               imageUrl: app.screenshots[idx],
-                              height: 244,
+                              height: carouselHeight - 12,
                               fit: BoxFit.cover,
+                              // Decode at display size, not full res.
+                              memCacheWidth: decodeWidth,
+                              placeholder: (_, _) => SizedBox(
+                                height: carouselHeight - 12,
+                                child: const Center(child: CircularProgressIndicator()),
+                              ),
                               errorWidget: (_, _, _) => const SizedBox.shrink(),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = _app;
+    final tokens = context.tokens;
+    // Granular: only this app's favorite/installed/download slices.
+    // Another app's download progress must not rebuild this screen.
+    final isFav = ref.watch(
+      catalogProvider.select((c) => app != null && c.favoriteIds.contains(app.id)),
+    );
+    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
+    final device = ref.watch(
+      catalogProvider.select((c) => (sdk: c.deviceSdk, abis: c.deviceAbis)),
+    );
+    final activeTask = ref.watch(
+      downloadManagerProvider.select(
+        (tasks) => app == null ? null : tasks.where((t) => t.appId == app.id).firstOrNull,
+      ),
+    );
+
+    if (app == null) {
+      return KadakGradientScaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
+    final hasUpdate = installed != null &&
+        app.latestVersion != null &&
+        compareSemVer(app.latestVersion!, installed.versionName) > 0;
+    final inspectedPermissions = (activeTask?.detectedPermissions.isNotEmpty == true)
+        ? activeTask!.detectedPermissions
+        : app.permissions;
+
+    return KadakGradientScaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            actions: [
+              IconButton(
+                tooltip: 'Save to collection',
+                onPressed: () => _openAddToCollectionSheet(app),
+                icon: const Icon(Icons.playlist_add_rounded),
+              ),
+              IconButton(
+                tooltip: 'Favorite',
+                onPressed: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                icon: Icon(
+                  isFav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  color: isFav ? tokens.primary : null,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Compare app',
+                onPressed: () => context.push('/compare?left=${app.id}'),
+                icon: const Icon(Icons.compare_arrows_rounded),
+              ),
+              IconButton(
+                tooltip: 'Share Poster Card & QR',
+                onPressed: () => showSharePosterSheet(context, app),
+                icon: const Icon(Icons.share_rounded),
+              ),
+            ],
+          ),
+          if (_loadingDetails)
+            const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Hero + screenshots: two-pane on wide/landscape,
+                  // stacked on phones.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final hero = _buildHeroCard(
+                        context,
+                        app: app,
+                        tokens: tokens,
+                        installed: installed,
+                        hasUpdate: hasUpdate,
+                        activeTask: activeTask,
+                        device: device,
+                      );
+                      final screenshots = _buildScreenshots(context, app: app, tokens: tokens);
+                      if (kadakIsWideLayout(constraints.maxWidth) &&
+                          app.screenshots.isNotEmpty) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 5, child: hero),
+                            const SizedBox(width: 16),
+                            Expanded(flex: 4, child: screenshots),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [hero, screenshots],
+                      );
+                    },
+                  ),
 
                   // Video Preview when real video exists
                   if (_videoReady && _videoCtrl != null) ...[
@@ -800,11 +881,18 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          Builder(builder: (context) {
+                          Consumer(builder: (context, ref, _) {
                             final streakCtrl = ref.read(streakProvider.notifier);
-                            final streakState = ref.watch(streakProvider);
                             final guideId = 'app_guide_${app.id}';
-                            final studied = streakState.profile.completedLessonIds.contains(guideId);
+                            final streakSlice = ref.watch(
+                              streakProvider.select(
+                                (st) => (
+                                  studied: st.profile.completedLessonIds.contains(guideId),
+                                  canFreeze: st.healthEvaluation().canUseFreezeToRecover,
+                                ),
+                              ),
+                            );
+                            final studied = streakSlice.studied;
                             return FilledButton.tonalIcon(
                               onPressed: studied
                                   ? null
@@ -814,7 +902,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                         activityId: guideId,
                                         title: '${app.name} Detailed Guide',
                                         category: 'Open-Source Apps',
-                                        applyFreezeIfMissedOneDay: streakState.healthEvaluation().canUseFreezeToRecover,
+                                        applyFreezeIfMissedOneDay: streakSlice.canFreeze,
                                       );
                                       if (!context.mounted || out.alreadyCompletedActivity) return;
                                       await Navigator.of(context).push(
@@ -1002,6 +1090,60 @@ class _StatBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Fullscreen screenshot pager. Owns (and disposes) its PageController
+/// and caps image decode to the physical screen width instead of
+/// decoding full-resolution screenshots into memory.
+class _FullscreenScreenshots extends StatefulWidget {
+  final List<String> shots;
+  final int initialIndex;
+  const _FullscreenScreenshots({required this.shots, required this.initialIndex});
+
+  @override
+  State<_FullscreenScreenshots> createState() => _FullscreenScreenshotsState();
+}
+
+class _FullscreenScreenshotsState extends State<_FullscreenScreenshots> {
+  late final PageController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final decodeWidth = (media.size.width * media.devicePixelRatio).round();
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      body: PageView.builder(
+        controller: _ctrl,
+        itemCount: widget.shots.length,
+        itemBuilder: (_, idx) => InteractiveViewer(
+          child: Center(
+            child: CachedNetworkImage(
+              imageUrl: widget.shots[idx],
+              fit: BoxFit.contain,
+              memCacheWidth: decodeWidth,
+              placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+              errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white54),
+            ),
+          ),
+        ),
       ),
     );
   }

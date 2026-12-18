@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/streak_models.dart';
 import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
@@ -58,7 +59,7 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
   void initState() {
     super.initState();
     _sound = ref.read(streakSoundProvider.notifier);
-    _idleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
+    _idleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
     _openCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
     _cards = _buildCards(widget.chest);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -66,7 +67,7 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
       _sound.play(StreakSoundId.chestAppear, bypassCooldown: true);
       _sound.startBgm(StreakSoundId.bgmTreasureChest);
       _shakeTimer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
-        if (mounted && !_isOpened) {
+        if (mounted && !_isOpened && TickerMode.valuesOf(context).enabled) {
           _sound.play(StreakSoundId.chestShake);
         }
       });
@@ -158,6 +159,12 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
       _sound.play(StreakSoundId.uiPopupClose);
       Navigator.of(context).pop();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_idleCtrl, context);
   }
 
   @override

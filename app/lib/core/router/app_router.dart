@@ -34,6 +34,8 @@ import '../../features/search/search_screen.dart';
 import '../../features/updater/self_update_screen.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
+import '../responsive/kadak_breakpoints.dart';
+import '../responsive/kadak_responsive_tokens.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
 import '../widgets/expandable_dock_menu.dart';
@@ -109,8 +111,23 @@ final appRouter = GoRouter(
       path: '/onboarding',
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const OnboardingScreen()),
     ),
-    StatefulShellRoute.indexedStack(
+    StatefulShellRoute(
       builder: (context, state, navigationShell) => _MainNavigationShell(navigationShell: navigationShell),
+      // IndexedStack keeps every branch alive (state preserved), but
+      // TickerMode mutes tickers in inactive branches so their
+      // animations/ambient effects stop burning frames off-screen.
+      navigatorContainerBuilder: (context, navigationShell, children) {
+        return IndexedStack(
+          index: navigationShell.currentIndex,
+          children: [
+            for (var i = 0; i < children.length; i++)
+              TickerMode(
+                enabled: i == navigationShell.currentIndex,
+                child: children[i],
+              ),
+          ],
+        );
+      },
       branches: [
         StatefulShellBranch(
           routes: [
@@ -425,6 +442,73 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
     }
   }
 
+  /// Branch index of the Miku Browser tab.
+  static const int _browserBranchIndex = 6;
+
+  void _toggleMenu() {
+    final nextOpen = !_menuOpen;
+    ref.read(streakSoundProvider.notifier).play(
+          nextOpen ? StreakSoundId.uiPopupOpen : StreakSoundId.uiPopupClose,
+        );
+    setState(() => _menuOpen = nextOpen);
+  }
+
+  void _selectBranch(int index) {
+    if (_menuOpen) {
+      setState(() => _menuOpen = false);
+    }
+    if (index != widget.navigationShell.currentIndex) {
+      ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTabSwitch);
+    } else {
+      ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTap);
+    }
+    widget.navigationShell.goBranch(
+      index,
+      initialLocation: index == widget.navigationShell.currentIndex,
+    );
+  }
+
+  List<KadakNavDestination> _destinations(int activeCount) {
+    return [
+      const KadakNavDestination(
+        icon: Icons.explore_outlined,
+        activeIcon: Icons.explore_rounded,
+        label: 'Discover',
+      ),
+      const KadakNavDestination(
+        icon: Icons.search_rounded,
+        activeIcon: Icons.manage_search_rounded,
+        label: 'Search',
+      ),
+      KadakNavDestination(
+        icon: Icons.download_outlined,
+        activeIcon: Icons.download_done_rounded,
+        label: 'Downloads',
+        badgeCount: activeCount,
+      ),
+      const KadakNavDestination(
+        icon: Icons.tune_outlined,
+        activeIcon: Icons.tune_rounded,
+        label: 'Hub',
+      ),
+      const KadakNavDestination(
+        icon: Icons.cleaning_services_outlined,
+        activeIcon: Icons.cleaning_services_rounded,
+        label: 'Cleaner',
+      ),
+      const KadakNavDestination(
+        icon: Icons.local_fire_department_outlined,
+        activeIcon: Icons.local_fire_department_rounded,
+        label: 'Streak',
+      ),
+      const KadakNavDestination(
+        icon: Icons.language_outlined,
+        activeIcon: Icons.language_rounded,
+        label: 'Browser',
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<SelfUpdateState>(selfUpdaterProvider, (prev, next) {
@@ -432,7 +516,10 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
     });
 
     final tasks = ref.watch(downloadManagerProvider);
-    final prefs = ref.watch(settingsProvider);
+    // Only rebuild the shell when haptics preference changes, not on
+    // every settings/theme update.
+    final hapticFeedback =
+        ref.watch(settingsProvider.select((p) => p.hapticFeedback));
     final activeCount = tasks
         .where((t) =>
             t.status == DownloadStatus.downloading ||
@@ -446,21 +533,39 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             t.status == DownloadStatus.paused)
         .firstOrNull;
     final tokens = context.tokens;
+    final currentIndex = widget.navigationShell.currentIndex;
+    final destinations = _destinations(activeCount);
 
-    return KadakGradientScaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(child: widget.navigationShell),
-          if (liveTask != null)
-            Positioned(
-              left: 18,
-              right: 18,
-              bottom: 92,
-              child: SafeArea(
-                top: false,
+    // Navigation chrome policy: side rail in landscape / expanded /
+    // large windows, floating pill in portrait phones. This is also the
+    // Browser branch policy — landscape gets the rail so web content
+    // keeps its height next to the browser toolbar, portrait keeps the
+    // pill. Never both.
+    final size = MediaQuery.sizeOf(context);
+    final useRail =
+        KadakBreakpoints.navTypeForSize(size.width, size.height) ==
+            KadakNavType.navigationRail;
+
+    final content = Stack(
+      children: [
+        Positioned.fill(child: widget.navigationShell),
+        // Floating download pill. Hidden on the Browser branch so it
+        // never overlaps the browser toolbar/bottom bar (the Downloads
+        // tab badge still shows progress there).
+        if (liveTask != null && currentIndex != _browserBranchIndex)
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: KadakInsets.floatingBottomOffset(context),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
                 child: KadakSurface(
+                  blur: true,
                   borderRadius: 999,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   onTap: () => widget.navigationShell.goBranch(2),
                   child: Row(
                     children: [
@@ -468,7 +573,9 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                          value: liveTask.status == DownloadStatus.verifying ? null : liveTask.progress,
+                          value: liveTask.status == DownloadStatus.verifying
+                              ? null
+                              : liveTask.progress,
                           strokeWidth: 2.6,
                           color: tokens.primary,
                         ),
@@ -483,16 +590,19 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
                                   : 'Downloading ${liveTask.appName} • ${(liveTask.progress * 100).toStringAsFixed(0)}%',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700),
                         ),
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
-                          final mgr = ref.read(downloadManagerProvider.notifier);
+                          final mgr =
+                              ref.read(downloadManagerProvider.notifier);
                           if (liveTask.status == DownloadStatus.downloading) {
                             mgr.pauseDownload(liveTask.id);
-                          } else if (liveTask.status == DownloadStatus.paused) {
+                          } else if (liveTask.status ==
+                              DownloadStatus.paused) {
                             mgr.resumeDownload(liveTask.id);
                           }
                         },
@@ -509,130 +619,101 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
                 ),
               ),
             ),
-          ExpandableDockMenuOverlay(
-            visible: _menuOpen,
-            onDismiss: () => setState(() => _menuOpen = false),
-            actions: [
-              ExpandableMenuAction(
-                icon: Icons.bolt_rounded,
-                label: 'Pulse Feed',
-                onTap: () => context.push('/pulse'),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.compare_arrows_rounded,
-                label: 'Compare',
-                onTap: () => context.push('/compare'),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.track_changes_rounded,
-                label: 'Orbital Vault',
-                onTap: () {
-                  final cat = ref.read(catalogProvider);
-                  final saved = cat.allKnownApps.where((a) => cat.favoriteIds.contains(a.id)).toList();
-                  showOrbitalBookmarkVaultSheet(context, saved, cat.allKnownApps);
-                },
-              ),
-              ExpandableMenuAction(
-                icon: Icons.casino_outlined,
-                label: 'Surprise Me',
-                onTap: () {
-                  final pool = ref.read(catalogProvider).allKnownApps;
-                  if (pool.isEmpty) return;
-                  final pick = pool[math.Random().nextInt(pool.length)];
-                  context.push('/app/${pick.id}', extra: pick);
-                },
-              ),
-              ExpandableMenuAction(
-                icon: Icons.bar_chart_rounded,
-                label: 'Stats & XP',
-                onTap: () => showExplorerBadgesSheet(context, ref),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.palette_outlined,
-                label: 'Themes',
-                onTap: () => context.push('/theme-studio'),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.auto_awesome_rounded,
-                label: 'App Tour',
-                onTap: () => context.go('/onboarding'),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.system_update_rounded,
-                label: 'App Update',
-                onTap: () => context.push('/self-update'),
-              ),
-              ExpandableMenuAction(
-                icon: Icons.person_outline_rounded,
-                label: 'Account',
-                onTap: () => context.push('/auth'),
-              ),
-            ],
           ),
-        ],
-      ),
-      bottomNavigationBar: KadakBottomNav(
-        currentIndex: widget.navigationShell.currentIndex,
-        enableHaptics: prefs.hapticFeedback,
-        menuOpen: _menuOpen,
-        onMenuToggle: () {
-          final nextOpen = !_menuOpen;
-          ref.read(streakSoundProvider.notifier).play(
-                nextOpen ? StreakSoundId.uiPopupOpen : StreakSoundId.uiPopupClose,
-              );
-          setState(() => _menuOpen = nextOpen);
-        },
-        onSelect: (index) {
-          if (_menuOpen) setState(() => _menuOpen = false);
-          if (index != widget.navigationShell.currentIndex) {
-            ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTabSwitch);
-          } else {
-            ref.read(streakSoundProvider.notifier).play(StreakSoundId.uiTap);
-          }
-          widget.navigationShell.goBranch(
-            index,
-            initialLocation: index == widget.navigationShell.currentIndex,
-          );
-        },
-        destinations: [
-          const KadakNavDestination(
-            icon: Icons.explore_outlined,
-            activeIcon: Icons.explore_rounded,
-            label: 'Discover',
-          ),
-          const KadakNavDestination(
-            icon: Icons.search_rounded,
-            activeIcon: Icons.manage_search_rounded,
-            label: 'Search',
-          ),
-          KadakNavDestination(
-            icon: Icons.download_outlined,
-            activeIcon: Icons.download_done_rounded,
-            label: 'Downloads',
-            badgeCount: activeCount,
-          ),
-          const KadakNavDestination(
-            icon: Icons.tune_outlined,
-            activeIcon: Icons.tune_rounded,
-            label: 'Hub',
-          ),
-          const KadakNavDestination(
-            icon: Icons.cleaning_services_outlined,
-            activeIcon: Icons.cleaning_services_rounded,
-            label: 'Cleaner',
-          ),
-          const KadakNavDestination(
-            icon: Icons.local_fire_department_outlined,
-            activeIcon: Icons.local_fire_department_rounded,
-            label: 'Streak',
-          ),
-          const KadakNavDestination(
-            icon: Icons.language_outlined,
-            activeIcon: Icons.language_rounded,
-            label: 'Browser',
-          ),
-        ],
-      ),
+        ExpandableDockMenuOverlay(
+          visible: _menuOpen,
+          onDismiss: () => setState(() => _menuOpen = false),
+          actions: [
+            ExpandableMenuAction(
+              icon: Icons.bolt_rounded,
+              label: 'Pulse Feed',
+              onTap: () => context.push('/pulse'),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.compare_arrows_rounded,
+              label: 'Compare',
+              onTap: () => context.push('/compare'),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.track_changes_rounded,
+              label: 'Orbital Vault',
+              onTap: () {
+                final cat = ref.read(catalogProvider);
+                final saved = cat.allKnownApps
+                    .where((a) => cat.favoriteIds.contains(a.id))
+                    .toList();
+                showOrbitalBookmarkVaultSheet(
+                    context, saved, cat.allKnownApps);
+              },
+            ),
+            ExpandableMenuAction(
+              icon: Icons.casino_outlined,
+              label: 'Surprise Me',
+              onTap: () {
+                final pool = ref.read(catalogProvider).allKnownApps;
+                if (pool.isEmpty) {
+                  return;
+                }
+                final pick = pool[math.Random().nextInt(pool.length)];
+                context.push('/app/${pick.id}', extra: pick);
+              },
+            ),
+            ExpandableMenuAction(
+              icon: Icons.bar_chart_rounded,
+              label: 'Stats & XP',
+              onTap: () => showExplorerBadgesSheet(context, ref),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.palette_outlined,
+              label: 'Themes',
+              onTap: () => context.push('/theme-studio'),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.auto_awesome_rounded,
+              label: 'App Tour',
+              onTap: () => context.go('/onboarding'),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.system_update_rounded,
+              label: 'App Update',
+              onTap: () => context.push('/self-update'),
+            ),
+            ExpandableMenuAction(
+              icon: Icons.person_outline_rounded,
+              label: 'Account',
+              onTap: () => context.push('/auth'),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    return KadakGradientScaffold(
+      body: useRail
+          ? Row(
+              children: [
+                KadakNavigationRail(
+                  currentIndex: currentIndex,
+                  enableHaptics: hapticFeedback,
+                  menuOpen: _menuOpen,
+                  onMenuToggle: _toggleMenu,
+                  onSelect: _selectBranch,
+                  destinations: destinations,
+                ),
+                Expanded(child: content),
+              ],
+            )
+          : content,
+      bottomNavigationBar: useRail
+          ? null
+          : KadakBottomNav(
+              currentIndex: currentIndex,
+              enableHaptics: hapticFeedback,
+              menuOpen: _menuOpen,
+              onMenuToggle: _toggleMenu,
+              onSelect: _selectBranch,
+              destinations: destinations,
+            ),
     );
   }
 }

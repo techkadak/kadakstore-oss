@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.5.0] - 2026-12-18
+### Kya Naya Hai 🔥
+- 🚀 SUPER FAST APP: Lag khatam karne ke liye poora app optimize — smooth scrolling, tez khulna, kam battery kharcha!
+- 📱 HAR SCREEN PAR PERFECT: Chhota phone ho ya bada, portrait ho ya landscape — layout khud adjust ho jayega, icons kabhi gayab nahi honge!
+- 🧭 LANDSCAPE NAV RAIL: Phone ghumate hi neeche wali bar side mein premium rail ban jayegi, saare 7 tabs saaf dikhenge!
+- 🌐 MIKU BROWSER AUR SMOOTH: Tabs memory-friendly, suggestions tez, downloads bina rukawat, fullscreen se wapas aana bhi perfect!
+- ⚡ PERFORMANCE MODE: Settings mein Auto, High, Balanced aur Maximum Performance — apne phone ke hisaab se chuno!
+- 🎨 28 THEMES WAISE HI: Saare themes, saare features bilkul safe — bas ab sab kuch aur smooth aur kadak!
+
+### Details
+- **Responsive engine:** Centralized breakpoints/window-info/adaptive grid/safe-area system; compact 7-tab pill fits 320dp, landscape/expanded side navigation rail, insets-based offsets, consistent SafeArea, system + in-app text scaling composed.
+- **Performance:** Per-card BackdropFilter removed (translucent gradient cards, genuine blur only on key surfaces), invisible dock overlay unmounted when closed, TickerMode pauses hidden branches, Riverpod granular selects, catalog caching, Discover carousel isolation, Theme Studio debounced persistence, DPR-aware icon decoding with placeholders.
+- **Miku Browser:** Callback rebuild isolation, LRU WebView memory manager (4 live tabs, hibernate/restore inactive), debounced engine-aware suggestions with stale protection, throttled download updates with same-origin cookie/referer, debounced history storage, landscape compact toolbar, fullscreen system-UI restoration.
+- **Animation lifecycle:** Repeat animations respect visibility and reduced motion; scroll effects avoid per-frame layout reads.
+- **Performance modes:** Auto / High Quality / Balanced / Maximum Performance setting.
+- **Bug fixes:** Dialog controller disposal, search mounted/stale guards, hero tag duplicates, showNavLabels/navBadgeStyle now functional, Cleaner SafeArea.
+
 ## [2.4.0] - 2026-12-18
 ### Kya Naya Hai 🔥
 - 🌸 MIKU BROWSER AA GAYA: App ke andar hi poora browser — naya Browser tab, websites, search, sab kuch ek hi jagah!

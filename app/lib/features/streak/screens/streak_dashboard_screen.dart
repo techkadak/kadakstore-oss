@@ -6,6 +6,7 @@ import '../../../core/animations/kadak_animations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/kadak_responsive_grid.dart';
 import '../data/streak_curriculum.dart';
 import '../models/streak_models.dart';
 import '../models/streak_sound_models.dart';
@@ -445,13 +446,16 @@ class StreakDashboardScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 3,
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.12,
+            gridDelegate: kadakResponsiveGridDelegate(
+              maxCrossAxisExtent: 140,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.12,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+            ),
             children: [
               _HubTile(
                 icon: Icons.menu_book_rounded,

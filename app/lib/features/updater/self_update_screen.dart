@@ -19,7 +19,12 @@ class SelfUpdateScreen extends ConsumerWidget {
     return KadakGradientScaffold(
       appBar: AppBar(title: const Text('In-App Updates')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+        padding: EdgeInsets.fromLTRB(
+          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          10,
+          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          40,
+        ),
         children: [
           KadakSurface(
             padding: const EdgeInsets.all(18),

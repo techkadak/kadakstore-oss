@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/responsive/kadak_performance_mode.dart';
+import '../../core/responsive/kadak_responsive_tokens.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/glass_surface.dart';
@@ -116,7 +118,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          KadakInsets.bottomContentPadding(context),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
@@ -238,6 +245,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Haptic Feedback'),
                   value: prefs.hapticFeedback,
                   onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(hapticFeedback: v),
+                ),
+                ListTile(
+                  leading: Icon(Icons.speed_rounded, color: tokens.primary),
+                  title: const Text('Performance Mode'),
+                  subtitle: Text(prefs.performanceMode.description),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: KadakPerformanceMode.values.map((mode) {
+                        return ChoiceChip(
+                          label: Text(mode.label),
+                          selected: prefs.performanceMode == mode,
+                          onSelected: (_) => ref
+                              .read(settingsProvider.notifier)
+                              .updateSettings(performanceMode: mode),
+                        );
+                      }).toList(),
+                    ),
+                  ),
                 ),
                 ListTile(
                   leading: Icon(Icons.volume_up_rounded, color: tokens.primary),

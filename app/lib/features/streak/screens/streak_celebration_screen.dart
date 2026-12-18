@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/streak_models.dart';
 import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
@@ -36,11 +37,11 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
     _stageCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..forward();
+    );
     _particleCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2800),
-    )..repeat();
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final p = ref.read(streakProvider).profile;
@@ -53,6 +54,17 @@ class _StreakCelebrationScreenState extends ConsumerState<StreakCelebrationScree
         previousLevel: widget.outcome.previousLevel,
       );
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_particleCtrl, context);
+    if (KadakMotion.isReducedMotion(context)) {
+      if (!_stageCtrl.isCompleted) _stageCtrl.value = 1.0;
+    } else if (!_stageCtrl.isAnimating && !_stageCtrl.isCompleted) {
+      _stageCtrl.forward();
+    }
   }
 
   @override

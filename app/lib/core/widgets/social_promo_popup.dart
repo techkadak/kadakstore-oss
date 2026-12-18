@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../config/app_config.dart';
 import '../theme/kadak_theme.dart';
 
@@ -120,7 +121,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
     _ambientCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5200),
-    )..repeat();
+    );
 
     _exitCtrl = AnimationController(
       vsync: this,
@@ -147,6 +148,17 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
       precacheImage(const AssetImage('assets/images/banner_instagram.png'), context);
       precacheImage(const AssetImage('assets/images/banner_youtube.png'), context);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_ambientCtrl, context);
+    // Reduced motion: settle entrance/flip/exit instantly instead of
+    // animating transforms the user asked the system to suppress.
+    if (KadakMotion.isReducedMotion(context) && _enterCtrl.isAnimating) {
+      _enterCtrl.value = 1.0;
+    }
   }
 
   @override

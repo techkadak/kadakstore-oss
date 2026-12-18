@@ -30,7 +30,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   }
 
   Future<void> _loadOverview() async {
-    setState(() => _loading = true);
+    if (mounted) setState(() => _loading = true);
     try {
       final data = await ref.read(backendApiProvider).getAdminOverview();
       if (mounted) {
@@ -114,7 +114,12 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     return KadakGradientScaffold(
       appBar: AppBar(title: const Text('Developer & Admin Console')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+        padding: EdgeInsets.fromLTRB(
+          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          10,
+          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          40,
+        ),
         children: [
           if (_statusMsg != null)
             Padding(

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +21,15 @@ class BrowserStore {
 
   SharedPreferences? _sp;
 
+  // Debounced history persistence: recording a visit used to re-encode and
+  // rewrite the whole history JSON on every page load. Visits now only mark
+  // the list dirty; the write happens once, 2s after the last visit (or on
+  // flushHistory(), e.g. when the app is paused). Explicit saves/clears go
+  // through saveHistory(), which cancels any pending debounced write so a
+  // cleared history can never be resurrected by a stale timer.
+  Timer? _historyTimer;
+  List<BrowserHistoryEntry>? _pendingHistory;
+
   Future<SharedPreferences> get _prefs async =>
       _sp ??= await SharedPreferences.getInstance();
 
@@ -28,7 +39,11 @@ class BrowserStore {
     if (raw == null) return const BrowserSettings();
     try {
       return BrowserSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-    } catch (_) {
+    } catch (e) {
+      developer.log(
+        'browser settings decode failed (${e.runtimeType}); using defaults',
+        name: 'MikuBrowser',
+      );
       return const BrowserSettings();
     }
   }
@@ -43,7 +58,12 @@ class BrowserStore {
     return _decodeList(sp.getString(_kHistory), BrowserHistoryEntry.fromJson);
   }
 
+  /// Immediate history write. Cancels any pending debounced write first so
+  /// deletions/clears are never overwritten by an older snapshot.
   Future<void> saveHistory(List<BrowserHistoryEntry> history) async {
+    _historyTimer?.cancel();
+    _historyTimer = null;
+    _pendingHistory = null;
     final sp = await _prefs;
     // Cap history so storage stays bounded.
     final capped = history.take(1000).toList();
@@ -51,6 +71,26 @@ class BrowserStore {
       _kHistory,
       jsonEncode(capped.map((e) => e.toJson()).toList()),
     );
+  }
+
+  /// Marks history dirty and schedules one write 2s after the last call.
+  void saveHistoryDebounced(List<BrowserHistoryEntry> history) {
+    _pendingHistory = List.of(history);
+    _historyTimer?.cancel();
+    _historyTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(flushHistory()),
+    );
+  }
+
+  /// Writes pending debounced history immediately (app pause/dispose).
+  Future<void> flushHistory() async {
+    _historyTimer?.cancel();
+    _historyTimer = null;
+    final pending = _pendingHistory;
+    _pendingHistory = null;
+    if (pending == null) return;
+    await saveHistory(pending);
   }
 
   Future<List<BrowserBookmark>> loadBookmarks() async {
@@ -144,8 +184,26 @@ class BrowserStore {
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded.whereType<Map<String, dynamic>>().map(fromJson).toList();
-    } catch (_) {
+      final result = <T>[];
+      for (final entry in decoded) {
+        if (entry is! Map<String, dynamic>) continue;
+        try {
+          result.add(fromJson(entry));
+        } catch (e) {
+          // Skip a single corrupt/legacy entry instead of dropping the
+          // whole list (which the next save would then persist as empty).
+          developer.log(
+            'skipping undecodable browser entry (${e.runtimeType})',
+            name: 'MikuBrowser',
+          );
+        }
+      }
+      return result;
+    } catch (e) {
+      developer.log(
+        'browser list decode failed (${e.runtimeType})',
+        name: 'MikuBrowser',
+      );
       return [];
     }
   }

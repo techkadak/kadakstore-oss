@@ -58,12 +58,7 @@ class _KadakNeonBorderCardState extends State<KadakNeonBorderCard>
   }
 
   void _syncAnimation() {
-    final reduced = KadakMotion.isReducedMotion(context);
-    if (widget.active && !reduced) {
-      if (!_ctrl.isAnimating) _ctrl.repeat();
-    } else {
-      if (_ctrl.isAnimating) _ctrl.stop();
-    }
+    KadakMotion.syncRepeat(_ctrl, context, active: widget.active);
   }
 
   @override

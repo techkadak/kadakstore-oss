@@ -17,6 +17,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/orbital_bookmarks_sheet.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
 import '../pulse/pulse_feed_screen.dart';
+import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -28,7 +29,6 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   final PageController _spotlightCtrl = PageController(viewportFraction: 0.88);
-  double _pageOffset = 0;
   int _selectedFeedTab = 0;
   bool? _feedGridOverride;
 
@@ -41,14 +41,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     'Hidden Gems',
     'Dev Picks',
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _spotlightCtrl.addListener(() {
-      setState(() => _pageOffset = _spotlightCtrl.page ?? 0);
-    });
-  }
 
   @override
   void dispose() {
@@ -102,12 +94,31 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider);
-    final auth = ref.watch(authProvider);
-    final prefs = ref.watch(settingsProvider);
-    final updater = ref.watch(selfUpdaterProvider);
+    // Granular watches: a favorite toggle, download tick or unrelated
+    // settings change must not rebuild the whole Discover screen.
+    final feed = ref.watch(catalogProvider.select((c) => c.feed));
+    final refreshing = ref.watch(catalogProvider.select((c) => c.refreshing));
+    final loading = ref.watch(catalogProvider.select((c) => c.loading));
+    final catalogError = ref.watch(catalogProvider.select((c) => c.error));
+    final dataSource = ref.watch(catalogProvider.select((c) => c.dataSource));
+    final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+    final appsWithUpdates = ref.watch(catalogProvider.select((c) => c.appsWithUpdates));
+    final favoriteIds = ref.watch(catalogProvider.select((c) => c.favoriteIds));
+    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
+    final authUser = ref.watch(authProvider.select((a) => a.user));
+    final hapticFeedback = ref.watch(settingsProvider.select((p) => p.hapticFeedback));
+    final spotlightStyle = ref.watch(settingsProvider.select((p) => p.theme.spotlightStyle));
+    final updater = ref.watch(
+      selfUpdaterProvider.select(
+        (u) => (
+          hasUpdate: u.hasGithubUpdate,
+          dismissed: u.dismissed,
+          version: u.availableUpdate?.latestVersion,
+        ),
+      ),
+    );
     final tokens = context.tokens;
-    final feed = catalog.feed;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     final activeList = _appsForTab(feed);
 
@@ -157,7 +168,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 Text(
                                   tokens.customGreetingName.trim().isNotEmpty
                                       ? 'Hey ${tokens.customGreetingName.trim()}'
-                                      : (auth.user?.displayName != null ? 'Hey ${auth.user!.displayName.split(' ').first}' : 'KadakStore OSS'),
+                                      : (authUser?.displayName != null ? 'Hey ${authUser!.displayName.split(' ').first}' : 'KadakStore OSS'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -169,14 +180,14 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                       height: 7,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: catalog.refreshing ? tokens.warning : tokens.success,
+                                        color: refreshing ? tokens.warning : tokens.success,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: TypewriterTagline(
                                         lines: [
-                                          '${feed.dailyRadar.take(15).length} fresh drops today • ${catalog.dataSource.toUpperCase()}',
+                                          '${feed.dailyRadar.take(15).length} fresh drops today • ${dataSource.toUpperCase()}',
                                           'SHA-256 verified APKs • Zero ads',
                                           'Pull down for live GitHub Radar sync',
                                         ],
@@ -191,8 +202,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           IconButton(
                             tooltip: 'Orbital Vault',
                             onPressed: () {
-                              final saved = catalog.allKnownApps.where((a) => catalog.favoriteIds.contains(a.id)).toList();
-                              showOrbitalBookmarkVaultSheet(context, saved, catalog.allKnownApps);
+                              final saved = allKnownApps.where((a) => favoriteIds.contains(a.id)).toList();
+                              showOrbitalBookmarkVaultSheet(context, saved, allKnownApps);
                             },
                             icon: Icon(Icons.bookmarks_outlined, color: tokens.secondary),
                           ),
@@ -203,7 +214,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           ),
                           IconButton(
                             tooltip: 'Trending Leaderboard',
-                            onPressed: () => _showLeaderboardSheet(context, catalog.allKnownApps),
+                            onPressed: () => _showLeaderboardSheet(context, allKnownApps),
                             icon: Icon(Icons.emoji_events_outlined, color: tokens.warning),
                           ),
                           IconButton(
@@ -216,12 +227,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             child: CircleAvatar(
                               radius: 18,
                               backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                              backgroundImage: auth.user?.avatarUrl != null
-                                  ? NetworkImage(auth.user!.avatarUrl!)
+                              backgroundImage: authUser?.avatarUrl != null
+                                  ? NetworkImage(authUser!.avatarUrl!)
                                   : null,
-                              child: auth.user?.avatarUrl == null
+                              child: authUser?.avatarUrl == null
                                   ? Icon(
-                                      auth.isSignedIn ? Icons.person : Icons.person_outline,
+                                      authUser != null ? Icons.person : Icons.person_outline,
                                       size: 20,
                                       color: tokens.primary,
                                     )
@@ -262,13 +273,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             // Video 2: Playful Elastic Pull-to-Refresh Header Banner
             SliverToBoxAdapter(
               child: KadakAnimatedRefreshBanner(
-                refreshing: catalog.refreshing,
+                refreshing: refreshing,
                 subtitle: 'Syncing 15 fresh GitHub OSS drops...',
               ),
             ),
 
             // Update Available Banner if a new GitHub Release of KadakStore OSS exists
-            if (updater.hasGithubUpdate && !updater.dismissed)
+            if (updater.hasUpdate && !updater.dismissed)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -285,7 +296,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'KadakStore v${updater.availableUpdate!.latestVersion} available',
+                                'KadakStore v${updater.version} available',
                                 style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                               ),
                               Text(
@@ -302,7 +313,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
               ),
 
-            if (catalog.appsWithUpdates.isNotEmpty)
+            if (appsWithUpdates.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -319,11 +330,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${catalog.appsWithUpdates.length} Installed App Update(s) Ready',
+                                '${appsWithUpdates.length} Installed App Update(s) Ready',
                                 style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                               ),
                               Text(
-                                catalog.appsWithUpdates.map((a) => '${a.name} v${a.latestVersion}').take(3).join(' • '),
+                                appsWithUpdates.map((a) => '${a.name} v${a.latestVersion}').take(3).join(' • '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodySmall,
@@ -333,7 +344,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         ),
                         FilledButton.tonal(
                           onPressed: () {
-                            ref.read(downloadManagerProvider.notifier).enqueueManyApps(catalog.appsWithUpdates);
+                            ref.read(downloadManagerProvider.notifier).enqueueManyApps(appsWithUpdates);
                             context.go('/downloads');
                           },
                           child: const Text('Update All'),
@@ -344,7 +355,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
               ),
 
-            if (catalog.error != null)
+            if (catalogError != null)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -355,7 +366,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       children: [
                         Icon(Icons.info_outline, color: tokens.warning, size: 20),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(catalog.error!, style: Theme.of(context).textTheme.bodySmall)),
+                        Expanded(child: Text(catalogError, style: Theme.of(context).textTheme.bodySmall)),
                         TextButton(
                           onPressed: () => ref.read(catalogProvider.notifier).refreshFeed(),
                           child: const Text('Retry'),
@@ -395,7 +406,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 label: const Text('Surprise'),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () {
-                                  final pool = catalog.allKnownApps;
+                                  final pool = allKnownApps;
                                   if (pool.isEmpty) return;
                                   final pick = pool[math.Random().nextInt(pool.length)];
                                   context.push('/app/${pick.id}', extra: pick);
@@ -414,7 +425,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                     ),
                     SizedBox(
-                      height: 92,
+                      height: kadakScaledRailHeight(92, textScaler),
                       child: ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         scrollDirection: Axis.horizontal,
@@ -511,15 +522,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               ),
                             ],
                           ),
-                          if (catalog.refreshing)
+                          if (refreshing)
                             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                           else
                             GestureDetector(
                               onTap: () {
                                 final styles = SpotlightMotionStyle.values;
-                                final next = styles[(prefs.theme.spotlightStyle.index + 1) % styles.length];
+                                final next = styles[(spotlightStyle.index + 1) % styles.length];
+                                final currentTheme = ref.read(settingsProvider).theme;
                                 ref.read(settingsProvider.notifier).updateTheme(
-                                      prefs.theme.copyWith(spotlightStyle: next),
+                                      currentTheme.copyWith(spotlightStyle: next),
                                     );
                               },
                               child: Icon(Icons.view_carousel_rounded, size: 20, color: tokens.primary),
@@ -528,53 +540,25 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    if (catalog.loading && feed.spotlight.isEmpty)
+                    if (loading && feed.spotlight.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
                         child: KadakShimmerBox(width: double.infinity, height: 168),
                       )
                     else if (feed.spotlight.isNotEmpty)
                       SizedBox(
-                        height: 192,
+                        // Landscape: cap spotlight so it cannot eat half
+                        // the short viewport; portrait keeps 192.
+                        height: math.min(
+                          192.0,
+                          math.max(148.0, MediaQuery.sizeOf(context).height * 0.42),
+                        ),
                         child: PageView.builder(
                           controller: _spotlightCtrl,
                           itemCount: feed.spotlight.length,
                           itemBuilder: (context, index) {
                             final app = feed.spotlight[index];
-                            final rawDelta = index - _pageOffset;
-                            final delta = rawDelta.abs().clamp(0.0, 1.0);
-                            final motionScale = tokens.animationIntensity.scale == 0 ? 0.0 : 1.0;
-
-                            Matrix4 transform = Matrix4.identity();
-                            if (motionScale > 0) {
-                              if (tokens.spotlightStyle == SpotlightMotionStyle.cube3d) {
-                                final angleY = (rawDelta.clamp(-1.0, 1.0)) * (math.pi * 0.42);
-                                transform = Matrix4.identity()
-                                  ..setEntry(3, 2, 0.0018)
-                                  ..rotateY(angleY)
-                                  ..scaleByDouble(1.0 - (delta * 0.06), 1.0 - (delta * 0.06), 1.0, 1.0);
-                              } else if (tokens.spotlightStyle == SpotlightMotionStyle.cinema3d) {
-                                final scale = 1.0 - (delta * 0.08);
-                                final tiltY = (rawDelta.clamp(-1.0, 1.0)) * 0.24;
-                                transform = Matrix4.identity()
-                                  ..setEntry(3, 2, 0.0014)
-                                  ..rotateY(tiltY)
-                                  ..scaleByDouble(scale, scale, 1.0, 1.0);
-                              } else if (tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck) {
-                                final scale = 1.0 - (delta * 0.07);
-                                final tiltZ = (rawDelta.clamp(-1.0, 1.0)) * 0.055;
-                                transform = Matrix4.identity()
-                                  ..translateByDouble(0.0, delta * 10.0, 0.0, 1.0)
-                                  ..rotateZ(tiltZ)
-                                  ..scaleByDouble(scale, scale, 1.0, 1.0);
-                              } else {
-                                final scale = 1.0 - (delta * 0.06);
-                                transform = Matrix4.identity()..scaleByDouble(scale, scale, 1.0, 1.0);
-                              }
-                            }
-
                             final indexStr = (index + 1).toString().padLeft(2, '0');
-                            final isFocused = delta < 0.35;
                             final spotlightBody = KadakSurface(
                               padding: const EdgeInsets.all(16),
                               onTap: () => context.push('/app/${app.id}', extra: app),
@@ -603,7 +587,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                                 imageUrl: app.iconUrl,
                                                 name: app.name,
                                                 size: 56,
-                                                heroTag: 'spotlight-${app.id}',
+                                                heroTag: feed.spotlight.take(index).any((a) => a.id == app.id) ? null : 'spotlight-${app.id}',
                                               ),
                                               const SizedBox(width: 12),
                                               Expanded(
@@ -661,19 +645,65 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     ],
                                   ),
                                 );
-                            return Transform(
-                              alignment: Alignment.center,
-                              transform: transform,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 12, bottom: 6),
-                                child: (!tokens.neoBrutalist && isFocused)
-                                    ? KadakNeonBorderCard(
-                                        borderRadius: tokens.cardRadius,
-                                        borderWidth: 1.8,
-                                        child: spotlightBody,
-                                      )
-                                    : spotlightBody,
-                              ),
+                            // Page ticks rebuild only this transform +
+                            // neon frame; the card body is the cached
+                            // AnimatedBuilder child, and the rest of the
+                            // Discover screen never rebuilds on swipe.
+                            return AnimatedBuilder(
+                              animation: _spotlightCtrl,
+                              builder: (context, child) {
+                              final page = _spotlightCtrl.hasClients &&
+                                          _spotlightCtrl.position.haveDimensions
+                                      ? (_spotlightCtrl.page ?? index.toDouble())
+                                      : index.toDouble();
+                                  final rawDelta = index - page;
+                              final delta = rawDelta.abs().clamp(0.0, 1.0);
+                              final motionScale = tokens.animationIntensity.scale == 0 ? 0.0 : 1.0;
+
+                              Matrix4 transform = Matrix4.identity();
+                              if (motionScale > 0) {
+                                if (tokens.spotlightStyle == SpotlightMotionStyle.cube3d) {
+                                  final angleY = (rawDelta.clamp(-1.0, 1.0)) * (math.pi * 0.42);
+                                  transform = Matrix4.identity()
+                                    ..setEntry(3, 2, 0.0018)
+                                    ..rotateY(angleY)
+                                    ..scaleByDouble(1.0 - (delta * 0.06), 1.0 - (delta * 0.06), 1.0, 1.0);
+                                } else if (tokens.spotlightStyle == SpotlightMotionStyle.cinema3d) {
+                                  final scale = 1.0 - (delta * 0.08);
+                                  final tiltY = (rawDelta.clamp(-1.0, 1.0)) * 0.24;
+                                  transform = Matrix4.identity()
+                                    ..setEntry(3, 2, 0.0014)
+                                    ..rotateY(tiltY)
+                                    ..scaleByDouble(scale, scale, 1.0, 1.0);
+                                } else if (tokens.spotlightStyle == SpotlightMotionStyle.editorialDeck) {
+                                  final scale = 1.0 - (delta * 0.07);
+                                  final tiltZ = (rawDelta.clamp(-1.0, 1.0)) * 0.055;
+                                  transform = Matrix4.identity()
+                                    ..translateByDouble(0.0, delta * 10.0, 0.0, 1.0)
+                                    ..rotateZ(tiltZ)
+                                    ..scaleByDouble(scale, scale, 1.0, 1.0);
+                                } else {
+                                  final scale = 1.0 - (delta * 0.06);
+                                  transform = Matrix4.identity()..scaleByDouble(scale, scale, 1.0, 1.0);
+                                }
+                              }
+                                final isFocused = delta < 0.35;
+                                return Transform(
+                                  alignment: Alignment.center,
+                                  transform: transform,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(right: 12, bottom: 6),
+                                    child: (!tokens.neoBrutalist && isFocused)
+                                        ? KadakNeonBorderCard(
+                                            borderRadius: tokens.cardRadius,
+                                            borderWidth: 1.8,
+                                            child: child!,
+                                          )
+                                        : child,
+                                  ),
+                                );
+                              },
+                              child: spotlightBody,
                             );
                           },
                         ),
@@ -712,7 +742,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   // Video 4: Stacked Layered Color Deck for Starter Packs
                   StackedColorDeck(
                     packs: StarterPack.defaults,
-                    onSelectPack: (pack) => _showStarterPackSheet(context, pack, catalog.allKnownApps),
+                    onSelectPack: (pack) => _showStarterPackSheet(context, pack, allKnownApps),
                   ),
                 ],
               ),
@@ -731,7 +761,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     ),
                   ),
                   SizedBox(
-                    height: 44,
+                    height: kadakScaledRailHeight(44, textScaler),
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       scrollDirection: Axis.horizontal,
@@ -759,7 +789,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 40,
+                        height: kadakScaledRailHeight(40, textScaler),
                         child: ListView.separated(
                           padding: const EdgeInsets.only(left: 16, right: 8),
                           scrollDirection: Axis.horizontal,
@@ -789,7 +819,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             ),
 
             // App Cards List with Staggered Entrance
-            if (catalog.loading && activeList.isEmpty)
+            if (loading && activeList.isEmpty)
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.all(16),
@@ -821,16 +851,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                 sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: kadakResponsiveGridDelegate(
+                    maxCrossAxisExtent: 210,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
                     childAspectRatio: 0.92,
+                    textScale: textScaler.scale(1),
                   ),
                   itemCount: activeList.length,
                   itemBuilder: (context, index) {
                     final app = activeList[index];
-                    final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
+                    final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
                     final hasUpdate = installed != null &&
                         app.latestVersion != null &&
                         compareSemVer(app.latestVersion!, installed.versionName) > 0;
@@ -840,10 +871,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       child: AppCard(
                         app: app,
                         gridTile: true,
-                        isFavorite: catalog.favoriteIds.contains(app.id),
+                        enableHero: !activeList.take(index).any((a) => a.id == app.id),
+                        isFavorite: favoriteIds.contains(app.id),
                         isInstalled: installed != null,
                         hasUpdate: hasUpdate,
-                        enableHaptics: prefs.hapticFeedback,
+                        enableHaptics: hapticFeedback,
                         onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
                         onTap: () => context.push('/app/${app.id}', extra: app),
                       ),
@@ -859,7 +891,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final app = activeList[index];
-                    final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
+                    final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
                     final hasUpdate = installed != null &&
                         app.latestVersion != null &&
                         compareSemVer(app.latestVersion!, installed.versionName) > 0;
@@ -870,10 +902,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         child: AppCard(
                           app: app,
                           compact: tokens.homeLayout == HomeLayoutStyle.compactList,
-                          isFavorite: catalog.favoriteIds.contains(app.id),
+                          enableHero: !activeList.take(index).any((a) => a.id == app.id),
+                          isFavorite: favoriteIds.contains(app.id),
                           isInstalled: installed != null,
                           hasUpdate: hasUpdate,
-                          enableHaptics: prefs.hapticFeedback,
+                          enableHaptics: hapticFeedback,
                           onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
                           onQuickInstallTap: () {
                             ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
@@ -896,7 +929,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   Future<void> _showTrackRepoDialog(BuildContext context) async {
     final ctrl = TextEditingController();
-    await showDialog<void>(
+    try {
+      await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Track GitHub Repo'),
@@ -926,8 +960,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             child: const Text('Track'),
           ),
         ],
-      ),
-    );
+        ),
+      );
+    } finally {
+      ctrl.dispose();
+    }
   }
 
   Future<void> _showStarterPackSheet(BuildContext context, StarterPack pack, List<StoreApp> knownApps) async {

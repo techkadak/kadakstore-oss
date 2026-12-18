@@ -12,6 +12,7 @@ import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_responsive_grid.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String? initialCategory;
@@ -27,6 +28,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _searchFocused = false;
   final SpeechToText _speech = SpeechToText();
   Timer? _debounce;
+  Timer? _localDebounce;
+  String _debouncedQuery = '';
+  int _searchGeneration = 0;
 
   List<String> _history = [];
   List<StoreApp> _liveRemoteResults = [];
@@ -77,6 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _localDebounce?.cancel();
     _queryCtrl.dispose();
     _searchFocus.dispose();
     _speech.stop();
@@ -84,23 +89,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _onQueryChanged(String value) {
-    setState(() {});
+    // Local filtering is debounced too: rebuilding + re-scoring the
+    // whole catalog on every keystroke is the search-screen jank.
+    // The text field itself updates instantly; results follow ~160ms
+    // after typing pauses. Remote search keeps its longer debounce.
+    _localDebounce?.cancel();
+    _localDebounce = Timer(const Duration(milliseconds: 160), () {
+      if (mounted) setState(() => _debouncedQuery = value);
+    });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 420), () {
+      if (!mounted) return;
       if (value.trim().length >= 2) {
         _performLiveSearch(value.trim());
       } else {
+        _searchGeneration++;
         setState(() => _liveRemoteResults = []);
       }
     });
   }
 
   Future<void> _performLiveSearch(String query) async {
+    final generation = ++_searchGeneration;
     await ref.read(localDbProvider).addSearchQuery(query);
     final hist = await ref.read(localDbProvider).getSearchHistory();
-    if (mounted) setState(() => _history = hist);
-
-    setState(() => _searchingRemote = true);
+    if (!mounted || generation != _searchGeneration) return;
+    setState(() {
+      _history = hist;
+      _debouncedQuery = query;
+      _searchingRemote = true;
+    });
     try {
       final backend = ref.read(backendApiProvider);
       List<StoreApp> results;
@@ -122,21 +140,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       } else {
         results = await ref.read(githubApiProvider).searchLiveRepositories(query);
       }
-      if (mounted) {
+      // Drop stale responses: a slower earlier query must not
+      // overwrite results for the query now in the field.
+      if (mounted && generation == _searchGeneration) {
         setState(() {
           _liveRemoteResults = results;
           _searchingRemote = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _searchingRemote = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _searchingRemote = false);
+      }
     }
   }
 
   Future<void> _toggleVoiceSearch() async {
     if (_listening) {
       await _speech.stop();
-      setState(() => _listening = false);
+      if (mounted) setState(() => _listening = false);
       return;
     }
     final available = await _speech.initialize(
@@ -157,15 +179,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
       return;
     }
+    if (!mounted) return;
     setState(() => _listening = true);
     await _speech.listen(
       onResult: (res) {
+        if (!mounted) return;
         _queryCtrl.text = res.recognizedWords;
         if (res.finalResult) {
           setState(() => _listening = false);
           _performLiveSearch(res.recognizedWords);
         } else {
-          setState(() {});
+          _onQueryChanged(res.recognizedWords);
         }
       },
     );
@@ -179,7 +203,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     for (final a in _liveRemoteResults) {
       map.putIfAbsent(a.id, () => a);
     }
-    final q = _queryCtrl.text.trim().toLowerCase();
+    final q = _debouncedQuery.trim().toLowerCase();
     final scores = <String, int>{};
     var list = map.values.where((a) {
       if (q.isNotEmpty) {
@@ -382,11 +406,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider);
-    final prefs = ref.watch(settingsProvider);
+    final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+    final favoriteIds = ref.watch(catalogProvider.select((c) => c.favoriteIds));
+    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
+    final hapticFeedback = ref.watch(settingsProvider.select((p) => p.hapticFeedback));
     final tokens = context.tokens;
-    final results = _filteredResults(catalog.allKnownApps);
-    final alternatives = findOpenSourceAlternatives(_queryCtrl.text, catalog.allKnownApps);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final results = _filteredResults(allKnownApps);
+    final alternatives = findOpenSourceAlternatives(_debouncedQuery, allKnownApps);
 
     return SafeArea(
       bottom: false,
@@ -416,7 +443,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             IconButton(
                               onPressed: () {
                                 _queryCtrl.clear();
-                                setState(() => _liveRemoteResults = []);
+                                _debounce?.cancel();
+                                _localDebounce?.cancel();
+                                _searchGeneration++;
+                                setState(() {
+                                  _debouncedQuery = '';
+                                  _liveRemoteResults = [];
+                                  _searchingRemote = false;
+                                });
                               },
                               icon: const Icon(Icons.close_rounded, size: 18),
                             ),
@@ -450,7 +484,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
           SizedBox(
-            height: 38,
+            height: kadakScaledRailHeight(38, textScaler),
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
@@ -478,7 +512,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Free Open-Source Alternatives for "${_queryCtrl.text.trim()}"',
+                      'Free Open-Source Alternatives for "${_debouncedQuery.trim()}"',
                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: tokens.primary),
                     ),
                     const SizedBox(height: 6),
@@ -499,7 +533,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           if (_selectedCategory != null || _selectedLicense != null || _maxSizeMb != null || _downloadableOnly)
             SizedBox(
-              height: 40,
+              height: kadakScaledRailHeight(40, textScaler),
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
@@ -538,7 +572,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           if (_queryCtrl.text.isEmpty)
             SizedBox(
-              height: 40,
+              height: kadakScaledRailHeight(40, textScaler),
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
@@ -579,7 +613,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         TextButton(
                           onPressed: () async {
                             await ref.read(localDbProvider).clearSearchHistory();
-                            setState(() => _history = []);
+                            if (mounted) setState(() => _history = []);
                           },
                           child: const Text('Clear'),
                         ),
@@ -623,15 +657,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, idx) {
                       final app = results[idx];
-                      final installed = app.packageName != null ? catalog.installedPackages[app.packageName!] : null;
+                      final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
                       return KadakPerspectiveRollItem(
+                        key: ValueKey('search-${app.id}'),
                         child: KadakScrollReveal(
                           index: idx,
                           child: AppCard(
                             app: app,
-                            isFavorite: catalog.favoriteIds.contains(app.id),
+                            enableHero: !results.take(idx).any((a) => a.id == app.id),
+                            isFavorite: favoriteIds.contains(app.id),
                             isInstalled: installed != null,
-                            enableHaptics: prefs.hapticFeedback,
+                            enableHaptics: hapticFeedback,
                             onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
                             onQuickInstallTap: () {
                               ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);

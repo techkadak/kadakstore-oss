@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
+import '../responsive/kadak_performance_mode.dart';
 import '../theme/theme_models.dart';
 
 class AppPreferencesState {
@@ -19,6 +20,7 @@ class AppPreferencesState {
   final bool dailyDigestNotifications;
   final bool showStartupBanners;
   final bool shizukuPreferred;
+  final KadakPerformanceMode performanceMode;
   final String downloadMirror; // direct | ghproxy | kkgithub
   final String backendBaseUrl;
   final String rememberedEmail;
@@ -39,6 +41,7 @@ class AppPreferencesState {
     this.dailyDigestNotifications = true,
     this.showStartupBanners = true,
     this.shizukuPreferred = false,
+    this.performanceMode = KadakPerformanceMode.auto,
     this.downloadMirror = 'direct',
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
     this.rememberedEmail = '',
@@ -60,6 +63,7 @@ class AppPreferencesState {
     bool? dailyDigestNotifications,
     bool? showStartupBanners,
     bool? shizukuPreferred,
+    KadakPerformanceMode? performanceMode,
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
@@ -80,6 +84,7 @@ class AppPreferencesState {
       dailyDigestNotifications: dailyDigestNotifications ?? this.dailyDigestNotifications,
       showStartupBanners: showStartupBanners ?? this.showStartupBanners,
       shizukuPreferred: shizukuPreferred ?? this.shizukuPreferred,
+      performanceMode: performanceMode ?? this.performanceMode,
       downloadMirror: downloadMirror ?? this.downloadMirror,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
       rememberedEmail: rememberedEmail ?? this.rememberedEmail,
@@ -136,6 +141,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       dailyDigestNotifications: prefsMap['dailyDigestNotifications'] != false,
       showStartupBanners: prefsMap['showStartupBanners'] != false,
       shizukuPreferred: prefsMap['shizukuPreferred'] == true,
+      performanceMode: KadakPerformanceMode.fromName(prefsMap['performanceMode']?.toString()),
       downloadMirror: prefsMap['downloadMirror']?.toString() ?? 'direct',
       backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
       rememberedEmail: prefsMap['rememberedEmail']?.toString() ?? '',
@@ -162,6 +168,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'dailyDigestNotifications': state.dailyDigestNotifications,
         'showStartupBanners': state.showStartupBanners,
         'shizukuPreferred': state.shizukuPreferred,
+        'performanceMode': state.performanceMode.name,
         'downloadMirror': state.downloadMirror,
         'backendBaseUrl': state.backendBaseUrl,
         'rememberedEmail': state.rememberedEmail,
@@ -191,6 +198,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? dailyDigestNotifications,
     bool? showStartupBanners,
     bool? shizukuPreferred,
+    KadakPerformanceMode? performanceMode,
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
@@ -207,6 +215,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       dailyDigestNotifications: dailyDigestNotifications,
       showStartupBanners: showStartupBanners,
       shizukuPreferred: shizukuPreferred,
+      performanceMode: performanceMode,
       downloadMirror: downloadMirror,
       backendBaseUrl: backendBaseUrl?.trim(),
       rememberedEmail: rememberedEmail?.trim(),

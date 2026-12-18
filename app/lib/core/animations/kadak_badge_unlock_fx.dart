@@ -66,12 +66,8 @@ class _KadakBadgeShowcaseCardState extends State<KadakBadgeShowcaseCard>
   }
 
   void _syncLoops() {
-    final reduced = KadakMotion.isReducedMotion(context);
-    if (widget.unlocked && !reduced) {
-      if (!_pulseCtrl.isAnimating) _pulseCtrl.repeat(reverse: true);
-    } else {
-      if (_pulseCtrl.isAnimating) _pulseCtrl.stop();
-    }
+    KadakMotion.syncRepeat(_pulseCtrl, context,
+        active: widget.unlocked, reverse: true);
   }
 
   @override

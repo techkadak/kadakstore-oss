@@ -39,7 +39,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   Future<void> _boot() async {
     await ref.read(settingsProvider.notifier).init();
-    final showIntro = ref.read(settingsProvider).showIntroAnimation;
+    // System reduced-motion: static final frame + short boot, no spin.
+    final reduceMotion = WidgetsBinding
+        .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    final showIntro =
+        ref.read(settingsProvider).showIntroAnimation && !reduceMotion;
+    if (!showIntro) _ctrl.value = 1;
     if (showIntro && !_soundPlayed) {
       _soundPlayed = true;
       unawaited(IntroSound.play());
@@ -93,7 +98,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final showIntro = ref.watch(settingsProvider).showIntroAnimation;
+    final showIntro = ref.watch(
+      settingsProvider.select((p) => p.showIntroAnimation),
+    );
     return Scaffold(
       backgroundColor: const Color(0xFF05070A),
       body: GestureDetector(
@@ -124,10 +131,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             );
 
             return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Scale the wordmark down on narrow screens
+                    // instead of overflowing.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -169,9 +182,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           ),
                         );
                       }),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                   Container(
                     width: 240 * underline,
                     height: 4,
@@ -200,7 +214,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       ),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -408,7 +423,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 itemBuilder: (context, index) {
                   final s = _slides[index];
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      (MediaQuery.sizeOf(context).width - 640).clamp(40.0, double.infinity) / 2,
+                      12,
+                      (MediaQuery.sizeOf(context).width - 640).clamp(40.0, double.infinity) / 2,
+                      12,
+                    ),
                     child: KadakSurface(
                       padding: const EdgeInsets.all(22),
                       child: Column(

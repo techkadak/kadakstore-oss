@@ -25,15 +25,16 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider);
+    final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+    final watchedRepos = ref.watch(catalogProvider.select((c) => c.watchedRepos));
     final tokens = context.tokens;
 
-    var items = [...catalog.allKnownApps]..sort(
+    var items = [...allKnownApps]..sort(
         (a, b) => (b.releaseDate ?? b.repoUpdatedAt ?? DateTime(2000))
             .compareTo(a.releaseDate ?? a.repoUpdatedAt ?? DateTime(2000)),
       );
     if (_watchedOnly) {
-      final watchedLower = catalog.watchedRepos.map((e) => e.toLowerCase()).toSet();
+      final watchedLower = watchedRepos.map((e) => e.toLowerCase()).toSet();
       items = items.where((a) => watchedLower.contains(a.fullName.toLowerCase())).toList();
     }
 
@@ -62,7 +63,12 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+              padding: EdgeInsets.fromLTRB(
+                (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+                10,
+                (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+                40,
+              ),
               itemCount: items.take(35).length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, idx) {
@@ -70,6 +76,7 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                 final health = evaluateRepoHealth(app);
                 final summary = summarizeChangelog(app.changelog);
                 return KadakDeckOverlapItem(
+                  key: ValueKey('pulse-${app.id}'),
                   index: idx,
                   child: KadakScrollReveal(
                     index: idx,
@@ -117,6 +124,14 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                             height: 150,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            memCacheWidth: (MediaQuery.sizeOf(context).width *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .round()
+                                .clamp(200, 1200),
+                            placeholder: (_, _) => const SizedBox(
+                              height: 150,
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
                             errorWidget: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ),

@@ -1,9 +1,12 @@
 import 'package:dynamic_color/dynamic_color.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/app_config.dart';
+import 'core/platform/kadak_system_ui.dart';
 import 'core/providers/app_providers.dart';
+import 'core/responsive/kadak_performance_mode.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/kadak_theme.dart';
 import 'core/theme/theme_models.dart';
@@ -43,12 +46,33 @@ class KadakStoreApp extends ConsumerWidget {
           theme: lightTheme,
           darkTheme: darkTheme,
           themeMode: themeMode,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(themeCfg.uiFontScale),
-            ),
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            final brightness = switch (themeMode) {
+              ThemeMode.light => Brightness.light,
+              ThemeMode.dark => Brightness.dark,
+              ThemeMode.system => media.platformBrightness,
+            };
+            return KadakPerformanceScope(
+              mode: prefs.performanceMode,
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: KadakSystemUi.overlayStyleFor(brightness),
+                child: MediaQuery(
+                  data: media.copyWith(
+                    // Compose, don't override: the user's in-app UI font
+                    // scale multiplies the system text scaler (which may
+                    // be non-linear on Android 14+), so accessibility
+                    // font sizes keep working.
+                    textScaler: _ComposedTextScaler(
+                      media.textScaler,
+                      themeCfg.uiFontScale,
+                    ),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
           themeAnimationDuration: Duration(
             milliseconds: (300 * themeCfg.animationIntensity.scale).round(),
           ),
@@ -57,4 +81,46 @@ class KadakStoreApp extends ConsumerWidget {
       },
     );
   }
+}
+
+/// A [TextScaler] that multiplies another scaler's output by [factor].
+class _ComposedTextScaler extends TextScaler {
+  final TextScaler system;
+  final double factor;
+
+  const _ComposedTextScaler(this.system, this.factor);
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * factor;
+
+  // ignore: deprecated_member_use
+  @override
+  double get textScaleFactor => scale(1);
+
+  @override
+  TextScaler clamp({
+    double minScaleFactor = 0,
+    double maxScaleFactor = double.infinity,
+  }) {
+    if (factor <= 0) {
+      return this;
+    }
+    return _ComposedTextScaler(
+      system.clamp(
+        minScaleFactor: minScaleFactor / factor,
+        maxScaleFactor: maxScaleFactor / factor,
+      ),
+      factor,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _ComposedTextScaler &&
+        other.system == system &&
+        other.factor == factor;
+  }
+
+  @override
+  int get hashCode => Object.hash(system, factor);
 }

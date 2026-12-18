@@ -3,6 +3,7 @@ import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../../../core/theme/kadak_theme.dart';
 import '../models/cleaner_models.dart';
 
@@ -364,7 +365,13 @@ class _CleanerLiquidWaveBoxState extends State<CleanerLiquidWaveBox>
     _waveCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3400),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_waveCtrl, context);
   }
 
   @override

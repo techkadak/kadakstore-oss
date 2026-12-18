@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../services/kadak_power_features.dart';
 import '../theme/kadak_theme.dart';
 
@@ -26,17 +27,18 @@ class _KadakAnimatedRefreshBannerState extends State<KadakAnimatedRefreshBanner>
   void initState() {
     super.initState();
     _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
-    if (widget.refreshing) _ctrl.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_ctrl, context, active: widget.refreshing);
   }
 
   @override
   void didUpdateWidget(covariant KadakAnimatedRefreshBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.refreshing && !_ctrl.isAnimating) {
-      _ctrl.repeat();
-    } else if (!widget.refreshing && _ctrl.isAnimating) {
-      _ctrl.stop();
-    }
+    KadakMotion.syncRepeat(_ctrl, context, active: widget.refreshing);
   }
 
   @override

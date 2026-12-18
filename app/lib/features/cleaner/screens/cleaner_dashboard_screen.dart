@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/responsive/kadak_responsive_tokens.dart';
+import '../../../core/responsive/kadak_safe_area.dart';
 import '../models/cleaner_models.dart';
 import '../providers/cleaner_provider.dart';
 import '../widgets/cleaner_anime_mascot.dart';
@@ -53,14 +55,22 @@ class _CleanerDashboardScreenState
     final lastScan = state.lastScanEntry;
     final perms = state.permissions;
 
-    return RefreshIndicator(
-      onRefresh: () =>
-          ref.read(cleanerProvider.notifier).refreshOverviewAndPermissions(),
-      child: CustomScrollView(
+    // SafeArea policy: top/sides protected here; the bottom inset is
+    // owned by the shell nav and cleared via KadakInsets below.
+    return KadakSafeArea(
+      child: RefreshIndicator(
+        onRefresh: () =>
+            ref.read(cleanerProvider.notifier).refreshOverviewAndPermissions(),
+        child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 130),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              KadakInsets.bottomContentPadding(context),
+            ),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // Top Header Bar
@@ -519,6 +529,7 @@ class _CleanerDashboardScreenState
             ),
           ),
         ],
+        ),
       ),
     );
   }

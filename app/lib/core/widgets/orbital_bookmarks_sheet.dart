@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../models/models.dart';
 import '../theme/kadak_theme.dart';
 import 'app_icon_avatar.dart';
@@ -30,9 +31,17 @@ class _TypewriterTaglineState extends State<TypewriterTagline> {
   bool _cursorOn = true;
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 70), _tick);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Hidden tab (TickerMode off) or reduced motion: no 70ms timer
+    // rebuilding text forever; show the full line statically instead.
+    final shouldRun = !KadakMotion.isReducedMotion(context) && TickerMode.valuesOf(context).enabled;
+    if (shouldRun && _timer == null) {
+      _timer = Timer.periodic(const Duration(milliseconds: 70), _tick);
+    } else if (!shouldRun && _timer != null) {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
   void _tick(Timer t) {
@@ -67,6 +76,9 @@ class _TypewriterTaglineState extends State<TypewriterTagline> {
   Widget build(BuildContext context) {
     if (widget.lines.isEmpty) return const SizedBox.shrink();
     final full = widget.lines[_lineIdx % widget.lines.length];
+    if (_timer == null) {
+      return Text(full, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);
+    }
     final shown = full.substring(0, _charIdx.clamp(0, full.length));
     return Text(
       '$shown${_cursorOn ? '_' : ' '}',
@@ -106,7 +118,13 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_ctrl, context);
   }
 
   @override
@@ -135,7 +153,7 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
             child: AnimatedBuilder(
               animation: _ctrl,
               builder: (_, _) {
-                final angle = tokens.animationIntensity.scale == 0 ? 0.0 : _ctrl.value * 2 * math.pi;
+                final angle = KadakMotion.isReducedMotion(context) ? 0.0 : _ctrl.value * 2 * math.pi;
                 return Stack(
                   alignment: Alignment.center,
                   children: [

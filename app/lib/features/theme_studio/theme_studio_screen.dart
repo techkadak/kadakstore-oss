@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/theme_presets.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_responsive_grid.dart';
 
 class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
@@ -34,6 +36,16 @@ class ThemeStudioScreen extends ConsumerWidget {
   void _apply(WidgetRef ref, ThemeStudioConfig next) {
     ref.read(settingsProvider.notifier).updateTheme(next);
     ref.read(authProvider.notifier).syncThemeToCloud(next);
+  }
+
+  /// Applies a slider transform against the *latest* config, so a
+  /// debounced slider write cannot clobber other theme changes made
+  /// while the slider was being dragged.
+  void _applyLatest(
+    WidgetRef ref,
+    ThemeStudioConfig Function(ThemeStudioConfig current) transform,
+  ) {
+    _apply(ref, transform(ref.read(settingsProvider).theme));
   }
 
   Future<void> _pickColor(
@@ -86,7 +98,7 @@ class ThemeStudioScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final config = ref.watch(settingsProvider).theme;
+    final config = ref.watch(settingsProvider.select((p) => p.theme));
     final tokens = context.tokens;
 
     return KadakGradientScaffold(
@@ -175,11 +187,12 @@ class ThemeStudioScreen extends ConsumerWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+            gridDelegate: kadakResponsiveGridDelegate(
+              maxCrossAxisExtent: 230,
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
               childAspectRatio: 1.55,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
             ),
             itemCount: ThemePresetId.values.length,
             itemBuilder: (context, idx) {
@@ -447,7 +460,8 @@ class ThemeStudioScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.edit_outlined, size: 18),
                   onTap: () async {
                     final ctrl = TextEditingController(text: config.customGreetingName);
-                    await showDialog<void>(
+                    try {
+                      await showDialog<void>(
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Store Greeting Name'),
@@ -465,8 +479,11 @@ class ThemeStudioScreen extends ConsumerWidget {
                             child: const Text('Save'),
                           ),
                         ],
-                      ),
-                    );
+                        ),
+                      );
+                    } finally {
+                      ctrl.dispose();
+                    }
                   },
                 ),
               ],
@@ -497,7 +514,8 @@ class ThemeStudioScreen extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () async {
                     final ctrl = TextEditingController();
-                    await showDialog<void>(
+                    try {
+                      await showDialog<void>(
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Import Theme Code'),
@@ -526,8 +544,11 @@ class ThemeStudioScreen extends ConsumerWidget {
                             child: const Text('Apply'),
                           ),
                         ],
-                      ),
-                    );
+                        ),
+                      );
+                    } finally {
+                      ctrl.dispose();
+                    }
                   },
                   icon: const Icon(Icons.paste_rounded, size: 18),
                   label: const Text('Import Code'),
@@ -617,37 +638,37 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 18),
           Text('Blur, Border, Shadow & Font Scale (C9–C10)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          Slider(
+          _DebouncedThemeSlider(
             min: 0,
             max: 28,
             divisions: 14,
-            label: 'Glass Blur: ${config.glassBlurSigma.round()}',
             value: config.glassBlurSigma,
-            onChanged: (v) => _apply(ref, config.copyWith(glassBlurSigma: v)),
+            labelBuilder: (v) => 'Glass Blur: ${v.round()}',
+            onApply: (v) => _applyLatest(ref, (c) => c.copyWith(glassBlurSigma: v)),
           ),
-          Slider(
+          _DebouncedThemeSlider(
             min: 0.5,
             max: 3.5,
             divisions: 6,
-            label: 'Border: ${config.borderThickness.toStringAsFixed(1)}px',
             value: config.borderThickness,
-            onChanged: (v) => _apply(ref, config.copyWith(borderThickness: v)),
+            labelBuilder: (v) => 'Border: ${v.toStringAsFixed(1)}px',
+            onApply: (v) => _applyLatest(ref, (c) => c.copyWith(borderThickness: v)),
           ),
-          Slider(
+          _DebouncedThemeSlider(
             min: 0.0,
             max: 2.0,
             divisions: 8,
-            label: 'Shadow: ${config.shadowDepth.toStringAsFixed(2)}x',
             value: config.shadowDepth,
-            onChanged: (v) => _apply(ref, config.copyWith(shadowDepth: v)),
+            labelBuilder: (v) => 'Shadow: ${v.toStringAsFixed(2)}x',
+            onApply: (v) => _applyLatest(ref, (c) => c.copyWith(shadowDepth: v)),
           ),
-          Slider(
+          _DebouncedThemeSlider(
             min: 0.85,
             max: 1.20,
             divisions: 7,
-            label: 'UI Text Scale: ${(config.uiFontScale * 100).round()}%',
             value: config.uiFontScale,
-            onChanged: (v) => _apply(ref, config.copyWith(uiFontScale: v)),
+            labelBuilder: (v) => 'UI Text Scale: ${(v * 100).round()}%',
+            onApply: (v) => _applyLatest(ref, (c) => c.copyWith(uiFontScale: v)),
           ),
 
           const SizedBox(height: 18),
@@ -686,15 +707,97 @@ class ThemeStudioScreen extends ConsumerWidget {
               Text('${config.cornerRadius.round()} px'),
             ],
           ),
-          Slider(
+          _DebouncedThemeSlider(
             min: 4,
             max: 28,
             divisions: 12,
             value: config.cornerRadius,
-            onChanged: (v) => _apply(ref, config.copyWith(cornerRadius: v)),
+            labelBuilder: (v) => '${v.round()} px',
+            onApply: (v) => _applyLatest(ref, (c) => c.copyWith(cornerRadius: v)),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Theme slider with local preview state.
+///
+/// Dragging updates only this widget (thumb + label preview); the theme
+/// is persisted and cloud-synced once, debounced 700ms after the last
+/// change or immediately on drag end — never on every tick.
+class _DebouncedThemeSlider extends StatefulWidget {
+  final double min;
+  final double max;
+  final int? divisions;
+  final double value;
+  final String Function(double value) labelBuilder;
+  final ValueChanged<double> onApply;
+
+  const _DebouncedThemeSlider({
+    required this.min,
+    required this.max,
+    this.divisions,
+    required this.value,
+    required this.labelBuilder,
+    required this.onApply,
+  });
+
+  @override
+  State<_DebouncedThemeSlider> createState() => _DebouncedThemeSliderState();
+}
+
+class _DebouncedThemeSliderState extends State<_DebouncedThemeSlider> {
+  late double _preview;
+  Timer? _debounce;
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _preview = widget.value;
+  }
+
+  @override
+  void didUpdateWidget(covariant _DebouncedThemeSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // External change (preset apply, reset) wins when not mid-drag.
+    if (!_dragging && widget.value != oldWidget.value) {
+      _preview = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleApply() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) widget.onApply(_preview);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Slider(
+      min: widget.min,
+      max: widget.max,
+      divisions: widget.divisions,
+      label: widget.labelBuilder(_preview),
+      value: _preview.clamp(widget.min, widget.max),
+      onChangeStart: (_) => _dragging = true,
+      onChanged: (v) {
+        setState(() => _preview = v);
+        _scheduleApply();
+      },
+      onChangeEnd: (v) {
+        _dragging = false;
+        _debounce?.cancel();
+        widget.onApply(v);
+      },
     );
   }
 }

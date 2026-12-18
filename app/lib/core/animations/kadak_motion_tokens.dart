@@ -35,6 +35,28 @@ class KadakMotion {
     if (isReducedMotion(context)) return Duration.zero;
     return context.tokens.motionDuration(baseMs);
   }
+
+  /// Starts/stops a repeating [controller] honouring reduced-motion
+  /// (system `disableAnimations` or Theme Studio intensity off), the
+  /// shell's [TickerMode] gating for hidden tabs, and an [active] flag
+  /// for state-driven loops (downloading, refreshing, ...).
+  ///
+  /// Call from `didChangeDependencies` (and `didUpdateWidget` when
+  /// [active] can change) instead of `..repeat()` in `initState`, where
+  /// MediaQuery/TickerMode are not yet available.
+  static void syncRepeat(
+    AnimationController controller,
+    BuildContext context, {
+    bool active = true,
+    bool reverse = false,
+  }) {
+    final shouldRun = active && !isReducedMotion(context) && TickerMode.valuesOf(context).enabled;
+    if (shouldRun && !controller.isAnimating) {
+      controller.repeat(reverse: reverse);
+    } else if (!shouldRun && controller.isAnimating) {
+      controller.stop();
+    }
+  }
 }
 
 /// Tactile press-and-release button wrapper inspired by Neo-Tactile UI kits.

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/streak_models.dart';
 
 class KadakMascotWidget extends StatefulWidget {
@@ -37,9 +38,16 @@ class _KadakMascotWidgetState extends State<KadakMascotWidget> with SingleTicker
       vsync: this,
       duration: _durationForAnim(widget.animState),
     );
-    if (!widget.reduceMotion) {
-      _ctrl.repeat();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(
+      _ctrl,
+      context,
+      active: !widget.reduceMotion,
+    );
   }
 
   Duration _durationForAnim(KadakMascotAnimState st) => switch (st) {
@@ -59,14 +67,10 @@ class _KadakMascotWidgetState extends State<KadakMascotWidget> with SingleTicker
     super.didUpdateWidget(oldWidget);
     if (oldWidget.animState != widget.animState) {
       _ctrl.duration = _durationForAnim(widget.animState);
-      if (!widget.reduceMotion) _ctrl.repeat();
     }
-    if (oldWidget.reduceMotion != widget.reduceMotion) {
-      if (widget.reduceMotion) {
-        _ctrl.stop();
-      } else {
-        _ctrl.repeat();
-      }
+    if (oldWidget.reduceMotion != widget.reduceMotion ||
+        oldWidget.animState != widget.animState) {
+      KadakMotion.syncRepeat(_ctrl, context, active: !widget.reduceMotion);
     }
   }
 

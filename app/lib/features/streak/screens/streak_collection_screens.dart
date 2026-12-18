@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/animations/kadak_animations.dart';
 import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/kadak_responsive_grid.dart';
 import '../models/streak_models.dart';
 import '../models/streak_sound_models.dart';
 import '../providers/streak_provider.dart';
@@ -172,11 +173,12 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
       body: GridView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
         itemCount: StreakAchievementDef.all.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: kadakResponsiveGridDelegate(
+          maxCrossAxisExtent: 220,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           childAspectRatio: 0.92,
+          textScale: MediaQuery.textScalerOf(context).scale(1),
         ),
         itemBuilder: (context, idx) {
           final b = StreakAchievementDef.all[idx];
@@ -184,6 +186,7 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
           final selected = p.selectedBadge == b.id;
 
           return KadakScrollReveal(
+            key: ValueKey('badge-${b.id}'),
             index: idx,
             child: KadakBadgeShowcaseCard(
               unlocked: unlocked,

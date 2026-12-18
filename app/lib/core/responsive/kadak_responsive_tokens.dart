@@ -1,0 +1,130 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'kadak_breakpoints.dart';
+
+/// Spacing / sizing tokens that adapt to the window class.
+///
+/// Screens should read these instead of hardcoding paddings, so the same
+/// layout breathes on a tablet and stays tight on a 320dp phone.
+abstract final class KadakResponsiveTokens {
+  /// Horizontal page padding for [windowClass].
+  static double pagePaddingFor(KadakWindowClass windowClass) {
+    return switch (windowClass) {
+      KadakWindowClass.compact => 12,
+      KadakWindowClass.medium => 16,
+      KadakWindowClass.expanded => 24,
+      KadakWindowClass.large => 32,
+    };
+  }
+
+  /// Gap between major page sections.
+  static double sectionGapFor(KadakWindowClass windowClass) {
+    return switch (windowClass) {
+      KadakWindowClass.compact => 14,
+      KadakWindowClass.medium => 16,
+      KadakWindowClass.expanded => 24,
+      KadakWindowClass.large => 28,
+    };
+  }
+
+  /// Gap between cards in a list/grid.
+  static double cardGapFor(KadakWindowClass windowClass) {
+    return switch (windowClass) {
+      KadakWindowClass.compact => 10,
+      KadakWindowClass.medium => 12,
+      KadakWindowClass.expanded => 16,
+      KadakWindowClass.large => 18,
+    };
+  }
+
+  /// Vertical padding at the top of a scrollable page (below the status
+  /// bar / app bar). Compressed on short (landscape) windows.
+  static double pageTopPadding({required bool isShortHeight}) {
+    return isShortHeight ? 8 : 12;
+  }
+}
+
+/// Metrics of the shell navigation chrome, shared by the nav widgets and
+/// by [KadakInsets] so content clearance always matches the real nav size
+/// instead of magic numbers (the old hardcoded 92/102/110/118/130 offsets).
+abstract final class KadakNavMetrics {
+  /// Width below which the bottom pill switches to its compact form
+  /// (smaller chips, icon-only inactive tabs, smaller menu button).
+  /// A 320dp phone with 7 tabs + menu button must fit without truncation.
+  static const double compactNavMaxWidth = 400;
+
+  /// Height of the bottom pill bar itself (excluding margins/safe area).
+  static double bottomNavHeightFor(double width) {
+    return width < compactNavMaxWidth ? 58 : 66;
+  }
+
+  /// Margin between the bottom pill and the screen edge / safe area.
+  static double bottomNavMarginFor(double width) {
+    return width < compactNavMaxWidth ? 8 : 12;
+  }
+
+  /// Horizontal screen-edge padding around the bottom pill row.
+  static double bottomNavSidePaddingFor(double width) {
+    return width < compactNavMaxWidth ? 10 : 14;
+  }
+
+  /// Diameter of the circular expandable-menu ('+') button next to the pill.
+  static double menuButtonSizeFor(double width) {
+    return width < compactNavMaxWidth ? 52 : 62;
+  }
+
+  /// Gap between the pill and the menu button.
+  static double menuButtonGapFor(double width) {
+    return width < compactNavMaxWidth ? 8 : 10;
+  }
+
+  /// Width of the side navigation rail.
+  static double railWidthFor(KadakWindowClass windowClass) {
+    return windowClass == KadakWindowClass.large ? 88 : 76;
+  }
+}
+
+/// Insets-based content clearance helpers.
+///
+/// Use these for scroll-view bottom padding and for floating elements
+/// (download pill, dock menu) instead of hardcoded bottom offsets: they
+/// account for the system safe area, the actual nav chrome in use
+/// (bottom pill vs side rail) and the current window width.
+abstract final class KadakInsets {
+  /// Distance from the bottom of the screen to the top edge of the bottom
+  /// navigation pill, including the system bottom safe-area inset.
+  /// Returns just the safe-area inset when a side rail is in use.
+  static double bottomNavTopOffset(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final navType = KadakBreakpoints.navTypeForSize(
+      media.size.width,
+      media.size.height,
+    );
+    if (navType == KadakNavType.navigationRail) {
+      return media.viewPadding.bottom;
+    }
+    return media.viewPadding.bottom +
+        KadakNavMetrics.bottomNavMarginFor(media.size.width) +
+        KadakNavMetrics.bottomNavHeightFor(media.size.width);
+  }
+
+  /// Bottom padding scrollable content needs so its last item clears the
+  /// navigation chrome, plus [extra] breathing room.
+  ///
+  /// Replaces the old hardcoded `110`/`130` bottom paddings: on a phone
+  /// this is nav height + margin + safe area + [extra]; with a side rail
+  /// (landscape/expanded) it collapses to safe area + [extra].
+  static double bottomContentPadding(
+    BuildContext context, {
+    double extra = 16,
+  }) {
+    return bottomNavTopOffset(context) + extra;
+  }
+
+  /// Bottom offset for a floating element that should sit just above the
+  /// navigation chrome (download pill, expandable dock menu, FAB-like
+  /// banners), with [gap] between the element and the nav.
+  static double floatingBottomOffset(BuildContext context, {double gap = 12}) {
+    return bottomNavTopOffset(context) + gap;
+  }
+}

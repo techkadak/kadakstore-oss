@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/animations/kadak_motion_tokens.dart';
+import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -40,12 +42,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
   void initState() {
     super.initState();
     _flipCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 680));
-    _ribbonCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+    _ribbonCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 12));
 
     final savedEmail = ref.read(settingsProvider).rememberedEmail;
     if (savedEmail.isNotEmpty) {
       _signInEmailCtrl.text = savedEmail;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_ribbonCtrl, context);
   }
 
   @override
@@ -148,7 +156,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
 
   Future<void> _showForgotPasswordDialog() async {
     final resetCtrl = TextEditingController(text: _signInEmailCtrl.text.trim());
-    await showDialog<void>(
+    try {
+      await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Reset Password'),
@@ -184,8 +193,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
             child: const Text('Send Link'),
           ),
         ],
-      ),
-    );
+        ),
+      );
+    } finally {
+      resetCtrl.dispose();
+    }
   }
 
   void _showTermsSheet() {
@@ -205,15 +217,28 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final auth = ref.watch(authProvider);
-    final catalog = ref.watch(catalogProvider);
+    // Granular: catalog churn (feed refresh etc.) must not rebuild the
+    // auth form; only the signed-in hub needs favorites/collections.
+    final auth = ref.watch(
+      authProvider.select((a) => (user: a.user, loading: a.loading, error: a.error)),
+    );
     final tokens = context.tokens;
 
-    if (auth.isSignedIn) {
-      return _buildSignedInHub(context, auth, catalog, tokens);
+    if (auth.user != null) {
+      final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+      final favoriteIds = ref.watch(catalogProvider.select((c) => c.favoriteIds));
+      final collections = ref.watch(catalogProvider.select((c) => c.collections));
+      return _buildSignedInHub(
+        context,
+        user: auth.user!,
+        allKnownApps: allKnownApps,
+        favoriteIds: favoriteIds,
+        collections: collections,
+        tokens: tokens,
+      );
     }
 
-    final disableMotion = tokens.animationIntensity.scale == 0;
+    final disableMotion = KadakMotion.isReducedMotion(context);
     const goldPrimary = Color(0xFFF4C414);
     const goldDeep = Color(0xFFD89B0C);
 
@@ -259,11 +284,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                 ),
 
                 Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final media = MediaQuery.of(context);
+                      final isLandscape = constraints.maxWidth > constraints.maxHeight;
+                      // Landscape/keyboard: narrower form, tighter
+                      // padding, bottom inset so fields scroll clear
+                      // of the keyboard instead of overflowing.
+                      return Center(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            18,
+                            isLandscape ? 2 : 6,
+                            18,
+                            24 + media.viewInsets.bottom,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: isLandscape ? 520 : 440,
+                            ),
                         child: AnimatedBuilder(
                           animation: _flipCtrl,
                           builder: (context, _) {
@@ -290,10 +329,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                                 ),
                               ),
                             );
-                          },
+                              },
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -305,8 +346,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
   }
 
   Widget _buildMidFlipShield(Color gold) {
+    final viewportHeight = MediaQuery.sizeOf(context).height;
     return SizedBox(
-      height: 360,
+      height: viewportHeight < 500 ? viewportHeight * 0.55 : 360,
       child: Center(
         child: Container(
           width: 76,
@@ -328,7 +370,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
     );
   }
 
-  Widget _buildWelcomeBackForm(AuthState auth, Color gold, Color goldDeep) {
+  Widget _buildWelcomeBackForm(({StoreUser? user, bool loading, String? error}) auth, Color gold, Color goldDeep) {
     final errorMsg = _localValidationError ?? auth.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -485,7 +527,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
     );
   }
 
-  Widget _buildCreateAccountForm(AuthState auth, Color gold, Color goldDeep) {
+  Widget _buildCreateAccountForm(({StoreUser? user, bool loading, String? error}) auth, Color gold, Color goldDeep) {
     final errorMsg = _localValidationError ?? auth.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -679,16 +721,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
   }
 
   Widget _buildSignedInHub(
-    BuildContext context,
-    AuthState auth,
-    CatalogState catalog,
-    KadakDesignTokens tokens,
-  ) {
-    final favoriteApps = catalog.allKnownApps.where((a) => catalog.favoriteIds.contains(a.id)).toList();
+    BuildContext context, {
+    required StoreUser user,
+    required List<StoreApp> allKnownApps,
+    required Set<String> favoriteIds,
+    required List<UserCollection> collections,
+    required KadakDesignTokens tokens,
+  }) {
+    final favoriteApps = allKnownApps.where((a) => favoriteIds.contains(a.id)).toList();
     return KadakGradientScaffold(
       appBar: AppBar(title: const Text('Account & Cloud Sync')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
         children: [
           KadakSurface(
             padding: const EdgeInsets.all(18),
@@ -697,8 +744,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                 CircleAvatar(
                   radius: 28,
                   backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                  backgroundImage: auth.user?.avatarUrl != null ? NetworkImage(auth.user!.avatarUrl!) : null,
-                  child: auth.user?.avatarUrl == null ? Icon(Icons.person, color: tokens.primary) : null,
+                  backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
+                  child: user.avatarUrl == null ? Icon(Icons.person, color: tokens.primary) : null,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -709,18 +756,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                         children: [
                           Flexible(
                             child: Text(
-                              auth.user!.displayName,
+                              user.displayName,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
-                          if (auth.user!.isAdmin) ...[
+                          if (user.isAdmin) ...[
                             const SizedBox(width: 8),
                             const Chip(label: Text('ADMIN'), visualDensity: VisualDensity.compact),
                           ],
                         ],
                       ),
                       Text(
-                        '@${auth.user!.username} • ${auth.user!.email ?? 'Firebase Synced'}',
+                        '@${user.username} • ${user.email ?? 'Firebase Synced'}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -757,7 +804,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
             ),
           ),
 
-          if (auth.user!.isAdmin) ...[
+          if (user.isAdmin) ...[
             const SizedBox(height: 12),
             KadakSurface(
               padding: const EdgeInsets.all(14),
@@ -774,11 +821,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
             ),
           ],
 
-          if (catalog.collections.isNotEmpty) ...[
+          if (collections.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text('Cloud Collections', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            ...catalog.collections.map((c) => Padding(
+            ...collections.map((c) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: KadakSurface(
                     padding: const EdgeInsets.all(12),
@@ -817,7 +864,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                     onTap: () => context.push('/app/${app.id}', extra: app),
                   ),
                 )),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

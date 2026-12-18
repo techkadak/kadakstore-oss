@@ -10,6 +10,7 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/lan_share_sheet.dart';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
@@ -64,13 +65,18 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
 
   @override
   Widget build(BuildContext context) {
-    final tasks = ref.watch(downloadManagerProvider);
-    final catalog = ref.watch(catalogProvider);
+    // Progress ticks only rebuild the Queue tab (Consumer below);
+    // header counts and catalog slices are granular selects.
+    final taskCount = ref.watch(downloadManagerProvider.select((t) => t.length));
+    final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
+    final appsWithUpdates = ref.watch(catalogProvider.select((c) => c.appsWithUpdates));
     final tokens = context.tokens;
+    final textScaler = MediaQuery.textScalerOf(context);
 
-    final installedUpdates = catalog.allKnownApps.where((app) {
+    final installedUpdates = allKnownApps.where((app) {
       if (app.packageName == null) return false;
-      return catalog.installedPackages.containsKey(app.packageName);
+      return installedPackages.containsKey(app.packageName);
     }).toList();
 
     return SafeArea(
@@ -119,7 +125,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
           TabBar(
             controller: _tabCtrl,
             tabs: [
-              Tab(text: 'Queue (${tasks.length})'),
+              Tab(text: 'Queue ($taskCount)'),
               Tab(text: 'Installed (${installedUpdates.length})'),
               Tab(text: 'Vault (${_vaultBackups.length})'),
             ],
@@ -128,8 +134,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
             child: TabBarView(
               controller: _tabCtrl,
               children: [
-                // Queue & History
-                tasks.isEmpty
+                // Queue & History — isolated Consumer so per-tick
+                // download progress never rebuilds header/other tabs.
+                Consumer(
+                  builder: (context, ref, _) {
+                    final tasks = ref.watch(downloadManagerProvider);
+                    return tasks.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -159,6 +169,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                           final t = tasks[idx];
                           final pct = (t.progress * 100).toStringAsFixed(0);
                           return KadakSurface(
+                            key: ValueKey('download-${t.id}'),
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +348,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                             ),
                           );
                         },
-                      ),
+                      );
+                  },
+                ),
 
                 // Installed Apps & Updates
                 installedUpdates.isEmpty
@@ -353,7 +366,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                       )
                     : Column(
                         children: [
-                          if (catalog.appsWithUpdates.isNotEmpty)
+                          if (appsWithUpdates.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                               child: KadakSurface(
@@ -365,13 +378,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
-                                        '${catalog.appsWithUpdates.length} update(s) ready from GitHub',
+                                        '${appsWithUpdates.length} update(s) ready from GitHub',
                                         style: const TextStyle(fontWeight: FontWeight.w700),
                                       ),
                                     ),
                                     FilledButton(
                                       onPressed: () {
-                                        ref.read(downloadManagerProvider.notifier).enqueueManyApps(catalog.appsWithUpdates);
+                                        ref.read(downloadManagerProvider.notifier).enqueueManyApps(appsWithUpdates);
                                         _tabCtrl.animateTo(0);
                                       },
                                       child: const Text('Update All'),
@@ -381,16 +394,22 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                               ),
                             ),
                           Expanded(
-                            child: ListView.separated(
+                            child: GridView.builder(
                               padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
                               itemCount: installedUpdates.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 10),
+                              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 440,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                mainAxisExtent: kadakScaledRailHeight(88, textScaler),
+                              ),
                               itemBuilder: (context, idx) {
                                 final app = installedUpdates[idx];
-                                final inst = catalog.installedPackages[app.packageName!]!;
+                                final inst = installedPackages[app.packageName!]!;
                                 final hasUpdate = app.latestVersion != null &&
                                     compareSemVer(app.latestVersion!, inst.versionName) > 0;
                                 return KadakSurface(
+                                  key: ValueKey('installed-${app.id}'),
                                   padding: const EdgeInsets.all(14),
                                   onTap: () => context.push('/app/${app.id}', extra: app),
                                   child: Row(
@@ -455,10 +474,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                           ),
                         ),
                       )
-                    : ListView.separated(
+                    : GridView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
                         itemCount: _vaultBackups.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 440,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: kadakScaledRailHeight(88, textScaler),
+                        ),
                         itemBuilder: (context, idx) {
                           final item = _vaultBackups[idx];
                           final path = item['path'] as String;
@@ -466,6 +490,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                           final ver = item['version'] as String;
                           final size = (item['sizeBytes'] as int?) ?? 0;
                           return KadakSurface(
+                            key: ValueKey('vault-$path'),
                             padding: const EdgeInsets.all(14),
                             child: Row(
                               children: [

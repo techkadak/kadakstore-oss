@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../animations/kadak_motion_tokens.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
 
@@ -29,20 +30,18 @@ class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer> with 
   void initState() {
     super.initState();
     _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-    if (widget.active || widget.verifying) {
-      _ctrl.repeat();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_ctrl, context, active: widget.active || widget.verifying);
   }
 
   @override
   void didUpdateWidget(covariant KadakDownloadVisualizer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final shouldRun = widget.active || widget.verifying;
-    if (shouldRun && !_ctrl.isAnimating) {
-      _ctrl.repeat();
-    } else if (!shouldRun && _ctrl.isAnimating) {
-      _ctrl.stop();
-    }
+    KadakMotion.syncRepeat(_ctrl, context, active: widget.active || widget.verifying);
   }
 
   @override

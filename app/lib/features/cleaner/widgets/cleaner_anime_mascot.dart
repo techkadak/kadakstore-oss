@@ -2,6 +2,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/cleaner_models.dart';
 
 class KadakCleanerMascot extends StatefulWidget {
@@ -33,11 +34,17 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
     _loopCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3600),
-    )..repeat();
+    );
     _pokeCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_loopCtrl, context);
   }
 
   @override

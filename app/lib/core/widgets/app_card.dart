@@ -17,6 +17,8 @@ class AppCard extends StatefulWidget {
   final bool enableHaptics;
   final bool compact;
   final bool gridTile;
+  /// False for duplicate app ids in one list: duplicate Hero tags crash.
+  final bool enableHero;
 
   const AppCard({
     super.key,
@@ -30,6 +32,7 @@ class AppCard extends StatefulWidget {
     this.enableHaptics = true,
     this.compact = false,
     this.gridTile = false,
+    this.enableHero = true,
   });
 
   @override
@@ -139,7 +142,7 @@ class _AppCardState extends State<AppCard> {
               imageUrl: app.iconUrl,
               name: app.name,
               size: 48,
-              heroTag: 'app-grid-${app.id}',
+              heroTag: widget.enableHero ? 'app-grid-${app.id}' : null,
             ),
             if (widget.onFavoriteTap != null)
               IconButton(
@@ -216,7 +219,7 @@ class _AppCardState extends State<AppCard> {
           imageUrl: app.iconUrl,
           name: app.name,
           size: widget.compact ? 50 : 58,
-          heroTag: 'app-icon-${app.id}',
+          heroTag: widget.enableHero ? 'app-icon-${app.id}' : null,
         ),
         const SizedBox(width: 14),
         Expanded(

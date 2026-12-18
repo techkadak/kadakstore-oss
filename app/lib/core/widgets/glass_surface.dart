@@ -3,6 +3,7 @@ import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../animations/kadak_motion_tokens.dart';
+import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
 
@@ -43,15 +44,26 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final tokens = context.tokens;
-    final shouldAnimate = !KadakMotion.isReducedMotion(context) &&
+    final performance = KadakPerformance.of(context);
+    final shouldAnimate = performance.animateAmbient &&
+        !KadakMotion.isReducedMotion(context) &&
         tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
         (tokens.useGlow ||
             tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
             tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
     if (shouldAnimate) {
-      if (!_ambientCtrl.isAnimating) _ambientCtrl.repeat(reverse: true);
+      if (!_ambientCtrl.isAnimating) {
+        _ambientCtrl.repeat(reverse: true);
+      }
     } else {
-      if (_ambientCtrl.isAnimating) _ambientCtrl.stop();
+      if (_ambientCtrl.isAnimating) {
+        _ambientCtrl.stop();
+      }
+      // Park at a pleasant static position when the layer is shown
+      // without animation (Balanced performance mode / reduced motion).
+      if (_ambientCtrl.value == 0) {
+        _ambientCtrl.value = 0.35;
+      }
     }
   }
 
@@ -64,7 +76,8 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final showAmbient = tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
+    final showAmbient = KadakPerformance.of(context).showAmbientLayer &&
+        tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
         (tokens.useGlow ||
             tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
             tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
@@ -172,6 +185,14 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   }
 }
 
+/// Themed surface/card.
+///
+/// Phase A performance change: repeated cards no longer pay for a
+/// per-card BackdropFilter (97 usages were the top lag source). The
+/// glass appearance is now a translucent gradient + border + shadow,
+/// which reads the same over the app gradient. Genuine backdrop blur is
+/// opt-in via [blur] for important floating surfaces (nav, sheets,
+/// dialogs) and is still gated by the user's performance mode.
 class KadakSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -179,6 +200,15 @@ class KadakSurface extends StatelessWidget {
   final double? borderRadius;
   final VoidCallback? onTap;
   final Color? borderColor;
+
+  /// Opt into a real BackdropFilter blur behind this surface.
+  /// Only for important floating surfaces — never for list cards.
+  /// Ignored when the performance mode disallows blur.
+  final bool blur;
+
+  /// Requested blur sigma when [blur] is true (defaults to the theme's
+  /// glassBlurSigma, capped by the performance profile).
+  final double? blurSigma;
 
   const KadakSurface({
     super.key,
@@ -188,6 +218,8 @@ class KadakSurface extends StatelessWidget {
     this.borderRadius,
     this.onTap,
     this.borderColor,
+    this.blur = false,
+    this.blurSigma,
   });
 
   @override
@@ -200,7 +232,24 @@ class KadakSurface extends StatelessWidget {
     switch (tokens.cardAppearance) {
       case CardAppearance.glass:
         decoration = BoxDecoration(
-          color: tokens.surface,
+          gradient: tokens.neoBrutalist
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  // Preserve the theme's own translucency (glass presets
+                  // ship alpha surfaces), nudged slightly more opaque
+                  // since there is no backdrop blur behind cards now.
+                  colors: [
+                    tokens.surface.withValues(
+                      alpha: (tokens.surface.a + 0.06).clamp(0.0, 1.0),
+                    ),
+                    tokens.surfaceAlt.withValues(
+                      alpha: (tokens.surfaceAlt.a + 0.02).clamp(0.0, 1.0),
+                    ),
+                  ],
+                ),
+          color: tokens.neoBrutalist ? tokens.surface : null,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: borderColor ?? tokens.border, width: tokens.borderThickness),
           boxShadow: tokens.useGlow && tokens.shadowDepth > 0
@@ -292,14 +341,18 @@ class KadakSurface extends StatelessWidget {
       );
     }
 
-    if (tokens.cardAppearance == CardAppearance.glass && tokens.glassBlurSigma > 0.5) {
-      content = ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: tokens.glassBlurSigma, sigmaY: tokens.glassBlurSigma),
-          child: content,
-        ),
-      );
+    if (blur) {
+      final sigma = KadakPerformance.of(context)
+          .blurSigmaFor(blurSigma ?? tokens.glassBlurSigma);
+      if (sigma > 0.5) {
+        content = ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: content,
+          ),
+        );
+      }
     }
 
     if (onTap != null) {

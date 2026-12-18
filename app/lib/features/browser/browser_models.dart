@@ -93,6 +93,59 @@ String resolveAddressInput(
   return effective.searchUrl(s);
 }
 
+/// Suggestion (autocomplete) endpoint for [engineId], or null when the
+/// engine has no known public suggest API in a parseable format — in that
+/// case the browser must show history matches only, and must never send
+/// the query to a different engine's suggest service (e.g. Google) behind
+/// the user's back.
+String? suggestionEndpointForEngine(String engineId, String query) {
+  final q = Uri.encodeQueryComponent(query);
+  switch (engineId) {
+    case 'google':
+      return 'https://suggestqueries.google.com/complete/search'
+          '?client=firefox&q=$q';
+    case 'bing':
+      return 'https://api.bing.com/osjson.aspx?query=$q';
+    case 'duckduckgo':
+      return 'https://duckduckgo.com/ac/?q=$q&type=list';
+    case 'brave':
+      return 'https://search.brave.com/api/suggest?q=$q';
+    default:
+      // startpage / ecosia / yahoo / custom: no verified public endpoint
+      // with a stable response shape, so history-only suggestions.
+      return null;
+  }
+}
+
+/// Parses an OpenSearch-style suggestion response: either
+/// `["query", ["suggestion", ...]]` (Google/Bing/DuckDuckGo/Brave) or a
+/// plain JSON list of strings. Anything else yields no suggestions.
+List<String> parseSuggestionResponse(dynamic data) {
+  if (data is List && data.length > 1 && data[1] is List) {
+    return (data[1] as List).whereType<String>().take(6).toList();
+  }
+  if (data is List) {
+    return data.whereType<String>().take(6).toList();
+  }
+  return const [];
+}
+
+/// True when [a] and [b] share scheme, host and effective port. Used to
+/// decide whether WebView cookies / the page referer may be attached to a
+/// download request: they are only ever sent same-origin, never to an
+/// unrelated (e.g. CDN or redirected) host.
+bool isSameOrigin(String a, String b) {
+  final ua = Uri.tryParse(a);
+  final ub = Uri.tryParse(b);
+  if (ua == null || ub == null) return false;
+  if (ua.scheme.isEmpty || ub.scheme.isEmpty) return false;
+  int effectivePort(Uri u) =>
+      u.hasPort ? u.port : (u.scheme == 'https' ? 443 : 80);
+  return ua.scheme.toLowerCase() == ub.scheme.toLowerCase() &&
+      ua.host.toLowerCase() == ub.host.toLowerCase() &&
+      effectivePort(ua) == effectivePort(ub);
+}
+
 /// Well-known advertising / tracking domains blocked by Miku Browser's
 /// built-in content blocker. This is a curated starter list, not a full
 /// EasyList — first-party ads and unlisted trackers can still load, which
@@ -337,6 +390,11 @@ class BrowserDownload {
   final BrowserDownloadStatus status;
   final int startedAtMs;
 
+  /// User agent the WebView used when the download started, preserved so
+  /// resume/retry sends the same UA. Empty for downloads recorded before
+  /// this field existed (migration-safe default).
+  final String userAgent;
+
   const BrowserDownload({
     required this.id,
     required this.fileName,
@@ -346,6 +404,7 @@ class BrowserDownload {
     required this.receivedBytes,
     required this.status,
     required this.startedAtMs,
+    this.userAgent = '',
   });
 
   double get progress =>
@@ -380,6 +439,7 @@ class BrowserDownload {
     int? receivedBytes,
     BrowserDownloadStatus? status,
     String? savedPath,
+    String? userAgent,
   }) => BrowserDownload(
     id: id,
     fileName: fileName,
@@ -389,6 +449,7 @@ class BrowserDownload {
     receivedBytes: receivedBytes ?? this.receivedBytes,
     status: status ?? this.status,
     startedAtMs: startedAtMs,
+    userAgent: userAgent ?? this.userAgent,
   );
 
   Map<String, dynamic> toJson() => {
@@ -400,6 +461,7 @@ class BrowserDownload {
     'receivedBytes': receivedBytes,
     'status': status.name,
     'startedAtMs': startedAtMs,
+    'userAgent': userAgent,
   };
 
   factory BrowserDownload.fromJson(Map<String, dynamic> j) => BrowserDownload(
@@ -414,6 +476,7 @@ class BrowserDownload {
       orElse: () => BrowserDownloadStatus.failed,
     ),
     startedAtMs: (j['startedAtMs'] as num?)?.toInt() ?? 0,
+    userAgent: (j['userAgent'] as String?) ?? '',
   );
 }
 

@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
 
@@ -74,34 +75,55 @@ class AppIconAvatar extends StatelessWidget {
       child: (imageUrl != null && imageUrl!.isNotEmpty)
           ? CachedNetworkImage(
               imageUrl: imageUrl!,
+              width: size,
+              height: size,
               fit: BoxFit.cover,
-              errorWidget: (_, _, _) => Center(
-                child: Text(
-                  letter,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: size * 0.4,
-                    color: tokens.primary,
-                  ),
-                ),
-              ),
+              // Decode at display size (DPR-aware) instead of the full
+              // source image: less memory, no re-decode jank on rotation.
+              memCacheWidth: _cacheExtent(context),
+              memCacheHeight: _cacheExtent(context),
+              // Same-size letter placeholder while loading / on error, so
+              // the icon never flashes blank or changes size.
+              placeholder: (_, _) => _letterPlaceholder(letter, tokens),
+              errorWidget: (_, _, _) => _letterPlaceholder(letter, tokens),
+              fadeInDuration:
+                  KadakPerformance.of(context).imageFadeInDuration,
+              fadeOutDuration: const Duration(milliseconds: 80),
+              // Keep the previous icon visible until the new one is
+              // ready (gapless URL changes, e.g. after rotation/rebuild).
+              useOldImageOnUrlChange: true,
             )
-          : Center(
-              child: Text(
-                letter,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: size * 0.4,
-                  color: tokens.primary,
-                ),
-              ),
-            ),
+          : _letterPlaceholder(letter, tokens),
     );
 
     if (heroTag != null) {
       return Hero(tag: heroTag!, child: inner);
     }
     return inner;
+  }
+
+  /// Physical-pixel decode size for this avatar at the current DPR,
+  /// capped so huge source icons never decode at full resolution.
+  int _cacheExtent(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return (size * dpr).round().clamp(24, 512);
+  }
+
+  Widget _letterPlaceholder(String letter, KadakDesignTokens tokens) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Text(
+          letter,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: size * 0.4,
+            color: tokens.primary,
+          ),
+        ),
+      ),
+    );
   }
 
   ShapeBorder _outlinedShape(AppIconShape style, Color borderColor) {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/animations/kadak_motion_tokens.dart';
 import '../models/cleaner_models.dart';
 import '../providers/cleaner_provider.dart';
 import '../widgets/cleaner_action_helper.dart';
@@ -39,7 +40,7 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
     _waveCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat();
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _kickOffScan();
@@ -62,6 +63,12 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
         context.pushReplacement('/cleaner/results');
       }
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    KadakMotion.syncRepeat(_waveCtrl, context);
   }
 
   @override
