@@ -162,6 +162,38 @@ void main() {
     expect(selected, 5);
   });
 
+  testWidgets('KadakBottomNav hold-drag selects tab on release', (tester) async {
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildKadakTheme(
+          const ThemeStudioConfig(fontFamily: FontFamilyChoice.system),
+          platformBrightness: Brightness.dark,
+        ),
+        home: Scaffold(
+          bottomNavigationBar: KadakBottomNav(
+            currentIndex: 0,
+            onSelect: (i) => selected = i,
+            destinations: const [
+              KadakNavDestination(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Discover'),
+              KadakNavDestination(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
+              KadakNavDestination(icon: Icons.download, activeIcon: Icons.download_done, label: 'Downloads'),
+              KadakNavDestination(icon: Icons.tune, activeIcon: Icons.tune, label: 'Hub'),
+            ],
+          ),
+        ),
+      ),
+    );
+    final start = tester.getCenter(find.byIcon(Icons.explore));
+    final gesture = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.moveBy(const Offset(220, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.up();
+    await tester.pump();
+    expect(selected, greaterThan(0));
+  });
+
   testWidgets('KadakBottomNav triggers expandable + menu toggle callback', (tester) async {
     var toggled = false;
     await tester.pumpWidget(

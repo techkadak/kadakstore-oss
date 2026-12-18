@@ -317,6 +317,34 @@ class KadakSurface extends StatelessWidget {
       child: child,
     );
 
+    // Liquid-glass finish: specular top sheen + refractive edge glow
+    // painted as a cheap overlay (no per-card BackdropFilter, so the
+    // v2.5 performance win stays). Skipped in Maximum Performance.
+    final liquidGlass = tokens.cardAppearance == CardAppearance.glass &&
+        !tokens.neoBrutalist &&
+        KadakPerformance.of(context).resolvedMode !=
+            KadakPerformanceMode.maximumPerformance;
+    if (liquidGlass) {
+      content = Stack(
+        children: [
+          content,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _LiquidGlassPainter(
+                    radius: radius,
+                    primary: tokens.primary,
+                    secondary: tokens.secondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     if (tokens.folderTabs && tokens.cardAppearance == CardAppearance.brutalist) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
@@ -388,4 +416,93 @@ class _DotMatrixPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) => oldDelegate.color != color;
+}
+
+
+/// Paints the liquid-glass optical finish: a soft specular highlight
+/// along the top edge, a faint chromatic rim (primary on one side,
+/// secondary on the other) and a gentle inner glow at the bottom.
+/// Pure gradient strokes — no blur passes.
+class _LiquidGlassPainter extends CustomPainter {
+  final double radius;
+  final Color primary;
+  final Color secondary;
+
+  const _LiquidGlassPainter({
+    required this.radius,
+    required this.primary,
+    required this.secondary,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // Specular sheen sweeping from the top-left.
+    final sheen = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.center,
+        colors: [
+          Colors.white.withValues(alpha: 0.20),
+          Colors.white.withValues(alpha: 0.05),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.45, 1.0],
+      ).createShader(rect);
+    canvas.drawRect(rect, sheen);
+
+    // Bottom inner glow tinted by the theme.
+    final glow = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.center,
+        colors: [
+          primary.withValues(alpha: 0.10),
+          Colors.transparent,
+        ],
+      ).createShader(rect);
+    canvas.drawRect(rect, glow);
+    canvas.restore();
+
+    // Chromatic rim: primary light on the top-left edge, secondary
+    // refraction on the bottom-right edge.
+    final rimTop = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.55),
+          primary.withValues(alpha: 0.35),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.35, 0.7],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.6), rimTop);
+    final rimBottom = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..shader = LinearGradient(
+        begin: Alignment.bottomRight,
+        end: Alignment.topLeft,
+        colors: [
+          secondary.withValues(alpha: 0.40),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.55],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.6), rimBottom);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidGlassPainter oldDelegate) =>
+      oldDelegate.radius != radius ||
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary;
 }

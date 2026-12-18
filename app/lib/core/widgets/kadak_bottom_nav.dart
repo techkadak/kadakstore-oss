@@ -31,7 +31,7 @@ class KadakNavDestination {
 /// only pays for backdrop blur when the performance mode allows it.
 /// Landscape/expanded windows use [KadakNavigationRail] instead — the
 /// shell picks via `KadakBreakpoints.navTypeForSize`.
-class KadakBottomNav extends StatelessWidget {
+class KadakBottomNav extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final List<KadakNavDestination> destinations;
@@ -50,8 +50,20 @@ class KadakBottomNav extends StatelessWidget {
   });
 
   @override
+  State<KadakBottomNav> createState() => _KadakBottomNavState();
+}
+
+class _KadakBottomNavState extends State<KadakBottomNav> {
+  /// Finger x (in tab-row coordinates) while hold-dragging, null idle.
+  double? _dragX;
+  int? _previewIndex;
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final enableHaptics = widget.enableHaptics;
+    final menuOpen = widget.menuOpen;
+    final onMenuToggle = widget.onMenuToggle;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth
@@ -121,7 +133,7 @@ class KadakBottomNav extends StatelessWidget {
                     size: menuSize,
                     menuOpen: menuOpen,
                     enableHaptics: enableHaptics,
-                    onTap: onMenuToggle!,
+                    onTap: onMenuToggle,
                   ),
                 ],
               ],
@@ -141,7 +153,7 @@ class KadakBottomNav extends StatelessWidget {
     double innerWidth,
     bool compact,
   ) {
-    final count = destinations.length;
+    final count = widget.destinations.length;
     final showLabels = tokens.showNavLabels;
     final showAllLabels = showLabels && innerWidth >= count * 64;
     final double inactiveWidth;
@@ -161,22 +173,134 @@ class KadakBottomNav extends StatelessWidget {
       );
     }
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(count, (i) {
-        final dest = destinations[i];
-        final active = i == currentIndex;
-        return _NavTab(
-          destination: dest,
-          active: active,
-          width: active ? activeWidth : inactiveWidth,
-          compact: compact,
-          showLabel: showAllLabels || (active && showLabels),
-          labelBelowIcon: showAllLabels,
-          enableHaptics: enableHaptics,
-          onTap: () => onSelect(i),
-        );
-      }),
+    final widths = List.generate(
+      count,
+      (i) => i == widget.currentIndex ? activeWidth : inactiveWidth,
+    );
+    final centers = <double>[];
+    var acc = 0.0;
+    for (final w in widths) {
+      centers.add(acc + w / 2);
+      acc += w;
+    }
+    int nearest(double x) {
+      var best = 0;
+      var bestDist = double.infinity;
+      for (var i = 0; i < centers.length; i++) {
+        final d = (centers[i] - x).abs();
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      }
+      return best;
+    }
+
+    final dragging = _dragX != null;
+    final preview = _previewIndex ?? widget.currentIndex;
+    final dropletCenter = dragging
+        ? _dragX!.clamp(centers.first, centers.last)
+        : centers[widget.currentIndex];
+    final dropletWidth = dragging ? 56.0 : widths[widget.currentIndex];
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (details) {
+        setState(() {
+          _dragX = details.localPosition.dx;
+          _previewIndex = nearest(details.localPosition.dx);
+        });
+        if (widget.enableHaptics) HapticFeedback.selectionClick();
+      },
+      onHorizontalDragUpdate: (details) {
+        final idx = nearest(details.localPosition.dx);
+        if (idx != _previewIndex && widget.enableHaptics) {
+          HapticFeedback.selectionClick();
+        }
+        setState(() {
+          _dragX = details.localPosition.dx;
+          _previewIndex = idx;
+        });
+      },
+      onHorizontalDragEnd: (_) {
+        final target = _previewIndex;
+        setState(() {
+          _dragX = null;
+          _previewIndex = null;
+        });
+        if (target != null && target != widget.currentIndex) {
+          widget.onSelect(target);
+        }
+      },
+      onHorizontalDragCancel: () {
+        setState(() {
+          _dragX = null;
+          _previewIndex = null;
+        });
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Liquid droplet indicator: follows the finger while
+          // hold-dragging (magnified), settles on the active tab.
+          AnimatedPositioned(
+            duration: dragging
+                ? const Duration(milliseconds: 60)
+                : tokens.motionDuration(320),
+            curve: Curves.easeOutCubic,
+            left: dropletCenter - dropletWidth / 2,
+            top: dragging ? -4 : 0,
+            bottom: dragging ? -4 : 0,
+            width: dropletWidth,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      tokens.primary.withValues(alpha: dragging ? 0.34 : 0.20),
+                      tokens.secondary.withValues(alpha: dragging ? 0.22 : 0.10),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: dragging ? 0.55 : 0.28),
+                    width: 1.1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tokens.primary.withValues(alpha: dragging ? 0.38 : 0.18),
+                      blurRadius: dragging ? 20 : 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(count, (i) {
+              final dest = widget.destinations[i];
+              final active = dragging ? i == preview : i == widget.currentIndex;
+              return Transform.scale(
+                scale: dragging && i == preview ? 1.14 : 1.0,
+                child: _NavTab(
+                  destination: dest,
+                  active: active,
+                  width: widths[i],
+                  compact: compact,
+                  showLabel: showAllLabels || (active && showLabels),
+                  labelBelowIcon: showAllLabels,
+                  enableHaptics: widget.enableHaptics,
+                  onTap: () => widget.onSelect(i),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -186,7 +310,7 @@ class KadakBottomNav extends StatelessWidget {
 /// Same destinations, badge styles and menu button as [KadakBottomNav],
 /// laid out vertically so short landscape windows (and the Browser
 /// branch) keep their full height for content.
-class KadakNavigationRail extends StatelessWidget {
+class KadakNavigationRail extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final List<KadakNavDestination> destinations;
@@ -205,8 +329,22 @@ class KadakNavigationRail extends StatelessWidget {
   });
 
   @override
+  State<KadakNavigationRail> createState() => _KadakNavigationRailState();
+}
+
+class _KadakNavigationRailState extends State<KadakNavigationRail> {
+  double? _dragY;
+  int? _previewIndex;
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final currentIndex = widget.currentIndex;
+    final onSelect = widget.onSelect;
+    final destinations = widget.destinations;
+    final enableHaptics = widget.enableHaptics;
+    final menuOpen = widget.menuOpen;
+    final onMenuToggle = widget.onMenuToggle;
     final windowClass = KadakBreakpoints.windowClassForWidth(
       MediaQuery.sizeOf(context).width,
     );
@@ -223,14 +361,55 @@ class KadakNavigationRail extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragStart: (d) => setState(() {
+                _dragY = d.localPosition.dy;
+                _previewIndex = (d.localPosition.dy / 64)
+                    .floor()
+                    .clamp(0, destinations.length - 1);
+              }),
+              onVerticalDragUpdate: (d) {
+                final idx = (d.localPosition.dy / 64)
+                    .floor()
+                    .clamp(0, destinations.length - 1);
+                if (idx != _previewIndex && enableHaptics) {
+                  HapticFeedback.selectionClick();
+                }
+                setState(() {
+                  _dragY = d.localPosition.dy;
+                  _previewIndex = idx;
+                });
+              },
+              onVerticalDragEnd: (_) {
+                final target = _previewIndex;
+                setState(() {
+                  _dragY = null;
+                  _previewIndex = null;
+                });
+                if (target != null && target != currentIndex) {
+                  onSelect(target);
+                }
+              },
+              onVerticalDragCancel: () => setState(() {
+                _dragY = null;
+                _previewIndex = null;
+              }),
+              child: SingleChildScrollView(
+                physics: _dragY != null
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                child: Column(
                 children: List.generate(destinations.length, (i) {
                   final dest = destinations[i];
-                  final active = i == currentIndex;
+                  final active = _dragY != null
+                      ? i == _previewIndex
+                      : i == currentIndex;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: _NavTab(
+                    child: Transform.scale(
+                      scale: _dragY != null && i == _previewIndex ? 1.10 : 1.0,
+                      child: _NavTab(
                       destination: dest,
                       active: active,
                       width: railWidth - 12,
@@ -239,9 +418,11 @@ class KadakNavigationRail extends StatelessWidget {
                       labelBelowIcon: true,
                       enableHaptics: enableHaptics,
                       onTap: () => onSelect(i),
+                      ),
                     ),
                   );
                 }),
+                ),
               ),
             ),
           ),
@@ -251,7 +432,7 @@ class KadakNavigationRail extends StatelessWidget {
               size: 52,
               menuOpen: menuOpen,
               enableHaptics: enableHaptics,
-              onTap: onMenuToggle!,
+              onTap: onMenuToggle,
             ),
           ],
         ],

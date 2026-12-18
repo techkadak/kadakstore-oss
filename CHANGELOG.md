@@ -7,6 +7,8 @@
 - 🧭 LANDSCAPE NAV RAIL: Phone ghumate hi neeche wali bar side mein premium rail ban jayegi, saare 7 tabs saaf dikhenge!
 - 🌐 MIKU BROWSER AUR SMOOTH: Tabs memory-friendly, suggestions tez, downloads bina rukawat, fullscreen se wapas aana bhi perfect!
 - ⚡ PERFORMANCE MODE: Settings mein Auto, High, Balanced aur Maximum Performance — apne phone ke hisaab se chuno!
+- 🫧 LIQUID GLASS HOME: Home screen ab liquid glass jaisi chamkegi — soft sheen, kinaron par rang-birangi roshni, bina lag ke!
+- 👆 HOLD-DRAG NAVIGATION: Neeche wali bar ko hold karke ungli ghumao, selection droplet ki tarah ungli ke saath chalega — chhodo, wahi tab khul jayega!
 - 🎨 28 THEMES WAISE HI: Saare themes, saare features bilkul safe — bas ab sab kuch aur smooth aur kadak!
 
 ### Details
@@ -15,6 +17,7 @@
 - **Miku Browser:** Callback rebuild isolation, LRU WebView memory manager (4 live tabs, hibernate/restore inactive), debounced engine-aware suggestions with stale protection, throttled download updates with same-origin cookie/referer, debounced history storage, landscape compact toolbar, fullscreen system-UI restoration.
 - **Animation lifecycle:** Repeat animations respect visibility and reduced motion; scroll effects avoid per-frame layout reads.
 - **Performance modes:** Auto / High Quality / Balanced / Maximum Performance setting.
+- **Liquid glass + hold-drag nav:** Specular sheen/chromatic rim overlay on glass surfaces (painted gradients, no per-card blur, off in Maximum Performance); bottom pill and landscape rail support press-hold-drag tab selection with a magnified droplet indicator following the finger, release selects nearest tab, tap unchanged.
 - **Bug fixes:** Dialog controller disposal, search mounted/stale guards, hero tag duplicates, showNavLabels/navBadgeStyle now functional, Cleaner SafeArea.
 
 ## [2.4.0] - 2026-12-18
