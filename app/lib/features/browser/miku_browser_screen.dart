@@ -232,7 +232,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     // last private tab closes. Normal-tab cookies are kept where possible.
     if (_tabs.any((t) => t.isPrivate)) return;
     try {
-      await CookieManager.instance().deleteSessionCookies();
+      await CookieManager.instance().removeSessionCookies();
     } catch (_) {}
   }
 
@@ -789,7 +789,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       onPermissionRequest: (controller, request) async {
         final granted = await _askSitePermission(
           tab.url,
-          request.resources.map((r) => r.name).join(', '),
+          request.resources.map(_permissionLabel).join(', '),
         );
         return PermissionResponse(
           resources: request.resources,
@@ -858,6 +858,22 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       return 'Internet connection nahi hai. Connection check karke retry karo.';
     }
     return 'Page load nahi ho paya. (${error.description})';
+  }
+
+  String _permissionLabel(PermissionResourceType resource) {
+    if (resource == PermissionResourceType.CAMERA) return 'camera';
+    if (resource == PermissionResourceType.MICROPHONE) return 'microphone';
+    if (resource == PermissionResourceType.CAMERA_AND_MICROPHONE) {
+      return 'camera + microphone';
+    }
+    if (resource == PermissionResourceType.PROTECTED_MEDIA_ID) {
+      return 'protected media';
+    }
+    if (resource == PermissionResourceType.MIDI_SYSEX) return 'MIDI';
+    if (resource == PermissionResourceType.DEVICE_ORIENTATION_AND_MOTION) {
+      return 'device motion';
+    }
+    return resource.toValue();
   }
 
   Future<bool> _askSitePermission(String origin, String what) async {
@@ -1062,7 +1078,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                             'https://www.google.com/s2/favicons?domain=$host&sz=64',
                         width: 19,
                         height: 19,
-                        errorWidget: (_, __, ___) => Icon(
+                        errorWidget: (_, _, _) => Icon(
                           Icons.language_rounded,
                           size: 19,
                           color: tokens.textSecondary,
@@ -1492,7 +1508,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                   'https://www.google.com/s2/favicons?domain=$host&sz=128',
                               width: 30,
                               height: 30,
-                              errorWidget: (_, __, ___) => Icon(
+                              errorWidget: (_, _, _) => Icon(
                                 Icons.language_rounded,
                                 color: tokens.primary,
                               ),
