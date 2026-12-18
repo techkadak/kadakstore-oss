@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.4.0] - 2026-12-18
+### Kya Naya Hai 🔥
+- 🌸 MIKU BROWSER AA GAYA: App ke andar hi poora browser — naya Browser tab, websites, search, sab kuch ek hi jagah!
+- 🗂️ TABS + PRIVATE MODE: Kitne bhi tabs kholo, private tab mein history save nahi hogi, band tab wapas bhi khul jayega!
+- 🛡️ AD/TRACKER BLOCKING: Faltu ads aur trackers block, download manager, bookmarks aur history bhi saath mein!
+- 🎬 K MORPH INTRO: App khulte hi naya dhamakedaar intro animation, energetic sound ke saath!
+- 🧭 NAYI NAVIGATION BAR: Neeche wali bar ab auto-adjust — jo tab select karo woh expand hoke naam dikhayega!
+- 🎨 THEME KE SAATH BROWSER BHI: Jo theme select karoge, Miku Browser bhi waisa hi dikhega — 28 themes full support!
+
+### Details
+- **Miku Browser (new Browser tab):** Integrated premium browser powered by Android System WebView (flutter_inappwebview) — full HTML5/CSS/JS rendering, smart address bar with URL/search detection, search suggestions, voice search, clipboard Paste & Go, 7 search engines (Google default, Bing, DuckDuckGo, Brave, Startpage, Ecosia, Yahoo) plus custom search template.
+- **Tabs:** Multiple tabs with animated overview grid (previews, pin, duplicate, close all, restore closed), private tabs (no history saved, session-cookie cleanup), session restore after app restart.
+- **Homepage:** Greeting + live clock, customizable shortcuts (add/remove), continue browsing, quick actions for history/bookmarks/downloads/private.
+- **Downloads:** Built-in download manager with progress, speed, pause/resume (Range), retry, categories (Images/Videos/Documents/APK/ZIP/Audio), open/share/delete.
+- **Bookmarks & History:** Searchable managers, bookmark folders + edit, history grouped with visit counts and clear-by-range (1h/24h/7d/30d/all).
+- **Privacy & Security:** Curated ad/tracker domain blocking with counter and allowlist, third-party cookie control, Do Not Track header, clear browsing data, site permission prompts (camera/mic/location only with consent), HTTPS indicator, SSL errors never bypassed, mixed content blocked, Safe Browsing enabled.
+- **Reader Mode & Translate:** Distraction-free reader with font size and light/dark/sepia themes plus reading-time estimate; one-tap page translation via Google Translate.
+- **More:** Desktop mode, find in page, long-press link menu (new/private tab, copy, share, download), external-app link handling, fullscreen video with immersive mode, toolbar auto-hide on scroll, landscape-responsive layout, browser settings (engine, JS, cookies, text size) and honest platform-limit notes. Browser UI follows the app's 28-theme engine.
+- **K Morph Intro Animation:** App opening now plays the selected K Morph kinetic intro with the Energetic Kadak sound (tap to skip, Settings toggle to turn off). Native Flutter animation, no embedded video.
+- **Auto-Adjust Navigation Bar:** Floating glass pill bar where the selected tab expands with icon + label and the rest compact to icons, across all themes; compact sizing for the new 7-tab layout.
+- **Permissions:** CAMERA and location permissions added for websites that ask (only granted after in-browser consent prompt).
+
 ## [2.3.0] - 2026-12-18
 ### Kya Naya Hai 🔥
 - 🎨 NOOR RAMADAN GOLD THEME: Cream aur gold wala royal naya theme aa gaya hai, raat mein deep brown aur gold glow ke saath!

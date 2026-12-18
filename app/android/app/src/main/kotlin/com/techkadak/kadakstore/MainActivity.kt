@@ -1,6 +1,9 @@
 package com.techkadak.kadakstore
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.StatFs
 import io.flutter.embedding.android.FlutterActivity
@@ -39,6 +42,27 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceSdk" -> result.success(Build.VERSION.SDK_INT)
+                "playSoundFile" -> {
+                    // K Morph intro sound: decoded from embedded base64 by
+                    // Dart, played here with silent-mode respect.
+                    val path = call.argument<String>("path") ?: ""
+                    try {
+                        val audioManager =
+                            getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        val silent = audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
+                        if (!silent && path.isNotEmpty()) {
+                            val player = MediaPlayer()
+                            player.setDataSource(path)
+                            player.setOnPreparedListener { it.start() }
+                            player.setOnCompletionListener { it.release() }
+                            player.setOnErrorListener { mp, _, _ -> mp.release(); true }
+                            player.prepareAsync()
+                        }
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
                 "getDeviceInfo" -> result.success(
                     mapOf(
                         "sdkInt" to Build.VERSION.SDK_INT,

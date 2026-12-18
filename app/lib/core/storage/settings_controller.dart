@@ -14,6 +14,7 @@ class AppPreferencesState {
   final bool autoCheckSelfUpdates;
   final bool downloadNotifications;
   final bool hapticFeedback;
+  final bool showIntroAnimation;
   final bool autoCleanInstallerApks;
   final bool dailyDigestNotifications;
   final bool showStartupBanners;
@@ -33,6 +34,7 @@ class AppPreferencesState {
     this.autoCheckSelfUpdates = true,
     this.downloadNotifications = true,
     this.hapticFeedback = true,
+    this.showIntroAnimation = true,
     this.autoCleanInstallerApks = false,
     this.dailyDigestNotifications = true,
     this.showStartupBanners = true,
@@ -53,6 +55,7 @@ class AppPreferencesState {
     bool? autoCheckSelfUpdates,
     bool? downloadNotifications,
     bool? hapticFeedback,
+    bool? showIntroAnimation,
     bool? autoCleanInstallerApks,
     bool? dailyDigestNotifications,
     bool? showStartupBanners,
@@ -72,6 +75,7 @@ class AppPreferencesState {
       autoCheckSelfUpdates: autoCheckSelfUpdates ?? this.autoCheckSelfUpdates,
       downloadNotifications: downloadNotifications ?? this.downloadNotifications,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
+      showIntroAnimation: showIntroAnimation ?? this.showIntroAnimation,
       autoCleanInstallerApks: autoCleanInstallerApks ?? this.autoCleanInstallerApks,
       dailyDigestNotifications: dailyDigestNotifications ?? this.dailyDigestNotifications,
       showStartupBanners: showStartupBanners ?? this.showStartupBanners,
@@ -127,6 +131,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       autoCheckSelfUpdates: prefsMap['autoCheckSelfUpdates'] != false,
       downloadNotifications: prefsMap['downloadNotifications'] != false,
       hapticFeedback: prefsMap['hapticFeedback'] != false,
+      showIntroAnimation: prefsMap['showIntroAnimation'] != false,
       autoCleanInstallerApks: prefsMap['autoCleanInstallerApks'] == true,
       dailyDigestNotifications: prefsMap['dailyDigestNotifications'] != false,
       showStartupBanners: prefsMap['showStartupBanners'] != false,
@@ -152,6 +157,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'autoCheckSelfUpdates': state.autoCheckSelfUpdates,
         'downloadNotifications': state.downloadNotifications,
         'hapticFeedback': state.hapticFeedback,
+        'showIntroAnimation': state.showIntroAnimation,
         'autoCleanInstallerApks': state.autoCleanInstallerApks,
         'dailyDigestNotifications': state.dailyDigestNotifications,
         'showStartupBanners': state.showStartupBanners,
@@ -180,6 +186,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     bool? autoCheckSelfUpdates,
     bool? downloadNotifications,
     bool? hapticFeedback,
+    bool? showIntroAnimation,
     bool? autoCleanInstallerApks,
     bool? dailyDigestNotifications,
     bool? showStartupBanners,
@@ -195,6 +202,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       autoCheckSelfUpdates: autoCheckSelfUpdates,
       downloadNotifications: downloadNotifications,
       hapticFeedback: hapticFeedback,
+      showIntroAnimation: showIntroAnimation,
       autoCleanInstallerApks: autoCleanInstallerApks,
       dailyDigestNotifications: dailyDigestNotifications,
       showStartupBanners: showStartupBanners,

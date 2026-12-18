@@ -18,6 +18,7 @@ import '../../features/streak/screens/streak_sound_settings_screen.dart';
 import '../../features/streak/services/streak_sound_manager.dart';
 import '../../features/theme_studio/theme_studio_screen.dart';
 import '../../features/auth/auth_screen.dart';
+import '../../features/browser/miku_browser_screen.dart';
 import '../../features/cleaner/models/cleaner_models.dart';
 import '../../features/cleaner/screens/cleaner_action_screens.dart';
 import '../../features/cleaner/screens/cleaner_dashboard_screen.dart';
@@ -158,6 +159,14 @@ final appRouter = GoRouter(
             GoRoute(
               path: '/streak',
               builder: (_, _) => const StreakDashboardScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/browser',
+              builder: (_, _) => const MikuBrowserScreen(),
             ),
           ],
         ),
@@ -616,6 +625,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
             icon: Icons.local_fire_department_outlined,
             activeIcon: Icons.local_fire_department_rounded,
             label: 'Streak',
+          ),
+          const KadakNavDestination(
+            icon: Icons.language_outlined,
+            activeIcon: Icons.language_rounded,
+            label: 'Browser',
           ),
         ],
       ),

@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +8,11 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../streak/providers/streak_provider.dart';
+import 'intro_sound.dart';
 
+/// K Morph intro (selected Option 3 + Sound C): a big lime "K" spins in,
+/// settles, "ADAKSTORE" unfolds letter by letter, lime underline sweeps.
+/// Tap to skip. Can be turned off in Settings > Intro Animation.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -14,41 +20,68 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
-  late final Future<void> _bootFuture;
+  bool _bootDone = false;
+  bool _navigated = false;
+  bool _soundPlayed = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2150))..forward();
-    _bootFuture = _boot();
-    _bootFuture.then((_) => _unawaitedBoot());
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3000),
+    )..forward();
+    unawaited(_boot());
   }
 
   Future<void> _boot() async {
     await ref.read(settingsProvider.notifier).init();
+    final showIntro = ref.read(settingsProvider).showIntroAnimation;
+    if (showIntro && !_soundPlayed) {
+      _soundPlayed = true;
+      unawaited(IntroSound.play());
+    }
     await Future.wait([
       ref.read(downloadManagerProvider.notifier).init(),
       ref.read(authProvider.notifier).init(),
       ref.read(streakProvider.notifier).init(),
-      Future<void>.delayed(const Duration(milliseconds: 2200)),
+      Future<void>.delayed(Duration(milliseconds: showIntro ? 3000 : 700)),
     ]);
+    _bootDone = true;
+    _finish();
   }
 
-  void _unawaitedBoot() {
+  void _skip() {
+    if (_ctrl.value < 1) _ctrl.value = 1;
+    if (_bootDone) _finish();
+  }
+
+  void _finish() {
+    if (_navigated || !mounted) return;
+    _navigated = true;
     ref.read(catalogProvider.notifier).init();
     if (ref.read(settingsProvider).autoCheckSelfUpdates) {
       ref.read(selfUpdaterProvider.notifier).initAndCheck();
     }
-    if (!mounted) return;
     final prefs = ref.read(settingsProvider);
     if (!prefs.onboardingCompleted) {
       context.go('/onboarding');
       return;
     }
-    const routes = ['/discover', '/search', '/downloads', '/settings', '/cleaner', '/streak'];
-    final target = routes[prefs.theme.startupTabIndex.clamp(0, routes.length - 1)];
+    const routes = [
+      '/discover',
+      '/search',
+      '/downloads',
+      '/settings',
+      '/cleaner',
+      '/streak',
+      '/browser',
+    ];
+    final target =
+        routes[prefs.theme.startupTabIndex.clamp(0, routes.length - 1)];
     context.go(target);
   }
 
@@ -60,220 +93,121 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    const brandName = 'KadakStore';
-
+    final showIntro = ref.watch(settingsProvider).showIntroAnimation;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0D12),
-      body: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (context, _) {
-          final t = _ctrl.value;
-          // Phase 1 (0.00 -> 0.28): Elastic diagonal sweep curtain
-          final curtainProgress = Curves.easeInOutCubic.transform((t / 0.28).clamp(0.0, 1.0));
-          // Phase 2 (0.20 -> 0.44): Dot drop bounce
-          final dotDrop = Curves.bounceOut.transform(((t - 0.18) / 0.24).clamp(0.0, 1.0));
-          final dotFade = t < 0.45 ? 1.0 : (1.0 - ((t - 0.45) / 0.10).clamp(0.0, 1.0));
-          // Phase 3 (0.34 -> 0.56): Squircle logo pop-in
-          final iconScale = Curves.elasticOut.transform(((t - 0.34) / 0.28).clamp(0.0, 1.0));
-          // Phase 4 (0.56 -> 0.78): Slide left + kinetic wordmark reveal
-          final slideProgress = Curves.easeOutCubic.transform(((t - 0.56) / 0.22).clamp(0.0, 1.0));
-          final textProgress = Curves.easeOutCubic.transform(((t - 0.62) / 0.26).clamp(0.0, 1.0));
-          final visibleLetters = (textProgress * brandName.length).ceil().clamp(0, brandName.length);
-          final taglineFade = Curves.easeOut.transform(((t - 0.80) / 0.18).clamp(0.0, 1.0));
+      backgroundColor: const Color(0xFF05070A),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _skip,
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          builder: (context, _) {
+            final t = showIntro ? _ctrl.value : 1.0;
+            // K spin-in (0 -> 0.48), settle shrink (0.48 -> 0.62)
+            final spin = Curves.easeOutCubic.transform(
+              (t / 0.48).clamp(0.0, 1.0),
+            );
+            final settle = Curves.easeOutBack.transform(
+              ((t - 0.48) / 0.14).clamp(0.0, 1.0),
+            );
+            final kScale = (2.6 - 1.6 * spin) * (1 - 0.45 * settle);
+            final kTurns = (1 - spin) * 1.0;
+            // Letters unfold (0.55 -> 0.85)
+            const rest = 'ADAKSTORE';
+            final letterP = ((t - 0.55) / 0.30).clamp(0.0, 1.0);
+            // Underline sweep (0.80 -> 0.95)
+            final underline = Curves.easeOutCubic.transform(
+              ((t - 0.80) / 0.15).clamp(0.0, 1.0),
+            );
+            final tagFade = Curves.easeOut.transform(
+              ((t - 0.88) / 0.12).clamp(0.0, 1.0),
+            );
 
-          final sweepColor = tokens.primary.computeLuminance() > 0.25
-              ? const Color(0xFF0E141B)
-              : tokens.primary;
-
-          return Stack(
-            children: [
-              // Elastic sweep backdrop
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _ElasticSweepPainter(
-                    progress: curtainProgress,
-                    baseColor: const Color(0xFF0A0D12),
-                    sweepColor: sweepColor,
-                    accentColor: const Color(0xFFC8F904),
-                  ),
-                ),
-              ),
-              // Center kinetic logo lockup
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Bouncing white dot above icon during morph
-                    if (dotFade > 0.02)
-                      Opacity(
-                        opacity: dotFade,
-                        child: Transform.translate(
-                          offset: Offset(0, -48 + (dotDrop * 34)),
-                          child: Container(
-                            width: 14,
-                            height: 14,
-                            decoration: const BoxDecoration(
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Transform.rotate(
+                        angle: kTurns * 2 * math.pi,
+                        child: Transform.scale(
+                          scale: kScale.clamp(0.01, 3.0),
+                          child: const Text(
+                            'K',
+                            style: TextStyle(
                               color: Color(0xFFC8F904),
-                              shape: BoxShape.circle,
+                              fontSize: 64,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
                             ),
                           ),
                         ),
                       ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Transform.translate(
-                          offset: Offset((1 - slideProgress) * 12, 0),
-                          child: Transform.scale(
-                            scale: iconScale.clamp(0.0, 1.15),
-                            child: Container(
-                              width: 78,
-                              height: 78,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF11161E),
-                                borderRadius: BorderRadius.circular(22),
-                                border: Border.all(color: const Color(0xFFC8F904), width: 2.2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFC8F904).withValues(alpha: 0.30),
-                                    blurRadius: 24,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Image.asset(
-                                'assets/images/kadakstore_logo.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.bolt_rounded,
-                                  color: Color(0xFFC8F904),
-                                  size: 42,
-                                ),
+                      ...List.generate(rest.length, (i) {
+                        final lp = ((letterP * rest.length) - i).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        final e = Curves.easeOutBack.transform(lp);
+                        return Opacity(
+                          opacity: lp,
+                          child: Transform.translate(
+                            offset: Offset((1 - e) * 18, 0),
+                            child: Text(
+                              rest[i],
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 40,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1,
+                                height: 1,
                               ),
                             ),
                           ),
+                        );
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: 240 * underline,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC8F904),
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFFC8F904,
+                          ).withValues(alpha: 0.55),
+                          blurRadius: 14,
                         ),
-                        if (slideProgress > 0.05) ...[
-                          SizedBox(width: 14 * slideProgress),
-                          Opacity(
-                            opacity: slideProgress,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  brandName.substring(0, visibleLetters),
-                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.5,
-                                      ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFC8F904),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'OSS STORE',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ],
                     ),
-                    const SizedBox(height: 22),
-                    Opacity(
-                      opacity: taglineFade,
-                      child: const Text(
-                        'Open-Source Android Universe • Powered by GitHub',
-                        style: TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  Opacity(
+                    opacity: tagFade,
+                    child: const Text(
+                      'Tech dekho nahi, tech ko kadak banao!',
+                      style: TextStyle(
+                        color: Color(0xFF9CA3AF),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
-}
-
-class _ElasticSweepPainter extends CustomPainter {
-  final double progress;
-  final Color baseColor;
-  final Color sweepColor;
-  final Color accentColor;
-
-  _ElasticSweepPainter({
-    required this.progress,
-    required this.baseColor,
-    required this.sweepColor,
-    required this.accentColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = baseColor);
-
-    if (progress <= 0) return;
-
-    final sweepWidth = size.width * progress;
-    final curveBulge = (1 - (progress - 0.5).abs() * 2).clamp(0.0, 1.0) * 64;
-
-    final path = Path()
-      ..moveTo(size.width, 0)
-      ..lineTo(size.width - sweepWidth, 0)
-      ..quadraticBezierTo(
-        size.width - sweepWidth - curveBulge,
-        size.height * 0.5,
-        size.width - sweepWidth,
-        size.height,
-      )
-      ..lineTo(size.width, size.height)
-      ..close();
-
-    canvas.drawPath(path, Paint()..color = sweepColor);
-
-    if (progress < 0.98) {
-      final accentLine = Path()
-        ..moveTo(size.width - sweepWidth, 0)
-        ..quadraticBezierTo(
-          size.width - sweepWidth - curveBulge,
-          size.height * 0.5,
-          size.width - sweepWidth,
-          size.height,
-        );
-      canvas.drawPath(
-        accentLine,
-        Paint()
-          ..color = accentColor.withValues(alpha: 0.75)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.5,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ElasticSweepPainter oldDelegate) => oldDelegate.progress != progress;
 }
 
 class _OnboardingFeaturePoint {
@@ -317,11 +251,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       badge: 'DAILY OPEN-SOURCE RADAR',
       icon: Icons.radar_rounded,
       title: 'Fresh GitHub & Play-Listed FOSS Apps Daily',
-      subtitle: 'Discover verified open-source Android apps with zero middlemen — updated every day with new releases.',
+      subtitle:
+          'Discover verified open-source Android apps with zero middlemen — updated every day with new releases.',
       points: [
-        _OnboardingFeaturePoint('15 fresh GitHub OSS Android app updates synced daily'),
-        _OnboardingFeaturePoint('Play Store FOSS classics & GitHub-exclusive releases in one catalog'),
-        _OnboardingFeaturePoint('Full changelogs, licenses, stars, screenshots & ABI APK picker'),
+        _OnboardingFeaturePoint(
+          '15 fresh GitHub OSS Android app updates synced daily',
+        ),
+        _OnboardingFeaturePoint(
+          'Play Store FOSS classics & GitHub-exclusive releases in one catalog',
+        ),
+        _OnboardingFeaturePoint(
+          'Full changelogs, licenses, stars, screenshots & ABI APK picker',
+        ),
       ],
     ),
     _OnboardingSlide(
@@ -329,11 +270,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       badge: 'SECURITY & APK INTEGRITY',
       icon: Icons.verified_user_rounded,
       title: 'SHA-256 & Signing Audit Before Every Install',
-      subtitle: 'Every APK is inspected locally on your device before the Android installer ever opens.',
+      subtitle:
+          'Every APK is inspected locally on your device before the Android installer ever opens.',
       points: [
-        _OnboardingFeaturePoint('Automatic SHA-256 checksum comparison against upstream digests'),
-        _OnboardingFeaturePoint('Signing key conflict detection + full Android permissions preview'),
-        _OnboardingFeaturePoint('Multi-threaded resumable Download Manager with background queue'),
+        _OnboardingFeaturePoint(
+          'Automatic SHA-256 checksum comparison against upstream digests',
+        ),
+        _OnboardingFeaturePoint(
+          'Signing key conflict detection + full Android permissions preview',
+        ),
+        _OnboardingFeaturePoint(
+          'Multi-threaded resumable Download Manager with background queue',
+        ),
       ],
     ),
     _OnboardingSlide(
@@ -341,11 +289,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       badge: '16-THEME STUDIO & MOTION UI',
       icon: Icons.palette_rounded,
       title: 'Transform the Entire Store Look in One Tap',
-      subtitle: 'Switch between Neo-Brutalist Pop, StudyBloom Pastel, Liquid Glass, AMOLED, Cyberpunk & Cinema 3D motion.',
+      subtitle:
+          'Switch between Neo-Brutalist Pop, StudyBloom Pastel, Liquid Glass, AMOLED, Cyberpunk & Cinema 3D motion.',
       points: [
-        _OnboardingFeaturePoint('16 handcrafted themes with custom borders, shadows, docks & icon shapes'),
-        _OnboardingFeaturePoint('Cinema 3D perspective carousel & Editorial stacked motion deck'),
-        _OnboardingFeaturePoint('Custom color swatches, typography & 120Hz animation controls'),
+        _OnboardingFeaturePoint(
+          '16 handcrafted themes with custom borders, shadows, docks & icon shapes',
+        ),
+        _OnboardingFeaturePoint(
+          'Cinema 3D perspective carousel & Editorial stacked motion deck',
+        ),
+        _OnboardingFeaturePoint(
+          'Custom color swatches, typography & 120Hz animation controls',
+        ),
       ],
     ),
     _OnboardingSlide(
@@ -353,11 +308,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       badge: 'DAILY STREAK, LEARNING & REWARDS',
       icon: Icons.local_fire_department_rounded,
       title: 'Learn Tech Daily, Earn Streaks & Unlock Chests',
-      subtitle: 'Meet your organic 3D Tech Kadak companion — complete 2-minute lessons, quizzes & app guides daily.',
+      subtitle:
+          'Meet your organic 3D Tech Kadak companion — complete 2-minute lessons, quizzes & app guides daily.',
       points: [
-        _OnboardingFeaturePoint('Daily Android tips, open-source app guides & cybersecurity in English/Hinglish'),
-        _OnboardingFeaturePoint('Animated 3D mascot variants, permanent ranks & interactive Treasure Chests'),
-        _OnboardingFeaturePoint('Firebase Streak Freeze protection & timezone-safe daily progress sync'),
+        _OnboardingFeaturePoint(
+          'Daily Android tips, open-source app guides & cybersecurity in English/Hinglish',
+        ),
+        _OnboardingFeaturePoint(
+          'Animated 3D mascot variants, permanent ranks & interactive Treasure Chests',
+        ),
+        _OnboardingFeaturePoint(
+          'Firebase Streak Freeze protection & timezone-safe daily progress sync',
+        ),
       ],
     ),
     _OnboardingSlide(
@@ -365,12 +327,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       badge: 'WHAT WE HAVE VS WHAT WE NEVER DO',
       icon: Icons.shield_outlined,
       title: 'Honest, Transparent & Built for Privacy',
-      subtitle: 'Clear breakdown of what KadakStore OSS delivers and what you will never deal with here.',
+      subtitle:
+          'Clear breakdown of what KadakStore OSS delivers and what you will never deal with here.',
       points: [
-        _OnboardingFeaturePoint('100% Free open-source catalog & direct GitHub APK downloads'),
-        _OnboardingFeaturePoint('Optional Firebase Cloud Sync for Favorites, Streaks & Reviews'),
-        _OnboardingFeaturePoint('NO ads, NO hidden analytics trackers, NO paid subscriptions', included: false),
-        _OnboardingFeaturePoint('NO forced login required — full Guest browsing works anytime', included: false),
+        _OnboardingFeaturePoint(
+          '100% Free open-source catalog & direct GitHub APK downloads',
+        ),
+        _OnboardingFeaturePoint(
+          'Optional Firebase Cloud Sync for Favorites, Streaks & Reviews',
+        ),
+        _OnboardingFeaturePoint(
+          'NO ads, NO hidden analytics trackers, NO paid subscriptions',
+          included: false,
+        ),
+        _OnboardingFeaturePoint(
+          'NO forced login required — full Guest browsing works anytime',
+          included: false,
+        ),
       ],
     ),
   ];
@@ -408,13 +381,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           width: 32,
                           height: 32,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(Icons.bolt_rounded, color: tokens.primary),
+                          errorBuilder: (_, _, _) =>
+                              Icon(Icons.bolt_rounded, color: tokens.primary),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Text(
                         'KadakStore OSS',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -443,11 +418,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
                                 decoration: BoxDecoration(
                                   color: tokens.primary.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: tokens.primary.withValues(alpha: 0.35)),
+                                  border: Border.all(
+                                    color: tokens.primary.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
                                 ),
                                 child: Text(
                                   s.badge,
@@ -455,15 +437,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
-                                    color: tokens.neoBrutalist ? tokens.textPrimary : tokens.primary,
+                                    color: tokens.neoBrutalist
+                                        ? tokens.textPrimary
+                                        : tokens.primary,
                                   ),
                                 ),
                               ),
                               Text(
                                 s.number,
-                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(
                                       fontWeight: FontWeight.w900,
-                                      color: tokens.primary.withValues(alpha: 0.45),
+                                      color: tokens.primary.withValues(
+                                        alpha: 0.45,
+                                      ),
                                     ),
                               ),
                             ],
@@ -482,15 +471,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     tokens.secondary.withValues(alpha: 0.22),
                                   ],
                                 ),
-                                border: Border.all(color: tokens.primary.withValues(alpha: 0.55), width: 1.5),
+                                border: Border.all(
+                                  color: tokens.primary.withValues(alpha: 0.55),
+                                  width: 1.5,
+                                ),
                               ),
-                              child: Icon(s.icon, size: 40, color: tokens.primary),
+                              child: Icon(
+                                s.icon,
+                                size: 40,
+                                color: tokens.primary,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 18),
                           Text(
                             s.title,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
                                   fontWeight: FontWeight.w900,
                                   height: 1.2,
                                 ),
@@ -498,7 +495,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           const SizedBox(height: 8),
                           Text(
                             s.subtitle,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
                                   color: tokens.textSecondary,
                                   height: 1.45,
                                 ),
@@ -522,15 +520,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Icon(
-                                      pt.included ? Icons.check_circle_rounded : Icons.block_rounded,
+                                      pt.included
+                                          ? Icons.check_circle_rounded
+                                          : Icons.block_rounded,
                                       size: 18,
-                                      color: pt.included ? tokens.success : tokens.danger,
+                                      color: pt.included
+                                          ? tokens.success
+                                          : tokens.danger,
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
                                         pt.text,
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
                                               color: tokens.textPrimary,
                                               fontWeight: FontWeight.w500,
                                               height: 1.35,
@@ -597,7 +602,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
-                      child: Text(_page < _slides.length - 1 ? 'Next Feature →' : 'Start Exploring'),
+                      child: Text(
+                        _page < _slides.length - 1
+                            ? 'Next Feature →'
+                            : 'Start Exploring',
+                      ),
                     ),
                   ),
                 ],

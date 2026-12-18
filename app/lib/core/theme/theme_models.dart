@@ -404,7 +404,7 @@ class ThemeStudioConfig {
       cardDescriptionLines: ((json['cardDescriptionLines'] as num?)?.toInt() ?? 2).clamp(1, 3),
       pageTransition: byName(PageTransitionStyle.values, json['pageTransition']?.toString(), PageTransitionStyle.slideMotion),
       showNavLabels: json['showNavLabels'] != false,
-      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(0, 5),
+      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(0, 6),
       customGreetingName: json['customGreetingName']?.toString() ?? '',
       compactHeader: json['compactHeader'] == true,
       buttonChipShape: byName(ButtonChipShape.values, json['buttonChipShape']?.toString(), ButtonChipShape.pill),

@@ -227,6 +227,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   },
                 ),
                 SwitchListTile(
+                  secondary: const Icon(Icons.play_circle_outline_rounded),
+                  title: const Text('Intro Animation'),
+                  subtitle: const Text('K Morph opening animation with sound'),
+                  value: prefs.showIntroAnimation,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).updateSettings(showIntroAnimation: v),
+                ),
+                SwitchListTile(
                   secondary: const Icon(Icons.vibration_rounded),
                   title: const Text('Haptic Feedback'),
                   value: prefs.hapticFeedback,

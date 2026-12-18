@@ -100,7 +100,7 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('KadakBottomNav renders all 4 tabs and active download badge', (tester) async {
+  testWidgets('KadakBottomNav expanding pill shows only active label', (tester) async {
     var selected = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -124,8 +124,7 @@ void main() {
     );
 
     expect(find.text('Discover'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    await tester.tap(find.text('Downloads'));
+    await tester.tap(find.byIcon(Icons.download));
     expect(selected, 2);
 
     // Also verify 5-tab bar with Cleaner + Expandable + trigger fits without overflow
@@ -157,9 +156,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Cleaner'));
+    await tester.tap(find.byIcon(Icons.cleaning_services_rounded));
     expect(selected, 4);
-    await tester.tap(find.text('AI'));
+    await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
     expect(selected, 5);
   });
 
