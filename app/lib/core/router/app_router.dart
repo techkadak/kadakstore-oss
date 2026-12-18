@@ -685,7 +685,7 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
     return Icons.check_circle_rounded;
   }
 
-  Widget _chip(BuildContext context, IconData icon, String label, Color color) {
+  Widget _chip(IconData icon, String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -876,19 +876,16 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
                           runSpacing: 8,
                           children: [
                             _chip(
-                              context,
                               Icons.swap_horiz_rounded,
                               'v${state.currentVersion} → v${info.latestVersion}',
                               Colors.white,
                             ),
                             _chip(
-                              context,
                               Icons.inventory_2_rounded,
                               formatBytes(info.apkSizeBytes),
                               Colors.white,
                             ),
                             _chip(
-                              context,
                               Icons.verified_rounded,
                               info.apkSha256 != null
                                   ? 'SHA-256 Verified'
@@ -897,7 +894,6 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
                             ),
                             if (info.isMandatory)
                               _chip(
-                                context,
                                 Icons.priority_high_rounded,
                                 'Mandatory',
                                 Colors.white,
@@ -1047,7 +1043,7 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
                                 color: Colors.transparent,
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(999),
-                                  onPressed: () {
+                                  onTap: () {
                                     if (state.downloadedPath != null) {
                                       ref
                                           .read(platformServiceProvider)
