@@ -24,6 +24,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
   late final TabController _tabCtrl;
   List<Map<String, dynamic>> _vaultBackups = [];
 
+  /// Multi-select state for the Updates tab (app ids ticked for
+  /// "Install Selected"). Pruned against live updates on every build.
+  final Set<String> _selectedUpdateIds = {};
+
   @override
   void initState() {
     super.initState();
@@ -367,31 +371,83 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                     : Column(
                         children: [
                           if (appsWithUpdates.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                              child: KadakSurface(
-                                padding: const EdgeInsets.all(12),
-                                borderColor: tokens.primary,
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.auto_awesome_rounded, color: tokens.primary),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        '${appsWithUpdates.length} update(s) ready from GitHub',
-                                        style: const TextStyle(fontWeight: FontWeight.w700),
-                                      ),
+                            Builder(
+                              builder: (context) {
+                                // Drop selections whose update vanished
+                                // (installed meanwhile / catalog changed).
+                                final liveIds = appsWithUpdates.map((a) => a.id).toSet();
+                                final selected = appsWithUpdates
+                                    .where((a) => _selectedUpdateIds.contains(a.id))
+                                    .toList();
+                                final allSelected = selected.length == appsWithUpdates.length;
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                                  child: KadakSurface(
+                                    padding: const EdgeInsets.all(12),
+                                    borderColor: tokens.primary,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(Icons.auto_awesome_rounded, color: tokens.primary),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                '${appsWithUpdates.length} update(s) ready from GitHub',
+                                                style: const TextStyle(fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () {
+                                                ref
+                                                    .read(downloadManagerProvider.notifier)
+                                                    .enqueueManyApps(appsWithUpdates);
+                                                _tabCtrl.animateTo(0);
+                                              },
+                                              child: const Text('Update All'),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Checkbox(
+                                              value: allSelected
+                                                  ? true
+                                                  : (selected.isEmpty ? false : null),
+                                              tristate: true,
+                                              onChanged: (_) => setState(() {
+                                                _selectedUpdateIds
+                                                  ..removeWhere((id) => !liveIds.contains(id))
+                                                  ..clear();
+                                                if (!allSelected) {
+                                                  _selectedUpdateIds.addAll(liveIds);
+                                                }
+                                              }),
+                                            ),
+                                            const Text('Select All'),
+                                            const Spacer(),
+                                            FilledButton.tonalIcon(
+                                              onPressed: selected.isEmpty
+                                                  ? null
+                                                  : () {
+                                                      ref
+                                                          .read(downloadManagerProvider.notifier)
+                                                          .enqueueManyApps(selected);
+                                                      setState(_selectedUpdateIds.clear);
+                                                      _tabCtrl.animateTo(0);
+                                                    },
+                                              icon: const Icon(Icons.download_for_offline_rounded, size: 18),
+                                              label: Text('Install Selected (${selected.length})'),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                                    FilledButton(
-                                      onPressed: () {
-                                        ref.read(downloadManagerProvider.notifier).enqueueManyApps(appsWithUpdates);
-                                        _tabCtrl.animateTo(0);
-                                      },
-                                      child: const Text('Update All'),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           Expanded(
                             child: GridView.builder(
@@ -414,15 +470,33 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> with SingleTi
                                   onTap: () => context.push('/app/${app.id}', extra: app),
                                   child: Row(
                                     children: [
+                                      if (hasUpdate && app.downloadAvailable)
+                                        Checkbox(
+                                          value: _selectedUpdateIds.contains(app.id),
+                                          onChanged: (checked) => setState(() {
+                                            if (checked ?? false) {
+                                              _selectedUpdateIds.add(app.id);
+                                            } else {
+                                              _selectedUpdateIds.remove(app.id);
+                                            }
+                                          }),
+                                        ),
                                       AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 48),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(app.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                            Text(
+                                              app.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontWeight: FontWeight.w700),
+                                            ),
                                             Text(
                                               'Installed: v${inst.versionName} • Latest: v${app.latestVersion ?? inst.versionName}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: Theme.of(context).textTheme.bodySmall,
                                             ),
                                           ],

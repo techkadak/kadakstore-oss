@@ -16,6 +16,7 @@ import '../../features/streak/screens/streak_learn_quiz_screens.dart';
 import '../../features/streak/screens/streak_profile_settings_screens.dart';
 import '../../features/streak/screens/streak_sound_settings_screen.dart';
 import '../../features/streak/services/streak_sound_manager.dart';
+import '../../features/character_center/character_center_screen.dart';
 import '../../features/theme_studio/theme_studio_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/browser/miku_browser_screen.dart';
@@ -324,6 +325,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/theme-studio',
       pageBuilder: (ctx, state) => _kadakPage(ctx, state, const ThemeStudioScreen()),
+    ),
+    GoRoute(
+      path: '/character-center',
+      pageBuilder: (ctx, state) => _kadakPage(ctx, state, const CharacterCenterScreen()),
     ),
     GoRoute(
       path: '/auth',

@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.6.0] - 2026-12-19
+### Kya Naya Hai 🔥
+- 🎭 ANIME CHARACTER ENGINE: Roz naya anime mascot home hero mein — 7 characters, har din alag style, theme ke hisaab se glow bhi badlega!
+- 👑 DAILY NEW APPS + CROWN: Aaj ke naye apps par golden crown aur NEW TODAY badge, hero mein asli ginti ke saath!
+- 🏠 NAYA TECH KADAK HOME: Pure black + neon lime brand look, greeting, search, notifications aur Today's/Trending/Popular rails!
+- 🎨 34 THEMES: Tech Kadak default, Retro Pixel, Anime World, Ocean Blue, Crimson, Emerald naye — purane 28 bilkul safe!
+- 📚 PERMANENT LIBRARY: Saare apps hamesha ke liye, A-Z/date/popularity sort, categories counts ke saath, duplicate apps auto-clean!
+- ✅ MULTI-SELECT UPDATES: Updates mein pasand ke apps tick karo, ek tap mein Install Selected!
+- 🖼️ CHARACTER CENTER: Settings se apna favourite character chuno ya Daily Auto-Rotate par chhod do!
+
+### Details
+- **Character engine:** 7 weekday anime variants with generated artwork, deterministic daily selection (no random on refresh), theme-aware style mapping for all 34 presets, pin/auto-rotate persisted in SharedPreferences, idle float/breathing/entry/celebration animations respecting reduced motion and TickerMode, Character Center gallery screen.
+- **Home redesign:** TECH KADAK top bar with greeting/search/notifications/profile, Daily New Apps hero with animated crown, real new-app count, Explore, and anime character; horizontal rails (Today's, Trending, Popular, Recently Updated, Recommended, Open Source, Permanent Library) and categories grid, all from real catalog data, empty sections hidden.
+- **Crown system:** Apps whose freshest release date is today get a gold crown + NEW TODAY badge on list/grid cards; badge disappears after the day, app stays in the library.
+- **Themes:** 6 new presets appended (techKadak brand default for new users, retroPixel, animeWorld, oceanBlue, crimson, emerald); existing 28 presets, order and saved choices preserved; Theme Studio shows 34 themes with a DEFAULT badge on Tech Kadak.
+- **Library:** Name A-Z sort added, shared stable sorting, category counts, duplicate collapse by normalized owner/repo identity across catalog sources.
+- **Updates:** Per-app checkboxes, Select All, Install Selected via existing download queue.
+
 ## [2.5.0] - 2026-12-18
 ### Kya Naya Hai 🔥
 - 🚀 SUPER FAST APP: Lag khatam karne ke liye poora app optimize — smooth scrolling, tez khulna, kam battery kharcha!

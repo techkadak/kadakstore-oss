@@ -17,6 +17,7 @@ class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
 
   static const _swatches = <int>[
+    0xFFA8FF00, // Tech Kadak brand lime
     0xFF38BDF8,
     0xFF0A84FF,
     0xFF6366F1,
@@ -222,7 +223,32 @@ class ThemeStudioScreen extends ConsumerWidget {
                             _Dot(p.secondary),
                           ],
                         ),
-                        if (selected) Icon(Icons.check_circle_rounded, size: 18, color: tokens.primary),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (preset == ThemePresetId.techKadak)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFA8FF00),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'DEFAULT',
+                                  style: TextStyle(
+                                    color: Color(0xFF000000),
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ),
+                            if (selected) ...[
+                              const SizedBox(width: 4),
+                              Icon(Icons.check_circle_rounded, size: 18, color: tokens.primary),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                     Column(

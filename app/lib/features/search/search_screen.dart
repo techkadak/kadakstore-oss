@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../core/animations/kadak_animations.dart';
 import '../../core/config/app_config.dart';
+import '../../core/logic/catalog_logic.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -196,16 +197,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   List<StoreApp> _filteredResults(List<StoreApp> cached) {
-    final map = <String, StoreApp>{};
-    for (final a in cached) {
-      map[a.id] = a;
-    }
-    for (final a in _liveRemoteResults) {
-      map.putIfAbsent(a.id, () => a);
-    }
+    // Duplicate-safe merge (same repo, different ids collapse); cached
+    // catalog entries win over live results, as before.
+    final merged = dedupeCatalogApps([_liveRemoteResults, cached]);
     final q = _debouncedQuery.trim().toLowerCase();
     final scores = <String, int>{};
-    var list = map.values.where((a) {
+    var list = merged.where((a) {
       if (q.isNotEmpty) {
         final s = smartMatchScore(a, q);
         if (s <= 0) return false;
@@ -232,20 +229,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return list;
     }
 
-    switch (_sortBy) {
-      case 'latest':
-        list.sort((a, b) => (b.releaseDate ?? DateTime(1970)).compareTo(a.releaseDate ?? DateTime(1970)));
-        break;
-      case 'updated':
-        list.sort((a, b) => (b.repoUpdatedAt ?? DateTime(1970)).compareTo(a.repoUpdatedAt ?? DateTime(1970)));
-        break;
-      case 'rating':
-        list.sort((a, b) => b.avgRating.compareTo(a.avgRating));
-        break;
-      default:
-        list.sort((a, b) => b.stars.compareTo(a.stars));
-    }
-    return list;
+    final sort = switch (_sortBy) {
+      'latest' => CatalogSort.newest,
+      'updated' => CatalogSort.recentlyUpdated,
+      'rating' => CatalogSort.rating,
+      'name' => CatalogSort.nameAZ,
+      _ => CatalogSort.popularity,
+    };
+    return sortCatalogApps(list, sort);
   }
 
   void _openFilterSheet() {
@@ -293,6 +284,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       'latest': 'Latest Release',
                       'updated': 'Recently Updated',
                       'rating': 'Highest Rated',
+                      'name': 'Name A–Z',
                     }.entries)
                       ChoiceChip(
                         label: Text(entry.value),

@@ -8,6 +8,7 @@ import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
@@ -197,8 +198,10 @@ Future<void> showExplorerBadgesSheet(BuildContext context, WidgetRef ref) async 
     ),
     (
       title: 'Theme Architect',
-      desc: 'Customize Theme Studio (20 Themes + 12 Download FX)',
-      unlocked: prefs.theme.preset.index > 0 || prefs.theme.customPrimaryArgb != null,
+      desc: 'Customize Theme Studio (34 Themes + 12 Download FX)',
+      unlocked: (prefs.theme.preset != ThemePresetId.liquidGlass &&
+              prefs.theme.preset != ThemePresetId.techKadak) ||
+          prefs.theme.customPrimaryArgb != null,
       icon: Icons.palette_rounded,
     ),
     (

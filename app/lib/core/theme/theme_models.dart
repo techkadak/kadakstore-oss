@@ -28,7 +28,15 @@ enum ThemePresetId {
   focusAuroraGlass('Focus Aurora Glass', 'Indigo-to-peach liquid aurora with frosted bento cards'),
   warmClay3d('Warm Clay 3D', 'Warm porcelain glow cards over soft 3D sky clay'),
   soroyaLiquidFrost('SoRoya Liquid Frost', 'Icy lavender-pink liquid glass & auto-compact pill dock'),
-  noorRamadanGold('Noor Ramadan Gold', 'Warm cream & gold by day, deep evening brown & gold by night');
+  noorRamadanGold('Noor Ramadan Gold', 'Warm cream & gold by day, deep evening brown & gold by night'),
+  // v2.6 additions — appended at the END only: presets persist by name, and
+  // existing indices/order must never shift for saved choices.
+  techKadak('Tech Kadak Default', 'Pure black canvas, neon lime #A8FF00 & bold white — signature brand'),
+  retroPixel('Retro Pixel', '8-bit arcade blocks, chunky ink borders & mono type'),
+  animeWorld('Anime World', 'Sakura pink & violet sky over dreamy pastel glass'),
+  oceanBlue('Ocean Blue', 'Deep-sea navy, tide cyan & glassy wave surfaces'),
+  crimson('Crimson', 'Blood-red neon glow over blackened wine depths'),
+  emerald('Emerald', 'Jewel emerald glow over deep forest black');
 
   final String label;
   final String description;
@@ -212,14 +220,14 @@ class ThemeStudioConfig {
   final NavBadgeStyle navBadgeStyle;
 
   const ThemeStudioConfig({
-    this.preset = ThemePresetId.liquidGlass,
+    this.preset = ThemePresetId.techKadak,
     this.themeMode = ThemeModeChoice.dark,
     this.customPrimaryArgb,
     this.customSecondaryArgb,
     this.customBackgroundArgb,
     this.customAccentArgb,
-    this.cardAppearance = CardAppearance.glass,
-    this.navBarStyle = NavBarStyle.floatingGlass,
+    this.cardAppearance = CardAppearance.outlined,
+    this.navBarStyle = NavBarStyle.neonRail,
     this.iconShape = AppIconShape.squircle,
     this.animationIntensity = AnimationIntensity.balanced,
     this.cornerRadius = 20.0,
@@ -384,7 +392,7 @@ class ThemeStudioConfig {
     }
 
     return ThemeStudioConfig(
-      preset: byName(ThemePresetId.values, json['preset']?.toString(), ThemePresetId.liquidGlass),
+      preset: byName(ThemePresetId.values, json['preset']?.toString(), ThemePresetId.techKadak),
       themeMode: byName(ThemeModeChoice.values, json['themeMode']?.toString(), ThemeModeChoice.dark),
       customPrimaryArgb: (json['customPrimaryArgb'] as num?)?.toInt(),
       customSecondaryArgb: (json['customSecondaryArgb'] as num?)?.toInt(),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/animations/kadak_animations.dart';
 import '../../core/config/app_config.dart';
+import '../../core/logic/catalog_logic.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/orbital_bookmarks_sheet.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
 import '../pulse/pulse_feed_screen.dart';
+import 'home_sections.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
@@ -69,28 +71,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     }
   }
 
-  IconData _categoryIcon(String key) {
-    switch (key) {
-      case 'build_circle':
-        return Icons.build_circle_outlined;
-      case 'bolt':
-        return Icons.bolt_rounded;
-      case 'auto_awesome':
-        return Icons.auto_awesome_rounded;
-      case 'palette':
-        return Icons.palette_outlined;
-      case 'school':
-        return Icons.school_outlined;
-      case 'shield':
-        return Icons.shield_outlined;
-      case 'photo_camera':
-        return Icons.photo_camera_outlined;
-      case 'music_note':
-        return Icons.music_note_rounded;
-      default:
-        return Icons.widgets_outlined;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +101,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final textScaler = MediaQuery.textScalerOf(context);
 
     final activeList = _appsForTab(feed);
+    // Phase B home derivations — real catalog data only.
+    final todaysApps = todaysNewApps(allKnownApps);
+    final recommended = recommendedApps(feed);
+    final ossCollection = openSourceCollection(allKnownApps);
+    final libraryRail = permanentLibraryRail(allKnownApps);
+    final catCounts = categoryCounts(allKnownApps);
 
     return SafeArea(
       bottom: false,
@@ -133,7 +119,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             SliverAppBar(
               floating: true,
               snap: true,
-              expandedHeight: tokens.compactHeader ? 76 : 134,
+              expandedHeight: tokens.compactHeader ? 96 : 160,
               backgroundColor: Colors.transparent,
               flexibleSpace: FlexibleSpaceBar(
                 background: Padding(
@@ -166,12 +152,27 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  tokens.customGreetingName.trim().isNotEmpty
-                                      ? 'Hey ${tokens.customGreetingName.trim()}'
-                                      : (authUser?.displayName != null ? 'Hey ${authUser!.displayName.split(' ').first}' : 'KadakStore OSS'),
+                                  'TECH KADAK',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.8,
+                                        color: tokens.primary,
+                                      ),
+                                ),
+                                Text(
+                                  tokens.customGreetingName.trim().isNotEmpty
+                                      ? 'Hey ${tokens.customGreetingName.trim()}'
+                                      : (authUser?.displayName != null
+                                          ? 'Hey ${authUser!.displayName.split(' ').first}'
+                                          : 'KadakStore OSS — open-source app store'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: tokens.textSecondary,
+                                      ),
                                 ),
                                 Row(
                                   children: [
@@ -187,7 +188,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     Expanded(
                                       child: TypewriterTagline(
                                         lines: [
-                                          '${feed.dailyRadar.take(15).length} fresh drops today • ${dataSource.toUpperCase()}',
+                                          '${todaysApps.length} fresh drops today • ${dataSource.toUpperCase()}',
                                           'SHA-256 verified APKs • Zero ads',
                                           'Pull down for live GitHub Radar sync',
                                         ],
@@ -217,10 +218,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             onPressed: () => _showLeaderboardSheet(context, allKnownApps),
                             icon: Icon(Icons.emoji_events_outlined, color: tokens.warning),
                           ),
+                          // Notifications = installed-app updates waiting.
+                          // (Theme Studio stays reachable from Hub/Settings.)
                           IconButton(
-                            tooltip: 'Theme Studio',
-                            onPressed: () => context.push('/theme-studio'),
-                            icon: Icon(Icons.palette_outlined, color: tokens.primary),
+                            tooltip: 'Notifications',
+                            onPressed: () => context.go('/downloads'),
+                            icon: Badge(
+                              isLabelVisible: appsWithUpdates.isNotEmpty,
+                              label: Text('${appsWithUpdates.length}'),
+                              child: Icon(Icons.notifications_outlined, color: tokens.primary),
+                            ),
                           ),
                           GestureDetector(
                             onTap: () => context.push('/auth'),
@@ -376,6 +383,32 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   ),
                 ),
               ),
+
+            // Phase B: Daily New Apps hero (Today's Pick + crown + count)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                child: DailyNewAppsHero(
+                  newTodayCount: todaysApps.length,
+                  onExplore: () => context.go('/search'),
+                ),
+              ),
+            ),
+
+            // Phase B: Today's Apps rail (crown apps only; hides when empty)
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: "Today's Apps",
+                subtitle: 'Aaj add hue — crown wale fresh drops',
+                apps: todaysApps,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
+              ),
+            ),
 
             // #4: Story-Style "Today's 15 Fresh Drops" Strip
             if (feed.dailyRadar.isNotEmpty)
@@ -748,38 +781,90 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
 
-            // Categories Horizontal Rail
+            // Phase B home rails — real catalog sections, empty ones hide.
             SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 10),
-                    child: Text(
-                      'Categories',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  SizedBox(
-                    height: kadakScaledRailHeight(44, textScaler),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: feed.categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final cat = feed.categories[index];
-                        return ActionChip(
-                          avatar: Icon(_categoryIcon(cat.iconKey), size: 17, color: tokens.primary),
-                          label: Text(cat.name),
-                          onPressed: () => context.go('/search?category=${cat.slug}'),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+              child: HomeAppRail(
+                title: 'Trending',
+                apps: feed.trending,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
               ),
             ),
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: 'Popular',
+                apps: feed.popular,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: 'Recently Updated',
+                apps: feed.recentlyUpdated,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: 'Recommended',
+                subtitle: 'Dev picks + hidden gems',
+                apps: recommended,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: 'Open Source Collection',
+                subtitle: 'Licensed FOSS, sabse zyada starred pehle',
+                apps: ossCollection,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: HomeAppRail(
+                title: 'Permanent Library',
+                subtitle: '${allKnownApps.length} apps hamesha ke liye — kabhi gayab nahi',
+                apps: libraryRail,
+                favoriteIds: favoriteIds,
+                installedPackages: installedPackages,
+                enableHaptics: hapticFeedback,
+                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onSeeAll: () => context.go('/search'),
+              ),
+            ),
+            // Phase B: Categories grid with real counts
+            SliverToBoxAdapter(
+              child: CategoriesGrid(
+                categories: feed.categories,
+                counts: catCounts,
+                onCategoryTap: (cat) => context.go('/search?category=${cat.slug}'),
+              ),
+            ),
+
 
             // Feed Selector Tabs + Video 2 Smart Grid Toggle
             SliverToBoxAdapter(

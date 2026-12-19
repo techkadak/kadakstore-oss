@@ -23,7 +23,7 @@ import 'browser_system_ui.dart';
 /// Engine: Android System WebView via flutter_inappwebview (real HTML5/CSS/
 /// JS/WebAssembly rendering, cookies, DOM storage, IndexedDB, service
 /// workers, HTML5 media, file upload/download hooks). The browser UI is
-/// driven by KadakStore's theme tokens, so all 28 app themes restyle it.
+/// driven by KadakStore's theme tokens, so all 34 app themes restyle it.
 ///
 /// Honest platform limits (also shown in Browser Settings > About):
 /// Android WebView shares one cookie/process store per app, so private

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadakstore_oss/core/config/app_config.dart';
@@ -50,8 +51,8 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 28 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 28);
+  test('All 34 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 34);
     expect(DownloadAnimStyle.values.length, 12);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
@@ -104,6 +105,44 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
       targetBrightness: Brightness.dark,
     ).applyTo(base, ThemePresetId.noorRamadanGold);
     expect(noorDark.themeMode, ThemeModeChoice.dark);
+  });
+
+  test('v2.6 presets appended, brand default for new users, saved choice preserved', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    // Existing 28 keep their indices; new presets only append at the end.
+    expect(ThemePresetId.values[0], ThemePresetId.liquidGlass);
+    expect(ThemePresetId.values[27], ThemePresetId.noorRamadanGold);
+    expect(ThemePresetId.values.sublist(28), [
+      ThemePresetId.techKadak,
+      ThemePresetId.retroPixel,
+      ThemePresetId.animeWorld,
+      ThemePresetId.oceanBlue,
+      ThemePresetId.crimson,
+      ThemePresetId.emerald,
+    ]);
+    // New users (and Reset All) get the Tech Kadak brand theme.
+    const fresh = ThemeStudioConfig();
+    expect(fresh.preset, ThemePresetId.techKadak);
+    expect(fresh.cardAppearance, CardAppearance.outlined);
+    expect(fresh.navBarStyle, NavBarStyle.neonRail);
+    final brand = paletteForPreset(ThemePresetId.techKadak, targetBrightness: Brightness.dark);
+    expect(brand.primary, const Color(0xFFA8FF00));
+    expect(brand.bgTop, const Color(0xFF000000));
+    expect(brand.textPrimary, const Color(0xFFFFFFFF));
+    // A saved choice from before v2.6 still loads as-is (persist by name).
+    final saved = ThemeStudioConfig.fromJson(const ThemeStudioConfig(preset: ThemePresetId.liquidGlass).toJson());
+    expect(saved.preset, ThemePresetId.liquidGlass);
+    // Each new preset applies its full character and round-trips.
+    for (final preset in ThemePresetId.values.sublist(28)) {
+      final applied = paletteForPreset(preset, targetBrightness: Brightness.dark).applyTo(fresh, preset);
+      expect(applied.preset, preset);
+      expect(ThemeStudioConfig.fromJson(applied.toJson()).preset, preset);
+    }
+    final pixel = paletteForPreset(ThemePresetId.retroPixel, targetBrightness: Brightness.dark)
+        .applyTo(fresh, ThemePresetId.retroPixel);
+    expect(pixel.fontFamily, FontFamilyChoice.jetbrainsMono);
+    expect(pixel.buttonChipShape, ButtonChipShape.sharpBrutalist);
+    expect(pixel.cornerRadius, 8);
   });
 
   test('Bundled daily-radar.json asset loads 50+ real GitHub & Play Store OSS apps', () async {

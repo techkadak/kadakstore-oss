@@ -220,6 +220,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/theme-studio'),
                 ),
+                ListTile(
+                  leading: Icon(Icons.face_retouching_natural_rounded, color: tokens.primary),
+                  title: const Text('Character Center'),
+                  subtitle: const Text('Daily anime hero • 7 din, 7 style'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/character-center'),
+                ),
                 SwitchListTile(
                   secondary: const Icon(Icons.motion_photos_off_rounded),
                   title: const Text('Reduce Animations'),

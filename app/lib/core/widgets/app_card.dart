@@ -1,9 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../logic/catalog_logic.dart';
 import '../models/models.dart';
 import '../theme/kadak_theme.dart';
 import 'app_icon_avatar.dart';
+import 'crown_badge.dart';
 import 'glass_surface.dart';
 
 class AppCard extends StatefulWidget {
@@ -122,6 +124,7 @@ class _AppCardState extends State<AppCard> {
   }
 
   Widget _buildGridTile(BuildContext context, dynamic tokens, StoreApp app) {
+    final newToday = isNewToday(app);
     final badgeLabel = widget.hasUpdate
         ? 'UPDATE'
         : widget.isInstalled
@@ -185,17 +188,20 @@ class _AppCardState extends State<AppCard> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _MetaPill(icon: Icons.star_rounded, label: formatCompactCount(app.stars), color: tokens.warning),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: tokens.primary.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(999),
+            if (newToday && !widget.hasUpdate)
+              const NewTodayBadge(compact: true)
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: tokens.primary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: tokens.primary),
+                ),
               ),
-              child: Text(
-                badgeLabel,
-                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: tokens.primary),
-              ),
-            ),
           ],
         ),
       ],
@@ -256,6 +262,10 @@ class _AppCardState extends State<AppCard> {
                         style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: tokens.secondary),
                       ),
                     ),
+                  ],
+                  if (isNewToday(app)) ...[
+                    const SizedBox(width: 6),
+                    const NewTodayBadge(compact: true),
                   ],
                   const Spacer(),
                   if (app.downloadAvailable || app.playStoreUrl != null)

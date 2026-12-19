@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import '../config/app_config.dart';
+import '../logic/catalog_logic.dart';
 import '../models/models.dart';
 import '../network/backend_api_service.dart';
 import '../network/firebase_service.dart';
@@ -356,8 +357,9 @@ class CatalogState {
   List<StoreApp> get allKnownApps {
     final cached = _allKnownAppsCache;
     if (cached != null) return cached;
-    final map = <String, StoreApp>{};
-    for (final list in [
+    // Duplicate-safe merge: same repo under different ids (backend vs
+    // direct-GitHub vs seed) collapses to one entry.
+    final result = List<StoreApp>.unmodifiable(dedupeCatalogApps([
       feed.spotlight,
       feed.dailyRadar,
       feed.recentlyReleased,
@@ -366,12 +368,7 @@ class CatalogState {
       feed.popular,
       feed.hiddenGems,
       feed.devPicks,
-    ]) {
-      for (final a in list) {
-        map[a.id] = a;
-      }
-    }
-    final result = List<StoreApp>.unmodifiable(map.values);
+    ]));
     _allKnownAppsCache = result;
     return result;
   }
@@ -572,8 +569,7 @@ class CatalogController extends StateNotifier<CatalogState> {
         source = 'github';
       }
 
-      final combined = <String, StoreApp>{};
-      for (final list in [
+      final combined = dedupeCatalogApps([
         feed.spotlight,
         feed.dailyRadar,
         feed.recentlyReleased,
@@ -582,13 +578,9 @@ class CatalogController extends StateNotifier<CatalogState> {
         feed.popular,
         feed.hiddenGems,
         feed.devPicks,
-      ]) {
-        for (final app in list) {
-          combined[app.id] = app;
-        }
-      }
+      ]);
       if (combined.isNotEmpty) {
-        await _db.cacheApps(combined.values.toList());
+        await _db.cacheApps(combined);
         state = state.copyWith(
           feed: feed,
           loading: false,
