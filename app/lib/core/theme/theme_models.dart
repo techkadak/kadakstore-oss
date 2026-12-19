@@ -39,9 +39,9 @@ enum ThemePresetId {
   emerald('Emerald', 'Jewel emerald glow over deep forest black'),
   // v2.7 additions — streaming UI experiences, appended at the END only:
   // presets persist by name, existing indices/order must never shift.
-  kadakVideo('Kadak Video', 'Video-first feed — bade thumbnails, chips aur Shorts-style rail'),
-  kadakCinema('Kadak Cinema', 'Cinematic black, bada hero banner aur poster rails'),
-  kadakTvPremium('Kadak TV Premium', 'Minimal premium TV — spacious hero, elegant type');
+  kadakVideo('KadakPlay', 'Video-first feed — bade thumbnails, chips aur Shorts-style rail'),
+  kadakCinema('KadakCinema', 'Cinematic black, bada hero banner aur poster rails'),
+  kadakTvPremium('KadakTV', 'Minimal premium TV — spacious hero, elegant type');
 
   final String label;
   final String description;

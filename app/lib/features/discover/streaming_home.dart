@@ -8,8 +8,8 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import 'home_sections.dart';
 
-/// Streaming-style home experiences for the Kadak Video, Kadak Cinema and
-/// Kadak TV Premium presets. Scaffold-less: the parent shell owns the nav
+/// Streaming-style home experiences for the KadakPlay, KadakCinema and
+/// KadakTV presets. Scaffold-less: the parent shell owns the nav
 /// bar, this widget owns only the scrollable home body (with pull-to-
 /// refresh). Every card, chip and button is wired to a real callback and
 /// every label comes from real catalog data — no fake titles, views or

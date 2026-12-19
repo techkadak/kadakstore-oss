@@ -22,17 +22,17 @@ void main() {
     });
 
     test('labels and descriptions match the streaming experiences', () {
-      expect(ThemePresetId.kadakVideo.label, 'Kadak Video');
+      expect(ThemePresetId.kadakVideo.label, 'KadakPlay');
       expect(
         ThemePresetId.kadakVideo.description,
         'Video-first feed — bade thumbnails, chips aur Shorts-style rail',
       );
-      expect(ThemePresetId.kadakCinema.label, 'Kadak Cinema');
+      expect(ThemePresetId.kadakCinema.label, 'KadakCinema');
       expect(
         ThemePresetId.kadakCinema.description,
         'Cinematic black, bada hero banner aur poster rails',
       );
-      expect(ThemePresetId.kadakTvPremium.label, 'Kadak TV Premium');
+      expect(ThemePresetId.kadakTvPremium.label, 'KadakTV');
       expect(
         ThemePresetId.kadakTvPremium.description,
         'Minimal premium TV — spacious hero, elegant type',

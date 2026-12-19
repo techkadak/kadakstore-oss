@@ -390,21 +390,21 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
         variant: CharacterVariantId.friWarrior,
         accent: Color(0xFFFF0033),
         companion: Color(0xFF272727),
-        styleLabel: 'Kadak Video Play Warrior',
+        styleLabel: 'KadakPlay Warrior',
       );
     case ThemePresetId.kadakCinema:
       return const CharacterThemeStyle(
         variant: CharacterVariantId.sunLegendary,
         accent: Color(0xFFE50914),
         companion: Color(0xFF000000),
-        styleLabel: 'Kadak Cinema Legend',
+        styleLabel: 'KadakCinema Legend',
       );
     case ThemePresetId.kadakTvPremium:
       return const CharacterThemeStyle(
         variant: CharacterVariantId.thuNinja,
         accent: Color(0xFFFFFFFF),
         companion: Color(0xFF48484A),
-        styleLabel: 'Premium TV Shadow',
+        styleLabel: 'KadakTV Shadow',
       );
   }
 }

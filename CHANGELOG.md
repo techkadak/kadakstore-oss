@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.7.1] - 2026-12-19
+### Kya Naya Hai 🔥
+- ▶️ KADAKPLAY: Video-style theme ka naya naam — bade thumbnails, category chips aur Quick Picks rail, bilkul wahi mazaa naye naam ke saath!
+- 🎬 KADAKCINEMA: Cinematic theme ab KadakCinema — bada hero banner, poster rails aur movie-night wala feel!
+- 📺 KADAKTV: Premium TV theme ab KadakTV — spacious hero, elegant type, shaant aur classy look!
+- 🎨 SAVED THEME SAFE: Tumhari chuni hui theme waisi ki waisi rahegi, sirf naam naye hue hain — kuch dobara select nahi karna!
+
+### Details
+- Teen streaming presets ke display labels badle: Kadak Video → KadakPlay, Kadak Cinema → KadakCinema, Kadak TV Premium → KadakTV. Preset enum naam (kadakVideo, kadakCinema, kadakTvPremium) aur name-based persistence bilkul nahi badli, isliye saved theme selection safe hai.
+- Character style labels bhi naye naamon se match kiye gaye.
+
 ## [2.7.0] - 2026-12-19
 ### Kya Naya Hai 🔥
 - 📺 TEEN STREAMING UI EXPERIENCES: Kadak Video, Kadak Cinema aur Kadak TV Premium — teen naye full-screen streaming style looks, har ek ka apna hero, rails aur mood!
