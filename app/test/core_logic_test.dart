@@ -51,8 +51,8 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 34 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 34);
+  test('All 37 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 37);
     expect(DownloadAnimStyle.values.length, 12);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
@@ -112,7 +112,7 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     // Existing 28 keep their indices; new presets only append at the end.
     expect(ThemePresetId.values[0], ThemePresetId.liquidGlass);
     expect(ThemePresetId.values[27], ThemePresetId.noorRamadanGold);
-    expect(ThemePresetId.values.sublist(28), [
+    expect(ThemePresetId.values.sublist(28, 34), [
       ThemePresetId.techKadak,
       ThemePresetId.retroPixel,
       ThemePresetId.animeWorld,

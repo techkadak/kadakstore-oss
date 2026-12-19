@@ -384,5 +384,27 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
         companion: Color(0xFF064E3B),
         styleLabel: 'Emerald Groove Jewel',
       );
+    // v2.7 streaming presets.
+    case ThemePresetId.kadakVideo:
+      return const CharacterThemeStyle(
+        variant: CharacterVariantId.friWarrior,
+        accent: Color(0xFFFF0033),
+        companion: Color(0xFF272727),
+        styleLabel: 'Kadak Video Play Warrior',
+      );
+    case ThemePresetId.kadakCinema:
+      return const CharacterThemeStyle(
+        variant: CharacterVariantId.sunLegendary,
+        accent: Color(0xFFE50914),
+        companion: Color(0xFF000000),
+        styleLabel: 'Kadak Cinema Legend',
+      );
+    case ThemePresetId.kadakTvPremium:
+      return const CharacterThemeStyle(
+        variant: CharacterVariantId.thuNinja,
+        accent: Color(0xFFFFFFFF),
+        companion: Color(0xFF48484A),
+        styleLabel: 'Premium TV Shadow',
+      );
   }
 }

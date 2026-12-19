@@ -19,6 +19,7 @@ import '../../core/widgets/orbital_bookmarks_sheet.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
 import '../pulse/pulse_feed_screen.dart';
 import 'home_sections.dart';
+import 'streaming_home.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
@@ -88,6 +89,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final authUser = ref.watch(authProvider.select((a) => a.user));
     final hapticFeedback = ref.watch(settingsProvider.select((p) => p.hapticFeedback));
     final spotlightStyle = ref.watch(settingsProvider.select((p) => p.theme.spotlightStyle));
+    final activePreset = ref.watch(settingsProvider.select((p) => p.theme.preset));
     final updater = ref.watch(
       selfUpdaterProvider.select(
         (u) => (
@@ -107,6 +109,34 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final ossCollection = openSourceCollection(allKnownApps);
     final libraryRail = permanentLibraryRail(allKnownApps);
     final catCounts = categoryCounts(allKnownApps);
+
+    // v2.7 streaming experiences: three distinct full-home layouts driven
+    // by the same real catalog data. Every other preset keeps the classic
+    // KadakStore home below, untouched.
+    if (activePreset == ThemePresetId.kadakVideo ||
+        activePreset == ThemePresetId.kadakCinema ||
+        activePreset == ThemePresetId.kadakTvPremium) {
+      return SafeArea(
+        bottom: false,
+        child: StreamingHome(
+          preset: activePreset,
+          feed: feed,
+          allApps: allKnownApps,
+          favoriteIds: favoriteIds,
+          installedPackages: installedPackages.keys.toSet(),
+          onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+          onFavoriteTap: (app) =>
+              ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+          onInstallTap: (app) =>
+              ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app),
+          onSearchTap: () => context.go('/search'),
+          onNotificationsTap: () => context.go('/downloads'),
+          onProfileTap: () => context.go('/settings'),
+          onCategoryTap: (cat) => context.go('/search?category=${cat.slug}'),
+          onRefresh: () => ref.read(catalogProvider.notifier).refreshFeed(),
+        ),
+      );
+    }
 
     return SafeArea(
       bottom: false,

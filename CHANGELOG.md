@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.7.0] - 2026-12-19
+### Kya Naya Hai 🔥
+- 📺 TEEN STREAMING UI EXPERIENCES: Kadak Video, Kadak Cinema aur Kadak TV Premium — teen naye full-screen streaming style looks, har ek ka apna hero, rails aur mood!
+- ▶️ KADAK VIDEO: Video-first feed, bade thumbnails, category chips aur Shorts-style rail — bilkul video app jaisa mazaa, laal accent ke saath!
+- 🎬 KADAK CINEMA: Pure cinematic black, bada hero banner aur poster rails — movie night wala premium feel har scroll mein!
+- ✨ KADAK TV PREMIUM: Minimal premium TV look, spacious hero aur elegant type — shaant, saaf aur classy!
+- 📱 ASLI APPS DATA: Streaming rails mein dikhne wale saare apps asli catalog se hain — koi fake naam, koi fake rating nahi!
+- 🎨 37 THEMES: Theme Studio mein ab total 37 themes — purane 34 bilkul safe, tumhari saved pasand waisi ki waisi!
+
+### Details
+- Teen naye streaming presets ThemePresetId ke end mein append hue hain (kadakVideo, kadakCinema, kadakTvPremium); existing 34 presets ka order aur name-based saved choices bilkul nahi badle.
+- Kadak Video palette neutral dark/light greys par FF0033-family red accent rakhta hai, Kadak Cinema pure cinematic black par deep cinema red, aur Kadak TV Premium elegant dark grey/black aur white ke saath spacious 18dp corners aur Inter type use karta hai; teeno ke dark aur light dono palettes hain.
+- Har naye preset ka character style bhi mapped hai, taaki anime hero ka glow theme ke accent se match kare.
+- Streaming UI experiences asli catalog apps data par chalte hain; koi fabricated app, rating ya download count nahi dikhaya jata.
+
 ## [2.6.0] - 2026-12-19
 ### Kya Naya Hai 🔥
 - 🎭 ANIME CHARACTER ENGINE: Roz naya anime mascot home hero mein — 7 characters, har din alag style, theme ke hisaab se glow bhi badlega!

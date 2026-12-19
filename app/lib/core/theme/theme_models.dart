@@ -36,7 +36,12 @@ enum ThemePresetId {
   animeWorld('Anime World', 'Sakura pink & violet sky over dreamy pastel glass'),
   oceanBlue('Ocean Blue', 'Deep-sea navy, tide cyan & glassy wave surfaces'),
   crimson('Crimson', 'Blood-red neon glow over blackened wine depths'),
-  emerald('Emerald', 'Jewel emerald glow over deep forest black');
+  emerald('Emerald', 'Jewel emerald glow over deep forest black'),
+  // v2.7 additions — streaming UI experiences, appended at the END only:
+  // presets persist by name, existing indices/order must never shift.
+  kadakVideo('Kadak Video', 'Video-first feed — bade thumbnails, chips aur Shorts-style rail'),
+  kadakCinema('Kadak Cinema', 'Cinematic black, bada hero banner aur poster rails'),
+  kadakTvPremium('Kadak TV Premium', 'Minimal premium TV — spacious hero, elegant type');
 
   final String label;
   final String description;
