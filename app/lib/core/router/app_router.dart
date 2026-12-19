@@ -44,6 +44,8 @@ import '../widgets/glass_surface.dart';
 import '../widgets/kadak_bottom_nav.dart';
 import '../widgets/orbital_bookmarks_sheet.dart';
 import '../widgets/social_promo_popup.dart';
+import '../character/character_engine.dart';
+import '../animations/kadak_motion_tokens.dart';
 
 CustomTransitionPage<T> _kadakPage<T>(
   BuildContext context,
@@ -929,29 +931,10 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.22),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.18),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.rocket_launch_rounded,
-                                color: Colors.white,
-                                size: 26,
-                              ),
-                            ),
+                            const _UpdateCharacterPointer(),
+                            const SizedBox(width: 4),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -969,6 +952,22 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            'Ye update hai is patch mein 👇 neeche dekho kya-kya naya aaya!',
+                            style: TextStyle(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -1203,6 +1202,111 @@ class _InAppUpdatePopupDialog extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Cute 3D-style anime character for the update pop-up: today's character
+/// bobbing gently with a bouncing hand pointing down at the feature list.
+/// Uses the existing 7 character assets; reduced-motion keeps it static.
+class _UpdateCharacterPointer extends ConsumerStatefulWidget {
+  const _UpdateCharacterPointer();
+  @override
+  ConsumerState<_UpdateCharacterPointer> createState() =>
+      _UpdateCharacterPointerState();
+}
+
+class _UpdateCharacterPointerState extends ConsumerState<_UpdateCharacterPointer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (KadakMotion.isReducedMotion(context)) {
+      _c.stop();
+      _c.value = 0.25;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = ref.watch(characterProvider).currentVariant();
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_c.value);
+        return SizedBox(
+          width: 92,
+          height: 104,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: -6 - t * 5,
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY((t - 0.5) * 0.35)
+                    ..rotateZ((t - 0.5) * 0.05),
+                  child: Container(
+                    width: 78,
+                    height: 78,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.75), width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: variant.primary.withValues(alpha: 0.55),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      variant.assetPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        color: Colors.white24,
+                        child: Icon(variant.icon, color: Colors.white, size: 34),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Bouncing pointing hand toward the feature list below.
+              Positioned(
+                right: 0,
+                bottom: 2 + t * 10,
+                child: Transform.rotate(
+                  angle: 0.5 + (t - 0.5) * 0.25,
+                  child: const Text('👇', style: TextStyle(fontSize: 30)),
+                ),
+              ),
+              Positioned(
+                left: 2,
+                bottom: 16 + t * 6,
+                child: const Text('✨', style: TextStyle(fontSize: 16)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

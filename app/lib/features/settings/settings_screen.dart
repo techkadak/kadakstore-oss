@@ -14,6 +14,9 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/social_promo_popup.dart';
+import '../font_picker/font_picker_screen.dart';
+import '../member_card/dp_provider.dart';
+import '../member_card/member_card.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/widgets/kadak_mascot_widget.dart';
@@ -139,10 +142,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => context.push('/auth'),
             child: Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                  backgroundImage: auth.user?.avatarUrl != null ? NetworkImage(auth.user!.avatarUrl!) : null,
-                  child: auth.user?.avatarUrl == null ? Icon(Icons.person_rounded, color: tokens.primary) : null,
+                GestureDetector(
+                  onTap: () => showDpPicker(context, ref),
+                  child: Stack(
+                    children: [
+                      KadakAvatar(
+                        radius: 24,
+                        avatarUrl: auth.user?.avatarUrl,
+                        backgroundColor: tokens.primary.withValues(alpha: 0.2),
+                        iconColor: tokens.primary,
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: tokens.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.camera_alt_rounded, size: 11, color: Colors.black),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -151,6 +174,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Text(
                         auth.isSignedIn ? auth.user!.displayName : 'Guest Mode (Tap to Sign In)',
+                        maxLines: 2,
+                        softWrap: true,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
@@ -164,6 +189,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Icon(Icons.chevron_right_rounded),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+          // Kadak Member Card (ID section) — tap for 3D preview
+          Builder(builder: (context) {
+            final card = ref.watch(memberCardProvider);
+            if (card == null) {
+              // First visit: guest card banta hai, naam baad mein badal sakte ho.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                ref.read(memberCardProvider.notifier).ensureCard(
+                      name: auth.isSignedIn ? auth.user!.displayName : 'Guest',
+                      isGuest: !auth.isSignedIn,
+                    );
+              });
+              return const SizedBox.shrink();
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.badge_rounded, size: 18),
+                    const SizedBox(width: 8),
+                    Text('Mera Kadak Card',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    Text(card.memberId, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MemberCardPreviewScreen()),
+                  ),
+                  child: KadakMemberCard3D(data: card, interactive: false),
+                ),
+                const SizedBox(height: 6),
+                const Text('Card par tap karo — 3D mein ghuma kar preview dekho 🎴',
+                    style: TextStyle(fontSize: 12)),
+              ],
+            );
+          }),
+
+          const SizedBox(height: 14),
+          KadakSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: ListTile(
+              leading: Icon(Icons.font_download_rounded, color: tokens.primary),
+              title: const Text('App Font'),
+              subtitle: Text('${prefs.theme.fontFamily.label} • ${FontFamilyChoice.values.length} fonts, preview ke saath'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FontPickerScreen()),
+              ),
             ),
           ),
 

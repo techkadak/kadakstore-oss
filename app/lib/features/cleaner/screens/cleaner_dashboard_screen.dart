@@ -1,3 +1,4 @@
+import '../../../core/widgets/kadak_pull_refresh.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +59,7 @@ class _CleanerDashboardScreenState
     // SafeArea policy: top/sides protected here; the bottom inset is
     // owned by the shell nav and cleared via KadakInsets below.
     return KadakSafeArea(
-      child: RefreshIndicator(
+      child: KadakPullRefresh(
         onRefresh: () =>
             ref.read(cleanerProvider.notifier).refreshOverviewAndPermissions(),
         child: CustomScrollView(

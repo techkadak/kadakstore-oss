@@ -102,13 +102,37 @@ enum AnimationIntensity {
 }
 
 enum FontFamilyChoice {
-  spaceGrotesk('Space Grotesk'),
-  inter('Inter'),
-  jetbrainsMono('JetBrains Mono'),
-  system('System Default');
+  spaceGrotesk('Space Grotesk', 'Techy • Default Kadak feel'),
+  inter('Inter', 'Clean • Modern UI'),
+  poppins('Poppins', 'Round • Friendly'),
+  montserrat('Montserrat', 'Bold • Poster style'),
+  roboto('Roboto', 'Classic Android'),
+  openSans('Open Sans', 'Soft • Readable'),
+  lato('Lato', 'Warm • Humanist'),
+  nunito('Nunito', 'Cute • Rounded'),
+  raleway('Raleway', 'Elegant • Thin headings'),
+  ubuntu('Ubuntu', 'Friendly • Distinct'),
+  oswald('Oswald', 'Condensed • Sporty'),
+  bebasNeue('Bebas Neue', 'Tall • Cinematic'),
+  playfairDisplay('Playfair Display', 'Serif • Premium'),
+  orbitron('Orbitron', 'Futuristic • Sci-fi'),
+  rajdhani('Rajdhani', 'Desi tech • Sharp'),
+  exo2('Exo 2', 'Gaming • Geometric'),
+  manrope('Manrope', 'Modern • Smooth'),
+  dmSans('DM Sans', 'Minimal • Crisp'),
+  rubik('Rubik', 'Rounded corners'),
+  sora('Sora', 'Crypto • Futuristic'),
+  outfit('Outfit', 'Geometric • Fresh'),
+  plusJakartaSans('Plus Jakarta Sans', 'Premium UI'),
+  lexend('Lexend', 'Easy reading'),
+  comfortaa('Comfortaa', 'Soft • Bubbly'),
+  quicksand('Quicksand', 'Light • Playful'),
+  jetbrainsMono('JetBrains Mono', 'Mono • Developer'),
+  system('System Default', 'Phone ka apna font');
 
   final String label;
-  const FontFamilyChoice(this.label);
+  final String styleTag;
+  const FontFamilyChoice(this.label, this.styleTag);
 }
 
 enum ThemeModeChoice {

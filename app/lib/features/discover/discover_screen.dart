@@ -17,10 +17,13 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/orbital_bookmarks_sheet.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
+import '../member_card/dp_provider.dart';
 import '../pulse/pulse_feed_screen.dart';
 import 'home_sections.dart';
 import 'streaming_home.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../../core/widgets/kadak_motion.dart';
+import '../../core/widgets/kadak_pull_refresh.dart';
 import '../../core/widgets/kadak_shimmer.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -105,6 +108,15 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final activeList = _appsForTab(feed);
     // Phase B home derivations — real catalog data only.
     final todaysApps = todaysNewApps(allKnownApps);
+    // Deck always shows when catalog has apps: today's crown apps first,
+    // else trending, else popular — heading below stays honest about it.
+    final deckIsToday = todaysApps.isNotEmpty;
+    final deckFromTrending = !deckIsToday && feed.trending.isNotEmpty;
+    final deckApps = deckIsToday
+        ? todaysApps
+        : deckFromTrending
+            ? feed.trending
+            : feed.popular;
     final recommended = recommendedApps(feed);
     final ossCollection = openSourceCollection(allKnownApps);
     final libraryRail = permanentLibraryRail(allKnownApps);
@@ -140,7 +152,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
     return SafeArea(
       bottom: false,
-      child: RefreshIndicator(
+      child: KadakPullRefresh(
         onRefresh: () => ref.read(catalogProvider.notifier).refreshFeed(),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -149,11 +161,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             SliverAppBar(
               floating: true,
               snap: true,
-              expandedHeight: tokens.compactHeader ? 96 : 160,
+              expandedHeight: MediaQuery.sizeOf(context).height < 500 ? 156 : (tokens.compactHeader ? 96 : 160),
               backgroundColor: Colors.transparent,
               flexibleSpace: FlexibleSpaceBar(
                 background: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -181,10 +193,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                KineticText(
                                   'TECH KADAK',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: 0.8,
@@ -193,12 +203,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 ),
                                 Text(
                                   tokens.customGreetingName.trim().isNotEmpty
-                                      ? 'Hey ${tokens.customGreetingName.trim()}'
+                                      ? 'Hey ${tokens.customGreetingName.trim()} 👋'
                                       : (authUser?.displayName != null
-                                          ? 'Hey ${authUser!.displayName.split(' ').first}'
+                                          ? 'Hey ${authUser!.displayName} 👋'
                                           : 'KadakStore OSS — open-source app store'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 2,
+                                  softWrap: true,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                         fontWeight: FontWeight.w700,
                                         color: tokens.textSecondary,
@@ -260,27 +270,23 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => context.push('/auth'),
-                            child: CircleAvatar(
-                              radius: 18,
+                            onTap: () => context.push('/settings'),
+                            onLongPress: () => showDpPicker(context, ref),
+                            child: KadakAvatar(
+                              radius: 19,
+                              avatarUrl: authUser?.avatarUrl,
                               backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                              backgroundImage: authUser?.avatarUrl != null
-                                  ? NetworkImage(authUser!.avatarUrl!)
-                                  : null,
-                              child: authUser?.avatarUrl == null
-                                  ? Icon(
-                                      authUser != null ? Icons.person : Icons.person_outline,
-                                      size: 20,
-                                      color: tokens.primary,
-                                    )
-                                  : null,
+                              iconColor: tokens.primary,
                             ),
                           ),
                         ],
                       ),
                       if (!tokens.compactHeader) ...[
                         const SizedBox(height: 12),
-                        KadakSurface(
+                        SpringPress(
+                          onTap: () => context.go('/search'),
+                          child: IgnorePointer(
+                            child: KadakSurface(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           borderRadius: 999,
                           onTap: () => context.go('/search'),
@@ -298,6 +304,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               ),
                               Icon(Icons.mic_none_rounded, size: 19, color: tokens.textSecondary),
                             ],
+                          ),
+                            ),
                           ),
                         ),
                       ],
@@ -425,20 +433,30 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
 
-            // Phase B: Today's Apps rail (crown apps only; hides when empty)
-            SliverToBoxAdapter(
-              child: HomeAppRail(
-                title: "Today's Apps",
-                subtitle: 'Aaj add hue — crown wale fresh drops',
-                apps: todaysApps,
-                favoriteIds: favoriteIds,
-                installedPackages: installedPackages,
-                enableHaptics: hapticFeedback,
-                onAppTap: (app) => context.push('/app/${app.id}', extra: app),
-                onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
-                onSeeAll: () => context.go('/search'),
+            // Today's Apps as auto-swiping card deck; falls back to
+            // trending/popular (honest heading, no crown) so it always shows.
+            if (deckApps.isNotEmpty)
+              SliverToBoxAdapter(
+                child: TodaysAppsDeck(
+                  title: deckIsToday
+                      ? "Today's Apps"
+                      : deckFromTrending
+                          ? 'Trending Apps'
+                          : 'Popular Apps',
+                  subtitle: deckIsToday
+                      ? 'Aaj add hue — crown wale fresh drops, swipe karo'
+                      : 'Aaj ke naye apps abhi sync ho rahe hain — tab tak ye kadak picks',
+                  apps: deckApps,
+                  showCrown: deckIsToday,
+                  favoriteIds: favoriteIds,
+                  installedPackages: installedPackages,
+                  onAppTap: (app) => context.push('/app/${app.id}', extra: app),
+                  onInstallTap: (app) =>
+                      ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app),
+                  onFavoriteTap: (app) => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                  onSeeAll: () => context.go('/search'),
+                ),
               ),
-            ),
 
             // #4: Story-Style "Today's 15 Fresh Drops" Strip
             if (feed.dailyRadar.isNotEmpty)
@@ -496,7 +514,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         separatorBuilder: (_, _) => const SizedBox(width: 12),
                         itemBuilder: (context, idx) {
                           final app = feed.dailyRadar[idx];
-                          return GestureDetector(
+                          return SpringPress(
                             onTap: () => context.push('/app/${app.id}', extra: app),
                             child: SizedBox(
                               width: 66,

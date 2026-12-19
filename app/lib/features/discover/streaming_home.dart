@@ -6,6 +6,7 @@ import '../../core/models/models.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
+import '../../core/widgets/kadak_pull_refresh.dart';
 import 'home_sections.dart';
 
 /// Streaming-style home experiences for the KadakPlay, KadakCinema and
@@ -203,7 +204,6 @@ class _StreamingHomeState extends State<StreamingHome> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final wide = MediaQuery.sizeOf(context).width > 600;
     final Widget body;
     if (_pool.isEmpty) {
@@ -216,10 +216,8 @@ class _StreamingHomeState extends State<StreamingHome> {
       // kadakVideo (and any future preset) gets the video-first feed.
       body = _videoHome(context, wide: wide);
     }
-    return RefreshIndicator(
+    return KadakPullRefresh(
       onRefresh: widget.onRefresh,
-      color: tokens.primary,
-      backgroundColor: tokens.surface,
       child: body,
     );
   }

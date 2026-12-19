@@ -6,7 +6,9 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/anime_character_hero.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/crown_badge.dart';
+import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 
 /// v2.6 Phase B home building blocks (reference: TECH KADAK App Store —
@@ -73,7 +75,13 @@ class DailyNewAppsHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final textScaler = MediaQuery.textScalerOf(context);
-    return KadakSurface(
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.94, end: 1.0),
+      duration: const Duration(milliseconds: 720),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: KadakSurface(
       padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
       borderColor: tokens.primary.withValues(alpha: 0.55),
       child: Row(
@@ -110,7 +118,7 @@ class DailyNewAppsHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(
+                KineticText(
                   'Daily New Apps',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
@@ -127,10 +135,15 @@ class DailyNewAppsHero extends StatelessWidget {
                   ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
                 ),
                 const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: onExplore,
-                  icon: const Icon(Icons.explore_rounded, size: 18),
-                  label: const Text('Explore'),
+                SpringPress(
+                  onTap: onExplore,
+                  child: IgnorePointer(
+                    child: FilledButton.icon(
+                    onPressed: onExplore,
+                    icon: const Icon(Icons.explore_rounded, size: 18),
+                    label: const Text('Explore'),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -138,6 +151,7 @@ class DailyNewAppsHero extends StatelessWidget {
           const SizedBox(width: 8),
           HeroCharacterSlot(size: kadakScaledRailHeight(150, textScaler)),
         ],
+      ),
       ),
     );
   }
@@ -224,7 +238,9 @@ class HomeAppRail extends StatelessWidget {
                   compareSemVer(app.latestVersion!, installed.versionName) > 0;
               return SizedBox(
                 width: 172,
-                child: AppCard(
+                child: SpringPress(
+                  onTap: () => onAppTap(app),
+                  child: AppCard(
                   app: app,
                   gridTile: true,
                   // Same app appears in several rails: hero tags would collide.
@@ -237,6 +253,7 @@ class HomeAppRail extends StatelessWidget {
                       ? null
                       : () => onFavoriteTap!(app),
                   onTap: () => onAppTap(app),
+                  ),
                 ),
               );
             },
@@ -295,7 +312,10 @@ class CategoriesGrid extends StatelessWidget {
             itemBuilder: (context, index) {
               final cat = categories[index];
               final count = counts[cat.slug] ?? 0;
-              return KadakSurface(
+              return SpringPress(
+                onTap: () => onCategoryTap(cat),
+                child: IgnorePointer(
+                  child: KadakSurface(
                 padding: const EdgeInsets.all(12),
                 onTap: () => onCategoryTap(cat),
                 child: Column(
@@ -327,11 +347,214 @@ class CategoriesGrid extends StatelessWidget {
                     ),
                   ],
                 ),
+                  ),
+                ),
               );
             },
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Today's Apps" as an auto-swiping card deck (KadakCardDeck: cards
+/// behind scale up, auto-advance pauses on touch). When no apps were
+/// added today the caller passes trending/popular apps with an honest
+/// heading and [showCrown] false — crown means "new today", never fake.
+class TodaysAppsDeck extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<StoreApp> apps;
+  final bool showCrown;
+  final Set<String> favoriteIds;
+  final Map<String, InstalledPackageInfo> installedPackages;
+  final void Function(StoreApp app) onAppTap;
+  final void Function(StoreApp app) onInstallTap;
+  final void Function(StoreApp app)? onFavoriteTap;
+  final VoidCallback? onSeeAll;
+
+  const TodaysAppsDeck({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.apps,
+    required this.showCrown,
+    required this.favoriteIds,
+    required this.installedPackages,
+    required this.onAppTap,
+    required this.onInstallTap,
+    this.onFavoriteTap,
+    this.onSeeAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (apps.isEmpty) return const SizedBox.shrink();
+    final tokens = context.tokens;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final deckApps = apps.take(8).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        if (showCrown) ...[
+                          const SizedBox(width: 8),
+                          const AnimatedCrown(size: 20),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: tokens.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              if (onSeeAll != null)
+                TextButton(onPressed: onSeeAll, child: const Text('See All')),
+            ],
+          ),
+        ),
+        Padding(
+          // Room for the behind-cards peek below the deck.
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: KadakCardDeck(
+            itemCount: deckApps.length,
+            height: kadakScaledRailHeight(196, textScaler),
+            onTapIndex: (i) => onAppTap(deckApps[i]),
+            itemBuilder: (context, index) =>
+                _deckCard(context, deckApps[index]),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _deckCard(BuildContext context, StoreApp app) {
+    final tokens = context.tokens;
+    final installed = app.packageName != null
+        ? installedPackages[app.packageName!]
+        : null;
+    final isFavorite = favoriteIds.contains(app.id);
+    return KadakSurface(
+      padding: const EdgeInsets.all(16),
+      borderColor: tokens.primary.withValues(alpha: 0.45),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Chip(
+                          label: Text(app.category.toUpperCase()),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        if (showCrown) const NewTodayBadge(compact: true),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (onFavoriteTap != null)
+                IconButton(
+                  tooltip: isFavorite ? 'Remove favourite' : 'Add favourite',
+                  onPressed: () => onFavoriteTap!(app),
+                  icon: Icon(
+                    isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: isFavorite ? tokens.accent : tokens.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Text(
+              app.tagline,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.textSecondary),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '★ ${formatCompactCount(app.stars)}  •  ${app.license ?? 'OSS'}'
+                '${app.latestVersion != null ? '  •  v${app.latestVersion}' : ''}',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: tokens.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SpringPress(
+                onTap: () => installed != null || !app.downloadAvailable
+                    ? onAppTap(app)
+                    : onInstallTap(app),
+                child: IgnorePointer(
+                  child: FilledButton.icon(
+                  onPressed: () => installed != null || !app.downloadAvailable
+                      ? onAppTap(app)
+                      : onInstallTap(app),
+                  icon: Icon(
+                    installed != null
+                        ? Icons.check_rounded
+                        : Icons.download_rounded,
+                    size: 17,
+                  ),
+                  label: Text(
+                    installed != null
+                        ? 'Installed'
+                        : app.downloadAvailable
+                        ? 'Install'
+                        : 'Details',
+                  ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

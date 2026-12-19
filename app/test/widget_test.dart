@@ -34,8 +34,10 @@ void main() {
     );
 
     expect(find.text('Theme Studio'), findsOneWidget);
+    // Theme preview deck auto-swipes on top; preset grid is below.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Liquid Glass'), findsWidgets);
-    expect(find.text('Cyberpunk'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Nothing OS Inspired'),

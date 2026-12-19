@@ -11,6 +11,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../member_card/member_card.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -100,6 +101,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
 
     final ok = await ref.read(authProvider.notifier).login(email, pass);
     if (ok && mounted) {
+      final u = ref.read(authProvider).user;
+      await ref.read(memberCardProvider.notifier).ensureCard(
+            name: u?.displayName ?? email.split('@').first,
+            isGuest: false,
+          );
       await ref.read(catalogProvider.notifier).syncUserCloudData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -145,6 +151,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
           displayName: name,
         );
     if (ok && mounted) {
+      await ref.read(memberCardProvider.notifier).ensureCard(name: name, isGuest: false);
       await ref.read(catalogProvider.notifier).syncUserCloudData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -273,7 +280,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                         icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                       ),
                       TextButton(
-                        onPressed: () => context.go('/discover'),
+                        onPressed: () async {
+                          final existing = ref.read(memberCardProvider);
+                          if (existing == null) {
+                            final name = await askGuestCardName(context);
+                            if (!context.mounted) return;
+                            await ref.read(memberCardProvider.notifier).ensureCard(
+                                  name: (name == null || name.isEmpty) ? 'Guest' : name,
+                                  isGuest: true,
+                                );
+                          }
+                          if (context.mounted) context.go('/discover');
+                        },
                         child: Text(
                           'Continue as Guest',
                           style: TextStyle(color: goldPrimary.withValues(alpha: 0.9), fontWeight: FontWeight.w600),

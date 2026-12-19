@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
-import '../../core/animations/kadak_animations.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
@@ -16,6 +15,7 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
@@ -47,10 +47,14 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
 
   Future<void> _hydrate() async {
     final catalog = ref.read(catalogProvider);
-    final seed = _app ?? catalog.allKnownApps.where((a) => a.id == widget.appId).firstOrNull;
+    final seed =
+        _app ??
+        catalog.allKnownApps.where((a) => a.id == widget.appId).firstOrNull;
     if (seed != null) {
       setState(() => _app = seed);
-      final detailed = await ref.read(catalogProvider.notifier).loadFullAppDetails(seed);
+      final detailed = await ref
+          .read(catalogProvider.notifier)
+          .loadFullAppDetails(seed);
       if (mounted && detailed != null) {
         setState(() {
           _app = detailed;
@@ -88,7 +92,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   void _openFullscreenScreenshot(List<String> shots, int initialIndex) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _FullscreenScreenshots(shots: shots, initialIndex: initialIndex),
+        builder: (_) =>
+            _FullscreenScreenshots(shots: shots, initialIndex: initialIndex),
       ),
     );
   }
@@ -96,12 +101,16 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   Future<void> _openReviewDialog(StoreApp app) async {
     final auth = ref.read(authProvider);
     final fbReady = ref.read(firebaseServiceProvider).isReady;
-    if (!auth.isSignedIn || (!fbReady && !ref.read(backendApiProvider).isConfigured)) {
+    if (!auth.isSignedIn ||
+        (!fbReady && !ref.read(backendApiProvider).isConfigured)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Please sign in first to publish a review.'),
-            action: SnackBarAction(label: 'Sign In', onPressed: () => context.push('/auth')),
+            action: SnackBarAction(
+              label: 'Sign In',
+              onPressed: () => context.push('/auth'),
+            ),
           ),
         );
       }
@@ -114,60 +123,69 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
 
     try {
       await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Review ${app.name}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (i) {
-                  final val = i + 1;
-                  return IconButton(
-                    onPressed: () => setDialogState(() => rating = val),
-                    icon: Icon(
-                      val <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                      color: context.tokens.warning,
-                    ),
-                  );
-                }),
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text('Review ${app.name}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (i) {
+                    final val = i + 1;
+                    return IconButton(
+                      onPressed: () => setDialogState(() => rating = val),
+                      icon: Icon(
+                        val <= rating
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: context.tokens.warning,
+                      ),
+                    );
+                  }),
+                ),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: bodyCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Your experience',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
               ),
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Title'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: bodyCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Your experience'),
+              FilledButton(
+                onPressed: () async {
+                  // Capture before pop: controllers are disposed when
+                  // the dialog future completes.
+                  final title = titleCtrl.text.trim();
+                  final body = bodyCtrl.text.trim();
+                  Navigator.pop(ctx);
+                  await ref
+                      .read(catalogProvider.notifier)
+                      .postAppReview(
+                        appId: app.id,
+                        rating: rating,
+                        title: title,
+                        body: body,
+                        appVersion: app.latestVersion ?? '',
+                      );
+                  _hydrate();
+                },
+                child: const Text('Submit'),
               ),
             ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () async {
-                // Capture before pop: controllers are disposed when
-                // the dialog future completes.
-                final title = titleCtrl.text.trim();
-                final body = bodyCtrl.text.trim();
-                Navigator.pop(ctx);
-                await ref.read(catalogProvider.notifier).postAppReview(
-                      appId: app.id,
-                      rating: rating,
-                      title: title,
-                      body: body,
-                      appVersion: app.latestVersion ?? '',
-                    );
-                _hydrate();
-              },
-              child: const Text('Submit'),
-            ),
-          ],
-        ),
         ),
       );
     } finally {
@@ -186,57 +204,69 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     final nameCtrl = TextEditingController();
     try {
       await showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Save to Collection', style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            for (final col in collections)
-              ListTile(
-                leading: const Icon(Icons.folder_special_outlined),
-                title: Text(col.name),
-                subtitle: Text('${col.appIds.length} apps'),
-                onTap: () async {
-                  await ref.read(catalogProvider.notifier).addAppToUserCollection(col.id, app.id);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
+        context: context,
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Save to Collection',
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
-            const Divider(),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(hintText: 'New collection name'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () async {
-                    if (nameCtrl.text.trim().length < 2) return;
-                    final created = await ref.read(catalogProvider.notifier).createUserCollection(nameCtrl.text.trim());
-                    if (created != null) {
-                      await ref.read(catalogProvider.notifier).addAppToUserCollection(created.id, app.id);
-                    }
+              const SizedBox(height: 10),
+              for (final col in collections)
+                ListTile(
+                  leading: const Icon(Icons.folder_special_outlined),
+                  title: Text(col.name),
+                  subtitle: Text('${col.appIds.length} apps'),
+                  onTap: () async {
+                    await ref
+                        .read(catalogProvider.notifier)
+                        .addAppToUserCollection(col.id, app.id);
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
-                  child: const Text('Create'),
                 ),
-              ],
-            ),
-          ],
-        ),
+              const Divider(),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'New collection name',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () async {
+                      if (nameCtrl.text.trim().length < 2) return;
+                      final created = await ref
+                          .read(catalogProvider.notifier)
+                          .createUserCollection(nameCtrl.text.trim());
+                      if (created != null) {
+                        await ref
+                            .read(catalogProvider.notifier)
+                            .addAppToUserCollection(created.id, app.id);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    child: const Text('Create'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     } finally {
       nameCtrl.dispose();
     }
   }
-
 
   Widget _buildHeroCard(
     BuildContext context, {
@@ -248,218 +278,274 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     required ({int sdk, List<String> abis}) device,
   }) {
     return // Hero Summary Card
-                  KadakSurface(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    KadakSurface(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIconAvatar(
+                imageUrl: app.iconUrl,
+                name: app.name,
+                size: 74,
+                heroTag: 'app-icon-${app.id}',
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.name,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            AppIconAvatar(
-                              imageUrl: app.iconUrl,
-                              name: app.name,
-                              size: 74,
-                              heroTag: 'app-icon-${app.id}',
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    app.name,
-                                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          app.developerName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.primary),
-                                        ),
-                                      ),
-                                      if (app.stars >= 1000 || app.isFeatured || app.isDevPick) ...[
-                                        const SizedBox(width: 5),
-                                        Icon(Icons.verified_rounded, size: 16, color: tokens.primary),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    app.fullName,
-                                    style: Theme.of(context).textTheme.labelSmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        if (app.tagline.isNotEmpty)
-                          Text(app.tagline, style: Theme.of(context).textTheme.bodyMedium),
-                        const SizedBox(height: 14),
-                        // Telemetry Strip
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 8,
-                          children: [
-                            _StatBadge(icon: Icons.star_rounded, label: '${formatCompactCount(app.stars)} Stars', color: tokens.warning),
-                            _StatBadge(icon: Icons.call_split_rounded, label: '${formatCompactCount(app.forks)} Forks', color: tokens.secondary),
-                            if (app.license != null)
-                              _StatBadge(icon: Icons.gavel_rounded, label: app.license!, color: tokens.primary),
-                            if (app.apkSizeBytes > 0)
-                              _StatBadge(icon: Icons.sd_storage_rounded, label: formatBytes(app.apkSizeBytes), color: tokens.accent),
-                            if (app.minSdk != null)
-                              _StatBadge(icon: Icons.android_rounded, label: 'API ${app.minSdk}+', color: tokens.success),
-                            if (app.latestVersion != null)
-                              _StatBadge(icon: Icons.sell_outlined, label: 'v${app.latestVersion}', color: tokens.primary),
-                            Builder(
-                              builder: (_) {
-                                final health = evaluateRepoHealth(app);
-                                final hColor = health.level == 2
-                                    ? tokens.success
-                                    : (health.level == 1 ? tokens.primary : tokens.warning);
-                                return _StatBadge(
-                                  icon: Icons.monitor_heart_outlined,
-                                  label: '${health.label} • ${health.detail}',
-                                  color: hColor,
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        // #3: Smart Phone Compatibility Badge
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: (app.minSdk == null || app.minSdk! <= device.sdk
-                                    ? tokens.success
-                                    : tokens.danger)
-                                .withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: (app.minSdk == null || app.minSdk! <= device.sdk
-                                      ? tokens.success
-                                      : tokens.danger)
-                                  .withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                app.minSdk == null || app.minSdk! <= device.sdk
-                                    ? Icons.check_circle_rounded
-                                    : Icons.warning_amber_rounded,
-                                size: 17,
-                                color: app.minSdk == null || app.minSdk! <= device.sdk
-                                    ? tokens.success
-                                    : tokens.danger,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  app.minSdk == null || app.minSdk! <= device.sdk
-                                      ? 'Compatible with your device (API ${device.sdk} • ${device.abis.firstOrNull ?? 'arm64-v8a'})'
-                                      : 'Requires Android API ${app.minSdk}+ (Device: API ${device.sdk})',
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        color: tokens.textPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
-                              ),
-                            ],
+                        Flexible(
+                          child: Text(
+                            app.developerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: tokens.primary),
                           ),
                         ),
-                        if (app.playStoreUrl != null && app.downloadAvailable) ...[
-                          const SizedBox(height: 8),
-                          // #17: Play Store vs Direct GitHub Edition Badge
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: tokens.surfaceAlt,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: tokens.border.withValues(alpha: 0.6)),
-                            ),
-                            child: Text(
-                              'FOSS Direct APK vs Play Store: Direct GitHub build has zero Play telemetry & gets upstream patches faster.',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(height: 1.35),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        // Primary Download / Install / Open Action Bar
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildPrimaryAction(context, app, activeTask, installed, hasUpdate),
-                            ),
-                            if (app.playStoreUrl != null) ...[
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: () => launchUrl(
-                                  Uri.parse(app.playStoreUrl!),
-                                  mode: LaunchMode.externalApplication,
-                                ),
-                                icon: const Icon(Icons.shop_outlined, size: 18),
-                                label: const Text('Play'),
-                              ),
-                            ],
-                            const SizedBox(width: 8),
-                            OutlinedButton.icon(
-                              onPressed: () => launchUrl(Uri.parse(app.repoUrl), mode: LaunchMode.externalApplication),
-                              icon: const Icon(Icons.code_rounded, size: 18),
-                              label: const Text('GitHub'),
-                            ),
-                          ],
-                        ),
-                        if (app.homepageUrl != null && app.homepageUrl!.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              ActionChip(
-                                avatar: Icon(Icons.language_rounded, size: 16, color: tokens.primary),
-                                label: const Text('Official Website'),
-                                onPressed: () => launchUrl(Uri.parse(app.homepageUrl!), mode: LaunchMode.externalApplication),
-                              ),
-                              ActionChip(
-                                avatar: Icon(Icons.favorite_outline_rounded, size: 16, color: tokens.accent),
-                                label: const Text('Sponsor Dev'),
-                                onPressed: () => launchUrl(
-                                  Uri.parse('https://github.com/sponsors/${app.githubOwner}'),
-                                  mode: LaunchMode.externalApplication,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (activeTask != null &&
-                            (activeTask.status == DownloadStatus.downloading ||
-                                activeTask.status == DownloadStatus.verifying)) ...[
-                          const SizedBox(height: 12),
-                          KadakDownloadVisualizer(
-                            progress: activeTask.progress,
-                            style: tokens.downloadAnimStyle,
-                            active: activeTask.status == DownloadStatus.downloading,
-                            verifying: activeTask.status == DownloadStatus.verifying,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            activeTask.status == DownloadStatus.verifying
-                                ? 'Verifying SHA-256 & APK signature...'
-                                : '${(activeTask.progress * 100).toStringAsFixed(0)}% • ${formatBytes(activeTask.speedBytesPerSec.round())}/s',
-                            style: Theme.of(context).textTheme.labelSmall,
+                        if (app.stars >= 1000 ||
+                            app.isFeatured ||
+                            app.isDevPick) ...[
+                          const SizedBox(width: 5),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: tokens.primary,
                           ),
                         ],
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      app.fullName,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (app.tagline.isNotEmpty)
+            Text(app.tagline, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 14),
+          // Telemetry Strip
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              _StatBadge(
+                icon: Icons.star_rounded,
+                label: '${formatCompactCount(app.stars)} Stars',
+                color: tokens.warning,
+              ),
+              _StatBadge(
+                icon: Icons.call_split_rounded,
+                label: '${formatCompactCount(app.forks)} Forks',
+                color: tokens.secondary,
+              ),
+              if (app.license != null)
+                _StatBadge(
+                  icon: Icons.gavel_rounded,
+                  label: app.license!,
+                  color: tokens.primary,
+                ),
+              if (app.apkSizeBytes > 0)
+                _StatBadge(
+                  icon: Icons.sd_storage_rounded,
+                  label: formatBytes(app.apkSizeBytes),
+                  color: tokens.accent,
+                ),
+              if (app.minSdk != null)
+                _StatBadge(
+                  icon: Icons.android_rounded,
+                  label: 'API ${app.minSdk}+',
+                  color: tokens.success,
+                ),
+              if (app.latestVersion != null)
+                _StatBadge(
+                  icon: Icons.sell_outlined,
+                  label: 'v${app.latestVersion}',
+                  color: tokens.primary,
+                ),
+              Builder(
+                builder: (_) {
+                  final health = evaluateRepoHealth(app);
+                  final hColor = health.level == 2
+                      ? tokens.success
+                      : (health.level == 1 ? tokens.primary : tokens.warning);
+                  return _StatBadge(
+                    icon: Icons.monitor_heart_outlined,
+                    label: '${health.label} • ${health.detail}',
+                    color: hColor,
                   );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // #3: Smart Phone Compatibility Badge
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color:
+                  (app.minSdk == null || app.minSdk! <= device.sdk
+                          ? tokens.success
+                          : tokens.danger)
+                      .withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color:
+                    (app.minSdk == null || app.minSdk! <= device.sdk
+                            ? tokens.success
+                            : tokens.danger)
+                        .withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  app.minSdk == null || app.minSdk! <= device.sdk
+                      ? Icons.check_circle_rounded
+                      : Icons.warning_amber_rounded,
+                  size: 17,
+                  color: app.minSdk == null || app.minSdk! <= device.sdk
+                      ? tokens.success
+                      : tokens.danger,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    app.minSdk == null || app.minSdk! <= device.sdk
+                        ? 'Compatible with your device (API ${device.sdk} • ${device.abis.firstOrNull ?? 'arm64-v8a'})'
+                        : 'Requires Android API ${app.minSdk}+ (Device: API ${device.sdk})',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (app.playStoreUrl != null && app.downloadAvailable) ...[
+            const SizedBox(height: 8),
+            // #17: Play Store vs Direct GitHub Edition Badge
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: tokens.surfaceAlt,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: tokens.border.withValues(alpha: 0.6)),
+              ),
+              child: Text(
+                'FOSS Direct APK vs Play Store: Direct GitHub build has zero Play telemetry & gets upstream patches faster.',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(height: 1.35),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // Primary Download / Install / Open Action Bar
+          Row(
+            children: [
+              Expanded(
+                child: _buildPrimaryAction(
+                  context,
+                  app,
+                  activeTask,
+                  installed,
+                  hasUpdate,
+                ),
+              ),
+              if (app.playStoreUrl != null) ...[
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(app.playStoreUrl!),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.shop_outlined, size: 18),
+                  label: const Text('Play'),
+                ),
+              ],
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(app.repoUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.code_rounded, size: 18),
+                label: const Text('GitHub'),
+              ),
+            ],
+          ),
+          if (app.homepageUrl != null && app.homepageUrl!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                ActionChip(
+                  avatar: Icon(
+                    Icons.language_rounded,
+                    size: 16,
+                    color: tokens.primary,
+                  ),
+                  label: const Text('Official Website'),
+                  onPressed: () => launchUrl(
+                    Uri.parse(app.homepageUrl!),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+                ActionChip(
+                  avatar: Icon(
+                    Icons.favorite_outline_rounded,
+                    size: 16,
+                    color: tokens.accent,
+                  ),
+                  label: const Text('Sponsor Dev'),
+                  onPressed: () => launchUrl(
+                    Uri.parse('https://github.com/sponsors/${app.githubOwner}'),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (activeTask != null &&
+              (activeTask.status == DownloadStatus.downloading ||
+                  activeTask.status == DownloadStatus.verifying)) ...[
+            const SizedBox(height: 12),
+            KadakDownloadVisualizer(
+              progress: activeTask.progress,
+              style: tokens.downloadAnimStyle,
+              active: activeTask.status == DownloadStatus.downloading,
+              verifying: activeTask.status == DownloadStatus.verifying,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              activeTask.status == DownloadStatus.verifying
+                  ? 'Verifying SHA-256 & APK signature...'
+                  : '${(activeTask.progress * 100).toStringAsFixed(0)}% • ${formatBytes(activeTask.speedBytesPerSec.round())}/s',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _buildScreenshots(
@@ -476,50 +562,66 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final decodeWidth =
-            (constraints.maxWidth * 0.68 * media.devicePixelRatio).round().clamp(120, 1200);
+            (constraints.maxWidth * 0.62 * media.devicePixelRatio)
+                .round()
+                .clamp(120, 1200);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-                    const SizedBox(height: 20),
-                    Text('Screenshots', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 10),
-                    KadakCarousel3D(
-                      height: carouselHeight,
-                      viewportFraction: 0.68,
-                      itemCount: app.screenshots.length,
-                      itemBuilder: (_, idx, isFocused) => GestureDetector(
-                        onTap: () => _openFullscreenScreenshot(app.screenshots, idx),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(tokens.cardRadius * 0.8),
-                            boxShadow: isFocused
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.28),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(tokens.cardRadius * 0.8),
-                            child: CachedNetworkImage(
-                              imageUrl: app.screenshots[idx],
-                              height: carouselHeight - 12,
-                              fit: BoxFit.cover,
-                              // Decode at display size, not full res.
-                              memCacheWidth: decodeWidth,
-                              placeholder: (_, _) => SizedBox(
-                                height: carouselHeight - 12,
-                                child: const Center(child: CircularProgressIndicator()),
-                              ),
-                              errorWidget: (_, _, _) => const SizedBox.shrink(),
-                            ),
+            const SizedBox(height: 20),
+            Text(
+              'Screenshots',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 10),
+            KadakCardDeck(
+              height: carouselHeight,
+              itemCount: app.screenshots.length,
+              autoAdvance: const Duration(seconds: 5),
+              onTapIndex: (idx) =>
+                  _openFullscreenScreenshot(app.screenshots, idx),
+              itemBuilder: (_, idx) => Center(
+                child: SizedBox(
+                  width: constraints.maxWidth * 0.62,
+                  height: carouselHeight,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(
+                        tokens.cardRadius * 0.8,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.28),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        tokens.cardRadius * 0.8,
+                      ),
+                      child: CachedNetworkImage(
+                        imageUrl: app.screenshots[idx],
+                        height: carouselHeight,
+                        fit: BoxFit.cover,
+                        // Decode at display size, not full res.
+                        memCacheWidth: decodeWidth,
+                        placeholder: (_, _) => SizedBox(
+                          height: carouselHeight,
+                          child: const Center(
+                            child: CircularProgressIndicator(),
                           ),
                         ),
+                        errorWidget: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
+                  ),
+                ),
+              ),
+            ),
           ],
         );
       },
@@ -533,15 +635,21 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     // Granular: only this app's favorite/installed/download slices.
     // Another app's download progress must not rebuild this screen.
     final isFav = ref.watch(
-      catalogProvider.select((c) => app != null && c.favoriteIds.contains(app.id)),
+      catalogProvider.select(
+        (c) => app != null && c.favoriteIds.contains(app.id),
+      ),
     );
-    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
+    final installedPackages = ref.watch(
+      catalogProvider.select((c) => c.installedPackages),
+    );
     final device = ref.watch(
       catalogProvider.select((c) => (sdk: c.deviceSdk, abis: c.deviceAbis)),
     );
     final activeTask = ref.watch(
       downloadManagerProvider.select(
-        (tasks) => app == null ? null : tasks.where((t) => t.appId == app.id).firstOrNull,
+        (tasks) => app == null
+            ? null
+            : tasks.where((t) => t.appId == app.id).firstOrNull,
       ),
     );
 
@@ -552,11 +660,15 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       );
     }
 
-    final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
-    final hasUpdate = installed != null &&
+    final installed = app.packageName != null
+        ? installedPackages[app.packageName!]
+        : null;
+    final hasUpdate =
+        installed != null &&
         app.latestVersion != null &&
         compareSemVer(app.latestVersion!, installed.versionName) > 0;
-    final inspectedPermissions = (activeTask?.detectedPermissions.isNotEmpty == true)
+    final inspectedPermissions =
+        (activeTask?.detectedPermissions.isNotEmpty == true)
         ? activeTask!.detectedPermissions
         : app.permissions;
 
@@ -567,16 +679,29 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             pinned: true,
             title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             actions: [
-              IconButton(
-                tooltip: 'Save to collection',
-                onPressed: () => _openAddToCollectionSheet(app),
-                icon: const Icon(Icons.playlist_add_rounded),
+              Semantics(
+                button: true,
+                label: 'Save to collection',
+                onTap: () => _openAddToCollectionSheet(app),
+                child: SpringPress(
+                  onTap: () => _openAddToCollectionSheet(app),
+                  child: IgnorePointer(
+                    child: IconButton(
+                      tooltip: 'Save to collection',
+                      onPressed: () => _openAddToCollectionSheet(app),
+                      icon: const Icon(Icons.playlist_add_rounded),
+                    ),
+                  ),
+                ),
               ),
               IconButton(
                 tooltip: 'Favorite',
-                onPressed: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                onPressed: () =>
+                    ref.read(catalogProvider.notifier).toggleFavorite(app.id),
                 icon: Icon(
-                  isFav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  isFav
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
                   color: isFav ? tokens.primary : null,
                 ),
               ),
@@ -593,7 +718,9 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             ],
           ),
           if (_loadingDetails)
-            const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
+            const SliverToBoxAdapter(
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -613,7 +740,11 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                         activeTask: activeTask,
                         device: device,
                       );
-                      final screenshots = _buildScreenshots(context, app: app, tokens: tokens);
+                      final screenshots = _buildScreenshots(
+                        context,
+                        app: app,
+                        tokens: tokens,
+                      );
                       if (kadakIsWideLayout(constraints.maxWidth) &&
                           app.screenshots.isNotEmpty) {
                         return Row(
@@ -635,7 +766,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   // Video Preview when real video exists
                   if (_videoReady && _videoCtrl != null) ...[
                     const SizedBox(height: 20),
-                    Text('Video Preview', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'Video Preview',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     KadakSurface(
                       padding: const EdgeInsets.all(8),
@@ -651,10 +787,16 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                               IconButton(
                                 onPressed: () {
                                   setState(() {
-                                    _videoCtrl!.value.isPlaying ? _videoCtrl!.pause() : _videoCtrl!.play();
+                                    _videoCtrl!.value.isPlaying
+                                        ? _videoCtrl!.pause()
+                                        : _videoCtrl!.play();
                                   });
                                 },
-                                icon: Icon(_videoCtrl!.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                                icon: Icon(
+                                  _videoCtrl!.value.isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                ),
                               ),
                             ],
                           ),
@@ -666,7 +808,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   // What's New (#11 Clean Summary + Full Notes)
                   if (app.changelog.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text("What's New", style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      "What's New",
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Builder(
                       builder: (context) {
@@ -681,24 +828,46 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                               children: [
                                 Text(
                                   'Quick Release Highlights',
-                                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: tokens.primary,
                                       ),
                                 ),
                                 const SizedBox(height: 8),
-                                ...summary.features.map((f) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 4),
-                                      child: Text('✨ Feature: $f', style: Theme.of(context).textTheme.bodySmall),
-                                    )),
-                                ...summary.fixes.map((f) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 4),
-                                      child: Text('🛠️ Fix: $f', style: Theme.of(context).textTheme.bodySmall),
-                                    )),
-                                ...summary.security.map((f) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 4),
-                                      child: Text('🔒 Security: $f', style: Theme.of(context).textTheme.bodySmall),
-                                    )),
+                                ...summary.features.map(
+                                  (f) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Text(
+                                      '✨ Feature: $f',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ),
+                                ...summary.fixes.map(
+                                  (f) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Text(
+                                      '🛠️ Fix: $f',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ),
+                                ...summary.security.map(
+                                  (f) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Text(
+                                      '🔒 Security: $f',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -714,7 +883,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   // Security, Checksum & Permissions (#C15 Zen Minimal Mode respects toggle)
                   if (!tokens.zenMinimalDetails) ...[
                     const SizedBox(height: 20),
-                    Text('Integrity & Permissions', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'Integrity & Permissions',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     KadakSurface(
                       padding: const EdgeInsets.all(14),
@@ -724,8 +898,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                           Row(
                             children: [
                               Icon(
-                                app.apkSha256 != null ? Icons.verified_user_rounded : Icons.shield_outlined,
-                                color: app.apkSha256 != null ? tokens.success : tokens.warning,
+                                app.apkSha256 != null
+                                    ? Icons.verified_user_rounded
+                                    : Icons.shield_outlined,
+                                color: app.apkSha256 != null
+                                    ? tokens.success
+                                    : tokens.warning,
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
@@ -750,13 +928,18 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                               spacing: 6,
                               runSpacing: 6,
                               children: inspectedPermissions
-                                  .map((perm) => Chip(
-                                        label: Text(
-                                          perm.replaceFirst('android.permission.', ''),
-                                          style: const TextStyle(fontSize: 11),
+                                  .map(
+                                    (perm) => Chip(
+                                      label: Text(
+                                        perm.replaceFirst(
+                                          'android.permission.',
+                                          '',
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                      ))
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  )
                                   .toList(),
                             ),
                           ],
@@ -771,93 +954,158 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Version History', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(
+                          'Version History',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
                         Row(
                           children: [
                             FilterChip(
                               label: const Text('Beta'),
                               visualDensity: VisualDensity.compact,
                               selected: _includePrereleases,
-                              onSelected: (v) => setState(() => _includePrereleases = v),
+                              onSelected: (v) =>
+                                  setState(() => _includePrereleases = v),
                             ),
                             const SizedBox(width: 4),
                             TextButton.icon(
-                          onPressed: () async {
-                            final backups = await ref.read(localDbProvider).listVaultBackups(appId: app.id);
-                            if (!context.mounted) return;
-                            await showModalBottomSheet<void>(
-                              context: context,
-                              builder: (ctx) => Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('APK Rollback Vault', style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                    const SizedBox(height: 8),
-                                    if (backups.isEmpty)
-                                      const Text('No local rollback backups yet. APKs you install are automatically backed up here.')
-                                    else
-                                      ...backups.map((b) => ListTile(
-                                            leading: Icon(Icons.history_rounded, color: tokens.primary),
-                                            title: Text('${app.name} v${b['version']}'),
-                                            subtitle: Text(formatBytes((b['sizeBytes'] as int?) ?? 0)),
-                                            trailing: FilledButton.tonal(
-                                              onPressed: () {
-                                                Navigator.pop(ctx);
-                                                ref.read(downloadManagerProvider.notifier).installVaultApk(b['path'] as String);
-                                              },
-                                              child: const Text('Rollback'),
+                              onPressed: () async {
+                                final backups = await ref
+                                    .read(localDbProvider)
+                                    .listVaultBackups(appId: app.id);
+                                if (!context.mounted) return;
+                                await showModalBottomSheet<void>(
+                                  context: context,
+                                  builder: (ctx) => Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'APK Rollback Vault',
+                                          style: Theme.of(ctx)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        if (backups.isEmpty)
+                                          const Text(
+                                            'No local rollback backups yet. APKs you install are automatically backed up here.',
+                                          )
+                                        else
+                                          ...backups.map(
+                                            (b) => ListTile(
+                                              leading: Icon(
+                                                Icons.history_rounded,
+                                                color: tokens.primary,
+                                              ),
+                                              title: Text(
+                                                '${app.name} v${b['version']}',
+                                              ),
+                                              subtitle: Text(
+                                                formatBytes(
+                                                  (b['sizeBytes'] as int?) ?? 0,
+                                                ),
+                                              ),
+                                              trailing: FilledButton.tonal(
+                                                onPressed: () {
+                                                  Navigator.pop(ctx);
+                                                  ref
+                                                      .read(
+                                                        downloadManagerProvider
+                                                            .notifier,
+                                                      )
+                                                      .installVaultApk(
+                                                        b['path'] as String,
+                                                      );
+                                                },
+                                                child: const Text('Rollback'),
+                                              ),
                                             ),
-                                          )),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.history_rounded, size: 17),
-                          label: const Text('Vault'),
-                        ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.history_rounded, size: 17),
+                              label: const Text('Vault'),
+                            ),
                           ],
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     KadakSurface(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       child: Column(
                         children: app.releases
-                            .where((r) => _includePrereleases || !r.tagName.toLowerCase().contains('beta') && !r.tagName.toLowerCase().contains('alpha'))
+                            .where(
+                              (r) =>
+                                  _includePrereleases ||
+                                  !r.tagName.toLowerCase().contains('beta') &&
+                                      !r.tagName.toLowerCase().contains(
+                                        'alpha',
+                                      ),
+                            )
                             .take(6)
                             .map((rel) {
-                          final primaryAsset = rel.assets.isNotEmpty ? rel.assets.first : null;
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('v${rel.versionName} (${rel.tagName})'),
-                            subtitle: Text(
-                              primaryAsset != null
-                                  ? '${primaryAsset.name} • ${formatBytes(primaryAsset.sizeBytes)}'
-                                  : 'Source tag (no APK asset)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: primaryAsset != null
-                                ? IconButton(
-                                    tooltip: 'Download ${rel.versionName}',
-                                    onPressed: () {
-                                      ref.read(downloadManagerProvider.notifier).enqueueAppDownload(
-                                            app,
-                                            assetOverride: primaryAsset,
+                              final primaryAsset = rel.assets.isNotEmpty
+                                  ? rel.assets.first
+                                  : null;
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'v${rel.versionName} (${rel.tagName})',
+                                ),
+                                subtitle: Text(
+                                  primaryAsset != null
+                                      ? '${primaryAsset.name} • ${formatBytes(primaryAsset.sizeBytes)}'
+                                      : 'Source tag (no APK asset)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: primaryAsset != null
+                                    ? IconButton(
+                                        tooltip: 'Download ${rel.versionName}',
+                                        onPressed: () {
+                                          ref
+                                              .read(
+                                                downloadManagerProvider
+                                                    .notifier,
+                                              )
+                                              .enqueueAppDownload(
+                                                app,
+                                                assetOverride: primaryAsset,
+                                              );
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Queued ${primaryAsset.name}',
+                                              ),
+                                            ),
                                           );
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('Queued ${primaryAsset.name}')),
-                                      );
-                                    },
-                                    icon: Icon(Icons.download_rounded, color: tokens.primary),
-                                  )
-                                : null,
-                          );
-                        }).toList(),
+                                        },
+                                        icon: Icon(
+                                          Icons.download_rounded,
+                                          color: tokens.primary,
+                                        ),
+                                      )
+                                    : null,
+                              );
+                            })
+                            .toList(),
                       ),
                     ),
                   ],
@@ -865,7 +1113,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   // About / Full Description
                   if (app.description.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text('About', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'About',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     KadakSurface(
                       padding: const EdgeInsets.all(14),
@@ -877,48 +1130,74 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                 ? '${app.description.substring(0, 4500)}\n\n*...view full README on GitHub.*'
                                 : app.description,
                             onTapLink: (_, href, _) {
-                              if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+                              if (href != null) {
+                                launchUrl(
+                                  Uri.parse(href),
+                                  mode: LaunchMode.externalApplication,
+                                );
+                              }
                             },
                           ),
                           const SizedBox(height: 12),
-                          Consumer(builder: (context, ref, _) {
-                            final streakCtrl = ref.read(streakProvider.notifier);
-                            final guideId = 'app_guide_${app.id}';
-                            final streakSlice = ref.watch(
-                              streakProvider.select(
-                                (st) => (
-                                  studied: st.profile.completedLessonIds.contains(guideId),
-                                  canFreeze: st.healthEvaluation().canUseFreezeToRecover,
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final streakCtrl = ref.read(
+                                streakProvider.notifier,
+                              );
+                              final guideId = 'app_guide_${app.id}';
+                              final streakSlice = ref.watch(
+                                streakProvider.select(
+                                  (st) => (
+                                    studied: st.profile.completedLessonIds
+                                        .contains(guideId),
+                                    canFreeze: st
+                                        .healthEvaluation()
+                                        .canUseFreezeToRecover,
+                                  ),
                                 ),
-                              ),
-                            );
-                            final studied = streakSlice.studied;
-                            return FilledButton.tonalIcon(
-                              onPressed: studied
-                                  ? null
-                                  : () async {
-                                      final out = await streakCtrl.completeQualifyingActivity(
-                                        type: QualifyingActivityType.appGuide,
-                                        activityId: guideId,
-                                        title: '${app.name} Detailed Guide',
-                                        category: 'Open-Source Apps',
-                                        applyFreezeIfMissedOneDay: streakSlice.canFreeze,
-                                      );
-                                      if (!context.mounted || out.alreadyCompletedActivity) return;
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => StreakCelebrationScreen(outcome: out),
-                                        ),
-                                      );
-                                    },
-                              icon: Icon(studied ? Icons.check_circle_rounded : Icons.local_fire_department_rounded),
-                              label: Text(
-                                studied
-                                    ? 'App Guide Studied ✓'
-                                    : 'Complete App Guide & Count Toward Daily Streak (+30 XP)',
-                              ),
-                            );
-                          }),
+                              );
+                              final studied = streakSlice.studied;
+                              return FilledButton.tonalIcon(
+                                onPressed: studied
+                                    ? null
+                                    : () async {
+                                        final out = await streakCtrl
+                                            .completeQualifyingActivity(
+                                              type: QualifyingActivityType
+                                                  .appGuide,
+                                              activityId: guideId,
+                                              title:
+                                                  '${app.name} Detailed Guide',
+                                              category: 'Open-Source Apps',
+                                              applyFreezeIfMissedOneDay:
+                                                  streakSlice.canFreeze,
+                                            );
+                                        if (!context.mounted ||
+                                            out.alreadyCompletedActivity) {
+                                          return;
+                                        }
+                                        await Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                StreakCelebrationScreen(
+                                                  outcome: out,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                icon: Icon(
+                                  studied
+                                      ? Icons.check_circle_rounded
+                                      : Icons.local_fire_department_rounded,
+                                ),
+                                label: Text(
+                                  studied
+                                      ? 'App Guide Studied ✓'
+                                      : 'Complete App Guide & Count Toward Daily Streak (+30 XP)',
+                                ),
+                              );
+                            },
+                          ),
                         ],
                       ),
                     ),
@@ -931,7 +1210,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     children: [
                       Text(
                         'Reviews (${app.reviewCount})',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       TextButton.icon(
                         onPressed: () => _openReviewDialog(app),
@@ -950,38 +1230,68 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     )
                   else
                     Column(
-                      children: app.reviews.map((rev) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: KadakSurface(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(rev.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  Text('${'★' * rev.rating}${'☆' * (5 - rev.rating)}', style: TextStyle(color: tokens.warning)),
-                                ],
+                      children: app.reviews
+                          .map(
+                            (rev) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: KadakSurface(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          rev.displayName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${'★' * rev.rating}${'☆' * (5 - rev.rating)}',
+                                          style: TextStyle(
+                                            color: tokens.warning,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (rev.title.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        rev.title,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                    if (rev.body.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        rev.body,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
-                              if (rev.title.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(rev.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              ],
-                              if (rev.body.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(rev.body, style: Theme.of(context).textTheme.bodySmall),
-                              ],
-                            ],
-                          ),
-                        ),
-                      )).toList(),
+                            ),
+                          )
+                          .toList(),
                     ),
 
                   // Similar Apps
                   if (app.similarApps.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text('Similar Open-Source Apps', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'Similar Open-Source Apps',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     ...app.similarApps.map(
                       (sim) => Padding(
@@ -989,7 +1299,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                         child: AppCard(
                           app: sim,
                           compact: true,
-                          onTap: () => context.push('/app/${sim.id}', extra: sim),
+                          onTap: () =>
+                              context.push('/app/${sim.id}', extra: sim),
                         ),
                       ),
                     ),
@@ -1010,60 +1321,105 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     InstalledPackageInfo? installed,
     bool hasUpdate,
   ) {
-    if (activeTask?.status == DownloadStatus.completed && activeTask?.localPath != null) {
-      return FilledButton.icon(
-        onPressed: () => ref.read(downloadManagerProvider.notifier).installCompletedTask(activeTask!),
-        icon: const Icon(Icons.install_mobile_rounded),
-        label: const Text('Install APK'),
-      );
-    }
-    if (activeTask?.status == DownloadStatus.downloading) {
-      return FilledButton.tonalIcon(
-        onPressed: () => ref.read(downloadManagerProvider.notifier).pauseDownload(activeTask!.id),
-        icon: const Icon(Icons.pause_rounded),
-        label: const Text('Pause'),
-      );
-    }
-    if (activeTask?.status == DownloadStatus.paused) {
-      return FilledButton.icon(
-        onPressed: () => ref.read(downloadManagerProvider.notifier).resumeDownload(activeTask!.id),
-        icon: const Icon(Icons.play_arrow_rounded),
-        label: const Text('Resume'),
-      );
-    }
-    if (installed != null && !hasUpdate) {
-      return FilledButton.icon(
-        onPressed: () => ref.read(platformServiceProvider).launchApp(installed.packageName),
-        icon: const Icon(Icons.open_in_new_rounded),
-        label: Text('Open (v${installed.versionName})'),
-      );
-    }
-    if (!app.downloadAvailable) {
-      if (app.playStoreUrl != null) {
-        return FilledButton.icon(
-          onPressed: () => launchUrl(Uri.parse(app.playStoreUrl!), mode: LaunchMode.externalApplication),
-          icon: const Icon(Icons.shop_rounded),
-          label: const Text('Get on Play Store'),
-        );
-      }
-      return FilledButton.tonalIcon(
-        onPressed: () => launchUrl(Uri.parse('${app.repoUrl}/releases'), mode: LaunchMode.externalApplication),
-        icon: const Icon(Icons.source_rounded),
-        label: const Text('View Releases'),
-      );
-    }
-    return FilledButton.icon(
-      onPressed: () {
-        ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Started downloading ${app.name}...'),
-            action: SnackBarAction(label: 'Queue', onPressed: () => context.go('/downloads')),
-          ),
-        );
-      },
-      icon: Icon(hasUpdate ? Icons.system_update_alt_rounded : Icons.download_rounded),
-      label: Text(hasUpdate ? 'Update to v${app.latestVersion}' : 'Download APK'),
+    // Same branches/actions as before; only the presentation gains
+    // SpringPress spring feedback. The inner button is pointer-ignored
+    // so the action fires exactly once, from SpringPress.onTap.
+    final (
+      IconData icon,
+      String label,
+      VoidCallback action,
+      bool tonal,
+    ) = switch ((
+      activeTask?.status,
+      installed != null && !hasUpdate,
+      app.downloadAvailable,
+    )) {
+      (DownloadStatus.completed, _, _) when activeTask?.localPath != null => (
+        Icons.install_mobile_rounded,
+        'Install APK',
+        () => ref
+            .read(downloadManagerProvider.notifier)
+            .installCompletedTask(activeTask!),
+        false,
+      ),
+      (DownloadStatus.downloading, _, _) => (
+        Icons.pause_rounded,
+        'Pause',
+        () => ref
+            .read(downloadManagerProvider.notifier)
+            .pauseDownload(activeTask!.id),
+        true,
+      ),
+      (DownloadStatus.paused, _, _) => (
+        Icons.play_arrow_rounded,
+        'Resume',
+        () => ref
+            .read(downloadManagerProvider.notifier)
+            .resumeDownload(activeTask!.id),
+        false,
+      ),
+      (_, true, _) => (
+        Icons.open_in_new_rounded,
+        'Open (v${installed!.versionName})',
+        () =>
+            ref.read(platformServiceProvider).launchApp(installed.packageName),
+        false,
+      ),
+      (_, _, false) when app.playStoreUrl != null => (
+        Icons.shop_rounded,
+        'Get on Play Store',
+        () => launchUrl(
+          Uri.parse(app.playStoreUrl!),
+          mode: LaunchMode.externalApplication,
+        ),
+        false,
+      ),
+      (_, _, false) => (
+        Icons.source_rounded,
+        'View Releases',
+        () => launchUrl(
+          Uri.parse('${app.repoUrl}/releases'),
+          mode: LaunchMode.externalApplication,
+        ),
+        true,
+      ),
+      _ => (
+        hasUpdate ? Icons.system_update_alt_rounded : Icons.download_rounded,
+        hasUpdate ? 'Update to v${app.latestVersion}' : 'Download APK',
+        () {
+          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Started downloading ${app.name}...'),
+              action: SnackBarAction(
+                label: 'Queue',
+                onPressed: () => context.go('/downloads'),
+              ),
+            ),
+          );
+        },
+        false,
+      ),
+    };
+    final button = tonal
+        ? FilledButton.tonalIcon(
+            onPressed: action,
+            icon: Icon(icon),
+            label: Text(label),
+          )
+        : FilledButton.icon(
+            onPressed: action,
+            icon: Icon(icon),
+            label: Text(label),
+          );
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: action,
+      child: SpringPress(
+        onTap: action,
+        child: IgnorePointer(child: button),
+      ),
     );
   }
 }
@@ -1073,7 +1429,11 @@ class _StatBadge extends StatelessWidget {
   final String label;
   final Color color;
 
-  const _StatBadge({required this.icon, required this.label, required this.color});
+  const _StatBadge({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1088,13 +1448,15 @@ class _StatBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: color),
           const SizedBox(width: 5),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
   }
 }
-
 
 /// Fullscreen screenshot pager. Owns (and disposes) its PageController
 /// and caps image decode to the physical screen width instead of
@@ -1102,7 +1464,10 @@ class _StatBadge extends StatelessWidget {
 class _FullscreenScreenshots extends StatefulWidget {
   final List<String> shots;
   final int initialIndex;
-  const _FullscreenScreenshots({required this.shots, required this.initialIndex});
+  const _FullscreenScreenshots({
+    required this.shots,
+    required this.initialIndex,
+  });
 
   @override
   State<_FullscreenScreenshots> createState() => _FullscreenScreenshotsState();
@@ -1129,7 +1494,10 @@ class _FullscreenScreenshotsState extends State<_FullscreenScreenshots> {
     final decodeWidth = (media.size.width * media.devicePixelRatio).round();
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+      ),
       body: PageView.builder(
         controller: _ctrl,
         itemCount: widget.shots.length,
@@ -1139,8 +1507,12 @@ class _FullscreenScreenshotsState extends State<_FullscreenScreenshots> {
               imageUrl: widget.shots[idx],
               fit: BoxFit.contain,
               memCacheWidth: decodeWidth,
-              placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-              errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white54),
+              placeholder: (_, _) =>
+                  const Center(child: CircularProgressIndicator()),
+              errorWidget: (_, _, _) => const Icon(
+                Icons.broken_image_outlined,
+                color: Colors.white54,
+              ),
             ),
           ),
         ),

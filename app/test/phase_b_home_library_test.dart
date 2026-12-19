@@ -299,7 +299,7 @@ void main() {
         ),
       );
       expect(find.text("TODAY'S PICK"), findsOneWidget);
-      expect(find.text('Daily New Apps'), findsOneWidget);
+      expect(find.bySemanticsLabel('Daily New Apps'), findsOneWidget);
       expect(find.textContaining('7 new apps added today'), findsOneWidget);
       expect(find.byType(AnimatedCrown), findsOneWidget);
       await tester.tap(find.text('Explore'));

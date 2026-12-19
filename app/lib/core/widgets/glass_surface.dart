@@ -47,10 +47,7 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
     final performance = KadakPerformance.of(context);
     final shouldAnimate = performance.animateAmbient &&
         !KadakMotion.isReducedMotion(context) &&
-        tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
-        (tokens.useGlow ||
-            tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
-            tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
+        tokens.canvasEffect != CanvasEffectStyle.cleanMatte;
     if (shouldAnimate) {
       if (!_ambientCtrl.isAnimating) {
         _ambientCtrl.repeat(reverse: true);
@@ -77,10 +74,7 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final showAmbient = KadakPerformance.of(context).showAmbientLayer &&
-        tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
-        (tokens.useGlow ||
-            tokens.canvasEffect == CanvasEffectStyle.glowOrbs ||
-            tokens.canvasEffect == CanvasEffectStyle.auroraMesh);
+        tokens.canvasEffect != CanvasEffectStyle.cleanMatte;
 
     return Scaffold(
       extendBody: widget.extendBody,
@@ -119,6 +113,20 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                       final dy = math.cos(t * math.pi * 2) * 18;
                       return Stack(
                         children: [
+                          // Live wallpaper layer: drifting particles + waves
+                          // in theme colours. One RepaintBoundary painter for
+                          // the whole screen — cheap, no per-card cost.
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: _LiveBackgroundPainter(
+                                t: t,
+                                primary: tokens.primary,
+                                secondary: tokens.secondary,
+                                accent: tokens.accent,
+                                style: tokens.canvasEffect,
+                              ),
+                            ),
+                          ),
                           if (tokens.canvasEffect == CanvasEffectStyle.auroraMesh)
                             Positioned.fill(
                               child: DecoratedBox(
@@ -320,7 +328,7 @@ class KadakSurface extends StatelessWidget {
     // Liquid-glass finish: specular top sheen + refractive edge glow
     // painted as a cheap overlay (no per-card BackdropFilter, so the
     // v2.5 performance win stays). Skipped in Maximum Performance.
-    final liquidGlass = tokens.cardAppearance == CardAppearance.glass &&
+    final liquidGlass = tokens.cardAppearance != CardAppearance.brutalist &&
         !tokens.neoBrutalist &&
         KadakPerformance.of(context).resolvedMode !=
             KadakPerformanceMode.maximumPerformance;
@@ -336,6 +344,7 @@ class KadakSurface extends StatelessWidget {
                     radius: radius,
                     primary: tokens.primary,
                     secondary: tokens.secondary,
+                    accent: tokens.accent,
                   ),
                 ),
               ),
@@ -427,11 +436,13 @@ class _LiquidGlassPainter extends CustomPainter {
   final double radius;
   final Color primary;
   final Color secondary;
+  final Color accent;
 
   const _LiquidGlassPainter({
     required this.radius,
     required this.primary,
     required this.secondary,
+    required this.accent,
   });
 
   @override
@@ -498,11 +509,106 @@ class _LiquidGlassPainter extends CustomPainter {
         stops: const [0.0, 0.55],
       ).createShader(rect);
     canvas.drawRRect(rrect.deflate(0.6), rimBottom);
+
+    // Glossy rainbow-tinted 3D edge: theme primary -> accent -> secondary
+    // sweep around the whole card, plus a soft coloured outer glow shade.
+    final rainbowRim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..shader = SweepGradient(
+        colors: [
+          primary.withValues(alpha: 0.65),
+          accent.withValues(alpha: 0.55),
+          secondary.withValues(alpha: 0.65),
+          primary.withValues(alpha: 0.65),
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.8), rainbowRim);
   }
 
   @override
   bool shouldRepaint(covariant _LiquidGlassPainter oldDelegate) =>
       oldDelegate.radius != radius ||
       oldDelegate.primary != primary ||
-      oldDelegate.secondary != secondary;
+      oldDelegate.secondary != secondary ||
+      oldDelegate.accent != accent;
+}
+
+/// Live-wallpaper background: slow drifting glow particles and layered
+/// waves in the active theme's colours. Deterministic positions (no
+/// per-frame random), single painter, RepaintBoundary-isolated by caller.
+/// Static when the ambient controller is parked (Balanced / reduced
+/// motion); hidden entirely in Maximum Performance / cleanMatte.
+class _LiveBackgroundPainter extends CustomPainter {
+  final double t; // 0..1 ambient phase
+  final Color primary;
+  final Color secondary;
+  final Color accent;
+  final CanvasEffectStyle style;
+
+  const _LiveBackgroundPainter({
+    required this.t,
+    required this.primary,
+    required this.secondary,
+    required this.accent,
+    required this.style,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final colors = [primary, secondary, accent];
+    final phase = t * math.pi * 2;
+
+    // Particles: 26 soft dots drifting upward/sideways, twinkling alpha.
+    final dot = Paint();
+    for (var i = 0; i < 26; i++) {
+      final seedX = ((i * 73) % 100) / 100.0;
+      final seedY = ((i * 37 + 13) % 100) / 100.0;
+      final speed = 0.5 + (i % 5) * 0.22;
+      final x = (seedX + math.sin(phase * speed + i) * 0.018) * size.width;
+      var y = (seedY - (t * 0.06 * speed)) % 1.0;
+      if (y < 0) y += 1.0;
+      final twinkle = 0.10 + 0.13 * (0.5 + 0.5 * math.sin(phase * 2 + i * 1.7));
+      dot.color = colors[i % 3].withValues(alpha: twinkle);
+      final r = 1.4 + (i % 4) * 1.1;
+      canvas.drawCircle(Offset(x, y * size.height), r, dot);
+      // Halo
+      dot.color = colors[i % 3].withValues(alpha: twinkle * 0.35);
+      canvas.drawCircle(Offset(x, y * size.height), r * 2.6, dot);
+    }
+
+    // Waves: 3 layered sine ribbons near the bottom, theme-tinted.
+    for (var layer = 0; layer < 3; layer++) {
+      final path = Path();
+      final baseY = size.height * (0.82 + layer * 0.055);
+      final amp = 16.0 + layer * 9;
+      path.moveTo(0, size.height);
+      for (var x = 0.0; x <= size.width; x += 14) {
+        final y = baseY +
+            math.sin((x / size.width) * math.pi * (2 + layer) + phase * (1 + layer * 0.4)) * amp;
+        path.lineTo(x, y);
+      }
+      path.lineTo(size.width, size.height);
+      path.close();
+      final paint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            colors[layer % 3].withValues(alpha: 0.10 - layer * 0.02),
+            colors[layer % 3].withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, baseY - amp, size.width, size.height - baseY + amp));
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiveBackgroundPainter oldDelegate) =>
+      oldDelegate.t != t ||
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.accent != accent ||
+      oldDelegate.style != style;
 }

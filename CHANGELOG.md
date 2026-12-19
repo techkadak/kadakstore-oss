@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.8.0] - 2026-12-19
+### Kya Naya Hai 🔥
+- 🎴 KADAK MEMBER CARD: Login, sign-in ya guest — sabko milega apna real ATM-card jaisa 3D TECH KADAK card, naam, member ID aur card number ke saath! Settings mein card par tap karke 3D mein ghuma kar dekho, flip bhi hota hai!
+- 🃏 AUTO-SWIPE CARD DECK: Home par Today's Apps ab card deck mein — upar wala card apne aap hat kar agla aata hai, touch karte hi ruk jata hai!
+- ✨ LIVE BACKGROUND: Har theme ke saath background mein live wallpaper jaisa effect — theme ke rangon mein particles aur waves!
+- 🌈 GLOSSY GLOW CARDS: Saare cards par theme ke rangon wala glossy rainbow glow aur 3D shade — bina lag ke!
+- 🔤 27 FONTS: Settings se poore app ka font badlo — Poppins, Orbitron, Bebas Neue, Rajdhani aur bahut saare, preview ke saath!
+- 👆 SWIPE GESTURES HAR JAGAH: Downloads swipe karke hatao, stacked cards tap karke kholo, screenshots aur themes card deck mein swipe karo!
+- 🖼️ CUSTOM DP: Gallery se apni DP lagao — home, profile, har jagah circle DP dikhegi, persist rahegi!
+- 🚀 FUTURISTIC PULL-TO-REFRESH: Neeche kheenchne par glowing ring + power symbol + particles, theme ke rang mein — boring spinner gaya!
+- 📱 LANDSCAPE FIX: Rotate karne par side rail ke saath poora content dikhega, greeting/naam pura-pura, cut nahi hoga!
+- 🎬 KINETIC TEXT + SPRING PRESS: Headings akshar-akshar slide hokar aati hain, cards dabane par spring jaisa bounce!
+
+### Details
+- Member card app-generated membership ID hai (TK-XXXX-XXXX), payment card nahi — card par saaf likha hai. Naam/ID SharedPreferences mein persist hote hain, sign-in ke baad bhi wahi ID rehti hai.
+- Card deck auto-advance 4s, touch/drag par pause, 6s baad resume; reduced-motion mein auto-swipe band.
+- Live background ek hi RepaintBoundary painter hai (particles + waves, theme colours); Maximum Performance mode mein ambient layer band, Balanced/reduced-motion mein static. Per-card BackdropFilter wapas nahi aaya — glossy effect gradient/glow painter se hai.
+- Fonts Google Fonts se hain (open-license), pehli baar use par download hokar device par cache ho jate hain, phir offline chalte hain. Selection theme config mein persist hoti hai.
+
 ## [2.7.1] - 2026-12-19
 ### Kya Naya Hai 🔥
 - ▶️ KADAKPLAY: Video-style theme ka naya naam — bade thumbnails, category chips aur Quick Picks rail, bilkul wahi mazaa naye naam ke saath!

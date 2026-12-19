@@ -240,6 +240,75 @@ TextTheme _buildTextTheme(FontFamilyChoice choice, Brightness brightness, Color 
     case FontFamilyChoice.inter:
       applied = GoogleFonts.interTextTheme(base);
       break;
+    case FontFamilyChoice.poppins:
+      applied = GoogleFonts.poppinsTextTheme(base);
+      break;
+    case FontFamilyChoice.montserrat:
+      applied = GoogleFonts.montserratTextTheme(base);
+      break;
+    case FontFamilyChoice.roboto:
+      applied = GoogleFonts.robotoTextTheme(base);
+      break;
+    case FontFamilyChoice.openSans:
+      applied = GoogleFonts.openSansTextTheme(base);
+      break;
+    case FontFamilyChoice.lato:
+      applied = GoogleFonts.latoTextTheme(base);
+      break;
+    case FontFamilyChoice.nunito:
+      applied = GoogleFonts.nunitoTextTheme(base);
+      break;
+    case FontFamilyChoice.raleway:
+      applied = GoogleFonts.ralewayTextTheme(base);
+      break;
+    case FontFamilyChoice.ubuntu:
+      applied = GoogleFonts.ubuntuTextTheme(base);
+      break;
+    case FontFamilyChoice.oswald:
+      applied = GoogleFonts.oswaldTextTheme(base);
+      break;
+    case FontFamilyChoice.bebasNeue:
+      applied = GoogleFonts.bebasNeueTextTheme(base);
+      break;
+    case FontFamilyChoice.playfairDisplay:
+      applied = GoogleFonts.playfairDisplayTextTheme(base);
+      break;
+    case FontFamilyChoice.orbitron:
+      applied = GoogleFonts.orbitronTextTheme(base);
+      break;
+    case FontFamilyChoice.rajdhani:
+      applied = GoogleFonts.rajdhaniTextTheme(base);
+      break;
+    case FontFamilyChoice.exo2:
+      applied = GoogleFonts.exo2TextTheme(base);
+      break;
+    case FontFamilyChoice.manrope:
+      applied = GoogleFonts.manropeTextTheme(base);
+      break;
+    case FontFamilyChoice.dmSans:
+      applied = GoogleFonts.dmSansTextTheme(base);
+      break;
+    case FontFamilyChoice.rubik:
+      applied = GoogleFonts.rubikTextTheme(base);
+      break;
+    case FontFamilyChoice.sora:
+      applied = GoogleFonts.soraTextTheme(base);
+      break;
+    case FontFamilyChoice.outfit:
+      applied = GoogleFonts.outfitTextTheme(base);
+      break;
+    case FontFamilyChoice.plusJakartaSans:
+      applied = GoogleFonts.plusJakartaSansTextTheme(base);
+      break;
+    case FontFamilyChoice.lexend:
+      applied = GoogleFonts.lexendTextTheme(base);
+      break;
+    case FontFamilyChoice.comfortaa:
+      applied = GoogleFonts.comfortaaTextTheme(base);
+      break;
+    case FontFamilyChoice.quicksand:
+      applied = GoogleFonts.quicksandTextTheme(base);
+      break;
     case FontFamilyChoice.jetbrainsMono:
       applied = GoogleFonts.jetBrainsMonoTextTheme(base);
       break;
