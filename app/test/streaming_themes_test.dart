@@ -35,7 +35,7 @@ void main() {
       expect(ThemePresetId.kadakTvPremium.label, 'KadakTV');
       expect(
         ThemePresetId.kadakTvPremium.description,
-        'Minimal premium TV — spacious hero, elegant type',
+        'Minimal TV — spacious hero, elegant type',
       );
     });
 

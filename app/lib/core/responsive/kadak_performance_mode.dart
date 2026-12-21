@@ -66,6 +66,17 @@ class KadakPerformanceProfile {
   /// Fade-in duration for network images (zero = instant/gapless).
   final Duration imageFadeInDuration;
 
+  /// Phase 8: decoded-image memory cache ki seema (bytes + ginti).
+  /// Kamzor phone par Maximum Performance mein ye chhoti rehti hai
+  /// taaki scroll ke dauraan memory dabav se jank na aaye.
+  final int maxImageCacheBytes;
+  final int maxImageCacheCount;
+
+  /// Sajawati (decorative) repeating animation chalegi ya nahi.
+  /// Maximum Performance mein band — kaam ke feedback (tap/slide)
+  /// phir bhi bane rehte hain.
+  final bool allowDecorativeAnimation;
+
   const KadakPerformanceProfile({
     required this.mode,
     required this.resolvedMode,
@@ -74,6 +85,9 @@ class KadakPerformanceProfile {
     required this.showAmbientLayer,
     required this.animateAmbient,
     required this.imageFadeInDuration,
+    this.maxImageCacheBytes = 64 << 20,
+    this.maxImageCacheCount = 250,
+    this.allowDecorativeAnimation = true,
   });
 
   /// Default profile when no scope is present (e.g. isolated previews):
@@ -115,6 +129,9 @@ class KadakPerformanceProfile {
         showAmbientLayer: true,
         animateAmbient: !media.disableAnimations,
         imageFadeInDuration: const Duration(milliseconds: 160),
+        maxImageCacheBytes: 96 << 20,
+        maxImageCacheCount: 400,
+        allowDecorativeAnimation: true,
       ),
       KadakPerformanceMode.balanced => KadakPerformanceProfile(
         mode: mode,
@@ -124,6 +141,9 @@ class KadakPerformanceProfile {
         showAmbientLayer: true,
         animateAmbient: false,
         imageFadeInDuration: const Duration(milliseconds: 120),
+        maxImageCacheBytes: 64 << 20,
+        maxImageCacheCount: 250,
+        allowDecorativeAnimation: true,
       ),
       KadakPerformanceMode.maximumPerformance => KadakPerformanceProfile(
         mode: mode,
@@ -133,6 +153,9 @@ class KadakPerformanceProfile {
         showAmbientLayer: false,
         animateAmbient: false,
         imageFadeInDuration: Duration.zero,
+        maxImageCacheBytes: 32 << 20,
+        maxImageCacheCount: 120,
+        allowDecorativeAnimation: false,
       ),
       KadakPerformanceMode.auto => KadakPerformanceProfile.fallback,
     };
@@ -156,7 +179,10 @@ class KadakPerformanceProfile {
         other.maxBlurSigma == maxBlurSigma &&
         other.showAmbientLayer == showAmbientLayer &&
         other.animateAmbient == animateAmbient &&
-        other.imageFadeInDuration == imageFadeInDuration;
+        other.imageFadeInDuration == imageFadeInDuration &&
+        other.maxImageCacheBytes == maxImageCacheBytes &&
+        other.maxImageCacheCount == maxImageCacheCount &&
+        other.allowDecorativeAnimation == allowDecorativeAnimation;
   }
 
   @override
@@ -168,6 +194,9 @@ class KadakPerformanceProfile {
     showAmbientLayer,
     animateAmbient,
     imageFadeInDuration,
+    maxImageCacheBytes,
+    maxImageCacheCount,
+    allowDecorativeAnimation,
   );
 }
 
@@ -190,6 +219,14 @@ class KadakPerformanceScope extends StatelessWidget {
       mode,
       MediaQuery.of(context),
     );
+    // Phase 8: image cache seema asal mein laagu (mode badalte hi).
+    final imageCache = PaintingBinding.instance.imageCache;
+    if (imageCache.maximumSizeBytes != profile.maxImageCacheBytes) {
+      imageCache.maximumSizeBytes = profile.maxImageCacheBytes;
+    }
+    if (imageCache.maximumSize != profile.maxImageCacheCount) {
+      imageCache.maximumSize = profile.maxImageCacheCount;
+    }
     return _KadakPerformanceInherited(profile: profile, child: child);
   }
 }

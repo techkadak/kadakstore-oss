@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/animations/kadak_motion_tokens.dart';
+import '../../../core/logic/phase6_logic.dart';
+import '../../../core/widgets/kadak_empty_state.dart';
+import '../../../core/widgets/kadak_animation_styles.dart';
+import '../../streak/models/streak_sound_models.dart';
+import '../../streak/services/streak_sound_manager.dart';
 import '../models/cleaner_models.dart';
 import '../providers/cleaner_provider.dart';
 import '../widgets/cleaner_anime_mascot.dart';
@@ -52,14 +57,14 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF0F172A),
-              Color(0xFF1E1B4B),
-              Color(0xFF064E3B),
+              context.tokens.bgBottom,
+              context.tokens.surface,
+              context.tokens.bgTop,
             ],
           ),
         ),
@@ -69,7 +74,11 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
             AnimatedBuilder(
               animation: _vortexCtrl,
               builder: (_, _) => CustomPaint(
-                painter: _DigitalCleanupParticlesPainter(t: _vortexCtrl.value),
+                painter: _DigitalCleanupParticlesPainter(
+                  t: _vortexCtrl.value,
+                  colorA: context.cleanerPalette.cyan,
+                  colorB: context.cleanerPalette.mint,
+                ),
               ),
             ),
             SafeArea(
@@ -83,10 +92,10 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
                         progress: state.cleanProgress,
                         size: 210,
                         strokeWidth: 15,
-                        colors: const [
-                          CleanerColors.mint,
-                          CleanerColors.cyan,
-                          CleanerColors.purple,
+                        colors: [
+                          context.cleanerPalette.mint,
+                          context.cleanerPalette.cyan,
+                          context.cleanerPalette.purple,
                         ],
                         centerChild: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -140,7 +149,13 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
 
 class _DigitalCleanupParticlesPainter extends CustomPainter {
   final double t;
-  const _DigitalCleanupParticlesPainter({required this.t});
+  final Color colorA;
+  final Color colorB;
+  const _DigitalCleanupParticlesPainter({
+    required this.t,
+    required this.colorA,
+    required this.colorB,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -158,27 +173,46 @@ class _DigitalCleanupParticlesPainter extends CustomPainter {
         pos,
         3.5 * p + 1.5,
         Paint()
-          ..color = (i.isEven ? CleanerColors.cyan : CleanerColors.mint)
-              .withValues(alpha: (1 - p) * 0.85),
+          ..color = (i.isEven ? colorA : colorB).withValues(
+            alpha: (1 - p) * 0.85,
+          ),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DigitalCleanupParticlesPainter old) => old.t != t;
+  bool shouldRepaint(covariant _DigitalCleanupParticlesPainter old) =>
+      old.t != t || old.colorA != colorA || old.colorB != colorB;
 }
 
 // ---------------------------------------------------------------------------
 // Screen 10: Cleaning Complete Screen
 // ---------------------------------------------------------------------------
-class CleanerCompleteScreen extends ConsumerWidget {
+class CleanerCompleteScreen extends ConsumerStatefulWidget {
   const CleanerCompleteScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CleanerCompleteScreen> createState() =>
+      _CleanerCompleteScreenState();
+}
+
+class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
+  bool _soundPlayed = false;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(cleanerProvider);
     final res = state.lastCleanResult ?? const CleanExecutionResult();
     final hasFreed = res.deletedIds.isNotEmpty;
+    // Phase 7 clean complete sound asal safai par hi, ek baar.
+    if (hasFreed && !res.cancelled && !_soundPlayed) {
+      _soundPlayed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref
+            .read(streakSoundProvider.notifier)
+            .playEvent(KadakSoundEvent.cleanComplete);
+      });
+    }
 
     return Scaffold(
       body: Container(
@@ -186,9 +220,11 @@ class CleanerCompleteScreen extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: hasFreed
-                ? const [Color(0xFF064E3B), Color(0xFF1E3A8A), Color(0xFF0F172A)]
-                : const [Color(0xFF1E293B), Color(0xFF312E81), Color(0xFF0F172A)],
+            colors: [
+              context.tokens.bgTop,
+              context.tokens.surface,
+              context.tokens.bgBottom,
+            ],
           ),
         ),
         child: SafeArea(
@@ -204,22 +240,31 @@ class CleanerCompleteScreen extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                KadakCleanerMascot(
-                  state: res.cancelled
-                      ? MascotState.idle
-                      : (hasFreed ? MascotState.success : MascotState.warning),
-                  size: 168,
-                  badgeText: res.cancelled
-                      ? 'CANCELLED'
-                      : (hasFreed ? 'CLEANED!' : 'NO CHANGES'),
+                // Phase 7 Particle Burst clean complete par.
+                ParticleBurst(
+                  fireOnMount: hasFreed && !res.cancelled,
+                  particleCount: 30,
+                  child: KadakCleanerMascot(
+                    state: res.cancelled
+                        ? MascotState.idle
+                        : (hasFreed
+                              ? MascotState.success
+                              : MascotState.warning),
+                    size: 168,
+                    badgeText: res.cancelled
+                        ? 'CANCELLED'
+                        : (hasFreed ? 'CLEANED!' : 'NO CHANGES'),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 Text(
                   hasFreed
-                      ? '${formatCleanerBytes(res.freedBytes)} Freed!'
+                      ? (res.trashed
+                            ? '${res.deletedIds.length} item trash mein'
+                            : '${formatCleanerBytes(res.freedBytes)} Freed!')
                       : (res.cancelled
-                          ? 'Cleanup Cancelled'
-                          : 'Nothing Deleted'),
+                            ? 'Cleanup Cancelled'
+                            : 'Nothing Deleted'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 30,
@@ -229,10 +274,12 @@ class CleanerCompleteScreen extends ConsumerWidget {
                 const SizedBox(height: 6),
                 Text(
                   hasFreed
-                      ? 'Removed ${res.deletedIds.length} item${res.deletedIds.length == 1 ? '' : 's'} safely.${res.failedIds.isNotEmpty ? ' (${res.failedIds.length} skipped by OS)' : ''}'
+                      ? (res.trashed
+                            ? 'Android system trash mein gaye — lagbhag 30 din tak Files/Gallery trash se wapas mil sakte hain. Jagah trash khaali hone par hi free hogi.${res.failedIds.isNotEmpty ? ' (${res.failedIds.length} trash mein nahi ja paye)' : ''}'
+                            : 'Removed ${res.deletedIds.length} item${res.deletedIds.length == 1 ? '' : 's'} safely.${res.failedIds.isNotEmpty ? ' (${res.failedIds.length} skipped by OS)' : ''}')
                       : (res.cancelled
-                          ? 'Android delete prompt was dismissed — your files remain untouched.'
-                          : 'Selected files could not be removed without folder permission.'),
+                            ? 'Android delete prompt was dismissed — your files remain untouched.'
+                            : 'Selected files could not be removed without folder permission.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.85),
@@ -242,17 +289,14 @@ class CleanerCompleteScreen extends ConsumerWidget {
                 const SizedBox(height: 22),
 
                 CleanerGlassCard(
-                  glowColor: CleanerColors.mint,
+                  glowColor: context.cleanerPalette.mint,
                   tintColors: [
                     Colors.white.withValues(alpha: 0.14),
                     Colors.white.withValues(alpha: 0.08),
                   ],
                   child: Column(
                     children: [
-                      _MetricRow(
-                        label: 'Action',
-                        value: res.cleanedTitle,
-                      ),
+                      _MetricRow(label: 'Action', value: res.cleanedTitle),
                       const Divider(color: Colors.white24),
                       _MetricRow(
                         label: 'Actual Storage Released',
@@ -291,7 +335,7 @@ class CleanerCompleteScreen extends ConsumerWidget {
                       child: CleanerGradientButton(
                         label: 'Done',
                         icon: Icons.check_circle_rounded,
-                        gradient: CleanerColors.mintHeroGradient,
+                        gradient: context.cleanerPalette.mintHeroGradient,
                         onPressed: () => context.pop(),
                       ),
                     ),
@@ -316,7 +360,10 @@ class _MetricRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        ),
         Text(
           value,
           style: const TextStyle(
@@ -358,7 +405,7 @@ class CleanerPermissionsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [
           CleanerGlassCard(
-            glowColor: CleanerColors.purple,
+            glowColor: context.cleanerPalette.purple,
             child: Row(
               children: [
                 KadakCleanerMascot(
@@ -394,7 +441,7 @@ class CleanerPermissionsScreen extends ConsumerWidget {
           const SizedBox(height: 14),
           _PermCard(
             icon: Icons.photo_library_rounded,
-            color: CleanerColors.cyan,
+            color: context.cleanerPalette.cyan,
             title: 'Photos & Screenshots (MediaStore)',
             reason:
                 'Required for Duplicate Photos, Similar Photos, Blurry Checks, Large Images, and Screenshots Organizer.',
@@ -406,7 +453,7 @@ class CleanerPermissionsScreen extends ConsumerWidget {
           ),
           _PermCard(
             icon: Icons.video_library_rounded,
-            color: CleanerColors.purple,
+            color: context.cleanerPalette.purple,
             title: 'Videos (MediaStore)',
             reason:
                 'Required to find Large Videos and SHA-256 Duplicate Video files.',
@@ -418,7 +465,7 @@ class CleanerPermissionsScreen extends ConsumerWidget {
           ),
           _PermCard(
             icon: Icons.library_music_rounded,
-            color: const Color(0xFFEC4899),
+            color: context.cleanerPalette.indigo,
             title: 'Audio Files (MediaStore)',
             reason: 'Required to identify Duplicate Audio recordings & songs.',
             statusText: perms.audioGranted ? 'Granted' : 'Not Granted',
@@ -432,8 +479,33 @@ class CleanerPermissionsScreen extends ConsumerWidget {
               child: CleanerGradientButton(
                 label: 'Grant All Media Permissions',
                 icon: Icons.verified_user_rounded,
-                onPressed: () =>
-                    notifier.requestMediaPermissions(['images', 'videos', 'audio']),
+                onPressed: () => notifier.requestMediaPermissions([
+                  'images',
+                  'videos',
+                  'audio',
+                ]),
+              ),
+            ),
+
+          if (!perms.anyMediaGranted)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: KadakEmptyState(
+                kind: KadakEmptyKind.permissionDenied,
+                compact: true,
+                detail:
+                    'Media permission ke bina Cleaner duplicate aur '
+                    'badi files nahi dhoondh payega. Upar se permission '
+                    'do, ya Android Settings se dekar wapas aao — '
+                    'baaki Kadak Store bina iske chalega.',
+                onAction: () =>
+                    ref.read(cleanerPlatformProvider).openAppStorageSettings(),
+                secondaryLabel: 'Permission Maango',
+                onSecondary: () => notifier.requestMediaPermissions([
+                  'images',
+                  'videos',
+                  'audio',
+                ]),
               ),
             ),
 
@@ -443,10 +515,9 @@ class CleanerPermissionsScreen extends ConsumerWidget {
             children: [
               Text(
                 'SAF Authorized Folders',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               TextButton.icon(
                 onPressed: () => notifier.pickSafFolder(),
@@ -463,10 +534,13 @@ class CleanerPermissionsScreen extends ConsumerWidget {
 
           if (perms.safFolders.isEmpty)
             CleanerGlassCard(
-              glowColor: CleanerColors.amber,
+              glowColor: context.cleanerPalette.amber,
               child: Row(
                 children: [
-                  const Icon(Icons.folder_outlined, color: CleanerColors.amber),
+                  Icon(
+                    Icons.folder_outlined,
+                    color: context.cleanerPalette.amber,
+                  ),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
@@ -482,11 +556,17 @@ class CleanerPermissionsScreen extends ConsumerWidget {
               (f) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: CleanerGlassCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   borderRadius: 16,
                   child: Row(
                     children: [
-                      const Icon(Icons.folder_rounded, color: CleanerColors.mint),
+                      Icon(
+                        Icons.folder_rounded,
+                        color: context.cleanerPalette.mint,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -494,10 +574,14 @@ class CleanerPermissionsScreen extends ConsumerWidget {
                           children: [
                             Text(
                               f.name,
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             Text(
-                              f.canWrite ? 'Read & Safe Delete enabled' : 'Read only',
+                              f.canWrite
+                                  ? 'Read & Safe Delete enabled'
+                                  : 'Read only',
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           ],
@@ -516,7 +600,7 @@ class CleanerPermissionsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           CleanerGlassCard(
             padding: const EdgeInsets.all(14),
-            glowColor: CleanerColors.indigo,
+            glowColor: context.cleanerPalette.indigo,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -531,9 +615,13 @@ class CleanerPermissionsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      ref.read(cleanerPlatformProvider).openAppStorageSettings(),
-                  icon: const Icon(Icons.settings_applications_rounded, size: 18),
+                  onPressed: () => ref
+                      .read(cleanerPlatformProvider)
+                      .openAppStorageSettings(),
+                  icon: const Icon(
+                    Icons.settings_applications_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Open Android App Permission Settings'),
                 ),
               ],
@@ -586,14 +674,16 @@ class _PermCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     reason,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontSize: 11.5),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(fontSize: 11.5),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -605,8 +695,11 @@ class _PermCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: (granted ? CleanerColors.mint : CleanerColors.amber)
-                              .withValues(alpha: 0.16),
+                          color:
+                              (granted
+                                      ? context.cleanerPalette.mint
+                                      : context.cleanerPalette.amber)
+                                  .withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -614,7 +707,9 @@ class _PermCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: granted ? CleanerColors.mint : CleanerColors.amber,
+                            color: granted
+                                ? context.cleanerPalette.mint
+                                : context.cleanerPalette.amber,
                           ),
                         ),
                       ),
@@ -684,13 +779,10 @@ class CleanerHistoryScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [
           CleanerGlassCard(
-            glowColor: CleanerColors.mint,
+            glowColor: context.cleanerPalette.mint,
             child: Row(
               children: [
-                const KadakCleanerMascot(
-                  state: MascotState.welcome,
-                  size: 72,
-                ),
+                const KadakCleanerMascot(state: MascotState.welcome, size: 72),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -698,14 +790,17 @@ class CleanerHistoryScreen extends ConsumerWidget {
                     children: [
                       const Text(
                         'Total Space Recovered',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         formatCleanerBytes(state.totalBytesFreedAllTime),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
-                          color: CleanerColors.mint,
+                          color: context.cleanerPalette.mint,
                         ),
                       ),
                       Text(
@@ -754,21 +849,28 @@ class CleanerHistoryScreen extends ConsumerWidget {
                     vertical: 12,
                   ),
                   borderRadius: 18,
-                  glowColor: isClean ? CleanerColors.mint : CleanerColors.cyan,
+                  glowColor: isClean
+                      ? context.cleanerPalette.mint
+                      : context.cleanerPalette.cyan,
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: (isClean ? CleanerColors.mint : CleanerColors.cyan)
-                              .withValues(alpha: 0.16),
+                          color:
+                              (isClean
+                                      ? context.cleanerPalette.mint
+                                      : context.cleanerPalette.cyan)
+                                  .withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           isClean
                               ? Icons.cleaning_services_rounded
                               : Icons.radar_rounded,
-                          color: isClean ? CleanerColors.mint : CleanerColors.cyan,
+                          color: isClean
+                              ? context.cleanerPalette.mint
+                              : context.cleanerPalette.cyan,
                           size: 20,
                         ),
                       ),
@@ -779,7 +881,9 @@ class CleanerHistoryScreen extends ConsumerWidget {
                           children: [
                             Text(
                               entry.title,
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             Text(
                               '${formatCleanerDate(entry.createdAt.millisecondsSinceEpoch)} • ${isClean ? '${entry.itemsAffected} items cleaned' : '${entry.scannedCount} files scanned'}',
@@ -794,7 +898,9 @@ class CleanerHistoryScreen extends ConsumerWidget {
                             : '${entry.itemsAffected} flagged',
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: isClean ? CleanerColors.mint : CleanerColors.cyan,
+                          color: isClean
+                              ? context.cleanerPalette.mint
+                              : context.cleanerPalette.cyan,
                           fontSize: 13,
                         ),
                       ),

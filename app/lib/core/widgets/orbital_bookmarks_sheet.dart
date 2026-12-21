@@ -13,11 +13,7 @@ class TypewriterTagline extends StatefulWidget {
   final List<String> lines;
   final TextStyle? style;
 
-  const TypewriterTagline({
-    super.key,
-    required this.lines,
-    this.style,
-  });
+  const TypewriterTagline({super.key, required this.lines, this.style});
 
   @override
   State<TypewriterTagline> createState() => _TypewriterTaglineState();
@@ -35,7 +31,9 @@ class _TypewriterTaglineState extends State<TypewriterTagline> {
     super.didChangeDependencies();
     // Hidden tab (TickerMode off) or reduced motion: no 70ms timer
     // rebuilding text forever; show the full line statically instead.
-    final shouldRun = !KadakMotion.isReducedMotion(context) && TickerMode.valuesOf(context).enabled;
+    final shouldRun =
+        !KadakMotion.isReducedMotion(context) &&
+        TickerMode.valuesOf(context).enabled;
     if (shouldRun && _timer == null) {
       _timer = Timer.periodic(const Duration(milliseconds: 70), _tick);
     } else if (!shouldRun && _timer != null) {
@@ -77,7 +75,12 @@ class _TypewriterTaglineState extends State<TypewriterTagline> {
     if (widget.lines.isEmpty) return const SizedBox.shrink();
     final full = widget.lines[_lineIdx % widget.lines.length];
     if (_timer == null) {
-      return Text(full, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);
+      return Text(
+        full,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: widget.style,
+      );
     }
     final shown = full.substring(0, _charIdx.clamp(0, full.length));
     return Text(
@@ -90,16 +93,20 @@ class _TypewriterTaglineState extends State<TypewriterTagline> {
 }
 
 // Video 3: Orbital Bookmark Vault & Spinning App Rings Sheet
-Future<void> showOrbitalBookmarkVaultSheet(BuildContext context, List<StoreApp> savedApps, List<StoreApp> fallbackApps) async {
-  final ringApps = (savedApps.isNotEmpty ? savedApps : fallbackApps).take(6).toList();
+Future<void> showOrbitalBookmarkVaultSheet(
+  BuildContext context,
+  List<StoreApp> savedApps,
+  List<StoreApp> fallbackApps,
+) async {
+  final ringApps = (savedApps.isNotEmpty ? savedApps : fallbackApps)
+      .take(6)
+      .toList();
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => _OrbitalBookmarkSheet(
-      savedCount: savedApps.length,
-      apps: ringApps,
-    ),
+    builder: (ctx) =>
+        _OrbitalBookmarkSheet(savedCount: savedApps.length, apps: ringApps),
   );
 }
 
@@ -112,13 +119,17 @@ class _OrbitalBookmarkSheet extends StatefulWidget {
   State<_OrbitalBookmarkSheet> createState() => _OrbitalBookmarkSheetState();
 }
 
-class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with SingleTickerProviderStateMixin {
+class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
   }
 
   @override
@@ -142,7 +153,10 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
       decoration: BoxDecoration(
         color: tokens.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: tokens.border, width: tokens.neoBrutalist ? 2.0 : 1.2),
+        border: Border.all(
+          color: tokens.border,
+          width: tokens.neoBrutalist ? 2.0 : 1.2,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -153,7 +167,9 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
             child: AnimatedBuilder(
               animation: _ctrl,
               builder: (_, _) {
-                final angle = KadakMotion.isReducedMotion(context) ? 0.0 : _ctrl.value * 2 * math.pi;
+                final angle = KadakMotion.isReducedMotion(context)
+                    ? 0.0
+                    : _ctrl.value * 2 * math.pi;
                 return Stack(
                   alignment: Alignment.center,
                   children: [
@@ -172,29 +188,53 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: tokens.primary, width: 2),
                           boxShadow: [
-                            BoxShadow(color: tokens.primary.withValues(alpha: 0.25), blurRadius: 18),
+                            BoxShadow(
+                              color: tokens.primary.withValues(alpha: 0.25),
+                              blurRadius: 18,
+                            ),
                           ],
                         ),
-                        child: Icon(Icons.bookmark_rounded, size: 34, color: tokens.primary),
+                        child: Icon(
+                          Icons.bookmark_rounded,
+                          size: 34,
+                          color: tokens.primary,
+                        ),
                       ),
                     ),
                     // Orbiting OSS App Icons
                     for (var i = 0; i < widget.apps.length; i++)
                       Transform.translate(
                         offset: Offset(
-                          math.cos(angle + (i * 2 * math.pi / widget.apps.length)) * (i.isEven ? 88 : 66),
-                          math.sin(angle + (i * 2 * math.pi / widget.apps.length)) * (i.isEven ? 88 : 66),
+                          math.cos(
+                                angle + (i * 2 * math.pi / widget.apps.length),
+                              ) *
+                              (i.isEven ? 88 : 66),
+                          math.sin(
+                                angle + (i * 2 * math.pi / widget.apps.length),
+                              ) *
+                              (i.isEven ? 88 : 66),
                         ),
                         child: GestureDetector(
                           onTap: () {
                             Navigator.pop(context);
-                            context.push('/app/${widget.apps[i].id}', extra: widget.apps[i]);
+                            context.push(
+                              '/app/${widget.apps[i].id}',
+                              extra: widget.apps[i],
+                            );
                           },
                           child: Container(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6)],
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.25),
+                                  blurRadius: 6,
+                                ),
+                              ],
                             ),
                             child: AppIconAvatar(
                               imageUrl: widget.apps[i].iconUrl,
@@ -211,17 +251,25 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet> with Singl
           ),
           const SizedBox(height: 12),
           Text(
-            widget.savedCount > 0 ? '${widget.savedCount} Saved in Orbital Vault' : 'Orbital App Vault',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+            widget.savedCount > 0
+                ? '${widget.savedCount} Saved in Orbital Vault'
+                : 'Orbital App Vault',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           TypewriterTagline(
             lines: const [
               'A new home for your open-source finds',
               'Tap any orbiting app to inspect & install',
-              'Cloud-synced favorites & SHA-256 verified',
+              // Phase 9 QA: cloud sync sirf signed-in par hota hai,
+              // bina shart ka daava nakli tha.
+              'Saved apps ek tap mein kholo',
             ],
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -250,9 +298,14 @@ class _ConcentricOrbitsPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     canvas.drawCircle(center, 58, paint);
     canvas.drawCircle(center, 82, paint);
-    canvas.drawCircle(center, 106, paint..color = color.withValues(alpha: 0.22));
+    canvas.drawCircle(
+      center,
+      106,
+      paint..color = color.withValues(alpha: 0.22),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _ConcentricOrbitsPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _ConcentricOrbitsPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

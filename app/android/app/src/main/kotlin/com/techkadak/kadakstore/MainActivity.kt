@@ -15,6 +15,8 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var apkInstaller: ApkInstaller
     private lateinit var cleanerBridge: CleanerBridge
+    private lateinit var browserBridge: BrowserBridge
+    private lateinit var permissionBridge: PermissionBridge
     private lateinit var shizukuBridge: ShizukuBridge
     private lateinit var streakAudioEngine: StreakAudioEngine
 
@@ -22,6 +24,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
         cleanerBridge = CleanerBridge(this)
+        browserBridge = BrowserBridge(this)
+        permissionBridge = PermissionBridge(this)
         shizukuBridge = ShizukuBridge(applicationContext).also { it.attachListeners() }
         streakAudioEngine = StreakAudioEngine(applicationContext)
         NotificationHelper.ensureChannels(applicationContext)
@@ -36,6 +40,20 @@ class MainActivity : FlutterActivity() {
             "com.techkadak.kadakstore/cleaner_events"
         ).setStreamHandler(cleanerBridge)
 
+        // Phase 3: background download service ke asal events.
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.techkadak.kadakstore/download_events"
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                KadakDownloadService.eventSink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                KadakDownloadService.eventSink = null
+            }
+        })
+
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.techkadak.kadakstore/platform"
@@ -46,13 +64,18 @@ class MainActivity : FlutterActivity() {
                     // K Morph intro sound: decoded from embedded base64 by
                     // Dart, played here with silent-mode respect.
                     val path = call.argument<String>("path") ?: ""
+                    val volume = (call.argument<Double>("volume") ?: 0.85)
+                        .toFloat().coerceIn(0f, 1f)
+                    val respectSilent =
+                        call.argument<Boolean>("respectSilentMode") ?: true
                     try {
                         val audioManager =
                             getSystemService(Context.AUDIO_SERVICE) as AudioManager
                         val silent = audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
-                        if (!silent && path.isNotEmpty()) {
+                        if ((!silent || !respectSilent) && path.isNotEmpty() && volume > 0f) {
                             val player = MediaPlayer()
                             player.setDataSource(path)
+                            player.setVolume(volume, volume)
                             player.setOnPreparedListener { it.start() }
                             player.setOnCompletionListener { it.release() }
                             player.setOnErrorListener { mp, _, _ -> mp.release(); true }
@@ -142,6 +165,62 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                // ---- Phase 3: Background Download (foreground service) ----
+                "startBackgroundDownload" -> {
+                    result.success(
+                        KadakDownloadService.start(
+                            applicationContext,
+                            taskId = call.argument<String>("taskId") ?: "",
+                            appName = call.argument<String>("appName") ?: "App",
+                            url = call.argument<String>("url") ?: "",
+                            destPath = call.argument<String>("destPath") ?: "",
+                            totalBytes = (call.argument<Number>("totalBytes")?.toLong()) ?: 0L,
+                            wifiOnly = call.argument<Boolean>("wifiOnly") ?: false,
+                            notifyEnabled = call.argument<Boolean>("notifyEnabled") ?: true
+                        )
+                    )
+                }
+                "pauseBackgroundDownload" -> {
+                    KadakDownloadService.sendAction(
+                        applicationContext,
+                        KadakDownloadService.ACTION_PAUSE,
+                        call.argument<String>("taskId") ?: ""
+                    )
+                    result.success(true)
+                }
+                "cancelBackgroundDownload" -> {
+                    KadakDownloadService.sendAction(
+                        applicationContext,
+                        KadakDownloadService.ACTION_CANCEL,
+                        call.argument<String>("taskId") ?: ""
+                    )
+                    result.success(true)
+                }
+                "getBackgroundDownloadState" -> {
+                    result.success(KadakDownloadService.readRegistry(applicationContext))
+                }
+                "ackBackgroundDownload" -> {
+                    KadakDownloadService.ackTask(
+                        applicationContext,
+                        call.argument<String>("taskId") ?: ""
+                    )
+                    result.success(true)
+                }
+                "getNetworkInfo" -> {
+                    result.success(KadakDownloadService.networkInfo(applicationContext))
+                }
+                "getStorageInfo" -> {
+                    val path = applicationContext.getExternalFilesDir(null)?.path
+                        ?: applicationContext.filesDir.path
+                    val stat = StatFs(path)
+                    result.success(
+                        mapOf(
+                            "totalBytes" to stat.totalBytes,
+                            "freeBytes" to stat.availableBytes
+                        )
+                    )
+                }
+
                 // ---- Daily Streak & Learning Notifications ----
                 "streakScheduleReminders" -> {
                     val dailyEnabled = call.argument<Boolean>("dailyEnabled") ?: true
@@ -204,6 +283,45 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                // ---- Phase 5: Miku Browser Bridge ----
+                "browserRequestSitePermissions" -> {
+                    val types = call.argument<List<String>>("types") ?: emptyList()
+                    browserBridge.requestSitePermissions(types, result)
+                }
+                "browserCheckSitePermissions" -> {
+                    val types = call.argument<List<String>>("types") ?: emptyList()
+                    result.success(browserBridge.checkSitePermissions(types))
+                }
+                "browserPublishDownload" -> browserBridge.publishDownload(
+                    call.argument<String>("path") ?: "",
+                    call.argument<String>("fileName") ?: "download",
+                    call.argument<String>("mimeType"),
+                    result
+                )
+                "browserOpenDownload" -> result.success(
+                    browserBridge.openDownload(
+                        call.argument<String>("uri") ?: "",
+                        call.argument<String>("mimeType")
+                    )
+                )
+                "browserShareDownload" -> result.success(
+                    browserBridge.shareDownload(
+                        call.argument<String>("uri") ?: "",
+                        call.argument<String>("mimeType")
+                    )
+                )
+                "browserDeleteDownload" -> result.success(
+                    browserBridge.deleteDownload(call.argument<String>("uri") ?: "")
+                )
+
+                // ---- Phase 6: Permission Setup Bridge ----
+                "permissionSetupStatus" -> result.success(permissionBridge.status())
+                "permissionSetupRequest" -> permissionBridge.request(
+                    call.argument<String>("kind") ?: "",
+                    result
+                )
+                "openAppSettings" -> result.success(permissionBridge.openAppSettings())
+
                 // ---- Phone Cleaner Bridge ----
                 "cleanerStorageOverview" -> cleanerBridge.getStorageOverview(result)
                 "cleanerPermissionStatus" -> result.success(cleanerBridge.getPermissionStatus())
@@ -241,6 +359,10 @@ class MainActivity : FlutterActivity() {
                     val items = call.argument<List<Map<String, Any?>>>("items") ?: emptyList()
                     cleanerBridge.deleteItems(items, result)
                 }
+                "cleanerTrashItems" -> {
+                    val items = call.argument<List<Map<String, Any?>>>("items") ?: emptyList()
+                    cleanerBridge.trashItems(items, result)
+                }
 
                 else -> result.notImplemented()
             }
@@ -268,6 +390,12 @@ class MainActivity : FlutterActivity() {
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
+        if (::permissionBridge.isInitialized && permissionBridge.onRequestPermissionsResult(requestCode)) {
+            return
+        }
+        if (::browserBridge.isInitialized && browserBridge.onRequestPermissionsResult(requestCode)) {
+            return
+        }
         if (::cleanerBridge.isInitialized && cleanerBridge.onRequestPermissionsResult(requestCode)) {
             return
         }

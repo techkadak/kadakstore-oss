@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'kadak_image_cache.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
@@ -11,24 +13,38 @@ class AppIconAvatar extends StatelessWidget {
   final double size;
   final String? heroTag;
 
+  /// Catalog emoji — real icon na ho toh letter ki jagah ye dikhega.
+  final String? emoji;
+
   const AppIconAvatar({
     super.key,
     required this.imageUrl,
     required this.name,
     this.size = 56,
     this.heroTag,
+    this.emoji,
   });
+
+  bool get _isSvg =>
+      imageUrl != null &&
+      imageUrl!.toLowerCase().split('?').first.endsWith('.svg');
 
   ShapeBorder _shape(AppIconShape style) {
     switch (style) {
       case AppIconShape.circle:
         return const CircleBorder();
       case AppIconShape.squircle:
-        return ContinuousRectangleBorder(borderRadius: BorderRadius.circular(size * 0.62));
+        return ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.62),
+        );
       case AppIconShape.roundedSquare:
-        return RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.24));
+        return RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.24),
+        );
       case AppIconShape.cutCorner:
-        return BeveledRectangleBorder(borderRadius: BorderRadius.circular(size * 0.22));
+        return BeveledRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.22),
+        );
     }
   }
 
@@ -52,8 +68,12 @@ class AppIconAvatar extends StatelessWidget {
                   tokens.secondary.withValues(alpha: 0.28),
                 ]
               : [
-                  tokens.primary.withValues(alpha: tokens.neoBrutalist ? 0.85 : 0.25),
-                  tokens.secondary.withValues(alpha: tokens.neoBrutalist ? 0.25 : 0.22),
+                  tokens.primary.withValues(
+                    alpha: tokens.neoBrutalist ? 0.85 : 0.25,
+                  ),
+                  tokens.secondary.withValues(
+                    alpha: tokens.neoBrutalist ? 0.25 : 0.22,
+                  ),
                 ],
         ),
         shadows: tokens.neoBrutalist
@@ -73,26 +93,40 @@ class AppIconAvatar extends StatelessWidget {
           : null,
       clipBehavior: Clip.antiAlias,
       child: (imageUrl != null && imageUrl!.isNotEmpty)
-          ? CachedNetworkImage(
-              imageUrl: imageUrl!,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              // Decode at display size (DPR-aware) instead of the full
-              // source image: less memory, no re-decode jank on rotation.
-              memCacheWidth: _cacheExtent(context),
-              memCacheHeight: _cacheExtent(context),
-              // Same-size letter placeholder while loading / on error, so
-              // the icon never flashes blank or changes size.
-              placeholder: (_, _) => _letterPlaceholder(letter, tokens),
-              errorWidget: (_, _, _) => _letterPlaceholder(letter, tokens),
-              fadeInDuration:
-                  KadakPerformance.of(context).imageFadeInDuration,
-              fadeOutDuration: const Duration(milliseconds: 80),
-              // Keep the previous icon visible until the new one is
-              // ready (gapless URL changes, e.g. after rotation/rebuild).
-              useOldImageOnUrlChange: true,
-            )
+          ? (_isSvg
+                // Kuch real official icon SVG hain (catalog ke 12) —
+                // CachedNetworkImage unhe decode nahi kar sakta.
+                ? SvgPicture.network(
+                    imageUrl!,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (_) =>
+                        _letterPlaceholder(letter, tokens),
+                  )
+                : CachedNetworkImage(
+                    cacheManager: KadakImageCacheManager.instance,
+                    imageUrl: imageUrl!,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    // Decode at display size (DPR-aware) instead of the full
+                    // source image: less memory, no re-decode jank on rotation.
+                    memCacheWidth: _cacheExtent(context),
+                    memCacheHeight: _cacheExtent(context),
+                    // Same-size letter placeholder while loading / on error, so
+                    // the icon never flashes blank or changes size.
+                    placeholder: (_, _) => _letterPlaceholder(letter, tokens),
+                    errorWidget: (_, _, _) =>
+                        _letterPlaceholder(letter, tokens),
+                    fadeInDuration: KadakPerformance.of(
+                      context,
+                    ).imageFadeInDuration,
+                    fadeOutDuration: const Duration(milliseconds: 80),
+                    // Keep the previous icon visible until the new one is
+                    // ready (gapless URL changes, e.g. after rotation/rebuild).
+                    useOldImageOnUrlChange: true,
+                  ))
           : _letterPlaceholder(letter, tokens),
     );
 
@@ -110,15 +144,16 @@ class AppIconAvatar extends StatelessWidget {
   }
 
   Widget _letterPlaceholder(String letter, KadakDesignTokens tokens) {
+    final showEmoji = emoji != null && emoji!.trim().isNotEmpty;
     return SizedBox(
       width: size,
       height: size,
       child: Center(
         child: Text(
-          letter,
+          showEmoji ? emoji!.trim() : letter,
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            fontSize: size * 0.4,
+            fontSize: size * (showEmoji ? 0.5 : 0.4),
             color: tokens.primary,
           ),
         ),

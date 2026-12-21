@@ -273,7 +273,8 @@ class GitHubApiService {
       developerName: ownerMap['login']?.toString() ?? owner,
       developerUrl: ownerMap['html_url']?.toString() ?? 'https://github.com/$owner',
       developerAvatarUrl: ownerMap['avatar_url']?.toString(),
-      iconUrl: ownerMap['avatar_url']?.toString(),
+      // Developer avatar app icon nahi hai — real icon sirf catalog se.
+      iconUrl: null,
       screenshots: media.screenshots,
       videoUrl: media.videoUrl,
       license: (spdx != null && spdx != 'NOASSERTION') ? spdx : null,
@@ -331,7 +332,8 @@ class GitHubApiService {
         developerName: ownerMap['login']?.toString() ?? '',
         developerUrl: ownerMap['html_url']?.toString() ?? '',
         developerAvatarUrl: ownerMap['avatar_url']?.toString(),
-        iconUrl: ownerMap['avatar_url']?.toString(),
+        // Developer avatar app icon nahi hai — real icon sirf catalog se.
+        iconUrl: null,
         license: (spdx != null && spdx != 'NOASSERTION') ? spdx : null,
         stars: (repo['stargazers_count'] as num?)?.toInt() ?? 0,
         forks: (repo['forks_count'] as num?)?.toInt() ?? 0,
@@ -349,7 +351,15 @@ class GitHubApiService {
     if (decoded is Map<String, dynamic>) {
       return (decoded['apps'] as List?)
               ?.whereType<Map<String, dynamic>>()
-              .map(StoreApp.fromJson)
+              .map((json) {
+                // Purane snapshot mein developer avatar hi iconUrl tha —
+                // woh galat icon hai, hata do (real icon catalog se aayega).
+                if (json['iconUrl'] != null &&
+                    json['iconUrl'] == json['developerAvatarUrl']) {
+                  json = {...json, 'iconUrl': null};
+                }
+                return StoreApp.fromJson(json);
+              })
               .toList() ??
           [];
     }

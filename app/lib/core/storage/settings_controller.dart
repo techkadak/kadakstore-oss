@@ -9,27 +9,55 @@ import '../theme/theme_models.dart';
 class AppPreferencesState {
   final ThemeStudioConfig theme;
   final bool onboardingCompleted;
+
+  /// Phase 6: pehli baar wala permission setup dekha/nipta liya gaya.
+  /// Maybe Later par bhi true — dobara zabardasti nahi dikhta,
+  /// Settings se kabhi bhi khul sakta hai.
+  final bool permissionSetupCompleted;
+
+  /// Permission pehle maangi gayi thi ya nahi — permanent-deny
+  /// pehchan ke liye (Android akela ye nahi batata).
+  final bool askedNotificationPermission;
+  final bool askedMediaPermission;
   final bool wifiOnlyDownloads;
   final int maxConcurrentDownloads;
+
+  /// Deprecated (Phase 3): SHA-256 hamesha verify hota hai jab upstream
+  /// checksum mile — switch hata diya gaya, field sirf purani pasand
+  /// padhne ke liye rakha hai.
   final bool autoVerifySha256;
   final bool autoCheckSelfUpdates;
   final bool downloadNotifications;
   final bool hapticFeedback;
   final bool showIntroAnimation;
   final bool autoCleanInstallerApks;
+
+  /// Deprecated (Phase 3): iska koi consumer kabhi bana hi nahi tha,
+  /// isliye switch hata diya gaya. Field sirf purani pasand ke liye hai.
   final bool dailyDigestNotifications;
   final bool showStartupBanners;
+
+  /// Deprecated (Phase 3): Shizuku se sirf status/permission check hota
+  /// hai, unattended install nahi — switch ki jagah asal status tile hai.
   final bool shizukuPreferred;
   final KadakPerformanceMode performanceMode;
   final String downloadMirror; // direct | ghproxy | kkgithub
   final String backendBaseUrl;
   final String rememberedEmail;
+
+  /// Update pop-up par "Baad Mein" dabaye gaye version ka tag + samay.
+  /// Wahi version 24 ghante tak dobara nahi dikhta (download_logic).
+  final String? dismissedSelfUpdateTag;
+  final int dismissedSelfUpdateAtMs;
   final bool hasGithubPat;
   final String? githubPatMasked;
 
   const AppPreferencesState({
     this.theme = const ThemeStudioConfig(),
     this.onboardingCompleted = false,
+    this.permissionSetupCompleted = false,
+    this.askedNotificationPermission = false,
+    this.askedMediaPermission = false,
     this.wifiOnlyDownloads = false,
     this.maxConcurrentDownloads = 2,
     this.autoVerifySha256 = true,
@@ -45,6 +73,8 @@ class AppPreferencesState {
     this.downloadMirror = 'direct',
     this.backendBaseUrl = AppConfig.defaultBackendUrl,
     this.rememberedEmail = '',
+    this.dismissedSelfUpdateTag,
+    this.dismissedSelfUpdateAtMs = 0,
     this.hasGithubPat = false,
     this.githubPatMasked,
   });
@@ -52,6 +82,9 @@ class AppPreferencesState {
   AppPreferencesState copyWith({
     ThemeStudioConfig? theme,
     bool? onboardingCompleted,
+    bool? permissionSetupCompleted,
+    bool? askedNotificationPermission,
+    bool? askedMediaPermission,
     bool? wifiOnlyDownloads,
     int? maxConcurrentDownloads,
     bool? autoVerifySha256,
@@ -67,29 +100,47 @@ class AppPreferencesState {
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
+    String? Function()? dismissedSelfUpdateTag,
+    int? dismissedSelfUpdateAtMs,
     bool? hasGithubPat,
     String? Function()? githubPatMasked,
   }) {
     return AppPreferencesState(
       theme: theme ?? this.theme,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      permissionSetupCompleted:
+          permissionSetupCompleted ?? this.permissionSetupCompleted,
+      askedNotificationPermission:
+          askedNotificationPermission ?? this.askedNotificationPermission,
+      askedMediaPermission: askedMediaPermission ?? this.askedMediaPermission,
       wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
-      maxConcurrentDownloads: maxConcurrentDownloads ?? this.maxConcurrentDownloads,
+      maxConcurrentDownloads:
+          maxConcurrentDownloads ?? this.maxConcurrentDownloads,
       autoVerifySha256: autoVerifySha256 ?? this.autoVerifySha256,
       autoCheckSelfUpdates: autoCheckSelfUpdates ?? this.autoCheckSelfUpdates,
-      downloadNotifications: downloadNotifications ?? this.downloadNotifications,
+      downloadNotifications:
+          downloadNotifications ?? this.downloadNotifications,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
       showIntroAnimation: showIntroAnimation ?? this.showIntroAnimation,
-      autoCleanInstallerApks: autoCleanInstallerApks ?? this.autoCleanInstallerApks,
-      dailyDigestNotifications: dailyDigestNotifications ?? this.dailyDigestNotifications,
+      autoCleanInstallerApks:
+          autoCleanInstallerApks ?? this.autoCleanInstallerApks,
+      dailyDigestNotifications:
+          dailyDigestNotifications ?? this.dailyDigestNotifications,
       showStartupBanners: showStartupBanners ?? this.showStartupBanners,
       shizukuPreferred: shizukuPreferred ?? this.shizukuPreferred,
       performanceMode: performanceMode ?? this.performanceMode,
       downloadMirror: downloadMirror ?? this.downloadMirror,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
       rememberedEmail: rememberedEmail ?? this.rememberedEmail,
+      dismissedSelfUpdateTag: dismissedSelfUpdateTag != null
+          ? dismissedSelfUpdateTag()
+          : this.dismissedSelfUpdateTag,
+      dismissedSelfUpdateAtMs:
+          dismissedSelfUpdateAtMs ?? this.dismissedSelfUpdateAtMs,
       hasGithubPat: hasGithubPat ?? this.hasGithubPat,
-      githubPatMasked: githubPatMasked != null ? githubPatMasked() : this.githubPatMasked,
+      githubPatMasked: githubPatMasked != null
+          ? githubPatMasked()
+          : this.githubPatMasked,
     );
   }
 }
@@ -114,7 +165,9 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     final themeRaw = _sp?.getString(_themeKey);
     if (themeRaw != null) {
       try {
-        theme = ThemeStudioConfig.fromJson(jsonDecode(themeRaw) as Map<String, dynamic>);
+        theme = ThemeStudioConfig.fromJson(
+          jsonDecode(themeRaw) as Map<String, dynamic>,
+        );
       } catch (_) {}
     }
 
@@ -130,8 +183,18 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     state = AppPreferencesState(
       theme: theme,
       onboardingCompleted: prefsMap['onboardingCompleted'] == true,
+      permissionSetupCompleted: prefsMap['permissionSetupCompleted'] == true,
+      askedNotificationPermission:
+          prefsMap['askedNotificationPermission'] == true,
+      askedMediaPermission: prefsMap['askedMediaPermission'] == true,
       wifiOnlyDownloads: prefsMap['wifiOnlyDownloads'] == true,
-      maxConcurrentDownloads: (prefsMap['maxConcurrentDownloads'] as num?)?.toInt() ?? 2,
+      // Phase 9 QA: kharab prefs (0/99) queue rok ya phaila sakte
+      // the — asal seema 1–3 hi hai jo Settings deta hai.
+      maxConcurrentDownloads:
+          ((prefsMap['maxConcurrentDownloads'] as num?)?.toInt() ?? 2).clamp(
+            1,
+            3,
+          ),
       autoVerifySha256: prefsMap['autoVerifySha256'] != false,
       autoCheckSelfUpdates: prefsMap['autoCheckSelfUpdates'] != false,
       downloadNotifications: prefsMap['downloadNotifications'] != false,
@@ -141,12 +204,27 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       dailyDigestNotifications: prefsMap['dailyDigestNotifications'] != false,
       showStartupBanners: prefsMap['showStartupBanners'] != false,
       shizukuPreferred: prefsMap['shizukuPreferred'] == true,
-      performanceMode: KadakPerformanceMode.fromName(prefsMap['performanceMode']?.toString()),
-      downloadMirror: prefsMap['downloadMirror']?.toString() ?? 'direct',
-      backendBaseUrl: prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
+      performanceMode: KadakPerformanceMode.fromName(
+        prefsMap['performanceMode']?.toString(),
+      ),
+      downloadMirror:
+          const {
+            'direct',
+            'ghproxy',
+            'kkgithub',
+          }.contains(prefsMap['downloadMirror']?.toString())
+          ? prefsMap['downloadMirror'].toString()
+          : 'direct',
+      backendBaseUrl:
+          prefsMap['backendBaseUrl']?.toString() ?? AppConfig.defaultBackendUrl,
       rememberedEmail: prefsMap['rememberedEmail']?.toString() ?? '',
+      dismissedSelfUpdateTag: prefsMap['dismissedSelfUpdateTag']?.toString(),
+      dismissedSelfUpdateAtMs:
+          (prefsMap['dismissedSelfUpdateAtMs'] as num?)?.toInt() ?? 0,
       hasGithubPat: pat != null && pat.isNotEmpty,
-      githubPatMasked: (pat != null && pat.length > 8) ? '${pat.substring(0, 4)}••••${pat.substring(pat.length - 4)}' : null,
+      githubPatMasked: (pat != null && pat.length > 8)
+          ? '${pat.substring(0, 4)}••••${pat.substring(pat.length - 4)}'
+          : null,
     );
   }
 
@@ -157,6 +235,9 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       _prefsKey,
       jsonEncode({
         'onboardingCompleted': state.onboardingCompleted,
+        'permissionSetupCompleted': state.permissionSetupCompleted,
+        'askedNotificationPermission': state.askedNotificationPermission,
+        'askedMediaPermission': state.askedMediaPermission,
         'wifiOnlyDownloads': state.wifiOnlyDownloads,
         'maxConcurrentDownloads': state.maxConcurrentDownloads,
         'autoVerifySha256': state.autoVerifySha256,
@@ -172,6 +253,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'downloadMirror': state.downloadMirror,
         'backendBaseUrl': state.backendBaseUrl,
         'rememberedEmail': state.rememberedEmail,
+        'dismissedSelfUpdateTag': state.dismissedSelfUpdateTag,
+        'dismissedSelfUpdateAtMs': state.dismissedSelfUpdateAtMs,
       }),
     );
   }
@@ -183,6 +266,24 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
 
   Future<void> completeOnboarding() async {
     state = state.copyWith(onboardingCompleted: true);
+    await _persistPrefs();
+  }
+
+  Future<void> completePermissionSetup() async {
+    state = state.copyWith(permissionSetupCompleted: true);
+    await _persistPrefs();
+  }
+
+  Future<void> markPermissionAsked({
+    bool notifications = false,
+    bool media = false,
+  }) async {
+    state = state.copyWith(
+      askedNotificationPermission: notifications
+          ? true
+          : state.askedNotificationPermission,
+      askedMediaPermission: media ? true : state.askedMediaPermission,
+    );
     await _persistPrefs();
   }
 
@@ -202,6 +303,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     String? downloadMirror,
     String? backendBaseUrl,
     String? rememberedEmail,
+    String? Function()? dismissedSelfUpdateTag,
+    int? dismissedSelfUpdateAtMs,
   }) async {
     state = state.copyWith(
       wifiOnlyDownloads: wifiOnlyDownloads,
@@ -219,6 +322,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       downloadMirror: downloadMirror,
       backendBaseUrl: backendBaseUrl?.trim(),
       rememberedEmail: rememberedEmail?.trim(),
+      dismissedSelfUpdateTag: dismissedSelfUpdateTag,
+      dismissedSelfUpdateAtMs: dismissedSelfUpdateAtMs,
     );
     await _persistPrefs();
   }

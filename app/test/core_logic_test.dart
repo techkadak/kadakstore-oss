@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:kadakstore_oss/core/config/app_config.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
 import 'package:kadakstore_oss/core/network/github_api_service.dart';
@@ -10,6 +11,8 @@ import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/theme/theme_presets.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   test('compareSemVer handles v prefixes and multi-digit segments', () {
     expect(compareSemVer('v1.2.10', '1.2.2'), greaterThan(0));
     expect(compareSemVer('2.0.0', 'v1.9.9'), greaterThan(0));
@@ -61,6 +64,7 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
         navBarStyle: NavBarStyle.floatingGlass,
         iconShape: AppIconShape.squircle,
         fontFamily: FontFamilyChoice.system,
+        headingFont: FontFamilyChoice.system,
         spotlightStyle: SpotlightMotionStyle.editorialDeck,
         cornerRadius: 18,
       );
@@ -242,8 +246,8 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
 
   test('Bundled promo banner assets load cleanly and social URLs are valid', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final ig = await rootBundle.load('assets/images/banner_instagram.png');
-    final yt = await rootBundle.load('assets/images/banner_youtube.png');
+    final ig = await rootBundle.load('assets/images/banner_instagram.webp');
+    final yt = await rootBundle.load('assets/images/banner_youtube.webp');
     expect(ig.lengthInBytes, greaterThan(10000));
     expect(yt.lengthInBytes, greaterThan(10000));
     expect(Uri.parse(AppConfig.instagramUrl).host, contains('instagram.com'));

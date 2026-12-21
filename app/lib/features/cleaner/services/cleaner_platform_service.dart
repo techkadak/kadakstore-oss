@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import '../models/cleaner_models.dart';
 
 class CleanerPlatformService {
-  static const MethodChannel _channel =
-      MethodChannel('com.techkadak.kadakstore/platform');
-  static const EventChannel _cleanerEvents =
-      EventChannel('com.techkadak.kadakstore/cleaner_events');
+  static const MethodChannel _channel = MethodChannel(
+    'com.techkadak.kadakstore/platform',
+  );
+  static const EventChannel _cleanerEvents = EventChannel(
+    'com.techkadak.kadakstore/cleaner_events',
+  );
 
   final LinkedHashMap<String, Uint8List> _thumbCache =
       LinkedHashMap<String, Uint8List>();
@@ -23,8 +25,9 @@ class CleanerPlatformService {
 
   Future<StorageOverview> getStorageOverview() async {
     try {
-      final res =
-          await _channel.invokeMapMethod<String, dynamic>('cleanerStorageOverview');
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'cleanerStorageOverview',
+      );
       if (res != null) return StorageOverview.fromMap(res);
     } catch (_) {}
     return const StorageOverview();
@@ -32,8 +35,9 @@ class CleanerPlatformService {
 
   Future<CleanerPermissionStatus> getPermissionStatus() async {
     try {
-      final res =
-          await _channel.invokeMapMethod<String, dynamic>('cleanerPermissionStatus');
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'cleanerPermissionStatus',
+      );
       if (res != null) return CleanerPermissionStatus.fromMap(res);
     } catch (_) {}
     return const CleanerPermissionStatus();
@@ -54,8 +58,9 @@ class CleanerPlatformService {
 
   Future<CleanerPermissionStatus> pickSafFolder() async {
     try {
-      final res =
-          await _channel.invokeMapMethod<String, dynamic>('cleanerPickSafFolder');
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'cleanerPickSafFolder',
+      );
       if (res != null) return CleanerPermissionStatus.fromMap(res);
     } catch (_) {}
     return getPermissionStatus();
@@ -109,7 +114,9 @@ class CleanerPlatformService {
   }
 
   Future<CleanerScanResult?> startFullScan() async {
-    final res = await _channel.invokeMapMethod<String, dynamic>('cleanerStartScan');
+    final res = await _channel.invokeMapMethod<String, dynamic>(
+      'cleanerStartScan',
+    );
     if (res == null) return null;
     if (res['cancelled'] == true) return null;
     return CleanerScanResult.fromMap(res);
@@ -156,10 +163,10 @@ class CleanerPlatformService {
     }
     final deleted =
         (res['deletedIds'] as List?)?.map((e) => e.toString()).toList() ??
-            const [];
+        const [];
     final failed =
         (res['failedIds'] as List?)?.map((e) => e.toString()).toList() ??
-            const [];
+        const [];
     final freed = (res['freedBytes'] as num?)?.toInt() ?? 0;
     final cancelled = res['cancelled'] == true;
     return CleanExecutionResult(
@@ -168,5 +175,41 @@ class CleanerPlatformService {
       freedBytes: freed,
       cancelled: cancelled,
     );
+  }
+
+  /// Moves MediaStore items to the Android system trash (API 30+).
+  /// Trashed ids come back in [CleanExecutionResult.deletedIds] (they
+  /// leave the scan lists) with freedBytes 0 — trash frees space only
+  /// when it empties. Non-MediaStore items fail, never delete instead.
+  Future<CleanExecutionResult> trashItems(List<CleanerFileItem> items) async {
+    if (items.isEmpty) return const CleanExecutionResult(trashed: true);
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'cleanerTrashItems',
+        {'items': items.map((e) => e.toDeletePayload()).toList()},
+      );
+      if (res == null) {
+        return CleanExecutionResult(
+          failedIds: items.map((e) => e.id).toList(),
+          trashed: true,
+        );
+      }
+      return CleanExecutionResult(
+        deletedIds:
+            (res['trashedIds'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
+        failedIds:
+            (res['failedIds'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
+        freedBytes: 0,
+        cancelled: res['cancelled'] == true,
+        trashed: true,
+      );
+    } catch (_) {
+      return CleanExecutionResult(
+        failedIds: items.map((e) => e.id).toList(),
+        trashed: true,
+      );
+    }
   }
 }

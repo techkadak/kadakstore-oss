@@ -42,6 +42,7 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
         const val REQ_SAF_TREE = 4402
         const val REQ_MEDIA_DELETE = 4403
         const val REQ_Q_RECOVERABLE_DELETE = 4404
+        const val REQ_MEDIA_TRASH = 4405
 
         private val JUNK_EXTENSIONS = setOf("tmp", "temp", "log", "bak", "old", "cache", "part", "dmp")
         private val APK_EXTENSIONS = setOf("apk", "apks", "xapk", "apkm")
@@ -58,6 +59,8 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
     private var pendingPermResult: MethodChannel.Result? = null
     private var pendingSafResult: MethodChannel.Result? = null
     private var pendingDeleteResult: MethodChannel.Result? = null
+    private var pendingTrashResult: MethodChannel.Result? = null
+    private var pendingTrashTargets: List<DeleteTarget> = emptyList()
 
     private data class DeleteTarget(
         val id: String,
@@ -451,6 +454,35 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                 return true
             }
 
+            REQ_MEDIA_TRASH -> {
+                val res = pendingTrashResult
+                pendingTrashResult = null
+                val trashed = arrayListOf<String>()
+                val failed = arrayListOf<String>()
+                if (resultCode == Activity.RESULT_OK) {
+                    for (t in pendingTrashTargets) {
+                        if (isUriTrashed(Uri.parse(t.uriString))) {
+                            trashed.add(t.id)
+                        } else {
+                            failed.add(t.id)
+                        }
+                    }
+                } else {
+                    failed.addAll(pendingTrashTargets.map { it.id })
+                }
+                pendingTrashTargets = emptyList()
+                failed.addAll(pendingTrashUnsupportedIds)
+                pendingTrashUnsupportedIds = emptyList()
+                res?.success(
+                    mapOf(
+                        "trashedIds" to trashed,
+                        "failedIds" to failed,
+                        "cancelled" to (resultCode != Activity.RESULT_OK)
+                    )
+                )
+                return true
+            }
+
             REQ_Q_RECOVERABLE_DELETE -> {
                 if (resultCode == Activity.RESULT_OK && pendingQTargets.isNotEmpty()) {
                     val done = pendingQTargets.removeAt(0)
@@ -686,8 +718,9 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                             junkItems.add(rec.toMap("Temp / Residual File"))
                         }
                         ext in APK_EXTENSIONS -> {
+                            // APKs are user files: APK Finder only, never
+                            // junk (junk gets pre-selected for cleanup).
                             allApks.add(rec.toMap("APK Installer"))
-                            junkItems.add(rec.toMap("Residual APK Installer"))
                         }
                         ext in DOC_EXTENSIONS -> allDocuments.add(rec)
                         rec.bucketName.contains("download", ignoreCase = true) -> allDownloads.add(rec)
@@ -695,8 +728,9 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                     reportProgress(0, "junk", "Scanning authorized folders", 0.75, rec.name)
                 },
                 onEmptyFolder = { folderRec ->
+                    // Only in emptyFolders; the junk screen merges both
+                    // lists, so adding it to junk too listed it twice.
                     emptyFolders.add(folderRec.toMap("Empty Directory"))
-                    junkItems.add(folderRec.toMap("Empty Folder"))
                 }
             )
         }
@@ -822,8 +856,10 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
 
         reportProgress(7, "apk_files", "Scan completed", 1.0, "Ready")
 
+        // Exact photo duplicates live in exactDuplicatePhotoGroups only.
+        // Including them here too double-counted every photo group in
+        // the Duplicate Files module and the recommended-cleanup total.
         val allDuplicateFileGroups = arrayListOf<Map<String, Any?>>()
-        allDuplicateFileGroups.addAll(exactDuplicatePhotoGroups)
         allDuplicateFileGroups.addAll(duplicateVideoGroups)
         allDuplicateFileGroups.addAll(duplicateAudioGroups)
         allDuplicateFileGroups.addAll(duplicateDocGroups)
@@ -1059,7 +1095,6 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                     if (cat == "document") outDocs.add(rec)
                     if (cat == "apk") {
                         outApks.add(rec.toMap("Downloaded APK"))
-                        outJunk.add(rec.toMap("Installer APK in Downloads"))
                     }
                     if (ext in JUNK_EXTENSIONS) {
                         outJunk.add(rec.toMap("Temp Download"))
@@ -1236,9 +1271,9 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                 val buf = ByteArray(16384)
                 var read = input.read(buf)
                 var totalRead = 0L
-                // Cap stream hash for huge videos to fast deterministic sample (first 4MB + size)
-                val maxHashBytes = if (rec.sizeBytes > 12L * 1024L * 1024L) 4L * 1024L * 1024L else rec.sizeBytes
-                while (read != -1 && totalRead < maxHashBytes) {
+                // Full-file SHA-256: a sampled hash must never be sold
+                // as "exact duplicate" for large videos.
+                while (read != -1) {
                     if (cancelFlag.get()) return null
                     md.update(buf, 0, read)
                     totalRead += read
@@ -1500,6 +1535,92 @@ class CleanerBridge(private val activity: Activity) : EventChannel.StreamHandler
                 mainHandler.post { processNextQDelete() }
             }
         }.start()
+    }
+
+    /**
+     * Moves MediaStore items to the Android system trash (API 30+,
+     * MediaStore.createTrashRequest): recoverable from the system
+     * Files/Gallery trash for ~30 days, and space is NOT freed until
+     * the trash empties — the Dart side says so honestly. SAF and
+     * app-private files have no system trash and are reported failed
+     * here, never silently deleted instead.
+     */
+    fun trashItems(rawItems: List<Map<String, Any?>>, result: MethodChannel.Result) {
+        if (pendingTrashResult != null || pendingDeleteResult != null) {
+            result.error("BUSY", "Another delete/trash operation is active", null)
+            return
+        }
+        val targets = rawItems.mapNotNull { m ->
+            val id = m["id"]?.toString() ?: return@mapNotNull null
+            DeleteTarget(
+                id,
+                m["uri"]?.toString() ?: "",
+                m["path"]?.toString(),
+                m["source"]?.toString() ?: "media",
+                (m["sizeBytes"] as? Number)?.toLong() ?: 0L,
+                m["category"]?.toString() == "folder"
+            )
+        }
+        val mediaTargets = targets.filter { it.source == "media" && !it.isFolder }
+        val unsupported = targets.filter { it !in mediaTargets }.map { it.id }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || mediaTargets.isEmpty()) {
+            result.success(
+                mapOf(
+                    "trashedIds" to emptyList<String>(),
+                    "failedIds" to targets.map { it.id },
+                    "cancelled" to false
+                )
+            )
+            return
+        }
+        pendingTrashResult = result
+        pendingTrashTargets = mediaTargets
+        pendingTrashUnsupportedIds = unsupported
+        try {
+            val pi = MediaStore.createTrashRequest(
+                activity.contentResolver,
+                mediaTargets.map { Uri.parse(it.uriString) },
+                true
+            )
+            activity.startIntentSenderForResult(
+                pi.intentSender,
+                REQ_MEDIA_TRASH,
+                null,
+                0,
+                0,
+                0
+            )
+        } catch (_: Exception) {
+            pendingTrashResult = null
+            pendingTrashTargets = emptyList()
+            pendingTrashUnsupportedIds = emptyList()
+            result.success(
+                mapOf(
+                    "trashedIds" to emptyList<String>(),
+                    "failedIds" to targets.map { it.id },
+                    "cancelled" to false
+                )
+            )
+        }
+    }
+
+    private var pendingTrashUnsupportedIds: List<String> = emptyList()
+
+    private fun isUriTrashed(uri: Uri): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return try {
+            activity.contentResolver.query(
+                uri,
+                arrayOf(MediaStore.MediaColumns.IS_TRASHED),
+                null,
+                null,
+                null
+            )?.use { c ->
+                c.moveToFirst() && c.getInt(0) == 1
+            } ?: false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun processNextQDelete() {

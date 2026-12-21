@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'premium_design.dart';
 
 enum ThemePresetId {
   liquidGlass('Liquid Glass', 'Translucent liquid layers & ambient light'),
@@ -12,7 +13,7 @@ enum ThemePresetId {
   midnightPurple('Midnight Purple', 'Deep ultraviolet obsidian & orchid glow'),
   aurora('Aurora', 'Northern-lights teal & violet gradient mesh'),
   minimalBw('Minimal Black & White', 'Pure monochrome high-contrast focus'),
-  premiumDynamic('Premium Dynamic', 'Time-adaptive horizon tones & sheen'),
+  premiumDynamic('Dynamic Horizon', 'Time-adaptive horizon tones & sheen'),
   neoBrutalistLime('Neo-Brutalist Lime', 'Cream cards, 2px ink borders & neon lime pop'),
   retroFolderBento('Retro Folder Bento', 'Folder-tab cards, hard shadows & vibrant icons'),
   bauhausDotted('Bauhaus Dotted Studio', 'Mustard dotted canvas & sharp studio pills'),
@@ -41,7 +42,7 @@ enum ThemePresetId {
   // presets persist by name, existing indices/order must never shift.
   kadakVideo('KadakPlay', 'Video-first feed — bade thumbnails, chips aur Shorts-style rail'),
   kadakCinema('KadakCinema', 'Cinematic black, bada hero banner aur poster rails'),
-  kadakTvPremium('KadakTV', 'Minimal premium TV — spacious hero, elegant type');
+  kadakTvPremium('KadakTV', 'Minimal TV — spacious hero, elegant type');
 
   final String label;
   final String description;
@@ -102,7 +103,7 @@ enum AnimationIntensity {
 }
 
 enum FontFamilyChoice {
-  spaceGrotesk('Space Grotesk', 'Techy • Default Kadak feel'),
+  spaceGrotesk('Space Grotesk', 'Techy • Kadak feel'),
   inter('Inter', 'Clean • Modern UI'),
   poppins('Poppins', 'Round • Friendly'),
   montserrat('Montserrat', 'Bold • Poster style'),
@@ -114,7 +115,7 @@ enum FontFamilyChoice {
   ubuntu('Ubuntu', 'Friendly • Distinct'),
   oswald('Oswald', 'Condensed • Sporty'),
   bebasNeue('Bebas Neue', 'Tall • Cinematic'),
-  playfairDisplay('Playfair Display', 'Serif • Premium'),
+  playfairDisplay('Playfair Display', 'Serif • Elegant'),
   orbitron('Orbitron', 'Futuristic • Sci-fi'),
   rajdhani('Rajdhani', 'Desi tech • Sharp'),
   exo2('Exo 2', 'Gaming • Geometric'),
@@ -123,7 +124,7 @@ enum FontFamilyChoice {
   rubik('Rubik', 'Rounded corners'),
   sora('Sora', 'Crypto • Futuristic'),
   outfit('Outfit', 'Geometric • Fresh'),
-  plusJakartaSans('Plus Jakarta Sans', 'Premium UI'),
+  plusJakartaSans('Plus Jakarta Sans', 'Modern UI'),
   lexend('Lexend', 'Easy reading'),
   comfortaa('Comfortaa', 'Soft • Bubbly'),
   quicksand('Quicksand', 'Light • Playful'),
@@ -247,6 +248,20 @@ class ThemeStudioConfig {
   final bool enableCardSwipes;
   final bool zenMinimalDetails;
   final NavBadgeStyle navBadgeStyle;
+  // Premium update (2026-12-21): 9 colour themes + 9 anime themes,
+  // nav/headline designs and animation speed — all in Settings.
+  final PremiumColorTheme premiumColorTheme;
+  final AnimeTheme? animeTheme;
+  final NavDesign navDesign;
+  final HeadlineDesign headlineDesign;
+  final AnimationSpeed animationSpeed;
+  final FontFamilyChoice headingFont;
+  // Phase 7 animation settings: global style (button/card dabane aur
+  // pop-up khulne ka andaaz), effect area, aur band kiye gaye style.
+  // Default sab chalu + Expressive intensity — zabardast, halka nahi.
+  final PremiumAnimationStyle globalAnimationStyle;
+  final AnimationEffectArea animationArea;
+  final Set<PremiumAnimationStyle> disabledAnimationStyles;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
@@ -258,9 +273,9 @@ class ThemeStudioConfig {
     this.cardAppearance = CardAppearance.outlined,
     this.navBarStyle = NavBarStyle.neonRail,
     this.iconShape = AppIconShape.squircle,
-    this.animationIntensity = AnimationIntensity.balanced,
+    this.animationIntensity = AnimationIntensity.expressive,
     this.cornerRadius = 20.0,
-    this.fontFamily = FontFamilyChoice.spaceGrotesk,
+    this.fontFamily = FontFamilyChoice.inter,
     this.spotlightStyle = SpotlightMotionStyle.cinema3d,
     this.homeLayout = HomeLayoutStyle.detailedList,
     this.canvasEffect = CanvasEffectStyle.glowOrbs,
@@ -283,6 +298,15 @@ class ThemeStudioConfig {
     this.enableCardSwipes = true,
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
+    this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.animeTheme,
+    this.navDesign = NavDesign.floatingPill,
+    this.headlineDesign = HeadlineDesign.classicMarquee,
+    this.animationSpeed = AnimationSpeed.normal,
+    this.headingFont = FontFamilyChoice.sora,
+    this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
+    this.animationArea = AnimationEffectArea.everywhere,
+    this.disabledAnimationStyles = const {},
   });
 
   ThemeStudioConfig copyWith({
@@ -320,6 +344,15 @@ class ThemeStudioConfig {
     bool? enableCardSwipes,
     bool? zenMinimalDetails,
     NavBadgeStyle? navBadgeStyle,
+    PremiumColorTheme? premiumColorTheme,
+    AnimeTheme? Function()? animeTheme,
+    NavDesign? navDesign,
+    HeadlineDesign? headlineDesign,
+    AnimationSpeed? animationSpeed,
+    FontFamilyChoice? headingFont,
+    PremiumAnimationStyle? globalAnimationStyle,
+    AnimationEffectArea? animationArea,
+    Set<PremiumAnimationStyle>? disabledAnimationStyles,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -356,6 +389,16 @@ class ThemeStudioConfig {
       enableCardSwipes: enableCardSwipes ?? this.enableCardSwipes,
       zenMinimalDetails: zenMinimalDetails ?? this.zenMinimalDetails,
       navBadgeStyle: navBadgeStyle ?? this.navBadgeStyle,
+      premiumColorTheme: premiumColorTheme ?? this.premiumColorTheme,
+      animeTheme: animeTheme != null ? animeTheme() : this.animeTheme,
+      navDesign: navDesign ?? this.navDesign,
+      headlineDesign: headlineDesign ?? this.headlineDesign,
+      animationSpeed: animationSpeed ?? this.animationSpeed,
+      headingFont: headingFont ?? this.headingFont,
+      globalAnimationStyle: globalAnimationStyle ?? this.globalAnimationStyle,
+      animationArea: animationArea ?? this.animationArea,
+      disabledAnimationStyles:
+          disabledAnimationStyles ?? this.disabledAnimationStyles,
     );
   }
 
@@ -394,6 +437,16 @@ class ThemeStudioConfig {
         'enableCardSwipes': enableCardSwipes,
         'zenMinimalDetails': zenMinimalDetails,
         'navBadgeStyle': navBadgeStyle.name,
+        'premiumColorTheme': premiumColorTheme.name,
+        'animeTheme': animeTheme?.name,
+        'navDesign': navDesign.name,
+        'headlineDesign': headlineDesign.name,
+        'animationSpeed': animationSpeed.name,
+        'headingFont': headingFont.name,
+        'globalAnimationStyle': globalAnimationStyle.name,
+        'animationArea': animationArea.name,
+        'disabledAnimationStyles':
+            disabledAnimationStyles.map((e) => e.name).toList(),
       };
 
   String toShareCode() {
@@ -420,8 +473,10 @@ class ThemeStudioConfig {
       return values.firstWhere((e) => e.name == raw, orElse: () => fallback);
     }
 
+    final legacyPreset =
+        byName(ThemePresetId.values, json['preset']?.toString(), ThemePresetId.techKadak);
     return ThemeStudioConfig(
-      preset: byName(ThemePresetId.values, json['preset']?.toString(), ThemePresetId.techKadak),
+      preset: legacyPreset,
       themeMode: byName(ThemeModeChoice.values, json['themeMode']?.toString(), ThemeModeChoice.dark),
       customPrimaryArgb: (json['customPrimaryArgb'] as num?)?.toInt(),
       customSecondaryArgb: (json['customSecondaryArgb'] as num?)?.toInt(),
@@ -441,7 +496,7 @@ class ThemeStudioConfig {
       cardDescriptionLines: ((json['cardDescriptionLines'] as num?)?.toInt() ?? 2).clamp(1, 3),
       pageTransition: byName(PageTransitionStyle.values, json['pageTransition']?.toString(), PageTransitionStyle.slideMotion),
       showNavLabels: json['showNavLabels'] != false,
-      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(0, 6),
+      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(0, 7),
       customGreetingName: json['customGreetingName']?.toString() ?? '',
       compactHeader: json['compactHeader'] == true,
       buttonChipShape: byName(ButtonChipShape.values, json['buttonChipShape']?.toString(), ButtonChipShape.pill),
@@ -455,6 +510,25 @@ class ThemeStudioConfig {
       enableCardSwipes: json['enableCardSwipes'] != false,
       zenMinimalDetails: json['zenMinimalDetails'] == true,
       navBadgeStyle: byName(NavBadgeStyle.values, json['navBadgeStyle']?.toString(), NavBadgeStyle.counterPill),
+      // Purani pasand migration: premium theme saved na ho toh purane
+      // preset ke sabse paas wala premium colour theme lagega.
+      premiumColorTheme: byName(PremiumColorTheme.values,
+          json['premiumColorTheme']?.toString(), premiumThemeForLegacyPreset(legacyPreset)),
+      animeTheme: json['animeTheme'] == null
+          ? null
+          : byName(AnimeTheme.values, json['animeTheme']?.toString(), AnimeTheme.silverJersey),
+      navDesign: byName(NavDesign.values, json['navDesign']?.toString(), NavDesign.floatingPill),
+      headlineDesign: byName(HeadlineDesign.values, json['headlineDesign']?.toString(), HeadlineDesign.classicMarquee),
+      animationSpeed: byName(AnimationSpeed.values, json['animationSpeed']?.toString(), AnimationSpeed.normal),
+      headingFont: byName(FontFamilyChoice.values, json['headingFont']?.toString(), FontFamilyChoice.sora),
+      globalAnimationStyle: byName(PremiumAnimationStyle.values,
+          json['globalAnimationStyle']?.toString(), PremiumAnimationStyle.elasticBounce),
+      animationArea: byName(AnimationEffectArea.values,
+          json['animationArea']?.toString(), AnimationEffectArea.everywhere),
+      disabledAnimationStyles: {
+        for (final raw in (json['disabledAnimationStyles'] as List? ?? const []))
+          ...PremiumAnimationStyle.values.where((e) => e.name == raw.toString()),
+      },
     );
   }
 }

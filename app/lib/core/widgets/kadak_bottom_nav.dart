@@ -7,7 +7,9 @@ import '../responsive/kadak_breakpoints.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../responsive/kadak_responsive_tokens.dart';
 import '../theme/kadak_theme.dart';
+import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
+import 'kadak_animation_styles.dart';
 
 class KadakNavDestination {
   final IconData icon;
@@ -23,14 +25,16 @@ class KadakNavDestination {
   });
 }
 
-/// Floating pill bottom navigation (portrait phones).
+/// Phase 4 bottom navigation: 5 tab (Apps, Categories, Browser beech
+/// ubhra, Cleaner, More) aur 6 selectable design — Liquid Glass, Neon
+/// Dock, Anime Card, Minimal Line, Floating Pill (default), Rounded
+/// Icon. Design Settings se badalta hai ([KadakDesignTokens.navDesign])
+/// aur turant laagu hota hai; rang hamesha premium theme tokens se aate
+/// hain, isliye har theme mein nav ka andaaz alag dikhta hai.
 ///
-/// Phase A: fits 7 tabs + menu button on a 320dp phone (compact metrics,
-/// exact slot-width math instead of flex ratios that truncated the active
-/// label), honors the theme's showNavLabels / navBadgeStyle settings, and
-/// only pays for backdrop blur when the performance mode allows it.
-/// Landscape/expanded windows use [KadakNavigationRail] instead — the
-/// shell picks via `KadakBreakpoints.navTypeForSize`.
+/// Generic rakha hai: 5 se zyada destinations par sirf active label
+/// dikhta hai (purane responsive tests / rail ke liye), 5 ya kam par
+/// saare label. Beech wala tab sirf 5-tab layout mein ubhra hota hai.
 class KadakBottomNav extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
@@ -38,6 +42,9 @@ class KadakBottomNav extends StatefulWidget {
   final bool enableHaptics;
   final bool menuOpen;
   final VoidCallback? onMenuToggle;
+
+  /// Settings preview / tests ke liye design override; null = tokens.
+  final NavDesign? designOverride;
 
   const KadakBottomNav({
     super.key,
@@ -47,6 +54,7 @@ class KadakBottomNav extends StatefulWidget {
     this.enableHaptics = true,
     this.menuOpen = false,
     this.onMenuToggle,
+    this.designOverride,
   });
 
   @override
@@ -54,65 +62,100 @@ class KadakBottomNav extends StatefulWidget {
 }
 
 class _KadakBottomNavState extends State<KadakBottomNav> {
-  /// Finger x (in tab-row coordinates) while hold-dragging, null idle.
-  double? _dragX;
-  int? _previewIndex;
+  int? _dragPreview;
+
+  int get _count => widget.destinations.length;
+  int get _raisedIndex => _count == 5 ? 2 : -1;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final enableHaptics = widget.enableHaptics;
-    final menuOpen = widget.menuOpen;
-    final onMenuToggle = widget.onMenuToggle;
+    final design = widget.designOverride ?? tokens.navDesign;
+    final current = _count == 0 ? 0 : widget.currentIndex.clamp(0, _count - 1);
+    final preview = _dragPreview ?? current;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final compact = width < KadakNavMetrics.compactNavMaxWidth;
-        final isFlat = tokens.navBarStyle == NavBarStyle.minimalFlat;
-        final height = KadakNavMetrics.bottomNavHeightFor(width);
-        final sidePadding = KadakNavMetrics.bottomNavSidePaddingFor(width);
+        final sidePadding = switch (design) {
+          NavDesign.minimalLine => 0.0,
+          NavDesign.roundedIcon => 10.0,
+          _ => KadakNavMetrics.bottomNavSidePaddingFor(width),
+        };
+        final bottomMargin = switch (design) {
+          NavDesign.minimalLine => 0.0,
+          _ => KadakNavMetrics.bottomNavMarginFor(width),
+        };
         final menuSize = KadakNavMetrics.menuButtonSizeFor(width);
         final menuGap = KadakNavMetrics.menuButtonGapFor(width);
-        final pillWidth =
+        final barWidth =
             width -
             sidePadding * 2 -
-            (onMenuToggle != null ? menuSize + menuGap : 0);
-        // Subtract container padding (6*2) and border (both sides) so
-        // tab slots sum exactly to the available inner width.
-        final borderWidth = tokens.neoBrutalist
-            ? 2.0
-            : (tokens.navBarStyle == NavBarStyle.neonRail
-                ? 1.4
-                : tokens.borderThickness);
-        final innerWidth =
-            math.max(0.0, pillWidth - 12 - borderWidth * 2);
+            (widget.onMenuToggle != null ? menuSize + menuGap : 0);
+        final barHeight = design == NavDesign.roundedIcon
+            ? 86.0
+            : KadakNavMetrics.bottomNavHeightFor(width);
+        // Ubhre beech wale tab ke liye upar jagah, taaki woh bar se
+        // bahar nikle par screen se kate nahi.
+        final topRoom =
+            _raisedIndex >= 0 &&
+                design != NavDesign.minimalLine &&
+                design != NavDesign.roundedIcon
+            ? 16.0
+            : 0.0;
 
-        final dockBar = Container(
-          height: height,
-          padding: const EdgeInsets.all(6),
-          decoration: _navDecoration(context, tokens),
-          child: _buildTabRow(context, tokens, innerWidth, compact),
+        Widget bar = SizedBox(
+          height: barHeight + topRoom,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: topRoom,
+                height: barHeight,
+                child: _barBackground(context, tokens, design),
+              ),
+              Positioned.fill(
+                child: Padding(
+                  padding: EdgeInsets.only(top: topRoom),
+                  child: _tabRow(
+                    context,
+                    tokens,
+                    design,
+                    barWidth: barWidth,
+                    barHeight: barHeight,
+                    compact: compact,
+                    current: current,
+                    preview: preview,
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
 
-        final radius = _navRadius(tokens);
-        final blurSigma = isFlat || tokens.neoBrutalist
-            ? 0.0
-            : KadakPerformance.of(context).blurSigmaFor(18);
-        Widget pill = dockBar;
+        final blurSigma = switch (design) {
+          NavDesign.liquidGlass => KadakPerformance.of(
+            context,
+          ).blurSigmaFor(20),
+          NavDesign.floatingPill => KadakPerformance.of(
+            context,
+          ).blurSigmaFor(16),
+          NavDesign.animeCard => KadakPerformance.of(context).blurSigmaFor(12),
+          _ => 0.0,
+        };
         if (blurSigma > 0.5) {
-          pill = ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
+          bar = ClipRRect(
+            borderRadius: BorderRadius.circular(_radiusFor(design)),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-              child: dockBar,
+              child: bar,
             ),
           );
-        }
-
-        if (isFlat && onMenuToggle == null) {
-          return SafeArea(top: false, child: pill);
         }
 
         return SafeArea(
@@ -122,18 +165,19 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
               sidePadding,
               0,
               sidePadding,
-              KadakNavMetrics.bottomNavMarginFor(width),
+              bottomMargin,
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: pill),
-                if (onMenuToggle != null) ...[
+                Expanded(child: bar),
+                if (widget.onMenuToggle != null) ...[
                   SizedBox(width: menuGap),
                   _MenuButton(
                     size: menuSize,
-                    menuOpen: menuOpen,
-                    enableHaptics: enableHaptics,
-                    onTap: onMenuToggle,
+                    menuOpen: widget.menuOpen,
+                    enableHaptics: widget.enableHaptics,
+                    onTap: widget.onMenuToggle!,
                   ),
                 ],
               ],
@@ -144,120 +188,198 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
     );
   }
 
-  /// Exact slot widths so the active label always fits: inactive tabs get
-  /// a fixed icon-only slot, the active tab expands to icon + label
-  /// (auto-adjust pill). Wide windows keep the same behaviour and centre
-  /// the slots instead of showing every label.
-  Widget _buildTabRow(
+  double _radiusFor(NavDesign design) => switch (design) {
+    NavDesign.liquidGlass => 999,
+    NavDesign.neonDock => 18,
+    NavDesign.animeCard => 30,
+    NavDesign.minimalLine => 0,
+    NavDesign.floatingPill => 999,
+    NavDesign.roundedIcon => 24,
+  };
+
+  Widget _barBackground(
     BuildContext context,
     KadakDesignTokens tokens,
-    double innerWidth,
-    bool compact,
+    NavDesign design,
   ) {
-    final count = widget.destinations.length;
-    final showLabels = tokens.showNavLabels;
-    final double inactiveWidth;
-    final double activeWidth;
-    if (count <= 1) {
-      inactiveWidth = innerWidth;
-      activeWidth = innerWidth;
-    } else {
-      final desiredActive = showLabels ? 124.0 : 52.0;
-      inactiveWidth = ((innerWidth - desiredActive) / (count - 1)).clamp(
-        23.0,
-        38.0,
-      );
-      // Cap must leave room for chip + gap + the longest label
-      // ('Downloads'/'Discover') + dot inside the slot padding,
-      // otherwise the active Row overflows on wide windows.
-      activeWidth = math.min(
-        innerWidth - inactiveWidth * (count - 1),
-        showLabels ? 168.0 : 64.0,
-      );
+    final isLight = tokens.premiumColorTheme.isLight;
+    switch (design) {
+      case NavDesign.liquidGlass:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                tokens.surface.withValues(alpha: isLight ? 0.82 : 0.55),
+                tokens.secondary.withValues(alpha: 0.22),
+                tokens.surface.withValues(alpha: isLight ? 0.88 : 0.62),
+              ],
+            ),
+            border: Border.all(
+              color: (isLight ? tokens.primary : Colors.white).withValues(
+                alpha: 0.38,
+              ),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: tokens.primary.withValues(alpha: 0.22),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+        );
+      case NavDesign.neonDock:
+        return DecoratedBox(
+          decoration: ShapeDecoration(
+            color: tokens.surface.withValues(alpha: 0.96),
+            shape: BeveledRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: tokens.primary.withValues(alpha: 0.85),
+                width: 1.5,
+              ),
+            ),
+            shadows: tokens.useGlow
+                ? [
+                    BoxShadow(
+                      color: tokens.primary.withValues(alpha: 0.38),
+                      blurRadius: 20,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+        );
+      case NavDesign.animeCard:
+        // Leher-daar upar kinara, theme gradient card.
+        return CustomPaint(
+          painter: _AnimeWavePainter(
+            fill: tokens.surface.withValues(alpha: 0.94),
+            gradientColors: [
+              tokens.secondary.withValues(alpha: 0.42),
+              tokens.surface.withValues(alpha: 0.94),
+              tokens.primary.withValues(alpha: 0.20),
+            ],
+            border: tokens.primary.withValues(alpha: 0.65),
+          ),
+        );
+      case NavDesign.minimalLine:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.surface.withValues(alpha: 0.98),
+            border: Border(top: BorderSide(color: tokens.border, width: 1)),
+          ),
+        );
+      case NavDesign.floatingPill:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: tokens.surface.withValues(alpha: isLight ? 0.96 : 0.88),
+            border: Border.all(
+              color: tokens.primary.withValues(alpha: 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.32),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
+              ),
+              if (tokens.useGlow)
+                BoxShadow(
+                  color: tokens.primary.withValues(alpha: 0.24),
+                  blurRadius: 22,
+                  offset: const Offset(0, 4),
+                ),
+            ],
+          ),
+        );
+      case NavDesign.roundedIcon:
+        // Har tab ka apna box hai; bar khud transparent.
+        return const SizedBox.expand();
     }
+  }
 
-    final widths = List.generate(
-      count,
-      (i) => i == widget.currentIndex ? activeWidth : inactiveWidth,
-    );
-    final totalWidth = widths.fold<double>(0, (sum, w) => sum + w);
-    final startOffset = math.max(0.0, (innerWidth - totalWidth) / 2);
-    final centers = <double>[];
-    var acc = startOffset;
-    for (final w in widths) {
-      centers.add(acc + w / 2);
-      acc += w;
-    }
-    int nearest(double x) {
-      var best = 0;
-      var bestDist = double.infinity;
-      for (var i = 0; i < centers.length; i++) {
-        final d = (centers[i] - x).abs();
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
-        }
-      }
-      return best;
-    }
+  Widget _tabRow(
+    BuildContext context,
+    KadakDesignTokens tokens,
+    NavDesign design, {
+    required double barWidth,
+    required double barHeight,
+    required bool compact,
+    required int current,
+    required int preview,
+  }) {
+    final slotWidth = _count == 0 ? barWidth : barWidth / _count;
+    final showAllLabels = tokens.showNavLabels && _count <= 5;
+    final indicatorIndex = preview;
 
-    final dragging = _dragX != null;
-    final preview = _previewIndex ?? widget.currentIndex;
-    final dropletCenter = dragging
-        ? _dragX!.clamp(centers.first, centers.last)
-        : centers[widget.currentIndex];
-    final dropletWidth = dragging ? 56.0 : widths[widget.currentIndex];
-
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: (details) {
-        setState(() {
-          _dragX = details.localPosition.dx;
-          _previewIndex = nearest(details.localPosition.dx);
-        });
-        if (widget.enableHaptics) HapticFeedback.selectionClick();
-      },
-      onHorizontalDragUpdate: (details) {
-        final idx = nearest(details.localPosition.dx);
-        if (idx != _previewIndex && widget.enableHaptics) {
-          HapticFeedback.selectionClick();
-        }
-        setState(() {
-          _dragX = details.localPosition.dx;
-          _previewIndex = idx;
-        });
-      },
-      onHorizontalDragEnd: (_) {
-        final target = _previewIndex;
-        setState(() {
-          _dragX = null;
-          _previewIndex = null;
-        });
-        if (target != null && target != widget.currentIndex) {
-          widget.onSelect(target);
-        }
-      },
-      onHorizontalDragCancel: () {
-        setState(() {
-          _dragX = null;
-          _previewIndex = null;
-        });
-      },
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Liquid droplet indicator: follows the finger while
-          // hold-dragging (magnified), settles on the active tab.
-          AnimatedPositioned(
-            duration: dragging
-                ? const Duration(milliseconds: 60)
-                : tokens.motionDuration(320),
+    Widget indicator() {
+      final dur = tokens.motionDuration(340);
+      switch (design) {
+        case NavDesign.minimalLine:
+          return AnimatedPositioned(
+            duration: dur,
             curve: Curves.easeOutCubic,
-            left: dropletCenter - dropletWidth / 2,
-            top: dragging ? -4 : 0,
-            bottom: dragging ? -4 : 0,
+            left: slotWidth * indicatorIndex + slotWidth * 0.28,
+            width: slotWidth * 0.44,
+            bottom: 4,
+            height: 3,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: tokens.primary,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: tokens.useGlow
+                    ? [
+                        BoxShadow(
+                          color: tokens.primary.withValues(alpha: 0.7),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          );
+        case NavDesign.roundedIcon:
+          return const SizedBox.shrink();
+        case NavDesign.neonDock:
+          return AnimatedPositioned(
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            left: slotWidth * indicatorIndex + 5,
+            width: math.max(0, slotWidth - 10),
+            top: 6,
+            bottom: 6,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: tokens.primary.withValues(alpha: 0.18),
+                shape: BeveledRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: tokens.primary, width: 1.3),
+                ),
+              ),
+            ),
+          );
+        case NavDesign.liquidGlass:
+        case NavDesign.animeCard:
+        case NavDesign.floatingPill:
+          // Liquid droplet / pill jo chune tab ke peeche sarakta hai.
+          final dropletWidth = math.min(slotWidth - 8, 84.0);
+          return AnimatedPositioned(
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            left: slotWidth * indicatorIndex + (slotWidth - dropletWidth) / 2,
             width: dropletWidth,
-            child: IgnorePointer(
+            top: 6,
+            bottom: 6,
+            // Phase 7 Liquid Morph: pill naye tab par fluid squash
+            // ke saath sarakta hai.
+            child: LiquidMorph(
+              trigger: indicatorIndex,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
@@ -265,63 +387,132 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      tokens.primary.withValues(alpha: dragging ? 0.34 : 0.20),
-                      tokens.secondary.withValues(alpha: dragging ? 0.22 : 0.10),
+                      tokens.primary.withValues(alpha: 0.30),
+                      tokens.secondary.withValues(alpha: 0.20),
                     ],
                   ),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: dragging ? 0.55 : 0.28),
+                    color: tokens.primary.withValues(alpha: 0.55),
                     width: 1.1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: tokens.primary.withValues(alpha: dragging ? 0.38 : 0.18),
-                      blurRadius: dragging ? 20 : 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  boxShadow: tokens.useGlow
+                      ? [
+                          BoxShadow(
+                            color: tokens.primary.withValues(alpha: 0.30),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: startOffset,
-            top: 0,
-            bottom: 0,
-            width: totalWidth,
-            child: Row(
-              children: List.generate(count, (i) {
-                final dest = widget.destinations[i];
-                final active =
-                    dragging ? i == preview : i == widget.currentIndex;
-                return Transform.scale(
-                  scale: dragging && i == preview ? 1.14 : 1.0,
-                  child: _NavTab(
-                    destination: dest,
-                    active: active,
-                    width: widths[i],
-                    compact: compact,
-                    showLabel: active && showLabels,
-                    labelBelowIcon: false,
-                    enableHaptics: widget.enableHaptics,
-                    onTap: () => widget.onSelect(i),
-                  ),
-                );
-              }),
-            ),
+          );
+      }
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (d) => _dragTo(d.localPosition.dx, slotWidth),
+      onHorizontalDragUpdate: (d) => _dragTo(d.localPosition.dx, slotWidth),
+      onHorizontalDragEnd: (_) {
+        final target = _dragPreview;
+        setState(() => _dragPreview = null);
+        if (target != null && target != current) widget.onSelect(target);
+      },
+      onHorizontalDragCancel: () => setState(() => _dragPreview = null),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          indicator(),
+          Row(
+            children: List.generate(_count, (i) {
+              final dest = widget.destinations[i];
+              final active = i == preview;
+              return Expanded(
+                child: _NavTab(
+                  destination: dest,
+                  active: active,
+                  raised: i == _raisedIndex,
+                  design: design,
+                  compact: compact,
+                  showLabel: showAllLabels || (tokens.showNavLabels && active),
+                  enableHaptics: widget.enableHaptics,
+                  onTap: () => widget.onSelect(i),
+                ),
+              );
+            }),
           ),
         ],
       ),
     );
   }
+
+  void _dragTo(double x, double slotWidth) {
+    if (slotWidth <= 0 || _count == 0) return;
+    final idx = (x / slotWidth).floor().clamp(0, _count - 1);
+    if (idx != _dragPreview) {
+      if (widget.enableHaptics) HapticFeedback.selectionClick();
+      setState(() => _dragPreview = idx);
+    }
+  }
+}
+
+class _AnimeWavePainter extends CustomPainter {
+  final Color fill;
+  final List<Color> gradientColors;
+  final Color border;
+
+  const _AnimeWavePainter({
+    required this.fill,
+    required this.gradientColors,
+    required this.border,
+  });
+
+  Path _path(Size size) {
+    final wave = math.min(16.0, size.height * 0.24);
+    return Path()
+      ..moveTo(0, wave + 10)
+      ..quadraticBezierTo(size.width * 0.22, 0, size.width * 0.42, wave)
+      ..quadraticBezierTo(size.width * 0.5, wave + 8, size.width * 0.58, wave)
+      ..quadraticBezierTo(size.width * 0.78, 0, size.width, wave + 10)
+      ..lineTo(size.width, size.height - 24)
+      ..quadraticBezierTo(size.width, size.height, size.width - 24, size.height)
+      ..lineTo(24, size.height)
+      ..quadraticBezierTo(0, size.height, 0, size.height - 24)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _path(size);
+    final rect = Offset.zero & size;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradientColors,
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = border,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AnimeWavePainter old) =>
+      old.fill != fill || old.border != border;
 }
 
 /// Side navigation rail for landscape / expanded / large windows.
-///
-/// Same destinations, badge styles and menu button as [KadakBottomNav],
-/// laid out vertically so short landscape windows (and the Browser
-/// branch) keep their full height for content.
-class KadakNavigationRail extends StatefulWidget {
+/// Wahi 5 destinations, design ke rang/kinare ke saath.
+class KadakNavigationRail extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final List<KadakNavDestination> destinations;
@@ -340,100 +531,76 @@ class KadakNavigationRail extends StatefulWidget {
   });
 
   @override
-  State<KadakNavigationRail> createState() => _KadakNavigationRailState();
-}
-
-class _KadakNavigationRailState extends State<KadakNavigationRail> {
-  double? _dragY;
-  int? _previewIndex;
-
-  @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final currentIndex = widget.currentIndex;
-    final onSelect = widget.onSelect;
-    final destinations = widget.destinations;
-    final enableHaptics = widget.enableHaptics;
-    final menuOpen = widget.menuOpen;
-    final onMenuToggle = widget.onMenuToggle;
+    final design = tokens.navDesign;
     final windowClass = KadakBreakpoints.windowClassForWidth(
       MediaQuery.sizeOf(context).width,
     );
     final railWidth = KadakNavMetrics.railWidthFor(windowClass);
-    final blurSigma = tokens.neoBrutalist
-        ? 0.0
-        : KadakPerformance.of(context).blurSigmaFor(18);
+    final radius = switch (design) {
+      NavDesign.neonDock => 18.0,
+      NavDesign.minimalLine => 0.0,
+      NavDesign.roundedIcon => 24.0,
+      _ => 28.0,
+    };
+    final blurSigma =
+        design == NavDesign.liquidGlass || design == NavDesign.floatingPill
+        ? KadakPerformance.of(context).blurSigmaFor(16)
+        : 0.0;
 
     Widget rail = Container(
       width: railWidth,
-      margin: const EdgeInsets.fromLTRB(10, 10, 0, 10),
+      margin: design == NavDesign.minimalLine
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(10, 10, 0, 10),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      decoration: _navDecoration(context, tokens, radiusOverride: 28),
+      decoration: BoxDecoration(
+        color: tokens.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: design == NavDesign.neonDock
+              ? tokens.primary.withValues(alpha: 0.8)
+              : tokens.border,
+          width: design == NavDesign.neonDock ? 1.5 : 1.1,
+        ),
+        boxShadow: tokens.useGlow
+            ? [
+                BoxShadow(
+                  color: tokens.primary.withValues(alpha: 0.18),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
       child: Column(
         children: [
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onVerticalDragStart: (d) => setState(() {
-                _dragY = d.localPosition.dy;
-                _previewIndex = (d.localPosition.dy / 64)
-                    .floor()
-                    .clamp(0, destinations.length - 1);
-              }),
-              onVerticalDragUpdate: (d) {
-                final idx = (d.localPosition.dy / 64)
-                    .floor()
-                    .clamp(0, destinations.length - 1);
-                if (idx != _previewIndex && enableHaptics) {
-                  HapticFeedback.selectionClick();
-                }
-                setState(() {
-                  _dragY = d.localPosition.dy;
-                  _previewIndex = idx;
-                });
-              },
-              onVerticalDragEnd: (_) {
-                final target = _previewIndex;
-                setState(() {
-                  _dragY = null;
-                  _previewIndex = null;
-                });
-                if (target != null && target != currentIndex) {
-                  onSelect(target);
-                }
-              },
-              onVerticalDragCancel: () => setState(() {
-                _dragY = null;
-                _previewIndex = null;
-              }),
-              child: SingleChildScrollView(
-                physics: _dragY != null
-                    ? const NeverScrollableScrollPhysics()
-                    : null,
-                child: Column(
+            child: SingleChildScrollView(
+              child: Column(
                 children: List.generate(destinations.length, (i) {
-                  final dest = destinations[i];
-                  final active = _dragY != null
-                      ? i == _previewIndex
-                      : i == currentIndex;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Transform.scale(
-                      scale: _dragY != null && i == _previewIndex ? 1.10 : 1.0,
-                      child: _NavTab(
-                      destination: dest,
-                      active: active,
-                      width: railWidth - 12,
-                      compact: false,
-                      showLabel: tokens.showNavLabels,
-                      labelBelowIcon: true,
-                      enableHaptics: enableHaptics,
-                      onTap: () => onSelect(i),
+                    child: SizedBox(
+                      height: 62,
+                      child: LiquidMorph(
+                        trigger: i == currentIndex,
+                        child: _NavTab(
+                          destination: destinations[i],
+                          active: i == currentIndex,
+                          raised: false,
+                          design: design,
+                          compact: false,
+                          showLabel: tokens.showNavLabels,
+                          labelBelowIcon: true,
+                          enableHaptics: enableHaptics,
+                          onTap: () => onSelect(i),
+                        ),
                       ),
                     ),
                   );
                 }),
-                ),
               ),
             ),
           ),
@@ -443,7 +610,7 @@ class _KadakNavigationRailState extends State<KadakNavigationRail> {
               size: 52,
               menuOpen: menuOpen,
               enableHaptics: enableHaptics,
-              onTap: onMenuToggle,
+              onTap: onMenuToggle!,
             ),
           ],
         ],
@@ -451,7 +618,7 @@ class _KadakNavigationRailState extends State<KadakNavigationRail> {
     );
     if (blurSigma > 0.5) {
       rail = ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: rail,
@@ -462,71 +629,12 @@ class _KadakNavigationRailState extends State<KadakNavigationRail> {
   }
 }
 
-double _navRadius(KadakDesignTokens tokens) {
-  return switch (tokens.navBarStyle) {
-    NavBarStyle.floatingGlass => 32.0,
-    NavBarStyle.soRoyaPill => 999.0,
-    NavBarStyle.capsuleDock => 999.0,
-    NavBarStyle.neonRail => 22.0,
-    NavBarStyle.minimalFlat => 0.0,
-  };
-}
-
-BoxDecoration _navDecoration(
-  BuildContext context,
-  KadakDesignTokens tokens, {
-  double? radiusOverride,
-}) {
-  final style = tokens.navBarStyle;
-  final isFlat = style == NavBarStyle.minimalFlat;
-  final blurAllowed =
-      KadakPerformance.of(context).allowBackdropBlur && !tokens.neoBrutalist;
-  return BoxDecoration(
-    color: tokens.neoBrutalist
-        ? tokens.surface
-        : tokens.surface.withValues(
-            alpha: (isFlat || !blurAllowed) ? 0.97 : 0.84,
-          ),
-    borderRadius: BorderRadius.circular(radiusOverride ?? _navRadius(tokens)),
-    border: Border.all(
-      color: style == NavBarStyle.neonRail
-          ? tokens.primary.withValues(alpha: 0.6)
-          : tokens.border,
-      width: tokens.neoBrutalist
-          ? 2.0
-          : (style == NavBarStyle.neonRail ? 1.4 : tokens.borderThickness),
-    ),
-    boxShadow: isFlat
-        ? null
-        : tokens.neoBrutalist
-        ? [
-            BoxShadow(
-              color: tokens.border,
-              blurRadius: 0,
-              offset: const Offset(4, 4),
-            ),
-          ]
-        : [
-            BoxShadow(
-              color:
-                  (style == NavBarStyle.neonRail
-                          ? tokens.primary
-                          : Colors.black)
-                      .withValues(
-                        alpha: style == NavBarStyle.neonRail ? 0.25 : 0.26,
-                      ),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-  );
-}
-
-/// One navigation tab (shared by pill bar and rail).
+/// Ek navigation tab (bar aur rail dono mein).
 class _NavTab extends StatelessWidget {
   final KadakNavDestination destination;
   final bool active;
-  final double width;
+  final bool raised;
+  final NavDesign design;
   final bool compact;
   final bool showLabel;
   final bool labelBelowIcon;
@@ -536,10 +644,11 @@ class _NavTab extends StatelessWidget {
   const _NavTab({
     required this.destination,
     required this.active,
-    required this.width,
+    required this.raised,
+    required this.design,
     required this.compact,
     required this.showLabel,
-    required this.labelBelowIcon,
+    this.labelBelowIcon = false,
     required this.enableHaptics,
     required this.onTap,
   });
@@ -547,124 +656,152 @@ class _NavTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final dur = tokens.motionDuration(320);
-    final activeTextColor = tokens.primary.computeLuminance() > 0.62
+    final onPrimary = tokens.primary.computeLuminance() > 0.5
         ? Colors.black
-        : tokens.textPrimary;
-    // Chip must fit inside the slot (inactive slots are 23dp on a
-    // 320dp phone), so it scales with the slot width.
-    final chipSize =
-        labelBelowIcon ? 34.0 : (math.min(width, 34.0) - 3).clamp(20.0, 29.0);
+        : Colors.white;
+    final activeColor = design == NavDesign.roundedIcon && active
+        ? onPrimary
+        : tokens.primary;
+    final iconColor = active ? activeColor : tokens.textSecondary;
+    final labelColor = active
+        ? (design == NavDesign.roundedIcon
+              ? tokens.primary
+              : tokens.textPrimary)
+        : tokens.textSecondary;
 
-    // Plain Container (not AnimatedContainer): the chip size follows the
-    // actual slot width every frame during the expand/collapse animation,
-    // so a size tween lagging behind could overflow narrow mid-animation
-    // slots. The slot's own width animation provides the motion.
-    Widget buildIconChip(double size) {
-      final effectiveIconSize =
-          labelBelowIcon ? 19.0 : math.max(0.0, size * 0.64);
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: active
-              ? LinearGradient(colors: [tokens.primary, tokens.secondary])
-              : null,
-          color: active ? null : tokens.surfaceAlt.withValues(alpha: 0.45),
-          border: active
-              ? null
-              : Border.all(
-                  color: tokens.border.withValues(alpha: 0.32),
-                  width: 1.0,
-                ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Icon(
-              active ? destination.activeIcon : destination.icon,
-              size: effectiveIconSize,
-              color: active ? Colors.white : tokens.textSecondary,
-            ),
-            if (destination.badgeCount > 0)
-              Positioned(
-                right: -5,
-                top: -5,
-                child: _NavBadge(
-                  count: destination.badgeCount,
-                  style: tokens.navBadgeStyle,
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-
-    final label = Text(
-      destination.label,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: labelBelowIcon ? 10 : (compact ? 10.5 : 11.5),
-        fontWeight: FontWeight.w800,
-        color: active ? activeTextColor : tokens.textSecondary,
-      ),
-    );
-
-    // Content is built from the *actual* (possibly mid-animation) slot
-    // width via LayoutBuilder below, so fixed children (chip, gap, dot)
-    // can never exceed the slot while it animates between inactive and
-    // active sizes. The label is a plain Flexible + ellipsis Text: it
-    // shrinks to whatever space remains and can never overflow.
-    Widget buildContent(double actualWidth) {
-      final effectiveChipSize = math.min(chipSize, math.max(0.0, actualWidth));
-      if (labelBelowIcon) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            buildIconChip(effectiveChipSize),
-            if (showLabel) ...[
-              const SizedBox(height: 3),
-              Flexible(child: label),
-            ],
-          ],
-        );
-      }
-      final gap = compact ? 5.0 : 7.0;
-      // Only show the label once the slot is wide enough for chip + gap
-      // + a readable label; during the expand animation it fades in by
-      // appearing once there is room instead of overflowing.
-      final labelFits =
-          showLabel && actualWidth >= effectiveChipSize + gap + 24;
-      final dotFits = active && labelFits && actualWidth >= 150;
-      return Row(
-        mainAxisSize: labelFits ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
+    Widget iconWithBadge(double iconSize) {
+      return Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          buildIconChip(effectiveChipSize),
-          if (labelFits) ...[
-            SizedBox(width: gap),
-            Flexible(child: label),
-            if (dotFits) ...[
-              const SizedBox(width: 5),
-              Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: tokens.primary,
-                  shape: BoxShape.circle,
-                ),
+          Icon(
+            active ? destination.activeIcon : destination.icon,
+            size: iconSize,
+            color: iconColor,
+          ),
+          if (destination.badgeCount > 0)
+            Positioned(
+              right: -10,
+              top: -7,
+              child: _NavBadge(
+                count: destination.badgeCount,
+                style: tokens.navBadgeStyle,
               ),
-            ],
-          ],
+            ),
         ],
       );
     }
+
+    Widget iconPart;
+    if (raised) {
+      // Beech wala Browser tab: ubhra gol ghara, gradient + glow ring.
+      final size = compact ? 52.0 : 58.0;
+      iconPart = Transform.translate(
+        offset: const Offset(0, -13),
+        child: AnimatedContainer(
+          duration: tokens.motionDuration(320),
+          curve: Curves.easeOutBack,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [tokens.primary, tokens.secondary],
+            ),
+            border: Border.all(color: tokens.surface, width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: tokens.primary.withValues(alpha: active ? 0.65 : 0.4),
+                blurRadius: active ? 24 : 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  active ? destination.activeIcon : destination.icon,
+                  size: compact ? 25 : 28,
+                  color: onPrimary,
+                ),
+                if (destination.badgeCount > 0)
+                  Positioned(
+                    right: -12,
+                    top: -9,
+                    child: _NavBadge(
+                      count: destination.badgeCount,
+                      style: tokens.navBadgeStyle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else if (design == NavDesign.roundedIcon && !labelBelowIcon) {
+      iconPart = AnimatedContainer(
+        duration: tokens.motionDuration(300),
+        curve: Curves.easeOutCubic,
+        width: compact ? 48 : 54,
+        height: compact ? 48 : 54,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: active
+              ? LinearGradient(colors: [tokens.primary, tokens.secondary])
+              : null,
+          color: active ? null : tokens.surface.withValues(alpha: 0.92),
+          border: Border.all(
+            color: active
+                ? tokens.primary
+                : tokens.border.withValues(alpha: 0.8),
+            width: 1.1,
+          ),
+          boxShadow: active && tokens.useGlow
+              ? [
+                  BoxShadow(
+                    color: tokens.primary.withValues(alpha: 0.4),
+                    blurRadius: 16,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Center(child: iconWithBadge(compact ? 23 : 25)),
+      );
+    } else {
+      // Chune tab par icon halka bounce/scale — zabardast par chhota.
+      iconPart = TweenAnimationBuilder<double>(
+        key: ValueKey(active),
+        tween: Tween(begin: active ? 0.82 : 1.0, end: 1.0),
+        duration: tokens.motionDuration(360),
+        curve: Curves.elasticOut,
+        builder: (_, scale, child) =>
+            Transform.scale(scale: scale, child: child),
+        child: iconWithBadge(compact ? 23 : 25),
+      );
+    }
+
+    final label = showLabel
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              destination.label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: compact ? 10 : 10.5,
+                fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                color: labelColor,
+                height: 1.1,
+              ),
+            ),
+          )
+        : null;
 
     return Semantics(
       button: true,
@@ -676,53 +813,28 @@ class _NavTab extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          if (enableHaptics) {
-            HapticFeedback.selectionClick();
-          }
-          if (tokens.enableSoundFx) {
-            SystemSound.play(SystemSoundType.click);
-          }
+          if (enableHaptics) HapticFeedback.selectionClick();
           onTap();
         },
-        child: AnimatedContainer(
-          duration: dur,
-          curve: Curves.easeOutCubic,
-          width: width,
-          height: labelBelowIcon ? (showLabel ? 58 : 44) : double.infinity,
+        child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: showLabel && !labelBelowIcon ? (compact ? 5 : 7) : 0,
-            vertical: 4,
+            horizontal: 2,
+            vertical: raised ? 0 : 5,
           ),
-          decoration: BoxDecoration(
-            color: active
-                ? tokens.primary.withValues(alpha: 0.18)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            // No border on inactive tabs: even a transparent border
-            // eats slot width and overflows narrow (23dp) slots.
-            border: active
-                ? Border.all(
-                    color: tokens.primary.withValues(alpha: 0.52),
-                    width: 1.3,
-                  )
-                : null,
-            boxShadow: active && tokens.useGlow
-                ? [
-                    BoxShadow(
-                      color: tokens.primary.withValues(alpha: 0.28),
-                      blurRadius: 14,
-                    ),
-                  ]
-                : null,
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) => Center(
-              child: buildContent(
-                constraints.hasBoundedWidth
-                    ? constraints.maxWidth
-                    : width,
-              ),
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              iconPart,
+              if (label != null) ...[
+                SizedBox(height: raised ? 0 : 3),
+                // Ubhre tab ka label ghare ke neeche chipka rahe.
+                Transform.translate(
+                  offset: Offset(0, raised ? -9 : 0),
+                  child: label,
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -788,13 +900,6 @@ class _NavBadge extends StatelessWidget {
             color: tokens.accent,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(color: tokens.border, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.border,
-                blurRadius: 0,
-                offset: const Offset(1.5, 1.5),
-              ),
-            ],
           ),
           child: text,
         ),
@@ -803,7 +908,7 @@ class _NavBadge extends StatelessWidget {
   }
 }
 
-/// Morphing circular '+' -> '×' expandable-menu trigger.
+/// Drawer/menu trigger button (rail mein; bar mein sirf jab caller de).
 class _MenuButton extends StatelessWidget {
   final double size;
   final bool menuOpen;
@@ -820,76 +925,43 @@ class _MenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final blurSigma = tokens.neoBrutalist
-        ? 0.0
-        : KadakPerformance.of(context).blurSigmaFor(16);
-    Widget button = AnimatedContainer(
-      duration: tokens.motionDuration(260),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: menuOpen
-            ? tokens.primary
-            : (tokens.neoBrutalist
-                  ? tokens.surface
-                  : tokens.surface.withValues(
-                      alpha: blurSigma > 0.5 ? 0.88 : 0.97,
-                    )),
-        border: Border.all(
-          color: tokens.neoBrutalist
-              ? tokens.border
-              : (menuOpen ? tokens.primary : tokens.border),
-          width: tokens.neoBrutalist ? 2.0 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.24),
-            blurRadius: tokens.neoBrutalist ? 0 : 18,
-            offset: tokens.neoBrutalist
-                ? const Offset(3, 3)
-                : const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: AnimatedRotation(
-        turns: menuOpen ? 0.125 : 0.0, // '+' rotates 45deg into '×'
-        duration: tokens.motionDuration(260),
-        curve: Curves.easeOutBack,
-        child: Icon(
-          Icons.add_rounded,
-          size: size * 0.46,
-          color: menuOpen
-              ? (tokens.primary.computeLuminance() > 0.5
-                    ? Colors.black
-                    : Colors.white)
-              : tokens.textPrimary,
-        ),
-      ),
-    );
-    if (blurSigma > 0.5) {
-      button = ClipOval(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: button,
-        ),
-      );
-    }
+    final onPrimary = tokens.primary.computeLuminance() > 0.5
+        ? Colors.black
+        : Colors.white;
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: menuOpen ? 'Close quick menu' : 'Open quick menu',
+      label: menuOpen ? 'Close menu' : 'Open menu',
       child: GestureDetector(
         onTap: () {
-          if (enableHaptics) {
-            HapticFeedback.mediumImpact();
-          }
-          if (tokens.enableSoundFx) {
-            SystemSound.play(SystemSoundType.click);
-          }
+          if (enableHaptics) HapticFeedback.mediumImpact();
           onTap();
         },
-        child: button,
+        child: AnimatedContainer(
+          duration: tokens.motionDuration(260),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: menuOpen ? tokens.primary : tokens.surface,
+            border: Border.all(
+              color: menuOpen ? tokens.primary : tokens.border,
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.24),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Icon(
+            menuOpen ? Icons.close_rounded : Icons.menu_rounded,
+            size: size * 0.46,
+            color: menuOpen ? onPrimary : tokens.textPrimary,
+          ),
+        ),
       ),
     );
   }

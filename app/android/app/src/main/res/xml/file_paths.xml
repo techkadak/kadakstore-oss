@@ -4,4 +4,6 @@
     <cache-path name="app_cache" path="." />
     <external-files-path name="external_app_files" path="." />
     <external-cache-path name="external_app_cache" path="." />
+    <!-- Legacy (API 24-28) browser downloads in public Downloads -->
+    <external-path name="public_downloads" path="Download/KadakStore/" />
 </paths>

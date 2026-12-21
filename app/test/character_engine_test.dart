@@ -58,7 +58,8 @@ void main() {
       expect(assets.length, 7);
       for (final path in assets) {
         expect(path, startsWith('assets/images/characters/'));
-        expect(path, endsWith('.png'));
+        // Phase 8: character art halki WebP hai.
+        expect(path, endsWith('.webp'));
       }
     });
   });

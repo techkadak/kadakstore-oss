@@ -31,10 +31,18 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [const Color(0xFF0B0F17), tokens.bgBottom.computeLuminance() < 0.3 ? tokens.bgBottom : const Color(0xFF172233)],
+                      colors: [
+                        const Color(0xFF0B0F17),
+                        tokens.bgBottom.computeLuminance() < 0.3
+                            ? tokens.bgBottom
+                            : const Color(0xFF172233),
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFC8F904), width: 2),
+                    border: Border.all(
+                      color: const Color(0xFFC8F904),
+                      width: 2,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,27 +50,43 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFC8F904),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Text(
-                              'KADAKSTORE OSS • VERIFIED',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black),
+                              'KADAKSTORE OSS',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.black,
+                              ),
                             ),
                           ),
                           const Spacer(),
-                          Text(
-                            '★ ${formatCompactCount(app.stars)}',
-                            style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w800),
-                          ),
+                          // Phase 9 QA: stars asal ho tabhi; ★0 nakli hai.
+                          if (app.stars > 0)
+                            Text(
+                              '★ ${formatCompactCount(app.stars)}',
+                              style: const TextStyle(
+                                color: Color(0xFFFACC15),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 62),
+                          AppIconAvatar(
+                            imageUrl: app.iconUrl,
+                            name: app.name,
+                            size: 62,
+                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -70,11 +94,18 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                               children: [
                                 Text(
                                   app.name,
-                                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
                                 Text(
-                                  'by ${app.developerName} • ${app.license ?? 'OSS'}',
-                                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+                                  'by ${app.developerName}${app.license != null && app.license!.isNotEmpty ? ' • ${app.license}' : ''}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF9CA3AF),
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ],
                             ),
@@ -86,7 +117,11 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                         app.tagline.isNotEmpty ? app.tagline : app.fullName,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFFE5E7EB), fontSize: 13, height: 1.4),
+                        style: const TextStyle(
+                          color: Color(0xFFE5E7EB),
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Container(
@@ -103,9 +138,17 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: CustomPaint(
-                                size: const Size(56, 56),
-                                painter: _QrSignaturePainter(seedText: app.repoUrl),
+                              // Phase 9 QA: pehle yahan QR-jaisi nakli
+                              // matrix thi jo scan nahi hoti thi — ab
+                              // seedha link icon hai, jhootha QR nahi.
+                              child: const SizedBox(
+                                width: 56,
+                                height: 56,
+                                child: Icon(
+                                  Icons.link_rounded,
+                                  color: Colors.black,
+                                  size: 34,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -114,20 +157,32 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    app.latestVersion != null ? 'Latest: v${app.latestVersion}' : 'Open-Source Release',
-                                    style: const TextStyle(color: Color(0xFFC8F904), fontWeight: FontWeight.w800, fontSize: 12),
+                                    app.latestVersion != null
+                                        ? 'Latest: v${app.latestVersion}'
+                                        : 'Open-Source Release',
+                                    style: const TextStyle(
+                                      color: Color(0xFFC8F904),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     app.repoUrl,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10.5,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   const Text(
                                     'Curated on KadakStore OSS • Rohit Saini',
-                                    style: TextStyle(color: Colors.white54, fontSize: 10),
+                                    style: TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 10,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -150,22 +205,31 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                   const SizedBox(width: 10),
                   FilledButton.icon(
                     onPressed: () async {
-                      final boundary = key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+                      final boundary =
+                          key.currentContext?.findRenderObject()
+                              as RenderRepaintBoundary?;
                       if (boundary != null) {
                         final image = await boundary.toImage(pixelRatio: 2.5);
-                        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+                        final bytes = await image.toByteData(
+                          format: ui.ImageByteFormat.png,
+                        );
                         if (bytes != null) {
                           final tmp = await getTemporaryDirectory();
-                          final file = File(p.join(tmp.path, '${app.id}_poster.png'));
+                          final file = File(
+                            p.join(tmp.path, '${app.id}_poster.png'),
+                          );
                           await file.writeAsBytes(bytes.buffer.asUint8List());
                           await Share.shareXFiles(
                             [XFile(file.path)],
-                            text: '${app.name} — Open-Source Android App on KadakStore OSS\n${app.repoUrl}',
+                            text:
+                                '${app.name} — KadakStore par dekho\n${app.repoUrl}',
                           );
                           return;
                         }
                       }
-                      await Share.share('${app.name} — Open-Source Android App\n${app.repoUrl}');
+                      await Share.share(
+                        '${app.name} — KadakStore par dekho\n${app.repoUrl}',
+                      );
                     },
                     icon: const Icon(Icons.share_rounded, size: 18),
                     label: const Text('Share Poster Card'),
@@ -178,44 +242,4 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
       );
     },
   );
-}
-
-class _QrSignaturePainter extends CustomPainter {
-  final String seedText;
-  const _QrSignaturePainter({required this.seedText});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dark = Paint()..color = Colors.black;
-    const grid = 15;
-    final cell = size.width / grid;
-    var hash = 2166136261;
-    for (final c in seedText.codeUnits) {
-      hash ^= c;
-      hash = (hash * 16777619) & 0xFFFFFFFF;
-    }
-
-    bool isFinder(int r, int c) =>
-        (r < 4 && c < 4) || (r < 4 && c >= grid - 4) || (r >= grid - 4 && c < 4);
-
-    for (var r = 0; r < grid; r++) {
-      for (var c = 0; c < grid; c++) {
-        bool fill = false;
-        if (isFinder(r, c)) {
-          final lr = r >= grid - 4 ? r - (grid - 4) : r;
-          final lc = c >= grid - 4 ? c - (grid - 4) : c;
-          fill = lr == 0 || lr == 3 || lc == 0 || lc == 3 || (lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2);
-        } else {
-          final v = ((hash ^ (r * 73856093) ^ (c * 19349663)) & 3);
-          fill = v == 0 || v == 2;
-        }
-        if (fill) {
-          canvas.drawRect(Rect.fromLTWH(c * cell, r * cell, cell, cell), dark);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _QrSignaturePainter oldDelegate) => oldDelegate.seedText != seedText;
 }

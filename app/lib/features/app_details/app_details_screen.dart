@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/widgets/kadak_image_cache.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -14,9 +15,14 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
 import '../../core/widgets/download_animations.dart';
+import '../../core/widgets/download_state_visual.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/logic/phase6_logic.dart';
+import '../../core/widgets/kadak_empty_state.dart';
 import '../../core/widgets/kadak_motion.dart';
+import '../../core/widgets/kadak_animation_styles.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../about/credits_screens.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/screens/streak_celebration_screen.dart';
@@ -280,6 +286,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     return // Hero Summary Card
     KadakSurface(
       padding: const EdgeInsets.all(18),
+      borderColor: tokens.primary.withValues(alpha: 0.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -288,6 +295,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
               AppIconAvatar(
                 imageUrl: app.iconUrl,
                 name: app.name,
+                emoji: app.emoji,
                 size: 74,
                 heroTag: 'app-icon-${app.id}',
               ),
@@ -306,28 +314,28 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            app.developerName,
+                            app.developerName.isNotEmpty
+                                ? app.developerName
+                                : (app.categoryLabel ?? app.category),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: tokens.primary),
                           ),
                         ),
-                        if (app.stars >= 1000 ||
-                            app.isFeatured ||
-                            app.isDevPick) ...[
-                          const SizedBox(width: 5),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 16,
-                            color: tokens.primary,
-                          ),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      app.fullName,
+                      app.fullName.isNotEmpty
+                          ? app.fullName
+                          : (app.packageName ??
+                                switch (app.sourceType) {
+                                  'fdroid' => 'F-Droid',
+                                  'play' => 'Google Play Store',
+                                  'web' => 'Official Website',
+                                  _ => app.categoryLabel ?? app.category,
+                                }),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ],
@@ -344,16 +352,31 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             spacing: 10,
             runSpacing: 8,
             children: [
-              _StatBadge(
-                icon: Icons.star_rounded,
-                label: '${formatCompactCount(app.stars)} Stars',
-                color: tokens.warning,
-              ),
-              _StatBadge(
-                icon: Icons.call_split_rounded,
-                label: '${formatCompactCount(app.forks)} Forks',
-                color: tokens.secondary,
-              ),
+              if (app.stars > 0)
+                _StatBadge(
+                  icon: Icons.star_rounded,
+                  label: '${formatCompactCount(app.stars)} Stars',
+                  color: tokens.warning,
+                ),
+              if (app.forks > 0)
+                _StatBadge(
+                  icon: Icons.call_split_rounded,
+                  label: '${formatCompactCount(app.forks)} Forks',
+                  color: tokens.secondary,
+                ),
+              if (app.categoryLabel != null)
+                _StatBadge(
+                  icon: Icons.category_outlined,
+                  label: app.categoryLabel!,
+                  color: tokens.secondary,
+                ),
+              if (app.releaseDate != null)
+                _StatBadge(
+                  icon: Icons.calendar_month_outlined,
+                  label:
+                      '${app.releaseDate!.day}/${app.releaseDate!.month}/${app.releaseDate!.year}',
+                  color: tokens.accent,
+                ),
               if (app.license != null)
                 _StatBadge(
                   icon: Icons.gavel_rounded,
@@ -378,67 +401,69 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   label: 'v${app.latestVersion}',
                   color: tokens.primary,
                 ),
-              Builder(
-                builder: (_) {
-                  final health = evaluateRepoHealth(app);
-                  final hColor = health.level == 2
-                      ? tokens.success
-                      : (health.level == 1 ? tokens.primary : tokens.warning);
-                  return _StatBadge(
-                    icon: Icons.monitor_heart_outlined,
-                    label: '${health.label} • ${health.detail}',
-                    color: hColor,
-                  );
-                },
-              ),
+              if (app.fullName.isNotEmpty)
+                Builder(
+                  builder: (_) {
+                    final health = evaluateRepoHealth(app);
+                    final hColor = health.level == 2
+                        ? tokens.success
+                        : (health.level == 1 ? tokens.primary : tokens.warning);
+                    return _StatBadge(
+                      icon: Icons.monitor_heart_outlined,
+                      label: '${health.label} • ${health.detail}',
+                      color: hColor,
+                    );
+                  },
+                ),
             ],
           ),
-          const SizedBox(height: 12),
-          // #3: Smart Phone Compatibility Badge
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color:
-                  (app.minSdk == null || app.minSdk! <= device.sdk
-                          ? tokens.success
-                          : tokens.danger)
-                      .withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
+          if (app.minSdk != null) ...[
+            const SizedBox(height: 12),
+            // Compatibility sirf asal minSdk data par; minSdk pata na
+            // ho toh koi daava nahi dikhta.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
                 color:
-                    (app.minSdk == null || app.minSdk! <= device.sdk
-                            ? tokens.success
-                            : tokens.danger)
-                        .withValues(alpha: 0.4),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  app.minSdk == null || app.minSdk! <= device.sdk
-                      ? Icons.check_circle_rounded
-                      : Icons.warning_amber_rounded,
-                  size: 17,
-                  color: app.minSdk == null || app.minSdk! <= device.sdk
-                      ? tokens.success
-                      : tokens.danger,
+                    (app.minSdk! <= device.sdk ? tokens.success : tokens.danger)
+                        .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color:
+                      (app.minSdk! <= device.sdk
+                              ? tokens.success
+                              : tokens.danger)
+                          .withValues(alpha: 0.4),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    app.minSdk == null || app.minSdk! <= device.sdk
-                        ? 'Compatible with your device (API ${device.sdk} • ${device.abis.firstOrNull ?? 'arm64-v8a'})'
-                        : 'Requires Android API ${app.minSdk}+ (Device: API ${device.sdk})',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w600,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    app.minSdk! <= device.sdk
+                        ? Icons.check_circle_rounded
+                        : Icons.warning_amber_rounded,
+                    size: 17,
+                    color: app.minSdk! <= device.sdk
+                        ? tokens.success
+                        : tokens.danger,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      app.minSdk! <= device.sdk
+                          ? 'Tumhara phone API ${device.sdk} hai — ye app API ${app.minSdk}+ maangta hai'
+                          : 'Ye app Android API ${app.minSdk}+ maangta hai (tumhara phone API ${device.sdk})',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
           if (app.playStoreUrl != null && app.downloadAvailable) ...[
             const SizedBox(height: 8),
             // #17: Play Store vs Direct GitHub Edition Badge
@@ -482,15 +507,80 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   label: const Text('Play'),
                 ),
               ],
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse(app.repoUrl),
-                  mode: LaunchMode.externalApplication,
+              if (app.repoUrl.isNotEmpty ||
+                  (app.officialUrl?.isNotEmpty ?? false)) ...[
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                      app.repoUrl.isNotEmpty ? app.repoUrl : app.officialUrl!,
+                    ),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: Icon(switch (app.sourceType) {
+                    'fdroid' => Icons.storefront_outlined,
+                    'web' => Icons.language_rounded,
+                    _ => Icons.code_rounded,
+                  }, size: 18),
+                  label: Text(switch (app.sourceType) {
+                    'fdroid' => 'F-Droid',
+                    'web' => 'Official',
+                    _ => 'GitHub',
+                  }),
                 ),
-                icon: const Icon(Icons.code_rounded, size: 18),
-                label: const Text('GitHub'),
+              ],
+            ],
+          ),
+          // GitHub/F-Droid app hai par download wala release nahi
+          // mila — wajah + official page ka raasta, khaali button nahi.
+          if (!app.downloadAvailable &&
+              (app.sourceType == 'github' || app.sourceType == 'fdroid')) ...[
+            const SizedBox(height: 12),
+            KadakEmptyState(
+              kind: KadakEmptyKind.releaseNotFound,
+              compact: true,
+              detail: app.sourceType == 'fdroid'
+                  ? 'F-Droid par is app ka package nahi mila. Official '
+                        'page par asal jaankari milegi.'
+                  : null,
+              onAction: () => launchUrl(
+                Uri.parse(
+                  (app.officialUrl?.isNotEmpty ?? false)
+                      ? app.officialUrl!
+                      : '${app.repoUrl}/releases',
+                ),
+                mode: LaunchMode.externalApplication,
               ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ActionChip(
+                avatar: Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: tokens.primary,
+                ),
+                label: const Text('About & Credits'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AppAboutCreditsScreen(app: app),
+                  ),
+                ),
+              ),
+              if (app.license != null && app.license!.isNotEmpty)
+                Chip(
+                  avatar: Icon(
+                    Icons.lock_open_rounded,
+                    size: 16,
+                    color: tokens.success,
+                  ),
+                  label: Text('Open Source • ${app.license}'),
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
           if (app.homepageUrl != null && app.homepageUrl!.isNotEmpty) ...[
@@ -510,37 +600,71 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     mode: LaunchMode.externalApplication,
                   ),
                 ),
-                ActionChip(
-                  avatar: Icon(
-                    Icons.favorite_outline_rounded,
-                    size: 16,
-                    color: tokens.accent,
+                if (app.githubOwner.isNotEmpty)
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.favorite_outline_rounded,
+                      size: 16,
+                      color: tokens.accent,
+                    ),
+                    label: const Text('Sponsor Dev'),
+                    onPressed: () => launchUrl(
+                      Uri.parse(
+                        'https://github.com/sponsors/${app.githubOwner}',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    ),
                   ),
-                  label: const Text('Sponsor Dev'),
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://github.com/sponsors/${app.githubOwner}'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
               ],
             ),
           ],
           if (activeTask != null &&
               (activeTask.status == DownloadStatus.downloading ||
-                  activeTask.status == DownloadStatus.verifying)) ...[
+                  activeTask.status == DownloadStatus.verifying ||
+                  activeTask.status == DownloadStatus.installing ||
+                  activeTask.status == DownloadStatus.queued)) ...[
             const SizedBox(height: 12),
-            KadakDownloadVisualizer(
-              progress: activeTask.progress,
-              style: tokens.downloadAnimStyle,
-              active: activeTask.status == DownloadStatus.downloading,
-              verifying: activeTask.status == DownloadStatus.verifying,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              activeTask.status == DownloadStatus.verifying
-                  ? 'Verifying SHA-256 & APK signature...'
-                  : '${(activeTask.progress * 100).toStringAsFixed(0)}% • ${formatBytes(activeTask.speedBytesPerSec.round())}/s',
-              style: Theme.of(context).textTheme.labelSmall,
+            Row(
+              children: [
+                KadakDownloadStateVisual(
+                  status: activeTask.status,
+                  waitingForWifi: activeTask.waitingForWifi,
+                  progress: activeTask.totalBytes > 0
+                      ? activeTask.progress
+                      : null,
+                  size: 54,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      KadakDownloadVisualizer(
+                        progress: activeTask.progress,
+                        style: tokens.downloadAnimStyle,
+                        active: activeTask.status == DownloadStatus.downloading,
+                        verifying:
+                            activeTask.status == DownloadStatus.verifying,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(switch (activeTask.status) {
+                        DownloadStatus.verifying =>
+                          'SHA-256 aur APK signature verify ho raha hai…',
+                        DownloadStatus.installing =>
+                          'Installer khula hai — wahan Install dabao',
+                        DownloadStatus.queued =>
+                          activeTask.waitingForWifi
+                              ? 'Wi-Fi ka intezaar hai — milte hi khud shuru hoga'
+                              : 'Queue mein hai…',
+                        _ =>
+                          '${(activeTask.progress * 100).toStringAsFixed(0)}% • '
+                              '${formatBytes(activeTask.downloadedBytes)} / ${formatBytes(activeTask.totalBytes)}'
+                              '${activeTask.speedBytesPerSec > 0 ? ' • ${formatBytes(activeTask.speedBytesPerSec.round())}/s' : ''}',
+                      }, style: Theme.of(context).textTheme.labelSmall),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ],
@@ -604,6 +728,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                         tokens.cardRadius * 0.8,
                       ),
                       child: CachedNetworkImage(
+                        cacheManager: KadakImageCacheManager.instance,
                         imageUrl: app.screenshots[idx],
                         height: carouselHeight,
                         fit: BoxFit.cover,
@@ -711,7 +836,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 icon: const Icon(Icons.compare_arrows_rounded),
               ),
               IconButton(
-                tooltip: 'Share Poster Card & QR',
+                tooltip: 'Share Poster Card',
                 onPressed: () => showSharePosterSheet(context, app),
                 icon: const Icon(Icons.share_rounded),
               ),
@@ -762,6 +887,102 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                       );
                     },
                   ),
+
+                  // Hinglish guide + limit (website catalog se asal)
+                  if (app.guideSteps.isNotEmpty ||
+                      (app.limitText?.isNotEmpty ?? false)) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'Kaise Download / Use Karein',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    KadakSurface(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < app.guideSteps.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 22,
+                                    height: 22,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: tokens.primary.withValues(
+                                        alpha: 0.16,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      '${i + 1}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: tokens.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      app.guideSteps[i],
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(height: 1.35),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (app.limitText?.isNotEmpty ?? false) ...[
+                            const SizedBox(height: 4),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.warning.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: tokens.warning.withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 17,
+                                    color: tokens.warning,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Limit / Dhyaan do: ${app.limitText}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(height: 1.35),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
 
                   // Video Preview when real video exists
                   if (_videoReady && _videoCtrl != null) ...[
@@ -1350,6 +1571,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             .pauseDownload(activeTask!.id),
         true,
       ),
+      (DownloadStatus.installing, _, _) => (
+        Icons.install_mobile_rounded,
+        'Install Ho Raha Hai…',
+        () {},
+        true,
+      ),
       (DownloadStatus.paused, _, _) => (
         Icons.play_arrow_rounded,
         'Resume',
@@ -1374,13 +1601,32 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
         ),
         false,
       ),
-      (_, _, false) => (
+      (_, _, false) when (app.officialUrl?.isNotEmpty ?? false) => (
+        Icons.open_in_browser_rounded,
+        switch (app.sourceType) {
+          'fdroid' => 'F-Droid se Download',
+          'web' => 'Official Page se Download',
+          _ => 'Official Page Kholo',
+        },
+        () => launchUrl(
+          Uri.parse(app.officialUrl!),
+          mode: LaunchMode.externalApplication,
+        ),
+        false,
+      ),
+      (_, _, false) when app.repoUrl.isNotEmpty => (
         Icons.source_rounded,
         'View Releases',
         () => launchUrl(
           Uri.parse('${app.repoUrl}/releases'),
           mode: LaunchMode.externalApplication,
         ),
+        true,
+      ),
+      (_, _, false) => (
+        Icons.info_outline_rounded,
+        'Guide Neeche Dekho',
+        () {},
         true,
       ),
       _ => (
@@ -1416,10 +1662,21 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       button: true,
       label: label,
       onTap: action,
-      child: SpringPress(
-        onTap: action,
-        child: IgnorePointer(child: button),
-      ),
+      // Phase 7 Neon Pulse main button par + Elastic Bounce tap.
+      // Tonal (Pause jaisi) haalat mein pulse nahi — sirf asal
+      // main action chamkega.
+      child: tonal
+          ? ElasticBouncePress(
+              onTap: action,
+              child: IgnorePointer(child: button),
+            )
+          : NeonPulse(
+              borderRadius: 999,
+              child: ElasticBouncePress(
+                onTap: action,
+                child: IgnorePointer(child: button),
+              ),
+            ),
     );
   }
 }
@@ -1504,6 +1761,7 @@ class _FullscreenScreenshotsState extends State<_FullscreenScreenshots> {
         itemBuilder: (_, idx) => InteractiveViewer(
           child: Center(
             child: CachedNetworkImage(
+              cacheManager: KadakImageCacheManager.instance,
               imageUrl: widget.shots[idx],
               fit: BoxFit.contain,
               memCacheWidth: decodeWidth,

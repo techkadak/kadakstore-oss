@@ -76,25 +76,25 @@ class CleanerState {
     List<CleanerHistoryEntry>? history,
     List<StorageHistoryPoint>? storageHistory,
     String? Function()? error,
-  }) =>
-      CleanerState(
-        overview: overview ?? this.overview,
-        permissions: permissions ?? this.permissions,
-        scanResult: scanResult != null ? scanResult() : this.scanResult,
-        scanProgress: scanProgress ?? this.scanProgress,
-        loadingOverview: loadingOverview ?? this.loadingOverview,
-        scanning: scanning ?? this.scanning,
-        cleaning: cleaning ?? this.cleaning,
-        cleanProgress: cleanProgress ?? this.cleanProgress,
-        cleanStatusLabel: cleanStatusLabel ?? this.cleanStatusLabel,
-        lastCleanResult:
-            lastCleanResult != null ? lastCleanResult() : this.lastCleanResult,
-        selectedIds: selectedIds ?? this.selectedIds,
-        mascotState: mascotState ?? this.mascotState,
-        history: history ?? this.history,
-        storageHistory: storageHistory ?? this.storageHistory,
-        error: error != null ? error() : this.error,
-      );
+  }) => CleanerState(
+    overview: overview ?? this.overview,
+    permissions: permissions ?? this.permissions,
+    scanResult: scanResult != null ? scanResult() : this.scanResult,
+    scanProgress: scanProgress ?? this.scanProgress,
+    loadingOverview: loadingOverview ?? this.loadingOverview,
+    scanning: scanning ?? this.scanning,
+    cleaning: cleaning ?? this.cleaning,
+    cleanProgress: cleanProgress ?? this.cleanProgress,
+    cleanStatusLabel: cleanStatusLabel ?? this.cleanStatusLabel,
+    lastCleanResult: lastCleanResult != null
+        ? lastCleanResult()
+        : this.lastCleanResult,
+    selectedIds: selectedIds ?? this.selectedIds,
+    mascotState: mascotState ?? this.mascotState,
+    history: history ?? this.history,
+    storageHistory: storageHistory ?? this.storageHistory,
+    error: error != null ? error() : this.error,
+  );
 }
 
 class CleanerController extends StateNotifier<CleanerState> {
@@ -136,10 +136,10 @@ class CleanerController extends StateNotifier<CleanerState> {
       final mascot = state.scanning
           ? state.mascotState
           : (!perms.anyMediaGranted && overview.totalBytes > 0)
-              ? MascotState.permission
-              : (overview.usedRatio >= 0.88
-                  ? MascotState.warning
-                  : MascotState.idle);
+          ? MascotState.permission
+          : (overview.usedRatio >= 0.88
+                ? MascotState.warning
+                : MascotState.idle);
       state = state.copyWith(
         overview: overview,
         permissions: perms,
@@ -185,7 +185,9 @@ class CleanerController extends StateNotifier<CleanerState> {
     if (!mounted) return updated;
     state = state.copyWith(
       permissions: updated,
-      mascotState: updated.anyMediaGranted ? MascotState.success : MascotState.warning,
+      mascotState: updated.anyMediaGranted
+          ? MascotState.success
+          : MascotState.warning,
     );
     await refreshOverviewAndPermissions();
     return updated;
@@ -244,29 +246,22 @@ class CleanerController extends StateNotifier<CleanerState> {
 
       if (result == null) {
         // Scan cancelled cleanly
-        state = state.copyWith(
-          scanning: false,
-          mascotState: MascotState.idle,
-        );
+        state = state.copyWith(scanning: false, mascotState: MascotState.idle);
         return null;
       }
 
-      // Pre-select safe junk items & older duplicate copies automatically (user still confirms!)
-      final recommended = <String>{
-        ...result.junkItems.map((e) => e.id),
-      };
-      for (final g in result.exactDuplicatePhotoGroups) {
-        recommended.addAll(g.items.skip(1).map((e) => e.id));
-      }
-      for (final g in result.duplicateFileGroups) {
-        recommended.addAll(g.items.skip(1).map((e) => e.id));
-      }
+      // Pre-select ONLY KadakStore's own safe temp/cache junk. User
+      // files (APKs, .bak backups, photos, duplicate copies, SAF and
+      // MediaStore items) are never auto-selected; the user taps them
+      // and still confirms before anything is deleted.
+      final recommended = result.safeAutoSelectIds;
 
       await _db.insertCleanerHistory(
         id: 'scan_${DateTime.now().millisecondsSinceEpoch}',
         actionType: 'scan',
         title: 'Quick Device Scan',
-        itemsAffected: result.junkItems.length +
+        itemsAffected:
+            result.junkItems.length +
             result.exactDuplicatePhotoGroups.length +
             result.duplicateFileGroups.length +
             result.largeFiles.length,
@@ -317,10 +312,7 @@ class CleanerController extends StateNotifier<CleanerState> {
     await _scanSub?.cancel();
     _scanSub = null;
     if (!mounted) return;
-    state = state.copyWith(
-      scanning: false,
-      mascotState: MascotState.idle,
-    );
+    state = state.copyWith(scanning: false, mascotState: MascotState.idle);
   }
 
   void toggleSelection(String id) {
@@ -351,9 +343,14 @@ class CleanerController extends StateNotifier<CleanerState> {
     state = state.copyWith(selectedIds: next);
   }
 
+  /// [toTrash] sends MediaStore items to the Android system trash
+  /// (recoverable ~30 days, space not freed yet) instead of permanent
+  /// deletion. Items that cannot be trashed are reported failed, never
+  /// silently deleted instead.
   Future<CleanExecutionResult> executeCleanup({
     required List<CleanerFileItem> items,
     required String title,
+    bool toTrash = false,
   }) async {
     if (items.isEmpty) return const CleanExecutionResult();
     final beforeUsed = state.overview.usedBytes;
@@ -372,7 +369,9 @@ class CleanerController extends StateNotifier<CleanerState> {
         cleanStatusLabel: 'Requesting Android safe cleanup confirmation...',
       );
 
-      final nativeRes = await _platform.deleteItems(items);
+      final nativeRes = toTrash
+          ? await _platform.trashItems(items)
+          : await _platform.deleteItems(items);
       if (!mounted) return nativeRes;
 
       state = state.copyWith(
@@ -389,8 +388,10 @@ class CleanerController extends StateNotifier<CleanerState> {
       final finalResult = CleanExecutionResult(
         deletedIds: nativeRes.deletedIds,
         failedIds: nativeRes.failedIds,
-        freedBytes: nativeRes.freedBytes,
+        // Trash does not free space until it empties: report 0.
+        freedBytes: toTrash ? 0 : nativeRes.freedBytes,
         cancelled: nativeRes.cancelled,
+        trashed: toTrash,
         beforeUsedBytes: beforeUsed,
         afterUsedBytes: afterOverview.usedBytes,
         afterFreeBytes: afterOverview.freeBytes,
@@ -403,7 +404,7 @@ class CleanerController extends StateNotifier<CleanerState> {
           actionType: 'clean',
           title: title,
           itemsAffected: nativeRes.deletedIds.length,
-          bytesFreed: nativeRes.freedBytes,
+          bytesFreed: toTrash ? 0 : nativeRes.freedBytes,
           scannedCount: items.length,
         );
         await _db.insertCleanerSnapshotDirect(afterOverview);
@@ -415,7 +416,9 @@ class CleanerController extends StateNotifier<CleanerState> {
       state = state.copyWith(
         cleaning: false,
         cleanProgress: 1.0,
-        cleanStatusLabel: nativeRes.cancelled ? 'Cancelled' : 'Cleanup finished',
+        cleanStatusLabel: nativeRes.cancelled
+            ? 'Cancelled'
+            : 'Cleanup finished',
         overview: afterOverview,
         scanResult: () => updatedScan,
         selectedIds: remainingSelected,
@@ -439,10 +442,7 @@ class CleanerController extends StateNotifier<CleanerState> {
 
   /// Exposed helper for widget/integration testing and local preview snapshots.
   void loadTestScanResult(CleanerScanResult result) {
-    final recommended = <String>{...result.junkItems.map((e) => e.id)};
-    for (final g in result.exactDuplicatePhotoGroups) {
-      recommended.addAll(g.items.skip(1).map((e) => e.id));
-    }
+    final recommended = result.safeAutoSelectIds;
     state = state.copyWith(
       overview: result.storageOverview,
       scanResult: () => result,
@@ -467,7 +467,9 @@ extension _DbCleanerSnapExt on LocalDatabase {
   }
 }
 
-final cleanerProvider = StateNotifierProvider<CleanerController, CleanerState>((ref) {
+final cleanerProvider = StateNotifierProvider<CleanerController, CleanerState>((
+  ref,
+) {
   return CleanerController(
     ref.read(cleanerPlatformProvider),
     ref.read(localDbProvider),

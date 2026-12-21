@@ -18,6 +18,7 @@ class BrowserStore {
   static const _kSession = 'miku_browser_session_v1';
   static const _kBlockedCount = 'miku_browser_blocked_count_v1';
   static const _kAllowlist = 'miku_browser_allowlist_v1';
+  static const _kSitePermissions = 'miku_browser_site_permissions_v1';
 
   SharedPreferences? _sp;
 
@@ -174,7 +175,24 @@ class BrowserStore {
 
   Future<void> saveAllowlist(Set<String> allowlist) async {
     final sp = await _prefs;
-    await sp.setStringList(_kAllowlist, allowlist.toList());
+    await sp.setStringList(_kAllowlist, allowlist.toList()..sort());
+  }
+
+  /// Remembered per-site camera/mic/location decisions (exact host only).
+  Future<List<SitePermissionRule>> loadSitePermissions() async {
+    final sp = await _prefs;
+    return _decodeList(
+      sp.getString(_kSitePermissions),
+      SitePermissionRule.fromJson,
+    ).where((r) => r.host.isNotEmpty).toList();
+  }
+
+  Future<void> saveSitePermissions(List<SitePermissionRule> rules) async {
+    final sp = await _prefs;
+    await sp.setString(
+      _kSitePermissions,
+      jsonEncode(rules.map((e) => e.toJson()).toList()),
+    );
   }
 
   List<T> _decodeList<T>(

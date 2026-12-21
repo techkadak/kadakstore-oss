@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
-import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/logic/phase6_logic.dart';
+import '../../core/widgets/kadak_empty_state.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SelfUpdateScreen extends ConsumerWidget {
   const SelfUpdateScreen({super.key});
@@ -20,9 +22,17 @@ class SelfUpdateScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('In-App Updates')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          (MediaQuery.sizeOf(context).width - 760).clamp(
+                32.0,
+                double.infinity,
+              ) /
+              2,
           10,
-          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          (MediaQuery.sizeOf(context).width - 760).clamp(
+                32.0,
+                double.infinity,
+              ) /
+              2,
           40,
         ),
         children: [
@@ -33,7 +43,11 @@ class SelfUpdateScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.system_security_update_good_rounded, size: 34, color: tokens.primary),
+                    Icon(
+                      Icons.system_security_update_good_rounded,
+                      size: 34,
+                      color: tokens.primary,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -41,7 +55,8 @@ class SelfUpdateScreen extends ConsumerWidget {
                         children: [
                           Text(
                             'KadakStore OSS v${state.currentVersion} (${state.currentBuildNumber})',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
                             'Channel: ${state.isPlayStoreBuild ? 'Google Play In-App Updates' : 'GitHub Releases (${AppConfig.githubOwner}/${AppConfig.githubRepo})'}',
@@ -61,9 +76,15 @@ class SelfUpdateScreen extends ConsumerWidget {
                 FilledButton.tonalIcon(
                   onPressed: state.checking
                       ? null
-                      : () => ref.read(selfUpdaterProvider.notifier).checkForUpdates(force: true),
+                      : () => ref
+                            .read(selfUpdaterProvider.notifier)
+                            .checkForUpdates(force: true),
                   icon: state.checking
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.refresh_rounded),
                   label: const Text('Check GitHub Releases Now'),
                 ),
@@ -73,19 +94,29 @@ class SelfUpdateScreen extends ConsumerWidget {
 
           const SizedBox(height: 16),
 
-          if (state.isPlayStoreBuild && state.playUpdate?.updateAvailable == true)
+          if (state.isPlayStoreBuild &&
+              state.playUpdate?.updateAvailable == true)
             KadakSurface(
               padding: const EdgeInsets.all(18),
               borderColor: tokens.primary,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Google Play Update Available', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(
+                    'Google Play Update Available',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  Text('Build ${state.playUpdate?.availableVersionCode} is ready via Google Play Store.'),
+                  Text(
+                    'Build ${state.playUpdate?.availableVersionCode} is ready via Google Play Store.',
+                  ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () => ref.read(platformServiceProvider).startPlayUpdate(immediate: false),
+                    onPressed: () => ref
+                        .read(platformServiceProvider)
+                        .startPlayUpdate(immediate: false),
                     child: const Text('Start Play In-App Update'),
                   ),
                 ],
@@ -95,7 +126,9 @@ class SelfUpdateScreen extends ConsumerWidget {
           if (state.hasGithubUpdate && state.availableUpdate != null)
             KadakSurface(
               padding: const EdgeInsets.all(18),
-              borderColor: state.availableUpdate!.isMandatory ? tokens.danger : tokens.primary,
+              borderColor: state.availableUpdate!.isMandatory
+                  ? tokens.danger
+                  : tokens.primary,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -104,7 +137,9 @@ class SelfUpdateScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Release v${state.availableUpdate!.latestVersion}',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       if (state.availableUpdate!.isMandatory)
                         Chip(
@@ -115,26 +150,40 @@ class SelfUpdateScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Size: ${formatBytes(state.availableUpdate!.apkSizeBytes)} • ${state.availableUpdate!.apkSha256 != null ? 'SHA-256 published' : 'Signed APK'}',
+                    '${updateSizeLabel(state.availableUpdate!.apkSizeBytes) != null ? 'Size: ${updateSizeLabel(state.availableUpdate!.apkSizeBytes)} • ' : ''}${state.availableUpdate!.apkSha256 != null ? 'SHA-256 published' : 'Signed APK'}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 14),
                   Text(
                     'Kya Naya Hai 🔥',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  MarkdownBody(data: state.availableUpdate!.releaseNotes.isEmpty ? 'Bug fixes and performance improvements.' : state.availableUpdate!.releaseNotes),
+                  if (parseWhatsNew(
+                    state.availableUpdate!.releaseNotes,
+                  ).isEmpty)
+                    const Text(
+                      'Is release ke notes yahan nahi aaye — asal '
+                      'jaankari GitHub release page par hai.',
+                    )
+                  else
+                    MarkdownBody(data: state.availableUpdate!.releaseNotes),
                   const SizedBox(height: 16),
                   if (state.downloading) ...[
                     LinearProgressIndicator(value: state.downloadProgress),
                     const SizedBox(height: 6),
-                    Text('${(state.downloadProgress * 100).toStringAsFixed(0)}% downloading & verifying checksum...'),
+                    Text(
+                      '${(state.downloadProgress * 100).toStringAsFixed(0)}% downloading & verifying checksum...',
+                    ),
                   ] else
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () => ref.read(selfUpdaterProvider.notifier).downloadAndInstallGithubUpdate(),
+                        onPressed: () => ref
+                            .read(selfUpdaterProvider.notifier)
+                            .downloadAndInstallGithubUpdate(),
                         icon: const Icon(Icons.download_for_offline_rounded),
                         label: const Text('Download, Verify SHA-256 & Install'),
                       ),
@@ -149,24 +198,32 @@ class SelfUpdateScreen extends ConsumerWidget {
                 children: [
                   Icon(Icons.check_circle_rounded, color: tokens.success),
                   const SizedBox(width: 10),
-                  const Expanded(child: Text('You are running the latest version of KadakStore OSS.')),
+                  const Expanded(
+                    child: Text(
+                      'You are running the latest version of KadakStore OSS.',
+                    ),
+                  ),
                 ],
               ),
             ),
 
           if (state.error != null) ...[
             const SizedBox(height: 12),
-            KadakSurface(
-              padding: const EdgeInsets.all(14),
-              borderColor: tokens.danger,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Update Check / Install Notice', style: TextStyle(fontWeight: FontWeight.w700, color: tokens.danger)),
-                  const SizedBox(height: 4),
-                  Text(state.error!, style: Theme.of(context).textTheme.bodySmall),
-                ],
+            KadakEmptyState(
+              kind: KadakEmptyKind.releaseNotFound,
+              detail: state.error,
+              compact: true,
+              actionLabelOverride: 'GitHub Release Page Kholo',
+              onAction: () => launchUrl(
+                Uri.parse('${AppConfig.githubRepoUrl}/releases/latest'),
+                mode: LaunchMode.externalApplication,
               ),
+              secondaryLabel: 'Phir Check Karo',
+              onSecondary: state.checking
+                  ? null
+                  : () => ref
+                        .read(selfUpdaterProvider.notifier)
+                        .checkForUpdates(force: true),
             ),
           ],
         ],

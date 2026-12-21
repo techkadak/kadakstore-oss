@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/widgets/kadak_image_cache.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/kadak_theme.dart';
+import '../../core/logic/phase6_logic.dart';
+import '../../core/widgets/kadak_empty_state.dart';
 import 'browser_models.dart';
 import 'browser_store.dart';
 import 'browser_system_ui.dart';
@@ -23,7 +26,8 @@ import 'browser_system_ui.dart';
 /// Engine: Android System WebView via flutter_inappwebview (real HTML5/CSS/
 /// JS/WebAssembly rendering, cookies, DOM storage, IndexedDB, service
 /// workers, HTML5 media, file upload/download hooks). The browser UI is
-/// driven by KadakStore's theme tokens, so all 34 app themes restyle it.
+/// driven by KadakStore's premium theme tokens, so every colour/anime
+/// theme restyles it in its own andaaz.
 ///
 /// Honest platform limits (also shown in Browser Settings > About):
 /// Android WebView shares one cookie/process store per app, so private
@@ -48,7 +52,20 @@ class _BrowserTab {
   Uint8List? preview;
   InAppWebViewController? controller;
   PullToRefreshController? pullToRefresh;
-  late final FindInteractionController findController;
+  FindInteractionController? _findController;
+
+  /// Lazily created: a home tab needs no WebView platform objects.
+  FindInteractionController get findController =>
+      _findController ??= FindInteractionController(
+        onFindResultReceived:
+            (controller, activeMatchOrdinal, numberOfMatches, isDoneCounting) {
+              if (_notifiersDisposed) return;
+              findNotifier.value = (
+                active: numberOfMatches == 0 ? 0 : activeMatchOrdinal + 1,
+                matches: numberOfMatches,
+              );
+            },
+      );
 
   /// Stable key so rotation / tab-list changes never recreate the platform
   /// WebView for a live tab.
@@ -84,18 +101,7 @@ class _BrowserTab {
     required this.isHome,
     required String url,
     required this.desktopMode,
-  }) : urlNotifier = ValueNotifier(url) {
-    findController = FindInteractionController(
-      onFindResultReceived:
-          (controller, activeMatchOrdinal, numberOfMatches, isDoneCounting) {
-            if (_notifiersDisposed) return;
-            findNotifier.value = (
-              active: numberOfMatches == 0 ? 0 : activeMatchOrdinal + 1,
-              matches: numberOfMatches,
-            );
-          },
-    );
-  }
+  }) : urlNotifier = ValueNotifier(url);
 
   String get url => urlNotifier.value;
   set url(String value) {
@@ -179,6 +185,11 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
   List<BrowserShortcut> _shortcuts = List.of(kDefaultShortcuts);
   List<BrowserDownload> _downloads = [];
   Set<String> _allowlist = {};
+  List<SitePermissionRule> _sitePermissions = [];
+
+  static const MethodChannel _platformChannel = MethodChannel(
+    'com.techkadak.kadakstore/platform',
+  );
   int _blockedCount = 0;
   int _blockedThisSession = 0;
 
@@ -338,6 +349,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     _shortcuts = await _store.loadShortcuts();
     _downloads = await _store.loadDownloads();
     _allowlist = await _store.loadAllowlist();
+    _sitePermissions = await _store.loadSitePermissions();
     _blockedCount = await _store.loadBlockedCount();
     final session = _settings.restoreSession
         ? await _store.loadSession()
@@ -899,8 +911,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       for (var hop = 0; hop <= 5; hop++) {
         final referer = dlContext?.referer;
         final cookieHeader = dlContext?.cookieHeader;
-        final sameOrigin =
-            referer != null && isSameOrigin(referer, currentUrl);
+        final sameOrigin = referer != null && isSameOrigin(referer, currentUrl);
         response = await _dio.get<ResponseBody>(
           currentUrl,
           cancelToken: token,
@@ -995,7 +1006,17 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
           forceUi: true,
         );
         _downloadContexts.remove(download.id);
-        _snack('Download complete ✅ ${download.fileName}');
+        // Publish into the user's public Downloads/KadakStore folder
+        // (MediaStore on Android 10+). Staging file is removed only
+        // after a successful publish; on failure the file stays in the
+        // app folder and the panel labels it honestly.
+        final published = await _publishDownload(download);
+        _snack(
+          published
+              ? 'Download complete ✅ Downloads/KadakStore mein save ho gaya'
+              : 'Download complete ✅ (app folder mein hai, Downloads '
+                    'mein nahi ja paya)',
+        );
       }
     } on DioException catch (e) {
       _updateDownload(
@@ -1037,14 +1058,24 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     int? total,
     int? received,
     BrowserDownloadStatus? status,
+    String? publicUri,
+    String? fileName,
     bool forceUi = false,
   }) {
     final index = _downloads.indexWhere((d) => d.id == id);
     if (index < 0) return;
-    _downloads[index] = _downloads[index].copyWith(
-      totalBytes: total,
-      receivedBytes: received,
-      status: status,
+    final old = _downloads[index];
+    _downloads[index] = BrowserDownload(
+      id: old.id,
+      fileName: fileName ?? old.fileName,
+      url: old.url,
+      savedPath: old.savedPath,
+      totalBytes: total ?? old.totalBytes,
+      receivedBytes: received ?? old.receivedBytes,
+      status: status ?? old.status,
+      startedAtMs: old.startedAtMs,
+      userAgent: old.userAgent,
+      publicUri: publicUri ?? old.publicUri,
     );
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final lastMs = _downloadUiLastMs[id] ?? 0;
@@ -1058,18 +1089,89 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     _downloadTokens[download.id]?.cancel('paused');
   }
 
-  Future<void> _deleteDownload(
-    BrowserDownload download, {
-    bool deleteFile = true,
-  }) async {
-    _pauseDownload(download);
-    if (deleteFile) {
+  /// Moves a finished staging file into public Downloads/KadakStore via
+  /// the native bridge. Returns true only when the public copy exists.
+  Future<bool> _publishDownload(BrowserDownload download) async {
+    try {
+      final res = await _platformChannel.invokeMapMethod<String, dynamic>(
+        'browserPublishDownload',
+        {'path': download.savedPath, 'fileName': download.fileName},
+      );
+      final uri = res?['uri'] as String?;
+      if (uri == null || uri.isEmpty) return false;
+      _updateDownload(
+        download.id,
+        publicUri: uri,
+        fileName: (res?['displayName'] as String?) ?? download.fileName,
+        forceUi: true,
+      );
+      unawaited(_store.saveDownloads(_downloads));
+      // Public copy pakki hai, ab staging copy hatao (do jagah jagah
+      // nahi ghiregi).
       try {
-        final f = File(download.savedPath);
-        if (await f.exists()) await f.delete();
+        final staging = File(download.savedPath);
+        if (await staging.exists()) await staging.delete();
       } catch (e) {
-        _logError('download file delete', e);
+        _logError('download staging cleanup', e);
       }
+      return true;
+    } catch (e) {
+      _logError('download publish', e);
+      return false;
+    }
+  }
+
+  Future<void> _deleteDownload(BrowserDownload download) async {
+    // User file hai: bina confirm kabhi delete nahi.
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Download delete karein?'),
+        content: Text(
+          '${download.fileName}\n${download.locationLabel} se file '
+          'hamesha ke liye delete ho jayegi.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    _pauseDownload(download);
+    var removed = false;
+    if (download.isInPublicDownloads) {
+      try {
+        removed =
+            await _platformChannel.invokeMethod<bool>('browserDeleteDownload', {
+              'uri': download.publicUri,
+            }) ??
+            false;
+      } catch (e) {
+        _logError('public download delete', e);
+      }
+    }
+    try {
+      final f = File(download.savedPath);
+      if (await f.exists()) {
+        await f.delete();
+        removed = true;
+      } else if (!download.isInPublicDownloads) {
+        removed = true; // staging file pehle se gayab hai
+      }
+    } catch (e) {
+      _logError('download file delete', e);
+    }
+    if (!removed) {
+      _snack('File delete nahi ho payi — Downloads folder se khud hatao');
+      return;
     }
     _downloads.removeWhere((d) => d.id == download.id);
     _downloadContexts.remove(download.id);
@@ -1312,10 +1414,24 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         );
       },
       onPermissionRequest: (controller, request) async {
-        final granted = await _askSitePermission(
-          tab.url,
-          request.resources.map(_permissionLabel).join(', '),
+        final kinds = <SitePermissionKind>{
+          for (final resource in request.resources)
+            ..._kindsForResource(resource),
+        };
+        // Protected media / MIDI / motion have no Android runtime
+        // permission to ask for; deny those honestly instead of
+        // granting what we cannot verify.
+        final unsupported = request.resources.any(
+          (r) => _kindsForResource(r).isEmpty,
         );
+        var granted = !unsupported && kinds.isNotEmpty;
+        if (granted) {
+          granted = await _resolveSitePermissions(
+            origin: request.origin.toString(),
+            kinds: kinds.toList(),
+            isPrivate: tab.isPrivate,
+          );
+        }
         return PermissionResponse(
           resources: request.resources,
           action: granted
@@ -1324,10 +1440,17 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         );
       },
       onGeolocationPermissionsShowPrompt: (controller, origin) async {
-        final granted = await _askSitePermission(origin, 'location');
+        final granted = await _resolveSitePermissions(
+          origin: origin,
+          kinds: const [SitePermissionKind.location],
+          isPrivate: tab.isPrivate,
+        );
         return GeolocationPermissionShowPromptResponse(
           origin: origin,
           allow: granted,
+          // We remember the decision ourselves (per exact host);
+          // WebView retaining it too would outlive a revoke in
+          // Browser Settings.
           retain: false,
         );
       },
@@ -1385,43 +1508,133 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     return 'Page load nahi ho paya. (${error.description})';
   }
 
-  String _permissionLabel(PermissionResourceType resource) {
-    if (resource == PermissionResourceType.CAMERA) return 'camera';
-    if (resource == PermissionResourceType.MICROPHONE) return 'microphone';
+  List<SitePermissionKind> _kindsForResource(PermissionResourceType resource) {
+    if (resource == PermissionResourceType.CAMERA) {
+      return const [SitePermissionKind.camera];
+    }
+    if (resource == PermissionResourceType.MICROPHONE) {
+      return const [SitePermissionKind.microphone];
+    }
     if (resource == PermissionResourceType.CAMERA_AND_MICROPHONE) {
-      return 'camera + microphone';
+      return const [SitePermissionKind.camera, SitePermissionKind.microphone];
     }
-    if (resource == PermissionResourceType.PROTECTED_MEDIA_ID) {
-      return 'protected media';
-    }
-    if (resource == PermissionResourceType.MIDI_SYSEX) return 'MIDI';
-    if (resource == PermissionResourceType.DEVICE_ORIENTATION_AND_MOTION) {
-      return 'device motion';
-    }
-    return resource.toValue();
+    return const [];
   }
 
-  Future<bool> _askSitePermission(String origin, String what) async {
-    if (!mounted) return false;
-    final host = Uri.tryParse(origin)?.host ?? origin;
-    final result = await showDialog<bool>(
+  /// Full site-permission flow (Phase 5):
+  /// 1. Remembered per-host decision wins (private tabs never read or
+  ///    write remembered decisions).
+  /// 2. Otherwise ask the user, with a "yaad rakho" choice.
+  /// 3. On allow, ask Android itself for the runtime permission —
+  ///    without it the WebView cannot actually use camera/mic/location,
+  ///    whatever the site prompt said. Android denial = site denial.
+  Future<bool> _resolveSitePermissions({
+    required String origin,
+    required List<SitePermissionKind> kinds,
+    required bool isPrivate,
+  }) async {
+    final host = Uri.tryParse(origin)?.host.toLowerCase() ?? '';
+    if (host.isEmpty || kinds.isEmpty) return false;
+
+    final undecided = <SitePermissionKind>[];
+    for (final kind in kinds) {
+      final remembered = isPrivate
+          ? null
+          : rememberedSitePermission(_sitePermissions, host, kind);
+      if (remembered == false) return false;
+      if (remembered == null) undecided.add(kind);
+    }
+
+    if (undecided.isNotEmpty) {
+      final decision = await _askSitePermission(host, undecided);
+      if (decision == null) return false; // dismissed = deny, not saved
+      if (decision.remember && !isPrivate) {
+        var rules = _sitePermissions;
+        for (final kind in undecided) {
+          rules = upsertSitePermission(rules, host, kind, decision.allowed);
+        }
+        _sitePermissions = rules;
+        unawaited(_store.saveSitePermissions(rules));
+      }
+      if (!decision.allowed) return false;
+    }
+
+    // Site said yes (or remembered yes): Android must agree too.
+    final androidGranted = await _requestAndroidPermissions(kinds);
+    if (!androidGranted) {
+      _snack(
+        'Android permission nahi mili, isliye site ko '
+        '${kinds.map((k) => k.label).join(' + ')} nahi diya gaya. '
+        'Phone Settings > Apps > KadakStore se permission de sakte ho.',
+      );
+      return false;
+    }
+    return true;
+  }
+
+  Future<bool> _requestAndroidPermissions(
+    List<SitePermissionKind> kinds,
+  ) async {
+    try {
+      final res = await _platformChannel.invokeMapMethod<String, dynamic>(
+        'browserRequestSitePermissions',
+        {'types': kinds.map((k) => k.name).toList()},
+      );
+      if (res == null) return false;
+      return kinds.every((k) => res[k.name] == true);
+    } catch (e) {
+      _logError('site runtime permission', e);
+      return false;
+    }
+  }
+
+  Future<({bool allowed, bool remember})?> _askSitePermission(
+    String host,
+    List<SitePermissionKind> kinds,
+  ) async {
+    if (!mounted) return null;
+    var remember = true;
+    final what = kinds.map((k) => k.label).join(' + ');
+    return showDialog<({bool allowed, bool remember})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Site permission'),
-        content: Text('$host ko $what use karne ki permission dein?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Block'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('Site permission'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$host ko $what use karne ki permission dein?'),
+              const SizedBox(height: 8),
+              Text(
+                'Allow karne par Android bhi apni permission maangega. '
+                'Baad mein Browser Settings se kabhi bhi badal sakte ho.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Is site ke liye yaad rakho'),
+                value: remember,
+                onChanged: (v) => setDialog(() => remember = v ?? true),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Allow'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, (allowed: false, remember: remember)),
+              child: const Text('Block'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, (allowed: true, remember: remember)),
+              child: const Text('Allow'),
+            ),
+          ],
+        ),
       ),
     );
-    return result ?? false;
   }
 
   void _showLinkMenu(String url, _BrowserTab fromTab) {
@@ -1513,7 +1726,10 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       },
       child: Scaffold(
         backgroundColor: tab.isPrivate
-            ? const Color(0xFF14101F)
+            ? Color.alphaBlend(
+                tokens.accent.withValues(alpha: 0.16),
+                tokens.bgBottom,
+              )
             : tokens.bgBottom,
         body: SafeArea(
           bottom: false,
@@ -1661,7 +1877,10 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                 duration: tokens.motionDuration(240),
                 decoration: BoxDecoration(
                   color: tab.isPrivate
-                      ? const Color(0xFF241B3A)
+                      ? Color.alphaBlend(
+                          tokens.accent.withValues(alpha: 0.22),
+                          tokens.surface,
+                        )
                       : tokens.surface.withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
@@ -1701,8 +1920,10 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                             ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: CachedNetworkImage(
-                                imageUrl:
-                                    'https://www.google.com/s2/favicons?domain=$host&sz=64',
+                                cacheManager: KadakImageCacheManager.instance,
+                                // Seedha site se favicon — koi third-party
+                                // service ko visited host nahi jaata.
+                                imageUrl: faviconUrlForHost(host) ?? '',
                                 width: 19,
                                 height: 19,
                                 memCacheWidth: 57,
@@ -1739,9 +1960,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                       enableSuggestions: false,
                       style: TextStyle(
                         fontSize: compact ? 13 : 14,
-                        color: tab.isPrivate
-                            ? Colors.white
-                            : tokens.textPrimary,
+                        color: tokens.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: tab.isPrivate
@@ -1889,8 +2108,14 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
 
     return Container(
       decoration: BoxDecoration(
-        color: (tab.isPrivate ? const Color(0xFF1B142E) : tokens.surface)
-            .withValues(alpha: 0.96),
+        color:
+            (tab.isPrivate
+                    ? Color.alphaBlend(
+                        tokens.accent.withValues(alpha: 0.20),
+                        tokens.surface,
+                      )
+                    : tokens.surface)
+                .withValues(alpha: 0.96),
         border: Border(top: BorderSide(color: tokens.border)),
       ),
       child: Row(
@@ -2026,8 +2251,8 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
   Widget _buildHomePage(BuildContext context, _BrowserTab tab) {
     final tokens = context.tokens;
     final private = tab.isPrivate;
-    final fg = private ? Colors.white : tokens.textPrimary;
-    final fg2 = private ? Colors.white70 : tokens.textSecondary;
+    final fg = tokens.textPrimary;
+    final fg2 = tokens.textSecondary;
     const days = [
       'Monday',
       'Tuesday',
@@ -2057,7 +2282,16 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: private
-              ? const [Color(0xFF241B3A), Color(0xFF14101F)]
+              ? [
+                  Color.alphaBlend(
+                    tokens.accent.withValues(alpha: 0.24),
+                    tokens.bgTop,
+                  ),
+                  Color.alphaBlend(
+                    tokens.accent.withValues(alpha: 0.12),
+                    tokens.bgBottom,
+                  ),
+                ]
               : [tokens.bgTop, tokens.bgBottom],
         ),
       ),
@@ -2191,6 +2425,8 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   final s = _shortcuts[i];
                   final host = Uri.tryParse(s.url)?.host ?? '';
                   return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => unawaited(_loadUrl(s.url, inTab: tab)),
                     onLongPress: () => _shortcutMenu(s),
                     child: Column(
                       children: [
@@ -2209,8 +2445,8 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                   color: tokens.primary,
                                 )
                               : CachedNetworkImage(
-                                  imageUrl:
-                                      'https://www.google.com/s2/favicons?domain=$host&sz=128',
+                                  cacheManager: KadakImageCacheManager.instance,
+                                  imageUrl: faviconUrlForHost(host) ?? '',
                                   width: 30,
                                   height: 30,
                                   memCacheWidth: 90,
@@ -2321,6 +2557,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
   }) {
     final tokens = context.tokens;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(
         children: [
@@ -2510,7 +2747,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   ),
                   item(
                     Icons.translate_rounded,
-                    'Page translate karo (Hindi)',
+                    'Google Translate mein kholo (Hindi)',
                     () {
                       final u = Uri.encodeComponent(tab.url);
                       _openTab(
@@ -2518,6 +2755,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                             'https://translate.google.com/translate?sl=auto&tl=hi&u=$u',
                       );
                     },
+                    subtitle: 'Page ka URL Google ko jayega',
                   ),
                   item(
                     Icons.desktop_windows_rounded,
@@ -2569,10 +2807,11 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                 item(
                   Icons.shield_rounded,
                   'Ad/Tracker blocking',
-                  () {},
+                  _showAdBlockPanel,
                   subtitle: _settings.adBlockEnabled
-                      ? 'ON • ab tak $_blockedCount blocked'
-                      : 'OFF',
+                      ? 'ON • ab tak $_blockedCount blocked • '
+                            '${_allowlist.length} site allowlist mein'
+                      : 'OFF • tap karke settings dekho',
                 ),
                 item(
                   Icons.settings_rounded,
@@ -2963,7 +3202,10 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                             child: Container(
                               decoration: BoxDecoration(
                                 color: t.isPrivate
-                                    ? const Color(0xFF241B3A)
+                                    ? Color.alphaBlend(
+                                        tokens.accent.withValues(alpha: 0.22),
+                                        tokens.surface,
+                                      )
                                     : tokens.surface,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
@@ -3010,9 +3252,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
-                                                    color: t.isPrivate
-                                                        ? Colors.white
-                                                        : tokens.textPrimary,
+                                                    color: tokens.textPrimary,
                                                   ),
                                                 ),
                                           ),
@@ -3310,10 +3550,15 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                 const SizedBox(height: 8),
                 Expanded(
                   child: filtered.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Koi bookmark nahi hai.\nPage par ⭐ dabakar save karo.',
-                          ),
+                      ? KadakEmptyState(
+                          kind: KadakEmptyKind.emptyBookmarks,
+                          compact: true,
+                          reasonOverride: query.isEmpty
+                              ? 'Page par ⭐ dabakar save karo — bookmark '
+                                    'yahan dikhega.'
+                              : '"$query" ke liye koi bookmark nahi mila.',
+                          actionLabelOverride: 'Panel Band Karo',
+                          onAction: () => Navigator.pop(ctx),
                         )
                       : ListView.builder(
                           itemCount: filtered.length,
@@ -3452,7 +3697,16 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
             ctx,
             title: 'Downloads',
             child: downloads.isEmpty
-                ? const Center(child: Text('Koi download nahi hai'))
+                ? KadakEmptyState(
+                    kind: KadakEmptyKind.emptyDownloads,
+                    compact: true,
+                    reasonOverride:
+                        'Browser se kuch download karo, woh yahan '
+                        'dikhega — file Downloads/KadakStore mein '
+                        'jaati hai.',
+                    actionLabelOverride: 'Panel Band Karo',
+                    onAction: () => Navigator.pop(ctx),
+                  )
                 : ListView.builder(
                     itemCount: downloads.length,
                     itemBuilder: (ctx, i) {
@@ -3476,7 +3730,8 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                               '${d.category} • ${_formatBytes(d.receivedBytes)}'
                               '${d.totalBytes > 0 ? ' / ${_formatBytes(d.totalBytes)}' : ''}'
                               '${speed != null ? ' • ${_formatBytes(speed.round())}/s' : ''}'
-                              ' • ${d.status.name}',
+                              ' • ${d.status.name}'
+                              '${d.status == BrowserDownloadStatus.completed ? '\n${d.locationLabel}' : ''}',
                             ),
                             if (d.status == BrowserDownloadStatus.downloading)
                               LinearProgressIndicator(
@@ -3493,19 +3748,52 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                               case 'resume':
                                 unawaited(_runDownload(d));
                               case 'open':
-                                final ok = await launchUrl(
-                                  Uri.file(d.savedPath),
-                                  mode: LaunchMode.externalApplication,
-                                );
+                                var ok = false;
+                                if (d.isInPublicDownloads) {
+                                  try {
+                                    ok =
+                                        await _platformChannel
+                                            .invokeMethod<bool>(
+                                              'browserOpenDownload',
+                                              {'uri': d.publicUri},
+                                            ) ??
+                                        false;
+                                  } catch (e) {
+                                    _logError('download open', e);
+                                  }
+                                } else {
+                                  ok = await launchUrl(
+                                    Uri.file(d.savedPath),
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                }
                                 if (!ok) {
                                   _snack(
                                     'File kholne wala app nahi mila, share karke dekho',
                                   );
                                 }
                               case 'share':
-                                unawaited(
-                                  Share.shareXFiles([XFile(d.savedPath)]),
-                                );
+                                if (d.isInPublicDownloads) {
+                                  var shared = false;
+                                  try {
+                                    shared =
+                                        await _platformChannel
+                                            .invokeMethod<bool>(
+                                              'browserShareDownload',
+                                              {'uri': d.publicUri},
+                                            ) ??
+                                        false;
+                                  } catch (e) {
+                                    _logError('download share', e);
+                                  }
+                                  if (!shared) {
+                                    _snack('Share nahi ho paya');
+                                  }
+                                } else {
+                                  unawaited(
+                                    Share.shareXFiles([XFile(d.savedPath)]),
+                                  );
+                                }
                               case 'delete':
                                 await _deleteDownload(d);
                             }
@@ -3544,6 +3832,213 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   ),
           );
         },
+      ),
+    );
+  }
+
+  /// Adblock panel: on/off, asal blocked count, aur allowlist ka poora
+  /// UI (site jodo/hatao, current site ek tap mein). Allowlist wali site
+  /// ke ads/trackers block nahi hote — site tootti ho toh yahi ilaaj hai.
+  void _showAdBlockPanel() {
+    final addCtrl = TextEditingController();
+    unawaited(
+      _showBrowserSheet<void>(
+        isScrollControlled: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final tokens = ctx.tokens;
+            final currentHost =
+                Uri.tryParse(_tabOrNull?.url ?? '')?.host.toLowerCase() ?? '';
+            Future<void> persistAllowlist() async {
+              await _store.saveAllowlist(_allowlist);
+              setSheet(() {});
+              // Blocking faisla page load par hota hai.
+              await _tabOrNull?.controller?.reload();
+            }
+
+            return _panelScaffold(
+              ctx,
+              title: 'Ad/Tracker Blocking',
+              child: ListView(
+                children: [
+                  SwitchListTile(
+                    title: const Text('Blocking ON/OFF'),
+                    subtitle: Text(
+                      'Ab tak $_blockedCount requests blocked. Curated '
+                      'list hai — har ad block nahi hoga, first-party '
+                      'ads dikh sakte hain.',
+                    ),
+                    value: _settings.adBlockEnabled,
+                    onChanged: (v) async {
+                      setState(
+                        () => _settings = _settings.copyWith(adBlockEnabled: v),
+                      );
+                      await _store.saveSettings(_settings);
+                      await _applySettingsToTabs();
+                      await _tabOrNull?.controller?.reload();
+                      setSheet(() {});
+                    },
+                  ),
+                  const Divider(),
+                  ListTile(
+                    title: const Text(
+                      'Allowlist (in sites par blocking band)',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Site tootti ho ya login nahi hota ho toh use '
+                      'allowlist mein dalo.',
+                    ),
+                  ),
+                  if (currentHost.isNotEmpty &&
+                      !_tabOrNull!.isHome &&
+                      !_allowlist.contains(currentHost))
+                    ListTile(
+                      leading: Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: tokens.primary,
+                      ),
+                      title: Text('Current site jodo: $currentHost'),
+                      onTap: () async {
+                        setState(() => _allowlist.add(currentHost));
+                        await persistAllowlist();
+                      },
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: addCtrl,
+                            keyboardType: TextInputType.url,
+                            decoration: const InputDecoration(
+                              labelText: 'Site ka domain',
+                              hintText: 'example.com',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        FilledButton(
+                          onPressed: () async {
+                            final host = normalizeAllowlistHost(addCtrl.text);
+                            if (host == null) {
+                              _snack('Sahi domain likho, jaise example.com');
+                              return;
+                            }
+                            addCtrl.clear();
+                            setState(() => _allowlist.add(host));
+                            await persistAllowlist();
+                          },
+                          child: const Text('Jodo'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_allowlist.isEmpty)
+                    const ListTile(
+                      title: Text('Allowlist khaali hai'),
+                      subtitle: Text(
+                        'Koi site exempt nahi hai — blocking sab par laagu hai.',
+                      ),
+                    )
+                  else
+                    for (final host in _allowlist.toList()..sort())
+                      ListTile(
+                        leading: Icon(
+                          Icons.verified_user_rounded,
+                          color: tokens.success,
+                        ),
+                        title: Text(host),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          tooltip: 'Allowlist se hatao',
+                          onPressed: () async {
+                            setState(() => _allowlist.remove(host));
+                            await persistAllowlist();
+                          },
+                        ),
+                      ),
+                ],
+              ),
+            );
+          },
+        ),
+      ).whenComplete(addCtrl.dispose),
+    );
+  }
+
+  /// Remembered site permissions (camera/mic/location) — dekho aur
+  /// revoke karo. Revoke ke baad site dobara maangegi.
+  void _showSitePermissionsPanel() {
+    unawaited(
+      _showBrowserSheet<void>(
+        isScrollControlled: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final tokens = ctx.tokens;
+            return _panelScaffold(
+              ctx,
+              title: 'Site Permissions',
+              child: _sitePermissions.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Abhi kisi site ki permission yaad nahi rakhi '
+                          'hai. Jab koi site camera/mic/location '
+                          'maangegi aur tum "yaad rakho" chunoge, woh '
+                          'yahan dikhegi.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  : ListView(
+                      children: [
+                        for (final rule in _sitePermissions)
+                          ListTile(
+                            leading: Icon(
+                              switch (rule.kind) {
+                                SitePermissionKind.camera =>
+                                  Icons.videocam_rounded,
+                                SitePermissionKind.microphone =>
+                                  Icons.mic_rounded,
+                                SitePermissionKind.location =>
+                                  Icons.location_on_rounded,
+                              },
+                              color: rule.allowed
+                                  ? tokens.success
+                                  : tokens.danger,
+                            ),
+                            title: Text(rule.host),
+                            subtitle: Text(
+                              '${rule.kind.label} • '
+                              '${rule.allowed ? 'Allowed' : 'Blocked'}',
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              tooltip: 'Bhool jao (dobara poochhega)',
+                              onPressed: () async {
+                                setState(
+                                  () => _sitePermissions = _sitePermissions
+                                      .where((r) => r != rule)
+                                      .toList(),
+                                );
+                                await _store.saveSitePermissions(
+                                  _sitePermissions,
+                                );
+                                setSheet(() {});
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -3640,6 +4135,28 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                       // Interception is wired at WebView creation, so reload.
                       await _tabOrNull?.controller?.reload();
                     },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.verified_user_rounded),
+                    title: const Text('Adblock allowlist'),
+                    subtitle: Text(
+                      _allowlist.isEmpty
+                          ? 'Koi site exempt nahi hai'
+                          : '${_allowlist.length} site par blocking band hai',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _showAdBlockPanel,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_rounded),
+                    title: const Text('Site permissions'),
+                    subtitle: Text(
+                      _sitePermissions.isEmpty
+                          ? 'Camera/mic/location ki yaad rakhi permission koi nahi'
+                          : '${_sitePermissions.length} yaad rakhi permission — dekho/revoke karo',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _showSitePermissionsPanel,
                   ),
                   SwitchListTile(
                     title: const Text('Third-party cookies'),

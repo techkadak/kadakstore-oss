@@ -13,6 +13,7 @@ import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../streak/services/streak_sound_manager.dart';
 
 class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
@@ -736,15 +737,16 @@ class ThemeStudioScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Startup Tab'),
                   trailing: DropdownButton<int>(
-                    value: config.startupTabIndex,
+                    value: config.startupTabIndex.clamp(0, 7),
                     items: const [
-                      DropdownMenuItem(value: 0, child: Text('Discover')),
+                      DropdownMenuItem(value: 0, child: Text('Apps')),
                       DropdownMenuItem(value: 1, child: Text('Search')),
                       DropdownMenuItem(value: 2, child: Text('Downloads')),
-                      DropdownMenuItem(value: 3, child: Text('Hub')),
+                      DropdownMenuItem(value: 3, child: Text('Settings')),
                       DropdownMenuItem(value: 4, child: Text('Cleaner')),
                       DropdownMenuItem(value: 5, child: Text('Streak & Learn')),
                       DropdownMenuItem(value: 6, child: Text('Miku Browser')),
+                      DropdownMenuItem(value: 7, child: Text('Categories')),
                     ],
                     onChanged: (v) {
                       if (v != null) {
@@ -974,10 +976,21 @@ class ThemeStudioScreen extends ConsumerWidget {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('UI Sound Effects on Taps (C11)'),
-                  value: config.enableSoundFx,
-                  onChanged: (v) =>
-                      _apply(ref, config.copyWith(enableSoundFx: v)),
+                  title: const Text('Sound Effects (master)'),
+                  subtitle: const Text(
+                    'Settings > Sound Settings wala hi master hai — '
+                    'default band rehta hai',
+                  ),
+                  value: ref.watch(
+                    streakSoundProvider.select((s) => s.masterEnabled),
+                  ),
+                  onChanged: (v) {
+                    _apply(ref, config.copyWith(enableSoundFx: v));
+                    final sound = ref.read(streakSoundProvider);
+                    ref
+                        .read(streakSoundProvider.notifier)
+                        .updateSettings(sound.copyWith(masterEnabled: v));
+                  },
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

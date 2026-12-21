@@ -6,9 +6,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
-import '../config/app_config.dart';
+import '../logic/app_catalog_logic.dart';
 import '../logic/catalog_logic.dart';
+import '../logic/download_logic.dart';
 import '../models/models.dart';
+import '../network/app_catalog_service.dart';
 import '../network/backend_api_service.dart';
 import '../network/firebase_service.dart';
 import '../network/github_api_service.dart';
@@ -20,18 +22,27 @@ import '../theme/theme_models.dart';
 
 final localDbProvider = Provider<LocalDatabase>((ref) => LocalDatabase());
 
-final platformServiceProvider = Provider<AndroidPlatformService>((ref) => AndroidPlatformService());
+final platformServiceProvider = Provider<AndroidPlatformService>(
+  (ref) => AndroidPlatformService(),
+);
 
-final settingsProvider = StateNotifierProvider<SettingsController, AppPreferencesState>((ref) {
-  return SettingsController();
-});
+final settingsProvider =
+    StateNotifierProvider<SettingsController, AppPreferencesState>((ref) {
+      return SettingsController();
+    });
 
 final githubApiProvider = Provider<GitHubApiService>((ref) {
   final settings = ref.read(settingsProvider.notifier);
   return GitHubApiService(readPat: settings.readGithubPat);
 });
 
-final firebaseServiceProvider = Provider<FirebaseService>((ref) => FirebaseService());
+final appCatalogServiceProvider = Provider<AppCatalogService>(
+  (ref) => AppCatalogService(),
+);
+
+final firebaseServiceProvider = Provider<FirebaseService>(
+  (ref) => FirebaseService(),
+);
 
 final backendApiProvider = Provider<BackendApiService>((ref) {
   final settings = ref.read(settingsProvider.notifier);
@@ -54,12 +65,11 @@ class AuthState {
     StoreUser? Function()? user,
     bool? loading,
     String? Function()? error,
-  }) =>
-      AuthState(
-        user: user != null ? user() : this.user,
-        loading: loading ?? this.loading,
-        error: error != null ? error() : this.error,
-      );
+  }) => AuthState(
+    user: user != null ? user() : this.user,
+    loading: loading ?? this.loading,
+    error: error != null ? error() : this.error,
+  );
 }
 
 class AuthController extends StateNotifier<AuthState> {
@@ -68,7 +78,8 @@ class AuthController extends StateNotifier<AuthState> {
   final SettingsController _settings;
   StreamSubscription<Uri>? _linkSub;
 
-  AuthController(this._backend, this._firebase, this._settings) : super(const AuthState());
+  AuthController(this._backend, this._firebase, this._settings)
+    : super(const AuthState());
 
   Future<void> init() async {
     _listenDeepLinks();
@@ -77,7 +88,9 @@ class AuthController extends StateNotifier<AuthState> {
       final fbUser = _firebase.currentStoreUser();
       if (fbUser != null) {
         state = state.copyWith(user: () => fbUser);
-        final remoteTheme = await _firebase.fetchThemePreferences(fbUser.id).catchError((_) => null);
+        final remoteTheme = await _firebase
+            .fetchThemePreferences(fbUser.id)
+            .catchError((_) => null);
         if (remoteTheme != null) {
           await _settings.updateTheme(remoteTheme);
         }
@@ -91,7 +104,9 @@ class AuthController extends StateNotifier<AuthState> {
       final me = await _backend.fetchMe();
       if (me != null) {
         state = state.copyWith(user: () => me);
-        final remoteTheme = await _backend.fetchThemePreferences().catchError((_) => null);
+        final remoteTheme = await _backend.fetchThemePreferences().catchError(
+          (_) => null,
+        );
         if (remoteTheme != null) {
           await _settings.updateTheme(remoteTheme);
         }
@@ -142,7 +157,9 @@ class AuthController extends StateNotifier<AuthState> {
       return 'Firebase Authentication is not enabled in Firebase Console (audiogatha) yet. Open Firebase Console → Authentication → Get Started → Enable Email/Password.';
     }
     if (e is DioException) {
-      final msg = e.response?.data is Map ? e.response!.data['error']?.toString() : e.message;
+      final msg = e.response?.data is Map
+          ? e.response!.data['error']?.toString()
+          : e.message;
       return msg ?? 'Network request failed.';
     }
     return e.toString();
@@ -153,19 +170,28 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       final fbReady = await _firebase.ensureInitialized();
       if (fbReady) {
-        final user = await _firebase.signInWithEmail(email: email, password: password);
+        final user = await _firebase.signInWithEmail(
+          email: email,
+          password: password,
+        );
         state = AuthState(user: user, loading: false);
         return true;
       }
       if (!_backend.isConfigured) {
-        state = state.copyWith(loading: false, error: () => 'Firebase is not initialized yet.');
+        state = state.copyWith(
+          loading: false,
+          error: () => 'Firebase is not initialized yet.',
+        );
         return false;
       }
       final user = await _backend.login(email: email, password: password);
       state = AuthState(user: user, loading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      state = state.copyWith(
+        loading: false,
+        error: () => _friendlyAuthError(e),
+      );
       return false;
     }
   }
@@ -189,7 +215,10 @@ class AuthController extends StateNotifier<AuthState> {
         return true;
       }
       if (!_backend.isConfigured) {
-        state = state.copyWith(loading: false, error: () => 'Firebase is not initialized yet.');
+        state = state.copyWith(
+          loading: false,
+          error: () => 'Firebase is not initialized yet.',
+        );
         return false;
       }
       final user = await _backend.register(
@@ -201,7 +230,10 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(user: user, loading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      state = state.copyWith(
+        loading: false,
+        error: () => _friendlyAuthError(e),
+      );
       return false;
     }
   }
@@ -211,14 +243,20 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       final fbReady = await _firebase.ensureInitialized();
       if (!fbReady) {
-        state = state.copyWith(loading: false, error: () => 'Firebase unavailable on this build.');
+        state = state.copyWith(
+          loading: false,
+          error: () => 'Firebase unavailable on this build.',
+        );
         return false;
       }
       final user = await _firebase.signInWithGoogle();
       state = AuthState(user: user, loading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      state = state.copyWith(
+        loading: false,
+        error: () => _friendlyAuthError(e),
+      );
       return false;
     }
   }
@@ -232,10 +270,16 @@ class AuthController extends StateNotifier<AuthState> {
         state = AuthState(user: user, loading: false);
         return true;
       }
-      state = state.copyWith(loading: false, error: () => 'GitHub Sign-In requires Firebase Auth or Backend OAuth.');
+      state = state.copyWith(
+        loading: false,
+        error: () => 'GitHub Sign-In requires Firebase Auth or Backend OAuth.',
+      );
       return false;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => _friendlyAuthError(e));
+      state = state.copyWith(
+        loading: false,
+        error: () => _friendlyAuthError(e),
+      );
       return false;
     }
   }
@@ -259,7 +303,10 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(user: user, loading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: () => 'GitHub OAuth failed: $e');
+      state = state.copyWith(
+        loading: false,
+        error: () => 'GitHub OAuth failed: $e',
+      );
       return false;
     }
   }
@@ -305,6 +352,13 @@ final authProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
 // ---------------------------------------------------------------------------
 class CatalogState {
   final DiscoverFeed feed;
+
+  /// Poori merged library (website catalog 278 + snapshot/live apps).
+  /// Feed rails iske chhote hisse hain; browse/search isi se chalta hai
+  /// taaki koi catalog app rail cap ki wajah se gayab na ho.
+  final List<StoreApp> catalogApps;
+  final List<String> latestPostSlugs;
+  final List<String> trendingSlugs;
   final Set<String> favoriteIds;
   final List<UserCollection> collections;
   final Map<String, InstalledPackageInfo> installedPackages;
@@ -319,6 +373,9 @@ class CatalogState {
 
   CatalogState({
     this.feed = const DiscoverFeed(),
+    this.catalogApps = const [],
+    this.latestPostSlugs = const [],
+    this.trendingSlugs = const [],
     this.favoriteIds = const {},
     this.collections = const [],
     this.installedPackages = const {},
@@ -332,8 +389,8 @@ class CatalogState {
     this.lastSyncedAt,
     List<StoreApp>? allKnownAppsCache,
     List<StoreApp>? appsWithUpdatesCache,
-  })  : _allKnownAppsCache = allKnownAppsCache,
-        _appsWithUpdatesCache = appsWithUpdatesCache;
+  }) : _allKnownAppsCache = allKnownAppsCache,
+       _appsWithUpdatesCache = appsWithUpdatesCache;
 
   // Derived-list caches. Identity-stable while [feed]/[installedPackages]
   // are unchanged, so Riverpod `.select()` on these getters does not
@@ -345,11 +402,18 @@ class CatalogState {
   List<StoreApp> get appsWithUpdates {
     final cached = _appsWithUpdatesCache;
     if (cached != null) return cached;
-    final result = List<StoreApp>.unmodifiable(allKnownApps.where((app) {
-      if (app.packageName == null || app.latestVersion == null || !app.downloadAvailable) return false;
-      final inst = installedPackages[app.packageName!];
-      return inst != null && compareSemVer(app.latestVersion!, inst.versionName) > 0;
-    }));
+    final result = List<StoreApp>.unmodifiable(
+      allKnownApps.where((app) {
+        if (app.packageName == null ||
+            app.latestVersion == null ||
+            !app.downloadAvailable) {
+          return false;
+        }
+        final inst = installedPackages[app.packageName!];
+        return inst != null &&
+            compareSemVer(app.latestVersion!, inst.versionName) > 0;
+      }),
+    );
     _appsWithUpdatesCache = result;
     return result;
   }
@@ -357,24 +421,32 @@ class CatalogState {
   List<StoreApp> get allKnownApps {
     final cached = _allKnownAppsCache;
     if (cached != null) return cached;
-    // Duplicate-safe merge: same repo under different ids (backend vs
-    // direct-GitHub vs seed) collapses to one entry.
-    final result = List<StoreApp>.unmodifiable(dedupeCatalogApps([
-      feed.spotlight,
-      feed.dailyRadar,
-      feed.recentlyReleased,
-      feed.recentlyUpdated,
-      feed.trending,
-      feed.popular,
-      feed.hiddenGems,
-      feed.devPicks,
-    ]));
+    // Poori library pehle (catalog ke saare apps), phir feed rails —
+    // tracked/backend apps jo sirf rail mein hain woh bhi aa jayein.
+    // Duplicate-safe merge: same repo/package under different ids
+    // collapses to one entry, catalog wali pehchan jeet-ti hai.
+    final result = List<StoreApp>.unmodifiable(
+      mergeLibraryApps([
+        catalogApps,
+        feed.spotlight,
+        feed.dailyRadar,
+        feed.recentlyReleased,
+        feed.recentlyUpdated,
+        feed.trending,
+        feed.popular,
+        feed.hiddenGems,
+        feed.devPicks,
+      ]).apps,
+    );
     _allKnownAppsCache = result;
     return result;
   }
 
   CatalogState copyWith({
     DiscoverFeed? feed,
+    List<StoreApp>? catalogApps,
+    List<String>? latestPostSlugs,
+    List<String>? trendingSlugs,
     Set<String>? favoriteIds,
     List<UserCollection>? collections,
     Map<String, InstalledPackageInfo>? installedPackages,
@@ -386,28 +458,38 @@ class CatalogState {
     String? Function()? error,
     String? dataSource,
     DateTime? lastSyncedAt,
-  }) =>
-      CatalogState(
-        feed: feed ?? this.feed,
-        favoriteIds: favoriteIds ?? this.favoriteIds,
-        collections: collections ?? this.collections,
-        installedPackages: installedPackages ?? this.installedPackages,
-        watchedRepos: watchedRepos ?? this.watchedRepos,
-        deviceSdk: deviceSdk ?? this.deviceSdk,
-        deviceAbis: deviceAbis ?? this.deviceAbis,
-        loading: loading ?? this.loading,
-        refreshing: refreshing ?? this.refreshing,
-        error: error != null ? error() : this.error,
-        dataSource: dataSource ?? this.dataSource,
-        lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-        // Invalidate derived caches exactly when their inputs change.
-        allKnownAppsCache: identical(feed ?? this.feed, this.feed) ? _allKnownAppsCache : null,
-        appsWithUpdatesCache:
-            identical(feed ?? this.feed, this.feed) &&
-                    identical(installedPackages ?? this.installedPackages, this.installedPackages)
-                ? _appsWithUpdatesCache
-                : null,
-      );
+  }) => CatalogState(
+    feed: feed ?? this.feed,
+    catalogApps: catalogApps ?? this.catalogApps,
+    latestPostSlugs: latestPostSlugs ?? this.latestPostSlugs,
+    trendingSlugs: trendingSlugs ?? this.trendingSlugs,
+    favoriteIds: favoriteIds ?? this.favoriteIds,
+    collections: collections ?? this.collections,
+    installedPackages: installedPackages ?? this.installedPackages,
+    watchedRepos: watchedRepos ?? this.watchedRepos,
+    deviceSdk: deviceSdk ?? this.deviceSdk,
+    deviceAbis: deviceAbis ?? this.deviceAbis,
+    loading: loading ?? this.loading,
+    refreshing: refreshing ?? this.refreshing,
+    error: error != null ? error() : this.error,
+    dataSource: dataSource ?? this.dataSource,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+    // Invalidate derived caches exactly when their inputs change.
+    allKnownAppsCache:
+        identical(feed ?? this.feed, this.feed) &&
+            identical(catalogApps ?? this.catalogApps, this.catalogApps)
+        ? _allKnownAppsCache
+        : null,
+    appsWithUpdatesCache:
+        identical(feed ?? this.feed, this.feed) &&
+            identical(catalogApps ?? this.catalogApps, this.catalogApps) &&
+            identical(
+              installedPackages ?? this.installedPackages,
+              this.installedPackages,
+            )
+        ? _appsWithUpdatesCache
+        : null,
+  );
 }
 
 class CatalogController extends StateNotifier<CatalogState> {
@@ -415,17 +497,76 @@ class CatalogController extends StateNotifier<CatalogState> {
   final GitHubApiService _github;
   final BackendApiService _backend;
   final AndroidPlatformService _platform;
+  final AppCatalogService _catalogService;
   final Ref _ref;
 
-  CatalogController(this._db, this._github, this._backend, this._platform, this._ref)
-      : super(CatalogState());
+  /// Abhi ka website catalog (bundled/cache/remote, jo naya ho).
+  AppCatalogData _catalogData = const AppCatalogData();
+
+  CatalogController(
+    this._db,
+    this._github,
+    this._backend,
+    this._platform,
+    this._catalogService,
+    this._ref,
+  ) : super(CatalogState());
+
+  /// Catalog + baaki sources ko ek library mein merge karke state mein
+  /// lagao. Catalog sabse upar: real icon, Hinglish guide/limit aur
+  /// resolved APK wahi se aata hai; snapshot/live sirf khaali jagah
+  /// bharta hai (stars, screenshots, license).
+  Future<void> _applyLibrary(
+    List<List<StoreApp>> priorityLists, {
+    required String dataSource,
+    bool refreshing = false,
+  }) async {
+    final merged = mergeLibraryApps(priorityLists);
+    // Purane snapshot-id wale favorites catalog slug par remap karo,
+    // taaki user ke bookmark merge ke baad gayab na hon.
+    var favs = state.favoriteIds;
+    if (merged.idAliases.isNotEmpty) {
+      final remapped = <String>{};
+      for (final id in favs) {
+        final next = merged.idAliases[id] ?? id;
+        remapped.add(next);
+        if (next != id) {
+          await _db.setFavorite(next, true);
+          await _db.setFavorite(id, false);
+        }
+      }
+      favs = remapped;
+    }
+    state = state.copyWith(
+      feed: buildCatalogFeed(
+        merged.apps,
+        latestPostSlugs: _catalogData.latestPostSlugs,
+        trendingSlugs: _catalogData.trendingSlugs,
+      ),
+      catalogApps: merged.apps,
+      latestPostSlugs: _catalogData.latestPostSlugs,
+      trendingSlugs: _catalogData.trendingSlugs,
+      favoriteIds: favs,
+      loading: false,
+      refreshing: refreshing,
+      dataSource: dataSource,
+      lastSyncedAt: DateTime.now(),
+    );
+  }
 
   Future<void> init() async {
     final favs = await _db.getLocalFavorites();
     final watched = await _db.getWatchedRepos();
     final devInfo = await _platform.getDeviceInfo();
     final sdk = (devInfo['sdkInt'] as num?)?.toInt() ?? 34;
-    final abis = (devInfo['supportedAbis'] as List?)?.map((e) => e.toString()).toList() ?? const ['arm64-v8a'];
+    final abis =
+        (devInfo['supportedAbis'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        const ['arm64-v8a'];
+
+    // Website catalog pehle: bundled asset/cache se turant, bina network.
+    _catalogData = await _catalogService.loadLocal();
 
     var cached = await _db.loadCachedApps();
     if (cached.isEmpty) {
@@ -434,23 +575,17 @@ class CatalogController extends StateNotifier<CatalogState> {
         await _db.cacheApps(cached);
       }
     }
-    if (cached.isNotEmpty) {
-      state = state.copyWith(
-        feed: _feedFromList(cached),
-        favoriteIds: favs,
-        watchedRepos: watched,
-        deviceSdk: sdk,
-        deviceAbis: abis,
-        loading: false,
-        dataSource: 'seed',
-      );
-    } else {
-      state = state.copyWith(
-        favoriteIds: favs,
-        watchedRepos: watched,
-        deviceSdk: sdk,
-        deviceAbis: abis,
-      );
+    state = state.copyWith(
+      favoriteIds: favs,
+      watchedRepos: watched,
+      deviceSdk: sdk,
+      deviceAbis: abis,
+    );
+    if (_catalogData.apps.isNotEmpty || cached.isNotEmpty) {
+      await _applyLibrary([
+        _catalogData.apps,
+        cached,
+      ], dataSource: _catalogData.apps.isNotEmpty ? 'catalog' : 'seed');
     }
     await refreshInstalledPackages();
     await refreshFeed();
@@ -459,8 +594,13 @@ class CatalogController extends StateNotifier<CatalogState> {
   // #8: Track Any GitHub Repo
   Future<StoreApp?> trackGithubRepo(String rawInput) async {
     var cleaned = rawInput.trim();
-    cleaned = cleaned.replaceFirst(RegExp(r'^https?://github\.com/', caseSensitive: false), '');
-    cleaned = cleaned.replaceAll(RegExp(r'\.git$'), '').replaceAll(RegExp(r'/+$'), '');
+    cleaned = cleaned.replaceFirst(
+      RegExp(r'^https?://github\.com/', caseSensitive: false),
+      '',
+    );
+    cleaned = cleaned
+        .replaceAll(RegExp(r'\.git$'), '')
+        .replaceAll(RegExp(r'/+$'), '');
     final parts = cleaned.split('/').where((s) => s.isNotEmpty).toList();
     if (parts.length < 2) return null;
     final fullName = '${parts[0]}/${parts[1]}';
@@ -468,36 +608,41 @@ class CatalogController extends StateNotifier<CatalogState> {
     if (app == null) return null;
     await _db.addWatchedRepo(app.fullName);
     await _db.cacheApps([app]);
-    final nextWatched = {app.fullName, ...state.watchedRepos}.toList();
-    final nextDaily = [app, ...state.feed.dailyRadar.where((a) => a.id != app.id)];
     state = state.copyWith(
-      watchedRepos: nextWatched,
-      feed: DiscoverFeed(
-        spotlight: state.feed.spotlight,
-        dailyRadar: nextDaily,
-        recentlyReleased: state.feed.recentlyReleased,
-        recentlyUpdated: state.feed.recentlyUpdated,
-        trending: state.feed.trending,
-        popular: state.feed.popular,
-        hiddenGems: state.feed.hiddenGems,
-        devPicks: state.feed.devPicks,
-        categories: state.feed.categories,
-      ),
+      watchedRepos: {app.fullName, ...state.watchedRepos}.toList(),
     );
-    return app;
+    // Library mein merge: repo catalog mein pehle se ho toh catalog wali
+    // pehchan (slug, real icon, guide) banti hai, duplicate nahi.
+    await _applyLibrary([
+      _catalogData.apps,
+      [app],
+      state.catalogApps,
+    ], dataSource: state.dataSource);
+    return state.allKnownApps
+            .where(
+              (a) => a.fullName.toLowerCase() == app.fullName.toLowerCase(),
+            )
+            .firstOrNull ??
+        app;
   }
 
   Future<void> removeWatchedRepo(String fullName) async {
     await _db.removeWatchedRepo(fullName);
     state = state.copyWith(
-      watchedRepos: state.watchedRepos.where((r) => r.toLowerCase() != fullName.toLowerCase()).toList(),
+      watchedRepos: state.watchedRepos
+          .where((r) => r.toLowerCase() != fullName.toLowerCase())
+          .toList(),
     );
   }
 
   // #9: Export & Restore "My App Setup"
   String exportSetupBackup() {
     final installedIds = state.allKnownApps
-        .where((a) => a.packageName != null && state.installedPackages.containsKey(a.packageName))
+        .where(
+          (a) =>
+              a.packageName != null &&
+              state.installedPackages.containsKey(a.packageName),
+        )
         .map((a) => a.id)
         .toList();
     return encodeSetupBackup(
@@ -524,29 +669,11 @@ class CatalogController extends StateNotifier<CatalogState> {
     return restoredCount;
   }
 
-  DiscoverFeed _feedFromList(List<StoreApp> apps) {
-    final byStars = [...apps]..sort((a, b) => b.stars.compareTo(a.stars));
-    final byRel = apps.where((a) => a.releaseDate != null).toList()
-      ..sort((a, b) => b.releaseDate!.compareTo(a.releaseDate!));
-    final byUpd = [...apps]
-      ..sort((a, b) => (b.repoUpdatedAt ?? DateTime(2000)).compareTo(a.repoUpdatedAt ?? DateTime(2000)));
-    final featured = byStars.where((a) => a.isFeatured).take(6).toList();
-    final trending = byStars.where((a) => a.downloadAvailable || a.playStoreUrl != null).take(20).toList();
-    return DiscoverFeed(
-      spotlight: featured.isNotEmpty ? featured : byStars.take(6).toList(),
-      dailyRadar: apps.take(20).toList(),
-      recentlyReleased: byRel.take(20).toList(),
-      recentlyUpdated: byUpd.take(20).toList(),
-      trending: trending.isNotEmpty ? trending : byStars.take(20).toList(),
-      popular: byStars.take(25).toList(),
-      hiddenGems: byStars.where((a) => a.isHiddenGem).take(15).toList(),
-      devPicks: byStars.where((a) => a.isDevPick).take(15).toList(),
-      categories: AppConfig.defaultCategories.map(AppCategory.fromJson).toList(),
-    );
-  }
-
   Future<void> refreshInstalledPackages() async {
-    final hints = state.allKnownApps.map((a) => a.packageName).whereType<String>().toList();
+    final hints = state.allKnownApps
+        .map((a) => a.packageName)
+        .whereType<String>()
+        .toList();
     final installed = await _platform.getInstalledPackages(hints: hints);
     state = state.copyWith(installedPackages: installed);
   }
@@ -554,6 +681,9 @@ class CatalogController extends StateNotifier<CatalogState> {
   Future<void> refreshFeed() async {
     state = state.copyWith(refreshing: true, error: () => null);
     try {
+      // Remote catalog naya ho toh woh; warna bundled/cache wala hi.
+      _catalogData = await _catalogService.fetchRemoteIfNewer(_catalogData);
+
       DiscoverFeed feed;
       String source;
       if (_backend.isConfigured) {
@@ -569,7 +699,7 @@ class CatalogController extends StateNotifier<CatalogState> {
         source = 'github';
       }
 
-      final combined = dedupeCatalogApps([
+      final snapshotApps = dedupeCatalogApps([
         feed.spotlight,
         feed.dailyRadar,
         feed.recentlyReleased,
@@ -579,15 +709,20 @@ class CatalogController extends StateNotifier<CatalogState> {
         feed.hiddenGems,
         feed.devPicks,
       ]);
-      if (combined.isNotEmpty) {
-        await _db.cacheApps(combined);
-        state = state.copyWith(
-          feed: feed,
-          loading: false,
-          refreshing: false,
-          dataSource: source,
-          lastSyncedAt: DateTime.now(),
+      // User ke tracked repo refresh ke baad bhi library mein rahein.
+      final watchedLower = state.watchedRepos
+          .map((r) => r.toLowerCase())
+          .toSet();
+      final trackedApps = state.catalogApps
+          .where((a) => watchedLower.contains(a.fullName.toLowerCase()))
+          .toList();
+
+      if (_catalogData.apps.isNotEmpty || snapshotApps.isNotEmpty) {
+        await _applyLibrary(
+          [_catalogData.apps, snapshotApps, trackedApps],
+          dataSource: _catalogData.apps.isNotEmpty ? 'catalog+$source' : source,
         );
+        await _db.cacheApps(state.catalogApps);
       } else {
         state = state.copyWith(loading: false, refreshing: false);
       }
@@ -598,17 +733,29 @@ class CatalogController extends StateNotifier<CatalogState> {
       state = state.copyWith(
         loading: false,
         refreshing: false,
-        error: () => 'Could not sync GitHub catalog: $e',
+        // Catalog pehle se load hai toh library chalti rahegi; error
+        // sirf tab dikhao jab dikhane ko kuch hai hi nahi.
+        error: () => state.catalogApps.isEmpty
+            ? 'Catalog sync nahi ho paya — internet check karke phir try karo. ($e)'
+            : null,
       );
     }
   }
 
   Future<void> checkTrackedAppsForUpdates() async {
-    final tracked = state.allKnownApps.where((app) {
-      final isInstalled = app.packageName != null && state.installedPackages.containsKey(app.packageName);
-      final isFav = state.favoriteIds.contains(app.id);
-      return isInstalled || isFav;
-    }).take(10).toList();
+    final tracked = state.allKnownApps
+        .where((app) {
+          if (app.fullName.isEmpty) {
+            return false; // sirf GitHub repo refresh hota hai
+          }
+          final isInstalled =
+              app.packageName != null &&
+              state.installedPackages.containsKey(app.packageName);
+          final isFav = state.favoriteIds.contains(app.id);
+          return isInstalled || isFav;
+        })
+        .take(10)
+        .toList();
 
     if (tracked.isEmpty) return;
     final refreshed = <StoreApp>[];
@@ -620,12 +767,22 @@ class CatalogController extends StateNotifier<CatalogState> {
     }
     if (refreshed.isNotEmpty) {
       await _db.cacheApps(refreshed);
+      // Naya release library mein bhi dikhe (catalog pehchan bani rahe,
+      // APK bundle naya release jeet-ta hai).
+      await _applyLibrary([
+        state.catalogApps,
+        refreshed,
+      ], dataSource: state.dataSource);
       final updates = state.appsWithUpdates;
-      if (updates.isNotEmpty && _ref.read(settingsProvider).downloadNotifications) {
+      if (updates.isNotEmpty &&
+          _ref.read(settingsProvider).downloadNotifications) {
         await _platform.showDownloadNotification(
           id: 9500,
           title: '${updates.length} Open-Source App Update(s) Available',
-          subtitle: updates.map((a) => '${a.name} v${a.latestVersion}').take(3).join(', '),
+          subtitle: updates
+              .map((a) => '${a.name} v${a.latestVersion}')
+              .take(3)
+              .join(', '),
           progress: 100,
           ongoing: false,
         );
@@ -653,7 +810,10 @@ class CatalogController extends StateNotifier<CatalogState> {
           _backend.fetchFavorites(),
           _backend.fetchCollections(),
         ]);
-        final mergedFavs = {...state.favoriteIds, ...(favs as List<StoreApp>).map((a) => a.id)};
+        final mergedFavs = {
+          ...state.favoriteIds,
+          ...(favs as List<StoreApp>).map((a) => a.id),
+        };
         state = state.copyWith(
           favoriteIds: mergedFavs,
           collections: cols as List<UserCollection>,
@@ -759,16 +919,26 @@ class CatalogController extends StateNotifier<CatalogState> {
       try {
         resolved = await _backend.getAppDetails(base.id);
       } catch (_) {}
-    } else {
+    } else if (base.fullName.isNotEmpty) {
       try {
-        final fresh = await _github.fetchRepoFull(base.fullName, hints: {
-          'category': base.category,
-          'featured': base.isFeatured,
-          'hiddenGem': base.isHiddenGem,
-          'devPick': base.isDevPick,
-        });
+        final fresh = await _github.fetchRepoFull(
+          base.fullName,
+          hints: {
+            'category': base.category,
+            'featured': base.isFeatured,
+            'hiddenGem': base.isHiddenGem,
+            'devPick': base.isDevPick,
+          },
+        );
         if (fresh != null) resolved = fresh;
       } catch (_) {}
+    }
+
+    // Catalog pehchan (slug, real icon, Hinglish guide/limit, official
+    // link) fresh GitHub/backend data se mitni nahi chahiye: base upar,
+    // fresh sirf khaali jagah + naya release bharta hai.
+    if (!identical(resolved, base)) {
+      resolved = mergeStoreApps(base, resolved);
     }
 
     final fb = _ref.read(firebaseServiceProvider);
@@ -777,53 +947,11 @@ class CatalogController extends StateNotifier<CatalogState> {
         final fbReviews = await fb.fetchAppReviews(resolved.id);
         if (fbReviews.isNotEmpty) {
           final merged = [...fbReviews, ...resolved.reviews];
-          final avg = merged.fold<int>(0, (s, r) => s + r.rating) / merged.length;
-          final jsonMap = resolved.toJson()
-            ..['avgRating'] = avg
-            ..['reviewCount'] = merged.length;
-          resolved = StoreApp(
-            id: resolved.id,
-            githubOwner: resolved.githubOwner,
-            githubRepo: resolved.githubRepo,
-            fullName: resolved.fullName,
-            packageName: resolved.packageName,
-            name: resolved.name,
-            tagline: resolved.tagline,
-            description: resolved.description,
-            category: resolved.category,
-            developerName: resolved.developerName,
-            developerUrl: resolved.developerUrl,
-            developerAvatarUrl: resolved.developerAvatarUrl,
-            iconUrl: resolved.iconUrl,
-            screenshots: resolved.screenshots,
-            videoUrl: resolved.videoUrl,
-            license: resolved.license,
-            stars: resolved.stars,
-            forks: resolved.forks,
-            openIssues: resolved.openIssues,
-            topics: resolved.topics,
-            homepageUrl: resolved.homepageUrl,
-            repoUrl: resolved.repoUrl,
-            latestVersion: resolved.latestVersion,
-            latestTag: resolved.latestTag,
-            releaseDate: resolved.releaseDate,
-            repoUpdatedAt: resolved.repoUpdatedAt,
-            apkDownloadUrl: resolved.apkDownloadUrl,
-            apkFileName: resolved.apkFileName,
-            apkSizeBytes: resolved.apkSizeBytes,
-            apkSha256: resolved.apkSha256,
-            minSdk: resolved.minSdk,
-            permissions: resolved.permissions,
-            changelog: resolved.changelog,
-            downloadAvailable: resolved.downloadAvailable,
-            isFeatured: resolved.isFeatured,
-            isHiddenGem: resolved.isHiddenGem,
-            isDevPick: resolved.isDevPick,
-            discoveryBucket: resolved.discoveryBucket,
-            avgRating: (jsonMap['avgRating'] as num).toDouble(),
+          final avg =
+              merged.fold<int>(0, (s, r) => s + r.rating) / merged.length;
+          resolved = resolved.copyWith(
+            avgRating: avg,
             reviewCount: merged.length,
-            releases: resolved.releases,
-            similarApps: resolved.similarApps,
             reviews: merged,
           );
         }
@@ -834,12 +962,15 @@ class CatalogController extends StateNotifier<CatalogState> {
   }
 }
 
-final catalogProvider = StateNotifierProvider<CatalogController, CatalogState>((ref) {
+final catalogProvider = StateNotifierProvider<CatalogController, CatalogState>((
+  ref,
+) {
   return CatalogController(
     ref.read(localDbProvider),
     ref.read(githubApiProvider),
     ref.read(backendApiProvider),
     ref.read(platformServiceProvider),
+    ref.read(appCatalogServiceProvider),
     ref,
   );
 });
@@ -855,8 +986,19 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
   final Dio _dio = Dio();
   final Map<String, CancelToken> _cancelTokens = {};
   StreamSubscription<Map<String, String>>? _installSub;
+  StreamSubscription<BackgroundDownloadEvent>? _downloadSub;
 
-  DownloadManagerController(this._db, this._platform, this._backend, this._ref) : super(const []);
+  /// Task jo native foreground service ke paas hai (background mein
+  /// asal download wahi karti hai).
+  final Set<String> _handedToNative = {};
+  final Set<String> _starting = {};
+  final Map<String, int> _retryCounts = {};
+  final Set<String> _retryPending = {};
+  final Map<String, Timer> _timers = {};
+  final Map<String, DateTime> _lastDbSave = {};
+
+  DownloadManagerController(this._db, this._platform, this._backend, this._ref)
+    : super(const []);
 
   Future<void> init() async {
     final saved = await _db.loadDownloadTasks();
@@ -864,11 +1006,197 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     _installSub = _platform.installEventsStream.listen((event) {
       if (event['event'] == 'installed' || event['event'] == 'updated') {
         _ref.read(catalogProvider.notifier).refreshInstalledPackages();
+        // Installer se wapas: matching installing task ab completed hai
+        // (app asal mein installed ho gaya, Open button catalog se aayega).
+        final pkg = event['packageName'] ?? '';
+        for (final task in state) {
+          if (task.status == DownloadStatus.installing &&
+              task.detectedPackageName == pkg) {
+            _timers.remove('install-${task.id}')?.cancel();
+            _updateTask(
+              task.copyWith(
+                status: DownloadStatus.completed,
+                installStartedAt: () => null,
+              ),
+            );
+            // Auto-Clean: asal install ho gaya, tabhi APK hatao.
+            // Rollback Vault copy pehle hi save hai.
+            if (_ref.read(settingsProvider).autoCleanInstallerApks &&
+                task.localPath != null) {
+              final f = File(task.localPath!);
+              unawaited(
+                f.exists().then((exists) async {
+                  if (exists) await f.delete().catchError((_) => f);
+                }),
+              );
+            }
+          }
+        }
       }
+    });
+    _downloadSub = _platform.downloadEventsStream.listen(
+      _onBackgroundEvent,
+      onError: (_) {},
+    );
+    await _reconcileWithNative();
+    _recheckInstallingTasks();
+    _pumpQueue();
+  }
+
+  /// App band hone ke dauraan native service ne jo kiya, woh DB wali
+  /// haalat se mila lo: chal raha hai toh downloading, poora ho gaya
+  /// toh verify, ruk gaya toh paused/failed sach ke saath.
+  Future<void> _reconcileWithNative() async {
+    List<Map<String, dynamic>> native;
+    try {
+      native = await _platform.getBackgroundDownloadState();
+    } catch (_) {
+      native = const [];
+    }
+    final byId = {for (final e in native) e['taskId']?.toString() ?? '': e};
+    for (final task in [...state]) {
+      final entry = byId[task.id];
+      if (entry == null) {
+        if (task.status == DownloadStatus.downloading ||
+            task.status == DownloadStatus.verifying) {
+          _updateTask(
+            task.copyWith(
+              status: DownloadStatus.paused,
+              speedBytesPerSec: 0,
+              waitingForWifi: false,
+              errorMessage:
+                  'App band hone se download ruk gaya tha — Resume dabao, wahi se aage badhega.',
+            ),
+          );
+        } else if (task.waitingForWifi) {
+          // Native registry mein nahi hai; pump dobara bhejega.
+          _updateTask(task.copyWith(waitingForWifi: false));
+        }
+        continue;
+      }
+      final nativeStatus = entry['status']?.toString() ?? '';
+      final nativeBytes =
+          (entry['downloadedBytes'] as num?)?.toInt() ?? task.downloadedBytes;
+      final nativeTotal =
+          (entry['totalBytes'] as num?)?.toInt() ?? task.totalBytes;
+      switch (nativeStatus) {
+        case 'downloading':
+          _handedToNative.add(task.id);
+          _updateTask(
+            task.copyWith(
+              status: DownloadStatus.downloading,
+              downloadedBytes: nativeBytes,
+              totalBytes: nativeTotal > 0 ? nativeTotal : task.totalBytes,
+              waitingForWifi: false,
+              errorMessage: null,
+            ),
+          );
+        case 'waiting_wifi':
+          _handedToNative.add(task.id);
+          _updateTask(
+            task.copyWith(
+              status: DownloadStatus.queued,
+              downloadedBytes: nativeBytes,
+              waitingForWifi: true,
+              errorMessage: null,
+            ),
+          );
+        case 'paused':
+          if (task.status != DownloadStatus.completed &&
+              task.status != DownloadStatus.installing) {
+            _updateTask(
+              task.copyWith(
+                status: DownloadStatus.paused,
+                downloadedBytes: nativeBytes,
+                speedBytesPerSec: 0,
+                waitingForWifi: false,
+                errorMessage: entry['error']?.toString(),
+              ),
+            );
+          }
+        case 'completed':
+          if (task.status == DownloadStatus.completed ||
+              task.status == DownloadStatus.installing) {
+            await _platform.ackBackgroundDownload(task.id);
+          } else {
+            // App band tha, download poora ho gaya — ab verify karo.
+            final done = task.copyWith(
+              downloadedBytes: nativeBytes,
+              totalBytes: nativeTotal > 0 ? nativeTotal : nativeBytes,
+              waitingForWifi: false,
+            );
+            _updateTask(done);
+            unawaited(_verifyAndComplete(done));
+          }
+        case 'failed':
+          if (isActiveDownloadStatus(task.status)) {
+            _updateTask(
+              task.copyWith(
+                status: DownloadStatus.failed,
+                downloadedBytes: nativeBytes,
+                speedBytesPerSec: 0,
+                waitingForWifi: false,
+                errorMessage:
+                    entry['error']?.toString() ?? 'Download fail ho gaya',
+              ),
+            );
+          }
+          await _platform.ackBackgroundDownload(task.id);
+        case 'cancelled':
+          if (task.status != DownloadStatus.cancelled) {
+            _updateTask(
+              task.copyWith(
+                status: DownloadStatus.cancelled,
+                downloadedBytes: 0,
+                speedBytesPerSec: 0,
+                waitingForWifi: false,
+              ),
+            );
+          }
+          await _platform.ackBackgroundDownload(task.id);
+      }
+    }
+  }
+
+  /// Installing haalat hamesha ke liye atakni nahi chahiye: package
+  /// installed mil gaya ya samay nikal gaya toh wapas completed
+  /// (Install phir dab sakta hai).
+  void _recheckInstallingTasks() {
+    for (final task in [...state]) {
+      if (task.status != DownloadStatus.installing) continue;
+      final started = task.installStartedAt;
+      final age = started == null
+          ? const Duration(days: 1)
+          : DateTime.now().difference(started);
+      if (age > const Duration(seconds: 150)) {
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.completed,
+            installStartedAt: () => null,
+          ),
+        );
+      } else {
+        _scheduleInstallRecheck(task.id, const Duration(seconds: 150) - age);
+      }
+    }
+  }
+
+  void _scheduleInstallRecheck(String taskId, Duration delay) {
+    _timers.remove('install-$taskId')?.cancel();
+    _timers['install-$taskId'] = Timer(delay, () {
+      final task = state.where((t) => t.id == taskId).firstOrNull;
+      if (task == null || task.status != DownloadStatus.installing) return;
+      _ref.read(catalogProvider.notifier).refreshInstalledPackages();
+      _updateTask(
+        task.copyWith(
+          status: DownloadStatus.completed,
+          installStartedAt: () => null,
+        ),
+      );
     });
   }
 
-  void _updateTask(DownloadTaskItem updated) {
+  void _updateTask(DownloadTaskItem updated, {bool saveToDb = true}) {
     final idx = state.indexWhere((t) => t.id == updated.id);
     if (idx == -1) {
       state = [updated, ...state];
@@ -877,12 +1205,154 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
       copy[idx] = updated;
       state = copy;
     }
-    _db.saveDownloadTask(updated);
+    if (saveToDb) {
+      _lastDbSave[updated.id] = DateTime.now();
+      _db.saveDownloadTask(updated);
+    }
   }
 
-  Future<void> enqueueAppDownload(StoreApp app, {ReleaseAsset? assetOverride}) async {
+  DownloadTaskItem? _taskById(String id) =>
+      state.where((t) => t.id == id).firstOrNull;
+
+  /// Native service ke asal events — progress hamesha asal bytes se.
+  void _onBackgroundEvent(BackgroundDownloadEvent event) {
+    final task = _taskById(event.taskId);
+    if (task == null) return;
+    switch (event.event) {
+      case 'started':
+        _handedToNative.add(task.id);
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.downloading,
+            waitingForWifi: false,
+            errorMessage: null,
+          ),
+        );
+      case 'waiting_wifi':
+        _handedToNative.add(task.id);
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.queued,
+            downloadedBytes: event.downloadedBytes,
+            waitingForWifi: true,
+            speedBytesPerSec: 0,
+            errorMessage: null,
+          ),
+        );
+      case 'progress':
+        final lastSave = _lastDbSave[task.id];
+        final saveDue =
+            lastSave == null ||
+            DateTime.now().difference(lastSave) > const Duration(seconds: 2);
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.downloading,
+            downloadedBytes: event.downloadedBytes,
+            totalBytes: event.totalBytes > 0
+                ? event.totalBytes
+                : task.totalBytes,
+            speedBytesPerSec: event.speedBytesPerSec,
+            supportsRange: event.supportsRange,
+            waitingForWifi: false,
+            errorMessage: null,
+          ),
+          saveToDb: saveDue,
+        );
+      case 'paused':
+        _handedToNative.remove(task.id);
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.paused,
+            downloadedBytes: event.downloadedBytes,
+            speedBytesPerSec: 0,
+            waitingForWifi: false,
+            errorMessage: event.error,
+          ),
+        );
+        _pumpQueue();
+      case 'completed':
+        _handedToNative.remove(task.id);
+        _retryCounts.remove(task.id);
+        final done = task.copyWith(
+          downloadedBytes: event.downloadedBytes,
+          totalBytes: event.totalBytes > 0
+              ? event.totalBytes
+              : event.downloadedBytes,
+          speedBytesPerSec: 0,
+          waitingForWifi: false,
+          errorMessage: null,
+        );
+        _updateTask(done);
+        unawaited(_verifyAndComplete(done));
+        _pumpQueue();
+      case 'failed':
+        _handedToNative.remove(task.id);
+        final retries = _retryCounts[task.id] ?? 0;
+        if (shouldAutoRetryDownload(
+          retryable: event.retryable,
+          retriesSoFar: retries,
+        )) {
+          _retryCounts[task.id] = retries + 1;
+          final delay = autoRetryDelay(retries);
+          _retryPending.add(task.id);
+          _updateTask(
+            task.copyWith(
+              status: DownloadStatus.queued,
+              downloadedBytes: event.downloadedBytes,
+              speedBytesPerSec: 0,
+              waitingForWifi: false,
+              errorMessage:
+                  'Network dikkat — ${delay.inSeconds} second mein khud phir try hoga (koshish ${retries + 2}/${maxAutoDownloadRetries + 1})',
+            ),
+          );
+          _timers['retry-${task.id}']?.cancel();
+          _timers['retry-${task.id}'] = Timer(delay, () {
+            _retryPending.remove(task.id);
+            final current = _taskById(task.id);
+            if (current != null &&
+                current.status == DownloadStatus.queued &&
+                !current.waitingForWifi) {
+              _pumpQueue();
+            }
+          });
+        } else {
+          _retryCounts.remove(task.id);
+          _updateTask(
+            task.copyWith(
+              status: DownloadStatus.failed,
+              downloadedBytes: event.downloadedBytes,
+              speedBytesPerSec: 0,
+              waitingForWifi: false,
+              errorMessage: event.error ?? 'Download fail ho gaya',
+            ),
+          );
+          unawaited(_platform.ackBackgroundDownload(task.id));
+        }
+        _pumpQueue();
+      case 'cancelled':
+        _handedToNative.remove(task.id);
+        _retryCounts.remove(task.id);
+        _updateTask(
+          task.copyWith(
+            status: DownloadStatus.cancelled,
+            downloadedBytes: 0,
+            speedBytesPerSec: 0,
+            waitingForWifi: false,
+            errorMessage: null,
+          ),
+        );
+        unawaited(_platform.ackBackgroundDownload(task.id));
+        _pumpQueue();
+    }
+  }
+
+  Future<void> enqueueAppDownload(
+    StoreApp app, {
+    ReleaseAsset? assetOverride,
+  }) async {
     final deviceAbis = _ref.read(catalogProvider).deviceAbis;
-    final smartAsset = assetOverride ??
+    final smartAsset =
+        assetOverride ??
         (app.releases.isNotEmpty && app.releases.first.assets.isNotEmpty
             ? pickBestAbiAsset(app.releases.first.assets, deviceAbis)
             : null);
@@ -896,7 +1366,8 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     final url = applyDownloadMirror(rawUrl, mirror);
 
     final dir = await _db.getDownloadsDir();
-    final safeName = '${app.id}_${fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
+    final safeName =
+        '${app.id}_${fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
     final destPath = p.join(dir.path, safeName);
 
     final task = DownloadTaskItem(
@@ -921,9 +1392,15 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
   Future<int> enqueueManyApps(List<StoreApp> apps) async {
     var count = 0;
     for (final app in apps) {
-      if (!app.downloadAvailable && (app.apkDownloadUrl == null || app.apkDownloadUrl!.isEmpty)) continue;
+      if (!app.downloadAvailable &&
+          (app.apkDownloadUrl == null || app.apkDownloadUrl!.isEmpty)) {
+        continue;
+      }
       final alreadyQueued = state.any(
-        (t) => t.appId == app.id && (t.status == DownloadStatus.queued || t.status == DownloadStatus.downloading),
+        (t) =>
+            t.appId == app.id &&
+            (t.status == DownloadStatus.queued ||
+                t.status == DownloadStatus.downloading),
       );
       if (alreadyQueued) continue;
       await enqueueAppDownload(app);
@@ -934,15 +1411,201 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
 
   void _pumpQueue() {
     final maxConcurrent = _ref.read(settingsProvider).maxConcurrentDownloads;
-    final activeCount = state.where((t) => t.status == DownloadStatus.downloading).length;
+    var activeCount = state
+        .where(
+          (t) =>
+              t.status == DownloadStatus.downloading ||
+              t.status == DownloadStatus.verifying,
+        )
+        .length;
     if (activeCount >= maxConcurrent) return;
 
-    final nextQueued = state.where((t) => t.status == DownloadStatus.queued).toList();
-    if (nextQueued.isEmpty) return;
-    _startTask(nextQueued.last);
+    final nextQueued = state
+        .where(
+          (t) =>
+              t.status == DownloadStatus.queued &&
+              !t.waitingForWifi &&
+              !_retryPending.contains(t.id) &&
+              !_starting.contains(t.id),
+        )
+        .toList()
+        .reversed;
+    for (final task in nextQueued) {
+      if (activeCount >= maxConcurrent) break;
+      activeCount++;
+      unawaited(_startTask(task));
+    }
   }
 
-  Future<void> _startTask(DownloadTaskItem initial) async {
+  /// Asal raasta: native foreground service (app band ho tab bhi
+  /// chalega). Service na mile (test/desktop) toh Dio fallback —
+  /// woh sirf app khula rehne tak chalta hai.
+  Future<void> _startTask(
+    DownloadTaskItem initial, {
+    bool? wifiOnlyOverride,
+  }) async {
+    if (_starting.contains(initial.id)) return;
+    _starting.add(initial.id);
+    try {
+      final prefs = _ref.read(settingsProvider);
+      final res = await _platform.startBackgroundDownload(
+        taskId: initial.id,
+        appName: initial.appName,
+        url: initial.downloadUrl,
+        destPath: initial.localPath ?? '',
+        totalBytes: initial.totalBytes,
+        wifiOnly: wifiOnlyOverride ?? prefs.wifiOnlyDownloads,
+        notifyEnabled: prefs.downloadNotifications,
+      );
+      if (res['started'] == true) {
+        _handedToNative.add(initial.id);
+        final current = _taskById(initial.id) ?? initial;
+        if (res['waitingForWifi'] == true) {
+          _updateTask(
+            current.copyWith(
+              status: DownloadStatus.queued,
+              waitingForWifi: true,
+              speedBytesPerSec: 0,
+              errorMessage: null,
+            ),
+          );
+        } else if (current.status == DownloadStatus.queued) {
+          _updateTask(
+            current.copyWith(
+              status: DownloadStatus.downloading,
+              waitingForWifi: false,
+              errorMessage: null,
+            ),
+          );
+        }
+        return;
+      }
+      // Native service nahi mili — in-process fallback.
+      await _startTaskWithDio(initial);
+    } finally {
+      _starting.remove(initial.id);
+      _pumpQueue();
+    }
+  }
+
+  /// Download poora hone ke baad SHA-256 + APK jaanch. Verify hamesha
+  /// hota hai jab upstream checksum mile; na mile toh haalat saaf
+  /// 'no_upstream_checksum' rehti hai, nakli verified nahi.
+  Future<void> _verifyAndComplete(DownloadTaskItem task) async {
+    final destPath = task.localPath;
+    if (destPath == null) return;
+    var current = task.copyWith(
+      status: DownloadStatus.verifying,
+      speedBytesPerSec: 0,
+    );
+    _updateTask(current);
+    final notifyEnabled = _ref.read(settingsProvider).downloadNotifications;
+    final notifId = downloadNotificationId(task.id);
+
+    final inspected = await _platform.inspectApk(
+      destPath,
+      expectedSha256: task.expectedSha256,
+    );
+
+    if (inspected.isChecksumMismatch) {
+      current = current.copyWith(
+        status: DownloadStatus.failed,
+        actualSha256: inspected.actualSha256,
+        checksumStatus: 'mismatch',
+        errorMessage:
+            'SHA-256 verification fail! File asal se mel nahi khati — install nahi hoga.',
+      );
+      _updateTask(current);
+      if (notifyEnabled) {
+        await _platform.showDownloadNotification(
+          id: notifId,
+          title: '${task.appName} verification fail',
+          subtitle: 'SHA-256 checksum mel nahi khaya',
+          progress: 0,
+          ongoing: false,
+        );
+      }
+      await _platform.ackBackgroundDownload(task.id);
+      _pumpQueue();
+      return;
+    }
+
+    current = current.copyWith(
+      status: DownloadStatus.completed,
+      actualSha256: inspected.actualSha256,
+      checksumStatus: inspected.checksumStatus,
+      detectedPackageName: inspected.packageName,
+      detectedPermissions: inspected.permissions,
+      signatureConflict: inspected.signatureConflict,
+      bundledAbis: inspected.bundledAbis,
+      detectedTrackers: inspected.detectedTrackers,
+      isDebuggable: inspected.isDebuggable,
+    );
+    _updateTask(current);
+
+    if (notifyEnabled) {
+      await _platform.showDownloadNotification(
+        id: notifId,
+        title: '${task.appName} ready to install',
+        subtitle: inspected.isVerified
+            ? 'SHA-256 verified'
+            : 'Download complete',
+        progress: 100,
+        ongoing: false,
+      );
+    }
+    await _platform.ackBackgroundDownload(task.id);
+
+    final authUser = _ref.read(authProvider).user;
+    if (authUser != null) {
+      final fb = _ref.read(firebaseServiceProvider);
+      if (fb.isReady) {
+        fb
+            .recordDownload(
+              authUser.id,
+              task.appId,
+              task.version,
+              inspected.isVerified,
+            )
+            .catchError((_) {});
+      }
+      if (_backend.isConfigured) {
+        _backend
+            .recordDownload(task.appId, task.version, inspected.isVerified)
+            .catchError((_) {});
+      }
+    }
+    _pumpQueue();
+  }
+
+  /// In-process fallback (native service na mile tabhi). Wi-Fi-only
+  /// yahan bhi laagu hai: Wi-Fi na ho toh intezaar + dobara jaanch.
+  Future<void> _startTaskWithDio(DownloadTaskItem initial) async {
+    final prefs = _ref.read(settingsProvider);
+    if (prefs.wifiOnlyDownloads) {
+      final info = await _platform.getNetworkInfo();
+      final network = kadakNetworkTypeFromName(info['type']?.toString());
+      if (shouldWaitForWifi(wifiOnly: true, network: network)) {
+        _updateTask(
+          initial.copyWith(
+            status: DownloadStatus.queued,
+            waitingForWifi: true,
+            speedBytesPerSec: 0,
+            errorMessage: null,
+          ),
+        );
+        _timers['wifi-${initial.id}']?.cancel();
+        _timers['wifi-${initial.id}'] = Timer(const Duration(seconds: 15), () {
+          final current = _taskById(initial.id);
+          if (current != null && current.waitingForWifi) {
+            _updateTask(current.copyWith(waitingForWifi: false));
+            _pumpQueue();
+          }
+        });
+        return;
+      }
+    }
+
     final cancelToken = CancelToken();
     _cancelTokens[initial.id] = cancelToken;
     final destPath = initial.localPath!;
@@ -952,20 +1615,23 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     var current = initial.copyWith(
       status: DownloadStatus.downloading,
       downloadedBytes: existingBytes,
+      waitingForWifi: false,
       errorMessage: null,
     );
     _updateTask(current);
 
-    final notifyEnabled = _ref.read(settingsProvider).downloadNotifications;
-    final notifId = initial.id.hashCode.abs() % 90000 + 1000;
+    final notifyEnabled = prefs.downloadNotifications;
+    final notifId = downloadNotificationId(initial.id);
 
     try {
       final freeBytes = await _platform.getAvailableStorageBytes();
-      if (initial.totalBytes > 0 && freeBytes < initial.totalBytes + (32 * 1024 * 1024)) {
+      if (initial.totalBytes > 0 &&
+          freeBytes < initial.totalBytes + (32 * 1024 * 1024)) {
         current = current.copyWith(
           status: DownloadStatus.failed,
           speedBytesPerSec: 0,
-          errorMessage: 'Insufficient storage (${formatBytes(freeBytes)} free). Free up space and retry.',
+          errorMessage:
+              'Insufficient storage (${formatBytes(freeBytes)} free). Free up space and retry.',
         );
         _updateTask(current);
         return;
@@ -993,13 +1659,19 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
         if (await file.exists()) await file.delete();
       }
 
-      final acceptRanges = (response.headers.value('accept-ranges') ?? '').toLowerCase() == 'bytes' || isResuming;
-      final contentLength = int.tryParse(response.headers.value('content-length') ?? '') ?? 0;
+      final acceptRanges =
+          (response.headers.value('accept-ranges') ?? '').toLowerCase() ==
+              'bytes' ||
+          isResuming;
+      final contentLength =
+          int.tryParse(response.headers.value('content-length') ?? '') ?? 0;
       final totalBytes = isResuming
           ? existingBytes + contentLength
           : (contentLength > 0 ? contentLength : initial.totalBytes);
 
-      final raf = await file.open(mode: isResuming ? FileMode.append : FileMode.write);
+      final raf = await file.open(
+        mode: isResuming ? FileMode.append : FileMode.write,
+      );
       var received = existingBytes;
       var windowBytes = 0;
       var windowStart = DateTime.now();
@@ -1015,7 +1687,9 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
           final now = DateTime.now();
           final elapsedMs = now.difference(windowStart).inMilliseconds;
           if (now.difference(lastEmit).inMilliseconds >= 250) {
-            final speed = elapsedMs > 0 ? (windowBytes * 1000.0 / elapsedMs) : 0.0;
+            final speed = elapsedMs > 0
+                ? (windowBytes * 1000.0 / elapsedMs)
+                : 0.0;
             current = current.copyWith(
               downloadedBytes: received,
               totalBytes: totalBytes,
@@ -1025,11 +1699,14 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
             );
             _updateTask(current);
             if (notifyEnabled) {
-              final pct = totalBytes > 0 ? ((received * 100) / totalBytes).round() : 0;
+              final pct = totalBytes > 0
+                  ? ((received * 100) / totalBytes).round()
+                  : 0;
               _platform.showDownloadNotification(
                 id: notifId,
                 title: 'Downloading ${initial.appName}',
-                subtitle: '$pct% • ${formatBytes(received)} / ${formatBytes(totalBytes)}',
+                subtitle:
+                    '$pct% • ${formatBytes(received)} / ${formatBytes(totalBytes)}',
                 progress: pct,
                 ongoing: true,
               );
@@ -1051,68 +1728,9 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
         downloadedBytes: received,
         totalBytes: totalBytes > 0 ? totalBytes : received,
         speedBytesPerSec: 0,
-        status: DownloadStatus.verifying,
       );
       _updateTask(current);
-
-      final inspected = await _platform.inspectApk(
-        destPath,
-        expectedSha256: initial.expectedSha256,
-      );
-
-      if (inspected.isChecksumMismatch) {
-        current = current.copyWith(
-          status: DownloadStatus.failed,
-          actualSha256: inspected.actualSha256,
-          checksumStatus: 'mismatch',
-          errorMessage: 'SHA-256 verification failed! File integrity mismatch.',
-        );
-        _updateTask(current);
-        if (notifyEnabled) {
-          await _platform.showDownloadNotification(
-            id: notifId,
-            title: '${initial.appName} verification failed',
-            subtitle: 'SHA-256 checksum mismatch',
-            progress: 0,
-            ongoing: false,
-          );
-        }
-        return;
-      }
-
-      current = current.copyWith(
-        status: DownloadStatus.completed,
-        actualSha256: inspected.actualSha256,
-        checksumStatus: inspected.checksumStatus,
-        detectedPackageName: inspected.packageName,
-        detectedPermissions: inspected.permissions,
-        signatureConflict: inspected.signatureConflict,
-        bundledAbis: inspected.bundledAbis,
-        detectedTrackers: inspected.detectedTrackers,
-        isDebuggable: inspected.isDebuggable,
-      );
-      _updateTask(current);
-
-      if (notifyEnabled) {
-        await _platform.showDownloadNotification(
-          id: notifId,
-          title: '${initial.appName} ready to install',
-          subtitle: inspected.isVerified ? 'SHA-256 verified' : 'Download complete',
-          progress: 100,
-          ongoing: false,
-        );
-      }
-
-      final authUser = _ref.read(authProvider).user;
-      if (authUser != null) {
-        final fb = _ref.read(firebaseServiceProvider);
-        if (fb.isReady) {
-          fb.recordDownload(authUser.id, initial.appId, initial.version, inspected.isVerified).catchError((_) {});
-        }
-        if (_backend.isConfigured) {
-          _backend.recordDownload(initial.appId, initial.version, inspected.isVerified).catchError((_) {});
-        }
-      }
+      await _verifyAndComplete(current);
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
         return;
@@ -1137,68 +1755,162 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
   }
 
   Future<void> pauseDownload(String id) async {
-    final task = state.where((t) => t.id == id).firstOrNull;
+    final task = _taskById(id);
     if (task == null) return;
+    _timers['retry-$id']?.cancel();
+    _retryPending.remove(id);
     _cancelTokens[id]?.cancel('paused');
-    _updateTask(task.copyWith(status: DownloadStatus.paused, speedBytesPerSec: 0));
+    if (_handedToNative.contains(id) || task.waitingForWifi) {
+      await _platform.pauseBackgroundDownload(id);
+    }
+    _updateTask(
+      task.copyWith(
+        status: DownloadStatus.paused,
+        speedBytesPerSec: 0,
+        waitingForWifi: false,
+      ),
+    );
     _pumpQueue();
   }
 
   Future<void> resumeDownload(String id) async {
-    final task = state.where((t) => t.id == id).firstOrNull;
+    final task = _taskById(id);
     if (task == null) return;
-    _updateTask(task.copyWith(status: DownloadStatus.queued, errorMessage: null));
+    _retryCounts.remove(id);
+    _retryPending.remove(id);
+    _updateTask(
+      task.copyWith(
+        status: DownloadStatus.queued,
+        waitingForWifi: false,
+        errorMessage: null,
+      ),
+    );
     _pumpQueue();
   }
 
-  Future<void> cancelDownload(String id) async {
-    final task = state.where((t) => t.id == id).firstOrNull;
+  /// Wi-Fi intezaar tod kar abhi chalao (user ka saaf faisla, sirf
+  /// is download ke liye — setting waisi ki waisi rehti hai).
+  Future<void> forceStartDownload(String id) async {
+    final task = _taskById(id);
     if (task == null) return;
+    _retryCounts.remove(id);
+    final queued = task.copyWith(
+      status: DownloadStatus.queued,
+      waitingForWifi: false,
+      errorMessage: null,
+    );
+    _updateTask(queued);
+    await _startTask(queued, wifiOnlyOverride: false);
+  }
+
+  Future<void> cancelDownload(String id) async {
+    final task = _taskById(id);
+    if (task == null) return;
+    _timers['retry-$id']?.cancel();
+    _retryPending.remove(id);
+    _retryCounts.remove(id);
     _cancelTokens[id]?.cancel('cancelled');
-    if (task.localPath != null) {
+    final wasNative = _handedToNative.contains(id) || task.waitingForWifi;
+    if (wasNative) {
+      // Native thread file mita kar cancelled event bhejegi.
+      await _platform.cancelBackgroundDownload(id);
+    } else if (task.localPath != null) {
       final f = File(task.localPath!);
       if (await f.exists()) await f.delete();
     }
-    _updateTask(task.copyWith(status: DownloadStatus.cancelled, downloadedBytes: 0, speedBytesPerSec: 0));
+    _updateTask(
+      task.copyWith(
+        status: DownloadStatus.cancelled,
+        downloadedBytes: 0,
+        speedBytesPerSec: 0,
+        waitingForWifi: false,
+        errorMessage: null,
+      ),
+    );
     _pumpQueue();
   }
 
   Future<void> removeTask(String id) async {
-    final task = state.where((t) => t.id == id).firstOrNull;
-    if (task != null && task.localPath != null) {
-      final f = File(task.localPath!);
-      if (await f.exists()) await f.delete();
+    final task = _taskById(id);
+    if (task != null) {
+      _timers['retry-$id']?.cancel();
+      _retryPending.remove(id);
+      _cancelTokens[id]?.cancel('removed');
+      if (_handedToNative.contains(id) || task.waitingForWifi) {
+        await _platform.cancelBackgroundDownload(id);
+        _handedToNative.remove(id);
+      }
+      await _platform.ackBackgroundDownload(id);
+      if (task.localPath != null) {
+        final f = File(task.localPath!);
+        if (await f.exists()) await f.delete();
+      }
     }
     state = state.where((t) => t.id != id).toList();
     await _db.deleteDownloadTask(id);
+    _pumpQueue();
   }
 
-  Future<Map<String, dynamic>> installCompletedTask(DownloadTaskItem task, {bool saveToVault = true}) async {
-    if (task.localPath == null) return {'started': false, 'reason': 'missing_file'};
+  /// Clear All: poori ho chuki / fail / cancelled entries aur unki
+  /// APK files hatao. Chal raha download nahi chhuta.
+  Future<int> clearFinishedDownloads() async {
+    final finished = state
+        .where((t) => isFinishedDownloadStatus(t.status))
+        .toList();
+    for (final task in finished) {
+      await removeTask(task.id);
+    }
+    return finished.length;
+  }
+
+  Future<Map<String, dynamic>> installCompletedTask(
+    DownloadTaskItem task, {
+    bool saveToVault = true,
+  }) async {
+    if (task.localPath == null) {
+      return {'started': false, 'reason': 'missing_file'};
+    }
     if (saveToVault) {
-      await _db.saveToRollbackVault(
-        appId: task.appId,
-        version: task.version,
-        sourcePath: task.localPath!,
-      ).catchError((_) => null);
+      await _db
+          .saveToRollbackVault(
+            appId: task.appId,
+            version: task.version,
+            sourcePath: task.localPath!,
+          )
+          .catchError((_) => null);
     }
     final res = await _platform.installApk(task.localPath!);
-    if (res['started'] == true && _ref.read(settingsProvider).autoCleanInstallerApks) {
-      Future<void>.delayed(const Duration(seconds: 25), () async {
-        final f = File(task.localPath!);
-        if (await f.exists()) {
-          await f.delete().catchError((_) => f);
-        }
-      });
+    if (res['started'] == true) {
+      // Installer khul gaya — asal installing haalat dikhao. Install
+      // event ya samay nikalne par wapas completed ho jayega.
+      final current = _taskById(task.id) ?? task;
+      _updateTask(
+        current.copyWith(
+          status: DownloadStatus.installing,
+          installStartedAt: () => DateTime.now(),
+        ),
+      );
+      _scheduleInstallRecheck(task.id, const Duration(seconds: 150));
+      // Phase 9 QA: pehle 25 second baad APK mit jata tha — user
+      // installer cancel kare ya slow phone par install chale toh
+      // file gayab. Ab auto-clean sirf asal install event par hota
+      // hai (init ke install listener mein).
     }
     return res;
   }
 
-  Future<Map<String, dynamic>> installVaultApk(String path) => _platform.installApk(path);
+  Future<Map<String, dynamic>> installVaultApk(String path) =>
+      _platform.installApk(path);
 
   @override
   void dispose() {
     _installSub?.cancel();
+    _downloadSub?.cancel();
+    for (final timer in _timers.values) {
+      timer.cancel();
+    }
+    // Background download native service ke paas hai — controller
+    // band hone se woh nahi rukta. Sirf in-process fallback rukta hai.
     for (final ct in _cancelTokens.values) {
       ct.cancel();
     }
@@ -1207,14 +1919,16 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
 }
 
 final downloadManagerProvider =
-    StateNotifierProvider<DownloadManagerController, List<DownloadTaskItem>>((ref) {
-  return DownloadManagerController(
-    ref.read(localDbProvider),
-    ref.read(platformServiceProvider),
-    ref.read(backendApiProvider),
-    ref,
-  );
-});
+    StateNotifierProvider<DownloadManagerController, List<DownloadTaskItem>>((
+      ref,
+    ) {
+      return DownloadManagerController(
+        ref.read(localDbProvider),
+        ref.read(platformServiceProvider),
+        ref.read(backendApiProvider),
+        ref,
+      );
+    });
 
 // ---------------------------------------------------------------------------
 // GitHub-Based In-App Self-Updater Controller
@@ -1247,7 +1961,8 @@ class SelfUpdateState {
   });
 
   bool get hasGithubUpdate =>
-      availableUpdate != null && compareSemVer(availableUpdate!.latestVersion, currentVersion) > 0;
+      availableUpdate != null &&
+      compareSemVer(availableUpdate!.latestVersion, currentVersion) > 0;
 
   SelfUpdateState copyWith({
     String? currentVersion,
@@ -1261,28 +1976,33 @@ class SelfUpdateState {
     String? Function()? downloadedPath,
     String? Function()? error,
     bool? dismissed,
-  }) =>
-      SelfUpdateState(
-        currentVersion: currentVersion ?? this.currentVersion,
-        currentBuildNumber: currentBuildNumber ?? this.currentBuildNumber,
-        isPlayStoreBuild: isPlayStoreBuild ?? this.isPlayStoreBuild,
-        checking: checking ?? this.checking,
-        availableUpdate: availableUpdate != null ? availableUpdate() : this.availableUpdate,
-        playUpdate: playUpdate != null ? playUpdate() : this.playUpdate,
-        downloading: downloading ?? this.downloading,
-        downloadProgress: downloadProgress ?? this.downloadProgress,
-        downloadedPath: downloadedPath != null ? downloadedPath() : this.downloadedPath,
-        error: error != null ? error() : this.error,
-        dismissed: dismissed ?? this.dismissed,
-      );
+  }) => SelfUpdateState(
+    currentVersion: currentVersion ?? this.currentVersion,
+    currentBuildNumber: currentBuildNumber ?? this.currentBuildNumber,
+    isPlayStoreBuild: isPlayStoreBuild ?? this.isPlayStoreBuild,
+    checking: checking ?? this.checking,
+    availableUpdate: availableUpdate != null
+        ? availableUpdate()
+        : this.availableUpdate,
+    playUpdate: playUpdate != null ? playUpdate() : this.playUpdate,
+    downloading: downloading ?? this.downloading,
+    downloadProgress: downloadProgress ?? this.downloadProgress,
+    downloadedPath: downloadedPath != null
+        ? downloadedPath()
+        : this.downloadedPath,
+    error: error != null ? error() : this.error,
+    dismissed: dismissed ?? this.dismissed,
+  );
 }
 
 class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
   final GitHubApiService _github;
   final AndroidPlatformService _platform;
   final LocalDatabase _db;
+  final Ref _ref;
 
-  SelfUpdaterController(this._github, this._platform, this._db) : super(const SelfUpdateState());
+  SelfUpdaterController(this._github, this._platform, this._db, this._ref)
+    : super(const SelfUpdateState());
 
   Future<void> initAndCheck({bool autoOnly = true}) async {
     final pkg = await PackageInfo.fromPlatform();
@@ -1298,7 +2018,11 @@ class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
   }
 
   Future<void> checkForUpdates({bool force = false}) async {
-    state = state.copyWith(checking: true, error: () => null, dismissed: force ? false : state.dismissed);
+    state = state.copyWith(
+      checking: true,
+      error: () => null,
+      dismissed: force ? false : state.dismissed,
+    );
     try {
       if (state.isPlayStoreBuild) {
         final playStatus = await _platform.checkPlayUpdate();
@@ -1306,16 +2030,49 @@ class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
         if (playStatus.updateAvailable) return;
       }
       final rel = await _github.checkSelfRelease();
-      state = state.copyWith(checking: false, availableUpdate: () => rel);
+      // "Baad Mein" persist: wahi version 24 ghante tak pop-up nahi
+      // dikhayega (manual/force check par hamesha dikhega).
+      var dismissed = false;
+      if (!force && rel != null) {
+        final prefs = _ref.read(settingsProvider);
+        dismissed = isDismissedUpdateStillHidden(
+          dismissedTag: prefs.dismissedSelfUpdateTag,
+          dismissedAtMs: prefs.dismissedSelfUpdateAtMs,
+          candidateTag: rel.tagName,
+          isMandatory: rel.isMandatory,
+          now: DateTime.now(),
+        );
+      }
+      state = state.copyWith(
+        checking: false,
+        availableUpdate: () => rel,
+        dismissed: dismissed,
+        // Release hi na mile toh "latest version hai" jhooth nahi
+        // bolte — wajah + recovery (Phir Try) screen par dikhta hai.
+        error: () => rel == null
+            ? 'GitHub par KadakStore ka release nahi mila. Internet '
+                  'check karke phir try karo; release page par asal '
+                  'jaankari milegi.'
+            : null,
+      );
     } catch (e) {
-      state = state.copyWith(checking: false, error: () => e.toString());
+      state = state.copyWith(
+        checking: false,
+        error: () =>
+            'Update check nahi ho paya — internet check karke phir '
+            'try karo. ($e)',
+      );
     }
   }
 
   Future<void> downloadAndInstallGithubUpdate() async {
     final update = state.availableUpdate;
     if (update == null) return;
-    state = state.copyWith(downloading: true, downloadProgress: 0, error: () => null);
+    state = state.copyWith(
+      downloading: true,
+      downloadProgress: 0,
+      error: () => null,
+    );
     try {
       final dir = await _db.getDownloadsDir();
       final outPath = p.join(dir.path, 'KadakStore-OSS-${update.tagName}.apk');
@@ -1324,53 +2081,89 @@ class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
         outPath,
         onReceiveProgress: (rec, total) {
           if (total > 0) {
-            state = state.copyWith(downloadProgress: (rec / total).clamp(0.0, 1.0));
+            state = state.copyWith(
+              downloadProgress: (rec / total).clamp(0.0, 1.0),
+            );
           }
         },
       );
 
-      final inspected = await _platform.inspectApk(outPath, expectedSha256: update.apkSha256);
+      final inspected = await _platform.inspectApk(
+        outPath,
+        expectedSha256: update.apkSha256,
+      );
       if (inspected.isChecksumMismatch) {
         state = state.copyWith(
           downloading: false,
-          error: () => 'Self-update APK failed SHA-256 integrity verification.',
+          error: () =>
+              'Update APK ka SHA-256 match nahi hua — suraksha ke liye '
+              'install roka gaya. Phir download karke dekho.',
         );
         return;
       }
       if (inspected.signatureConflict) {
         state = state.copyWith(
           downloading: false,
-          error: () => 'Update APK signing key does not match the installed app signature.',
+          error: () =>
+              'Update APK signing key does not match the installed app signature.',
         );
         return;
       }
 
-      state = state.copyWith(downloading: false, downloadProgress: 1.0, downloadedPath: () => outPath);
+      state = state.copyWith(
+        downloading: false,
+        downloadProgress: 1.0,
+        downloadedPath: () => outPath,
+      );
       final installRes = await _platform.installApk(outPath);
       if (installRes['reason'] == 'permission_required') {
         state = state.copyWith(
-          error: () => 'Allow "Install unknown apps" in Android Settings, then tap Install Update.',
+          error: () =>
+              'Android Settings mein "Install unknown apps" allow karo, '
+              'phir Abhi Install Karo dabao.',
         );
       } else if (installRes['started'] != true) {
         state = state.copyWith(
-          error: () => 'Could not open installer (${installRes['reason'] ?? 'unknown'}).',
+          error: () =>
+              'Installer nahi khul paya (${installRes['reason'] ?? 'unknown'}). '
+              'Phir try karo.',
         );
       }
     } catch (e) {
-      state = state.copyWith(downloading: false, error: () => 'Update download failed: $e');
+      state = state.copyWith(
+        downloading: false,
+        error: () =>
+            'Update download fail ho gaya — internet check karke '
+            'phir try karo. ($e)',
+      );
     }
   }
 
   void dismissDialog() {
-    if (state.availableUpdate?.isMandatory == true) return;
+    final update = state.availableUpdate;
+    if (update?.isMandatory == true) return;
     state = state.copyWith(dismissed: true);
+    if (update != null) {
+      // Persist: app band karke kholne par bhi wahi pop-up 24 ghante
+      // tak dobara nahi aayega; naya version aate hi phir dikhega.
+      unawaited(
+        _ref
+            .read(settingsProvider.notifier)
+            .updateSettings(
+              dismissedSelfUpdateTag: () => update.tagName,
+              dismissedSelfUpdateAtMs: DateTime.now().millisecondsSinceEpoch,
+            ),
+      );
+    }
   }
 }
 
-final selfUpdaterProvider = StateNotifierProvider<SelfUpdaterController, SelfUpdateState>((ref) {
-  return SelfUpdaterController(
-    ref.read(githubApiProvider),
-    ref.read(platformServiceProvider),
-    ref.read(localDbProvider),
-  );
-});
+final selfUpdaterProvider =
+    StateNotifierProvider<SelfUpdaterController, SelfUpdateState>((ref) {
+      return SelfUpdaterController(
+        ref.read(githubApiProvider),
+        ref.read(platformServiceProvider),
+        ref.read(localDbProvider),
+        ref,
+      );
+    });

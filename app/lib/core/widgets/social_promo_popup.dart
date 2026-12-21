@@ -74,7 +74,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
   static const List<_SocialBannerSpec> _banners = [
     _SocialBannerSpec(
       id: 'instagram',
-      assetPath: 'assets/images/banner_instagram.png',
+      assetPath: 'assets/images/banner_instagram.webp',
       platformLabel: 'INSTAGRAM',
       url: AppConfig.instagramUrl,
       nextHint: 'Skip to YouTube',
@@ -83,7 +83,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
     ),
     _SocialBannerSpec(
       id: 'youtube',
-      assetPath: 'assets/images/banner_youtube.png',
+      assetPath: 'assets/images/banner_youtube.webp',
       platformLabel: 'YOUTUBE',
       url: AppConfig.youtubeUrl,
       nextHint: 'Close',
@@ -145,8 +145,8 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      precacheImage(const AssetImage('assets/images/banner_instagram.png'), context);
-      precacheImage(const AssetImage('assets/images/banner_youtube.png'), context);
+      precacheImage(const AssetImage('assets/images/banner_instagram.webp'), context);
+      precacheImage(const AssetImage('assets/images/banner_youtube.webp'), context);
     });
   }
 

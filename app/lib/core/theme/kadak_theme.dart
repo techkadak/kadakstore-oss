@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'kadak_fonts.dart';
+import 'premium_design.dart';
 import 'theme_models.dart';
 import 'theme_presets.dart';
 
@@ -51,6 +53,14 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final bool enableCardSwipes;
   final bool zenMinimalDetails;
   final NavBadgeStyle navBadgeStyle;
+  final PremiumColorTheme premiumColorTheme;
+  final AnimeTheme? animeTheme;
+  final NavDesign navDesign;
+  final HeadlineDesign headlineDesign;
+  final AnimationSpeed animationSpeed;
+  final PremiumAnimationStyle globalAnimationStyle;
+  final AnimationEffectArea animationArea;
+  final Set<PremiumAnimationStyle> disabledAnimationStyles;
 
   const KadakDesignTokens({
     required this.primary,
@@ -99,18 +109,42 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.enableCardSwipes = true,
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
+    this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.animeTheme,
+    this.navDesign = NavDesign.floatingPill,
+    this.headlineDesign = HeadlineDesign.classicMarquee,
+    this.animationSpeed = AnimationSpeed.normal,
+    this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
+    this.animationArea = AnimationEffectArea.everywhere,
+    this.disabledAnimationStyles = const {},
   });
 
+  /// Phase 7: ye style is surface par chalega ya nahi (Settings ke
+  /// toggle + effect area + intensity). Reduce-motion caller alag se
+  /// MediaQuery se dekhta hai — dono ka samman hota hai.
+  bool styleEnabled(
+    PremiumAnimationStyle style, {
+    bool isHomeSurface = false,
+  }) => kadakAnimationStyleAllowed(
+    style: style,
+    disabledStyles: disabledAnimationStyles,
+    area: animationArea,
+    intensityScale: animationIntensity.scale,
+    reduceMotion: false,
+    isHomeSurface: isHomeSurface,
+  );
+
   Duration motionDuration(int baseMs) {
-    final scaled = (baseMs * animationIntensity.scale).round();
+    final scaled = (baseMs * animationIntensity.scale / animationSpeed.scale)
+        .round();
     return Duration(milliseconds: scaled.clamp(0, 1200));
   }
 
   LinearGradient get backgroundGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [bgTop, bgBottom],
-      );
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [bgTop, bgBottom],
+  );
 
   @override
   KadakDesignTokens copyWith({
@@ -173,6 +207,14 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       enableCardSwipes: enableCardSwipes,
       zenMinimalDetails: zenMinimalDetails,
       navBadgeStyle: navBadgeStyle,
+      premiumColorTheme: premiumColorTheme,
+      animeTheme: animeTheme,
+      navDesign: navDesign,
+      headlineDesign: headlineDesign,
+      animationSpeed: animationSpeed,
+      globalAnimationStyle: globalAnimationStyle,
+      animationArea: animationArea,
+      disabledAnimationStyles: disabledAnimationStyles,
     );
   }
 
@@ -189,7 +231,8 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t) ?? surfaceAlt,
       border: Color.lerp(border, other.border, t) ?? border,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
-      textSecondary: Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      textSecondary:
+          Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
       success: Color.lerp(success, other.success, t) ?? success,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       danger: Color.lerp(danger, other.danger, t) ?? danger,
@@ -197,7 +240,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       cardAppearance: t < 0.5 ? cardAppearance : other.cardAppearance,
       navBarStyle: t < 0.5 ? navBarStyle : other.navBarStyle,
       iconShape: t < 0.5 ? iconShape : other.iconShape,
-      animationIntensity: t < 0.5 ? animationIntensity : other.animationIntensity,
+      animationIntensity: t < 0.5
+          ? animationIntensity
+          : other.animationIntensity,
       fontFamily: t < 0.5 ? fontFamily : other.fontFamily,
       useGlow: t < 0.5 ? useGlow : other.useGlow,
       dotMatrix: t < 0.5 ? dotMatrix : other.dotMatrix,
@@ -207,18 +252,26 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       spotlightStyle: t < 0.5 ? spotlightStyle : other.spotlightStyle,
       homeLayout: t < 0.5 ? homeLayout : other.homeLayout,
       canvasEffect: t < 0.5 ? canvasEffect : other.canvasEffect,
-      showQuickInstallOnCard: t < 0.5 ? showQuickInstallOnCard : other.showQuickInstallOnCard,
+      showQuickInstallOnCard: t < 0.5
+          ? showQuickInstallOnCard
+          : other.showQuickInstallOnCard,
       showCardMetaPills: t < 0.5 ? showCardMetaPills : other.showCardMetaPills,
-      cardDescriptionLines: t < 0.5 ? cardDescriptionLines : other.cardDescriptionLines,
+      cardDescriptionLines: t < 0.5
+          ? cardDescriptionLines
+          : other.cardDescriptionLines,
       pageTransition: t < 0.5 ? pageTransition : other.pageTransition,
       showNavLabels: t < 0.5 ? showNavLabels : other.showNavLabels,
       startupTabIndex: t < 0.5 ? startupTabIndex : other.startupTabIndex,
-      customGreetingName: t < 0.5 ? customGreetingName : other.customGreetingName,
+      customGreetingName: t < 0.5
+          ? customGreetingName
+          : other.customGreetingName,
       compactHeader: t < 0.5 ? compactHeader : other.compactHeader,
       buttonChipShape: t < 0.5 ? buttonChipShape : other.buttonChipShape,
       downloadAnimStyle: t < 0.5 ? downloadAnimStyle : other.downloadAnimStyle,
-      glassBlurSigma: glassBlurSigma + (other.glassBlurSigma - glassBlurSigma) * t,
-      borderThickness: borderThickness + (other.borderThickness - borderThickness) * t,
+      glassBlurSigma:
+          glassBlurSigma + (other.glassBlurSigma - glassBlurSigma) * t,
+      borderThickness:
+          borderThickness + (other.borderThickness - borderThickness) * t,
       shadowDepth: shadowDepth + (other.shadowDepth - shadowDepth) * t,
       uiFontScale: uiFontScale + (other.uiFontScale - uiFontScale) * t,
       enableSoundFx: t < 0.5 ? enableSoundFx : other.enableSoundFx,
@@ -226,13 +279,43 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       enableCardSwipes: t < 0.5 ? enableCardSwipes : other.enableCardSwipes,
       zenMinimalDetails: t < 0.5 ? zenMinimalDetails : other.zenMinimalDetails,
       navBadgeStyle: t < 0.5 ? navBadgeStyle : other.navBadgeStyle,
+      premiumColorTheme: t < 0.5 ? premiumColorTheme : other.premiumColorTheme,
+      animeTheme: t < 0.5 ? animeTheme : other.animeTheme,
+      navDesign: t < 0.5 ? navDesign : other.navDesign,
+      headlineDesign: t < 0.5 ? headlineDesign : other.headlineDesign,
+      animationSpeed: t < 0.5 ? animationSpeed : other.animationSpeed,
+      globalAnimationStyle: t < 0.5
+          ? globalAnimationStyle
+          : other.globalAnimationStyle,
+      animationArea: t < 0.5 ? animationArea : other.animationArea,
+      disabledAnimationStyles: t < 0.5
+          ? disabledAnimationStyles
+          : other.disabledAnimationStyles,
     );
   }
 }
 
-TextTheme _buildTextTheme(FontFamilyChoice choice, Brightness brightness, Color primaryText, Color secondaryText) {
-  final base = brightness == Brightness.dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme;
+TextTheme _buildTextTheme(
+  FontFamilyChoice choice,
+  Brightness brightness,
+  Color primaryText,
+  Color secondaryText,
+) {
+  final base = brightness == Brightness.dark
+      ? ThemeData.dark().textTheme
+      : ThemeData.light().textTheme;
   TextTheme applied;
+  final bundledFamily = kadakBundledFontFamily(choice);
+  if (bundledFamily != null) {
+    // Phase 8: bundled OFL font — offline bhi asal font, koi download nahi.
+    applied = base.apply(fontFamily: bundledFamily);
+    return applied
+        .apply(bodyColor: primaryText, displayColor: primaryText)
+        .copyWith(
+          bodySmall: applied.bodySmall?.copyWith(color: secondaryText),
+          labelSmall: applied.labelSmall?.copyWith(color: secondaryText),
+        );
+  }
   switch (choice) {
     case FontFamilyChoice.spaceGrotesk:
       applied = GoogleFonts.spaceGroteskTextTheme(base);
@@ -316,7 +399,9 @@ TextTheme _buildTextTheme(FontFamilyChoice choice, Brightness brightness, Color 
       applied = base;
       break;
   }
-  return applied.apply(bodyColor: primaryText, displayColor: primaryText).copyWith(
+  return applied
+      .apply(bodyColor: primaryText, displayColor: primaryText)
+      .copyWith(
         bodySmall: applied.bodySmall?.copyWith(color: secondaryText),
         labelSmall: applied.labelSmall?.copyWith(color: secondaryText),
       );
@@ -328,25 +413,47 @@ ThemeData buildKadakTheme(
   ColorScheme? dynamicLight,
   ColorScheme? dynamicDark,
 }) {
-  final effectiveBrightness = switch (config.themeMode) {
-    ThemeModeChoice.dark => Brightness.dark,
-    ThemeModeChoice.light => Brightness.light,
-    ThemeModeChoice.system => platformBrightness,
-  };
+  // Premium update: the 9 colour themes are the design system. Pure
+  // Light is the only light theme; the other eight are dark designs, so
+  // the chosen theme decides brightness (readability har theme mein).
+  final effectiveBrightness = config.premiumColorTheme.isLight
+      ? Brightness.light
+      : Brightness.dark;
 
-  final dynScheme = effectiveBrightness == Brightness.dark ? dynamicDark : dynamicLight;
-  final preset = paletteForPreset(
-    config.preset,
-    targetBrightness: effectiveBrightness,
-    dynamicScheme: dynScheme,
+  final premium = paletteForPremiumTheme(config.premiumColorTheme);
+  final preset = PresetPalette(
+    defaultBrightness: effectiveBrightness,
+    primary: premium.primary,
+    secondary: premium.secondary,
+    accent: premium.accent,
+    bgTop: premium.bgTop,
+    bgBottom: premium.bgBottom,
+    surface: premium.surface,
+    surfaceAlt: premium.surfaceAlt,
+    border: premium.border,
+    textPrimary: premium.textPrimary,
+    textSecondary: premium.textSecondary,
+    useGlow: premium.useGlow,
   );
 
-  final primary = config.customPrimaryArgb != null ? Color(config.customPrimaryArgb!) : preset.primary;
-  final secondary = config.customSecondaryArgb != null ? Color(config.customSecondaryArgb!) : preset.secondary;
-  final accent = config.customAccentArgb != null ? Color(config.customAccentArgb!) : preset.accent;
-  final bgTop = config.customBackgroundArgb != null ? Color(config.customBackgroundArgb!) : preset.bgTop;
+  final primary = config.customPrimaryArgb != null
+      ? Color(config.customPrimaryArgb!)
+      : preset.primary;
+  final secondary = config.customSecondaryArgb != null
+      ? Color(config.customSecondaryArgb!)
+      : preset.secondary;
+  final accent = config.customAccentArgb != null
+      ? Color(config.customAccentArgb!)
+      : preset.accent;
+  final bgTop = config.customBackgroundArgb != null
+      ? Color(config.customBackgroundArgb!)
+      : preset.bgTop;
   final bgBottom = config.customBackgroundArgb != null
-      ? Color.lerp(Color(config.customBackgroundArgb!), Colors.black, effectiveBrightness == Brightness.dark ? 0.25 : 0.05)!
+      ? Color.lerp(
+          Color(config.customBackgroundArgb!),
+          Colors.black,
+          effectiveBrightness == Brightness.dark ? 0.25 : 0.05,
+        )!
       : preset.bgBottom;
 
   final tokens = KadakDesignTokens(
@@ -396,6 +503,14 @@ ThemeData buildKadakTheme(
     enableCardSwipes: config.enableCardSwipes,
     zenMinimalDetails: config.zenMinimalDetails,
     navBadgeStyle: config.navBadgeStyle,
+    premiumColorTheme: config.premiumColorTheme,
+    animeTheme: config.animeTheme,
+    navDesign: config.navDesign,
+    headlineDesign: config.headlineDesign,
+    animationSpeed: config.animationSpeed,
+    globalAnimationStyle: config.globalAnimationStyle,
+    animationArea: config.animationArea,
+    disabledAnimationStyles: config.disabledAnimationStyles,
   );
 
   final shapeRadius = switch (config.buttonChipShape) {
@@ -403,15 +518,21 @@ ThemeData buildKadakTheme(
     ButtonChipShape.squircle => 14.0,
     ButtonChipShape.sharpBrutalist => 4.0,
   };
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(shapeRadius));
+  final buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(shapeRadius),
+  );
 
-  final onPrimary = primary.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+  final onPrimary = primary.computeLuminance() > 0.5
+      ? Colors.black
+      : Colors.white;
   final colorScheme = ColorScheme(
     brightness: effectiveBrightness,
     primary: primary,
     onPrimary: onPrimary,
     secondary: secondary,
-    onSecondary: secondary.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+    onSecondary: secondary.computeLuminance() > 0.5
+        ? Colors.black
+        : Colors.white,
     tertiary: accent,
     error: tokens.danger,
     onError: Colors.white,
@@ -421,11 +542,29 @@ ThemeData buildKadakTheme(
     outline: preset.border,
   );
 
-  final textTheme = _buildTextTheme(
+  final bodyTextTheme = _buildTextTheme(
     config.fontFamily,
     effectiveBrightness,
     preset.textPrimary,
     preset.textSecondary,
+  );
+  final headingTextTheme = _buildTextTheme(
+    config.headingFont,
+    effectiveBrightness,
+    preset.textPrimary,
+    preset.textSecondary,
+  );
+  // Default Sora headings + Inter body; user ki font pasand body par
+  // aur heading font alag se Settings mein badla ja sakta hai.
+  final textTheme = bodyTextTheme.copyWith(
+    displayLarge: headingTextTheme.displayLarge,
+    displayMedium: headingTextTheme.displayMedium,
+    displaySmall: headingTextTheme.displaySmall,
+    headlineLarge: headingTextTheme.headlineLarge,
+    headlineMedium: headingTextTheme.headlineMedium,
+    headlineSmall: headingTextTheme.headlineSmall,
+    titleLarge: headingTextTheme.titleLarge,
+    titleMedium: headingTextTheme.titleMedium,
   );
 
   return ThemeData(
@@ -451,7 +590,10 @@ ThemeData buildKadakTheme(
     chipTheme: ChipThemeData(
       backgroundColor: preset.surfaceAlt,
       selectedColor: primary.withValues(alpha: 0.22),
-      side: BorderSide(color: preset.border, width: preset.neoBrutalist ? 1.5 : 1.0),
+      side: BorderSide(
+        color: preset.border,
+        width: preset.neoBrutalist ? 1.5 : 1.0,
+      ),
       shape: buttonShape,
       labelStyle: textTheme.labelMedium?.copyWith(color: preset.textPrimary),
     ),
@@ -461,7 +603,10 @@ ThemeData buildKadakTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: buttonShape,
-        side: BorderSide(color: preset.border, width: preset.neoBrutalist ? 1.5 : 1.0),
+        side: BorderSide(
+          color: preset.border,
+          width: preset.neoBrutalist ? 1.5 : 1.0,
+        ),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -487,6 +632,8 @@ ThemeData buildKadakTheme(
 extension KadakThemeContext on BuildContext {
   KadakDesignTokens get tokens =>
       Theme.of(this).extension<KadakDesignTokens>() ??
-      buildKadakTheme(const ThemeStudioConfig(), platformBrightness: Brightness.dark)
-          .extension<KadakDesignTokens>()!;
+      buildKadakTheme(
+        const ThemeStudioConfig(),
+        platformBrightness: Brightness.dark,
+      ).extension<KadakDesignTokens>()!;
 }

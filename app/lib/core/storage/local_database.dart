@@ -14,7 +14,7 @@ class LocalDatabase {
     final dbPath = p.join(dir.path, 'kadakstore_v1.db');
     _db = await openDatabase(
       dbPath,
-      version: 5,
+      version: 6,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE cached_apps (
@@ -63,7 +63,9 @@ class LocalDatabase {
             signature_conflict INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'queued',
             error_message TEXT,
-            updated_at INTEGER NOT NULL
+            updated_at INTEGER NOT NULL,
+            waiting_for_wifi INTEGER NOT NULL DEFAULT 0,
+            install_started_at INTEGER
           )
         ''');
         await database.execute('''
@@ -119,6 +121,23 @@ class LocalDatabase {
             )
           ''');
         }
+        if (oldVersion < 6) {
+          // Phase 3: Wi-Fi intezaar + installing haalat persist.
+          final cols = await database.rawQuery(
+            "PRAGMA table_info(download_tasks)",
+          );
+          final names = cols.map((c) => c['name']?.toString()).toSet();
+          if (!names.contains('waiting_for_wifi')) {
+            await database.execute(
+              'ALTER TABLE download_tasks ADD COLUMN waiting_for_wifi INTEGER NOT NULL DEFAULT 0',
+            );
+          }
+          if (!names.contains('install_started_at')) {
+            await database.execute(
+              'ALTER TABLE download_tasks ADD COLUMN install_started_at INTEGER',
+            );
+          }
+        }
         if (oldVersion < 5) {
           await database.execute('DROP TABLE IF EXISTS ai_messages');
           await database.execute('DROP TABLE IF EXISTS ai_conversations');
@@ -137,25 +156,29 @@ class LocalDatabase {
     final batch = database.batch();
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final app in apps) {
-      batch.insert(
-        'cached_apps',
-        {
-          'id': app.id,
-          'full_name': app.fullName,
-          'payload_json': jsonEncode(app.toJson()),
-          'updated_at': now,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('cached_apps', {
+        'id': app.id,
+        'full_name': app.fullName,
+        'payload_json': jsonEncode(app.toJson()),
+        'updated_at': now,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
   }
 
   Future<List<StoreApp>> loadCachedApps() async {
     final database = await db;
-    final rows = await database.query('cached_apps', orderBy: 'updated_at DESC', limit: 150);
+    final rows = await database.query(
+      'cached_apps',
+      orderBy: 'updated_at DESC',
+      limit: 600,
+    );
     return rows
-        .map((r) => StoreApp.fromJson(jsonDecode(r['payload_json'] as String) as Map<String, dynamic>))
+        .map(
+          (r) => StoreApp.fromJson(
+            jsonDecode(r['payload_json'] as String) as Map<String, dynamic>,
+          ),
+        )
         .toList();
   }
 
@@ -166,7 +189,11 @@ class LocalDatabase {
 
   Future<List<String>> getSearchHistory() async {
     final database = await db;
-    final rows = await database.query('search_history', orderBy: 'searched_at DESC', limit: 20);
+    final rows = await database.query(
+      'search_history',
+      orderBy: 'searched_at DESC',
+      limit: 20,
+    );
     return rows.map((r) => r['query'] as String).toList();
   }
 
@@ -174,11 +201,10 @@ class LocalDatabase {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return;
     final database = await db;
-    await database.insert(
-      'search_history',
-      {'query': trimmed, 'searched_at': DateTime.now().millisecondsSinceEpoch},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('search_history', {
+      'query': trimmed,
+      'searched_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> clearSearchHistory() async {
@@ -195,19 +221,25 @@ class LocalDatabase {
   Future<void> setFavorite(String appId, bool isFav) async {
     final database = await db;
     if (isFav) {
-      await database.insert(
-        'local_favorites',
-        {'app_id': appId, 'created_at': DateTime.now().millisecondsSinceEpoch},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await database.insert('local_favorites', {
+        'app_id': appId,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     } else {
-      await database.delete('local_favorites', where: 'app_id = ?', whereArgs: [appId]);
+      await database.delete(
+        'local_favorites',
+        where: 'app_id = ?',
+        whereArgs: [appId],
+      );
     }
   }
 
   Future<List<DownloadTaskItem>> loadDownloadTasks() async {
     final database = await db;
-    final rows = await database.query('download_tasks', orderBy: 'updated_at DESC');
+    final rows = await database.query(
+      'download_tasks',
+      orderBy: 'updated_at DESC',
+    );
     return rows.map((r) {
       final statusStr = r['status'] as String? ?? 'queued';
       final status = DownloadStatus.values.firstWhere(
@@ -230,45 +262,53 @@ class LocalDatabase {
         actualSha256: r['actual_sha256'] as String?,
         checksumStatus: r['checksum_status'] as String? ?? 'pending',
         detectedPackageName: r['detected_package_name'] as String?,
-        detectedPermissions: (jsonDecode(r['detected_permissions_json'] as String? ?? '[]') as List)
-            .map((e) => e.toString())
-            .toList(),
+        detectedPermissions:
+            (jsonDecode(r['detected_permissions_json'] as String? ?? '[]')
+                    as List)
+                .map((e) => e.toString())
+                .toList(),
         signatureConflict: (r['signature_conflict'] as num?)?.toInt() == 1,
-        status: status == DownloadStatus.downloading ? DownloadStatus.paused : status,
+        status: status,
+        waitingForWifi: (r['waiting_for_wifi'] as num?)?.toInt() == 1,
+        installStartedAt: (r['install_started_at'] as num?) != null
+            ? DateTime.fromMillisecondsSinceEpoch(
+                (r['install_started_at'] as num).toInt(),
+              )
+            : null,
         errorMessage: r['error_message'] as String?,
-        updatedAt: DateTime.fromMillisecondsSinceEpoch((r['updated_at'] as num?)?.toInt() ?? 0),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(
+          (r['updated_at'] as num?)?.toInt() ?? 0,
+        ),
       );
     }).toList();
   }
 
   Future<void> saveDownloadTask(DownloadTaskItem task) async {
     final database = await db;
-    await database.insert(
-      'download_tasks',
-      {
-        'id': task.id,
-        'app_id': task.appId,
-        'app_name': task.appName,
-        'icon_url': task.iconUrl,
-        'version': task.version,
-        'download_url': task.downloadUrl,
-        'file_name': task.fileName,
-        'local_path': task.localPath,
-        'downloaded_bytes': task.downloadedBytes,
-        'total_bytes': task.totalBytes,
-        'supports_range': task.supportsRange ? 1 : 0,
-        'expected_sha256': task.expectedSha256,
-        'actual_sha256': task.actualSha256,
-        'checksum_status': task.checksumStatus,
-        'detected_package_name': task.detectedPackageName,
-        'detected_permissions_json': jsonEncode(task.detectedPermissions),
-        'signature_conflict': task.signatureConflict ? 1 : 0,
-        'status': task.status.name,
-        'error_message': task.errorMessage,
-        'updated_at': task.updatedAt.millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('download_tasks', {
+      'id': task.id,
+      'app_id': task.appId,
+      'app_name': task.appName,
+      'icon_url': task.iconUrl,
+      'version': task.version,
+      'download_url': task.downloadUrl,
+      'file_name': task.fileName,
+      'local_path': task.localPath,
+      'downloaded_bytes': task.downloadedBytes,
+      'total_bytes': task.totalBytes,
+      'supports_range': task.supportsRange ? 1 : 0,
+      'expected_sha256': task.expectedSha256,
+      'actual_sha256': task.actualSha256,
+      'checksum_status': task.checksumStatus,
+      'detected_package_name': task.detectedPackageName,
+      'detected_permissions_json': jsonEncode(task.detectedPermissions),
+      'signature_conflict': task.signatureConflict ? 1 : 0,
+      'status': task.status.name,
+      'waiting_for_wifi': task.waitingForWifi ? 1 : 0,
+      'install_started_at': task.installStartedAt?.millisecondsSinceEpoch,
+      'error_message': task.errorMessage,
+      'updated_at': task.updatedAt.millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> deleteDownloadTask(String id) async {
@@ -277,7 +317,9 @@ class LocalDatabase {
   }
 
   Future<Directory> getDownloadsDir() async {
-    final base = await getExternalStorageDirectory() ?? await getApplicationSupportDirectory();
+    final base =
+        await getExternalStorageDirectory() ??
+        await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, 'apks'));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
@@ -311,22 +353,28 @@ class LocalDatabase {
   // #8 Track Any GitHub Repo
   Future<List<String>> getWatchedRepos() async {
     final database = await db;
-    final rows = await database.query('watched_repos', orderBy: 'added_at DESC');
+    final rows = await database.query(
+      'watched_repos',
+      orderBy: 'added_at DESC',
+    );
     return rows.map((r) => r['full_name'] as String).toList();
   }
 
   Future<void> addWatchedRepo(String fullName) async {
     final database = await db;
-    await database.insert(
-      'watched_repos',
-      {'full_name': fullName.trim(), 'added_at': DateTime.now().millisecondsSinceEpoch},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('watched_repos', {
+      'full_name': fullName.trim(),
+      'added_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> removeWatchedRepo(String fullName) async {
     final database = await db;
-    await database.delete('watched_repos', where: 'full_name = ?', whereArgs: [fullName.trim()]);
+    await database.delete(
+      'watched_repos',
+      where: 'full_name = ?',
+      whereArgs: [fullName.trim()],
+    );
   }
 
   // #1 APK Rollback Vault
@@ -373,7 +421,10 @@ class LocalDatabase {
         });
       }
     }
-    out.sort((a, b) => (b['modifiedAt'] as DateTime).compareTo(a['modifiedAt'] as DateTime));
+    out.sort(
+      (a, b) =>
+          (b['modifiedAt'] as DateTime).compareTo(a['modifiedAt'] as DateTime),
+    );
     return out;
   }
 
@@ -393,24 +444,26 @@ class LocalDatabase {
     int? createdAtMillis,
   }) async {
     final database = await db;
-    await database.insert(
-      'cleaner_history',
-      {
-        'id': id,
-        'action_type': actionType,
-        'title': title,
-        'items_affected': itemsAffected,
-        'bytes_freed': bytesFreed,
-        'scanned_count': scannedCount,
-        'created_at': createdAtMillis ?? DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('cleaner_history', {
+      'id': id,
+      'action_type': actionType,
+      'title': title,
+      'items_affected': itemsAffected,
+      'bytes_freed': bytesFreed,
+      'scanned_count': scannedCount,
+      'created_at': createdAtMillis ?? DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<Map<String, dynamic>>> loadCleanerHistory({int limit = 60}) async {
+  Future<List<Map<String, dynamic>>> loadCleanerHistory({
+    int limit = 60,
+  }) async {
     final database = await db;
-    return database.query('cleaner_history', orderBy: 'created_at DESC', limit: limit);
+    return database.query(
+      'cleaner_history',
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
   }
 
   Future<void> clearCleanerHistory() async {
@@ -427,30 +480,37 @@ class LocalDatabase {
     final database = await db;
     final now = DateTime.now().millisecondsSinceEpoch;
     // Keep at most one snapshot per 15 minutes unless forced by cleanup
-    final recent = await database.query('storage_history', orderBy: 'recorded_at DESC', limit: 1);
+    final recent = await database.query(
+      'storage_history',
+      orderBy: 'recorded_at DESC',
+      limit: 1,
+    );
     if (recent.isNotEmpty) {
       final lastTs = (recent.first['recorded_at'] as num?)?.toInt() ?? 0;
       final lastUsed = (recent.first['used_bytes'] as num?)?.toInt() ?? 0;
-      if ((now - lastTs) < 15 * 60 * 1000 && (lastUsed - usedBytes).abs() < 512 * 1024) {
+      if ((now - lastTs) < 15 * 60 * 1000 &&
+          (lastUsed - usedBytes).abs() < 512 * 1024) {
         return;
       }
     }
-    await database.insert(
-      'storage_history',
-      {
-        'id': 'snap_$now',
-        'total_bytes': totalBytes,
-        'used_bytes': usedBytes,
-        'free_bytes': freeBytes,
-        'recorded_at': now,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('storage_history', {
+      'id': 'snap_$now',
+      'total_bytes': totalBytes,
+      'used_bytes': usedBytes,
+      'free_bytes': freeBytes,
+      'recorded_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<Map<String, dynamic>>> loadStorageHistory({int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> loadStorageHistory({
+    int limit = 20,
+  }) async {
     final database = await db;
-    final rows = await database.query('storage_history', orderBy: 'recorded_at DESC', limit: limit);
+    final rows = await database.query(
+      'storage_history',
+      orderBy: 'recorded_at DESC',
+      limit: limit,
+    );
     return rows.reversed.toList();
   }
 
@@ -501,62 +561,98 @@ class LocalDatabase {
 
   Future<void> saveStreakSnapshot(String jsonPayload) async {
     final database = await db;
-    await database.insert(
-      'streak_state',
-      {
-        'key': 'profile_v1',
-        'payload_json': jsonPayload,
-        'updated_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await database.insert('streak_state', {
+      'key': 'profile_v1',
+      'payload_json': jsonPayload,
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<String?> loadStreakSnapshot() async {
     final database = await db;
-    final rows = await database.query('streak_state', where: 'key = ?', whereArgs: ['profile_v1'], limit: 1);
+    final rows = await database.query(
+      'streak_state',
+      where: 'key = ?',
+      whereArgs: ['profile_v1'],
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     return rows.first['payload_json'] as String?;
   }
 
   Future<void> upsertStreakDayRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.insert('streak_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    await database.insert(
+      'streak_history',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<List<Map<String, dynamic>>> loadStreakDayRows() async {
     final database = await db;
-    return database.query('streak_history', orderBy: 'date_ymd DESC', limit: 400);
+    return database.query(
+      'streak_history',
+      orderBy: 'date_ymd DESC',
+      limit: 400,
+    );
   }
 
   Future<List<Map<String, dynamic>>> loadUnsyncedStreakDayRows() async {
     final database = await db;
-    return database.query('streak_history', where: 'synced = 0', orderBy: 'date_ymd ASC');
+    return database.query(
+      'streak_history',
+      where: 'synced = 0',
+      orderBy: 'date_ymd ASC',
+    );
   }
 
   Future<void> markStreakDaySynced(String dateYmd) async {
     final database = await db;
-    await database.update('streak_history', {'synced': 1}, where: 'date_ymd = ?', whereArgs: [dateYmd]);
+    await database.update(
+      'streak_history',
+      {'synced': 1},
+      where: 'date_ymd = ?',
+      whereArgs: [dateYmd],
+    );
   }
 
   Future<void> insertLearningLogRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.insert('streak_learning_log', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    await database.insert(
+      'streak_learning_log',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
-  Future<List<Map<String, dynamic>>> loadLearningLogRows({int limit = 200}) async {
+  Future<List<Map<String, dynamic>>> loadLearningLogRows({
+    int limit = 200,
+  }) async {
     final database = await db;
-    return database.query('streak_learning_log', orderBy: 'completed_at DESC', limit: limit);
+    return database.query(
+      'streak_learning_log',
+      orderBy: 'completed_at DESC',
+      limit: limit,
+    );
   }
 
   Future<void> insertFreezeHistoryRow(Map<String, dynamic> row) async {
     final database = await db;
-    await database.insert('streak_freeze_history', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    await database.insert(
+      'streak_freeze_history',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<List<Map<String, dynamic>>> loadFreezeHistoryRows() async {
     final database = await db;
-    return database.query('streak_freeze_history', orderBy: 'created_at DESC', limit: 60);
+    return database.query(
+      'streak_freeze_history',
+      orderBy: 'created_at DESC',
+      limit: 60,
+    );
   }
 
   Future<void> clearAllStreakLocalData() async {

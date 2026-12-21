@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import '../../core/character/character_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/character/character_engine.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/anime_character_hero.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../../core/widgets/kadak_animation_styles.dart';
 
 /// v2.6 Phase B home building blocks (reference: TECH KADAK App Store —
 /// black + neon lime, Daily New Apps hero, horizontal app rails,
@@ -35,26 +37,31 @@ IconData kadakCategoryIcon(String key) {
       return Icons.photo_camera_outlined;
     case 'music_note':
       return Icons.music_note_rounded;
+    case 'play_circle':
+      return Icons.play_circle_outline_rounded;
+    case 'forum':
+      return Icons.forum_outlined;
+    case 'language':
+      return Icons.language_rounded;
+    case 'sports_esports':
+      return Icons.sports_esports_outlined;
     default:
       return Icons.widgets_outlined;
   }
 }
 
-/// Anime character slot for the hero: Phase A's [AnimeCharacterHero]
-/// showing today's weekday variant (deterministic daily pick). The
-/// widget itself falls back to a code-drawn avatar if its asset fails.
-class HeroCharacterSlot extends StatelessWidget {
+/// Anime character slot for the hero. Phase 4: Character Center mein
+/// pin kiya character hi yahan dikhta hai (auto-rotate ON ho toh aaj
+/// ka daily variant) — pehle pin ka home hero par koi asar nahi hota
+/// tha. Widget asset fail par code-drawn avatar par girta hai.
+class HeroCharacterSlot extends ConsumerWidget {
   final double size;
 
   const HeroCharacterSlot({super.key, this.size = 150});
 
   @override
-  Widget build(BuildContext context) {
-    final weekday = DateTime.now().weekday;
-    final variant = CharacterVariantId.values.firstWhere(
-      (v) => v.weekday == weekday,
-      orElse: () => CharacterVariantId.monNeon,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final variant = ref.watch(characterProvider).currentVariant();
     return AnimeCharacterHero(variant: variant, size: size);
   }
 }
@@ -64,11 +71,13 @@ class HeroCharacterSlot extends StatelessWidget {
 class DailyNewAppsHero extends StatelessWidget {
   final int newTodayCount;
   final VoidCallback onExplore;
+  final bool showCharacter;
 
   const DailyNewAppsHero({
     super.key,
     required this.newTodayCount,
     required this.onExplore,
+    this.showCharacter = true,
   });
 
   @override
@@ -81,77 +90,90 @@ class DailyNewAppsHero extends StatelessWidget {
       curve: Curves.elasticOut,
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
-      child: KadakSurface(
-      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-      borderColor: tokens.primary.withValues(alpha: 0.55),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      // Phase 7 Parallax Depth + Shimmer Sweep Today's Pick par.
+      child: ParallaxDepth(
+        factor: 0.07,
+        maxOffset: 16,
+        child: ShimmerSweep(
+          borderRadius: 20,
+          child: KadakSurface(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+            borderColor: tokens.primary.withValues(alpha: 0.55),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              "TODAY'S PICK",
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                                color: tokens.bgTop,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const AnimatedCrown(size: 22),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: tokens.primary,
-                        borderRadius: BorderRadius.circular(999),
+                      const SizedBox(height: 10),
+                      KineticText(
+                        'Daily New Apps',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              height: 1.05,
+                            ),
                       ),
-                      child: Text(
-                        "TODAY'S PICK",
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.6,
-                          color: tokens.bgTop,
+                      const SizedBox(height: 6),
+                      Text(
+                        newTodayCount > 0
+                            ? '$newTodayCount new app${newTodayCount == 1 ? '' : 's'} added today — crown wale fresh drops, sab open-source.'
+                            : 'Aaj ke fresh drops abhi sync ho rahe hain — crown wale apps yahin dikhenge.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    const AnimatedCrown(size: 22),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                KineticText(
-                  'Daily New Apps',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    height: 1.05,
+                      const SizedBox(height: 14),
+                      ElasticBouncePress(
+                        onTap: onExplore,
+                        child: IgnorePointer(
+                          child: FilledButton.icon(
+                            onPressed: onExplore,
+                            icon: const Icon(Icons.explore_rounded, size: 18),
+                            label: const Text('Explore'),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  newTodayCount > 0
-                      ? '$newTodayCount new app${newTodayCount == 1 ? '' : 's'} added today — crown wale fresh drops, sab open-source.'
-                      : 'Aaj ke fresh drops abhi sync ho rahe hain — crown wale apps yahin dikhenge.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
-                ),
-                const SizedBox(height: 14),
-                SpringPress(
-                  onTap: onExplore,
-                  child: IgnorePointer(
-                    child: FilledButton.icon(
-                    onPressed: onExplore,
-                    icon: const Icon(Icons.explore_rounded, size: 18),
-                    label: const Text('Explore'),
-                    ),
+                if (showCharacter) ...[
+                  const SizedBox(width: 8),
+                  HeroCharacterSlot(
+                    size: kadakScaledRailHeight(150, textScaler),
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          HeroCharacterSlot(size: kadakScaledRailHeight(150, textScaler)),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -241,18 +263,18 @@ class HomeAppRail extends StatelessWidget {
                 child: SpringPress(
                   onTap: () => onAppTap(app),
                   child: AppCard(
-                  app: app,
-                  gridTile: true,
-                  // Same app appears in several rails: hero tags would collide.
-                  enableHero: false,
-                  isFavorite: favoriteIds.contains(app.id),
-                  isInstalled: installed != null,
-                  hasUpdate: hasUpdate,
-                  enableHaptics: enableHaptics,
-                  onFavoriteTap: onFavoriteTap == null
-                      ? null
-                      : () => onFavoriteTap!(app),
-                  onTap: () => onAppTap(app),
+                    app: app,
+                    gridTile: true,
+                    // Same app appears in several rails: hero tags would collide.
+                    enableHero: false,
+                    isFavorite: favoriteIds.contains(app.id),
+                    isInstalled: installed != null,
+                    hasUpdate: hasUpdate,
+                    enableHaptics: enableHaptics,
+                    onFavoriteTap: onFavoriteTap == null
+                        ? null
+                        : () => onFavoriteTap!(app),
+                    onTap: () => onAppTap(app),
                   ),
                 ),
               );
@@ -316,37 +338,37 @@ class CategoriesGrid extends StatelessWidget {
                 onTap: () => onCategoryTap(cat),
                 child: IgnorePointer(
                   child: KadakSurface(
-                padding: const EdgeInsets.all(12),
-                onTap: () => onCategoryTap(cat),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Icon(
-                      kadakCategoryIcon(cat.iconKey),
-                      size: 24,
-                      color: tokens.primary,
-                    ),
-                    Column(
+                    padding: const EdgeInsets.all(12),
+                    onTap: () => onCategoryTap(cat),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          cat.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                        Icon(
+                          kadakCategoryIcon(cat.iconKey),
+                          size: 24,
+                          color: tokens.primary,
                         ),
-                        Text(
-                          count == 1 ? '1 app' : '$count apps',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: tokens.textSecondary),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              cat.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              count == 1 ? '1 app' : '$count apps',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: tokens.textSecondary),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
                   ),
                 ),
               );
@@ -424,8 +446,9 @@ class TodaysAppsDeck extends StatelessWidget {
                     ),
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: tokens.textSecondary),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -474,8 +497,9 @@ class TodaysAppsDeck extends StatelessWidget {
                       app.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Wrap(
@@ -511,8 +535,9 @@ class TodaysAppsDeck extends StatelessWidget {
               app.tagline,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: tokens.textSecondary),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             ),
           ),
           Row(
@@ -532,22 +557,22 @@ class TodaysAppsDeck extends StatelessWidget {
                     : onInstallTap(app),
                 child: IgnorePointer(
                   child: FilledButton.icon(
-                  onPressed: () => installed != null || !app.downloadAvailable
-                      ? onAppTap(app)
-                      : onInstallTap(app),
-                  icon: Icon(
-                    installed != null
-                        ? Icons.check_rounded
-                        : Icons.download_rounded,
-                    size: 17,
-                  ),
-                  label: Text(
-                    installed != null
-                        ? 'Installed'
-                        : app.downloadAvailable
-                        ? 'Install'
-                        : 'Details',
-                  ),
+                    onPressed: () => installed != null || !app.downloadAvailable
+                        ? onAppTap(app)
+                        : onInstallTap(app),
+                    icon: Icon(
+                      installed != null
+                          ? Icons.check_rounded
+                          : Icons.download_rounded,
+                      size: 17,
+                    ),
+                    label: Text(
+                      installed != null
+                          ? 'Installed'
+                          : app.downloadAvailable
+                          ? 'Install'
+                          : 'Details',
+                    ),
                   ),
                 ),
               ),

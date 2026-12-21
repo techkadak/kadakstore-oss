@@ -53,9 +53,11 @@ abstract final class KadakNavMetrics {
   /// A 320dp phone with 7 tabs + menu button must fit without truncation.
   static const double compactNavMaxWidth = 400;
 
-  /// Height of the bottom pill bar itself (excluding margins/safe area).
+  /// Height of the bottom nav bar itself (excluding margins/safe area
+  /// and the raised centre tab's overflow room). Phase 4: 5 tab with
+  /// labels + raised Browser circle need the taller bar.
   static double bottomNavHeightFor(double width) {
-    return width < compactNavMaxWidth ? 58 : 66;
+    return width < compactNavMaxWidth ? 68 : 74;
   }
 
   /// Margin between the bottom pill and the screen edge / safe area.

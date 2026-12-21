@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 
 object NotificationHelper {
 
-    private const val CHANNEL_DOWNLOADS = "kadakstore_downloads"
+    const val CHANNEL_DOWNLOADS = "kadakstore_downloads"
     private const val CHANNEL_UPDATES = "kadakstore_updates"
     private const val CHANNEL_STREAK = "kadakstore_streak"
 

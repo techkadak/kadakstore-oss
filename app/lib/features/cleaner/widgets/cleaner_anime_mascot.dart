@@ -93,7 +93,10 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
               Positioned(
                 bottom: 0,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -104,7 +107,9 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
                     borderRadius: BorderRadius.circular(999),
                     boxShadow: [
                       BoxShadow(
-                        color: _accentForState(widget.state).withValues(alpha: 0.45),
+                        color: _accentForState(
+                          widget.state,
+                        ).withValues(alpha: 0.45),
                         blurRadius: 10,
                       ),
                     ],
@@ -127,14 +132,14 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
   }
 
   Color _accentForState(MascotState s) => switch (s) {
-        MascotState.scanning => const Color(0xFF06B6D4),
-        MascotState.searching => const Color(0xFF38BDF8),
-        MascotState.cleaning => const Color(0xFF2DD4BF),
-        MascotState.success => const Color(0xFF10B981),
-        MascotState.warning => const Color(0xFFF59E0B),
-        MascotState.permission => const Color(0xFF8B5CF6),
-        _ => const Color(0xFF3B82F6),
-      };
+    MascotState.scanning => const Color(0xFF06B6D4),
+    MascotState.searching => const Color(0xFF38BDF8),
+    MascotState.cleaning => const Color(0xFF2DD4BF),
+    MascotState.success => const Color(0xFF10B981),
+    MascotState.warning => const Color(0xFFF59E0B),
+    MascotState.permission => const Color(0xFF8B5CF6),
+    _ => const Color(0xFF3B82F6),
+  };
 }
 
 class _AnimeMascot3DPainter extends CustomPainter {
@@ -183,13 +188,16 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
     // 1. Soft 3D Aura Halo + Orbital Scanner Ring
     final haloPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          primaryGlow.withValues(alpha: 0.34),
-          const Color(0xFF7C3AED).withValues(alpha: 0.16),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: 66 * unit));
+      ..shader =
+          RadialGradient(
+            colors: [
+              primaryGlow.withValues(alpha: 0.34),
+              const Color(0xFF7C3AED).withValues(alpha: 0.16),
+              Colors.transparent,
+            ],
+          ).createShader(
+            Rect.fromCircle(center: Offset(cx, cy), radius: 66 * unit),
+          );
     canvas.drawCircle(Offset(cx, cy), 66 * unit, haloPaint);
 
     if (state == MascotState.scanning ||
@@ -203,14 +211,22 @@ class _AnimeMascot3DPainter extends CustomPainter {
       canvas.translate(cx, cy + 4 * unit);
       canvas.rotate(angle);
       canvas.drawArc(
-        Rect.fromCenter(center: Offset.zero, width: 112 * unit, height: 112 * unit),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: 112 * unit,
+          height: 112 * unit,
+        ),
         0,
         math.pi * 0.72,
         false,
         ringPaint,
       );
       canvas.drawArc(
-        Rect.fromCenter(center: Offset.zero, width: 112 * unit, height: 112 * unit),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: 112 * unit,
+          height: 112 * unit,
+        ),
         math.pi,
         math.pi * 0.65,
         false,
@@ -221,18 +237,16 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
     // Ground soft shadow
     final shadowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          Colors.black.withValues(alpha: 0.28),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCenter(
-          center: Offset(cx, cy + 56 * unit),
-          width: 68 * unit - bobY * 0.7,
-          height: 16 * unit,
-        ),
-      );
+      ..shader =
+          RadialGradient(
+            colors: [Colors.black.withValues(alpha: 0.28), Colors.transparent],
+          ).createShader(
+            Rect.fromCenter(
+              center: Offset(cx, cy + 56 * unit),
+              width: 68 * unit - bobY * 0.7,
+              height: 16 * unit,
+            ),
+          );
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(cx, cy + 56 * unit),
@@ -273,7 +287,10 @@ class _AnimeMascot3DPainter extends CustomPainter {
       width: 44 * unit,
       height: 44 * unit,
     );
-    final bodyRRect = RRect.fromRectAndRadius(bodyRect, Radius.circular(18 * unit));
+    final bodyRRect = RRect.fromRectAndRadius(
+      bodyRect,
+      Radius.circular(18 * unit),
+    );
     final bodyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
@@ -309,7 +326,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(-18 * unit, 4 * unit, 36 * unit, 12 * unit));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(0, 9 * unit), width: 34 * unit, height: 10 * unit),
+        Rect.fromCenter(
+          center: Offset(0, 9 * unit),
+          width: 34 * unit,
+          height: 10 * unit,
+        ),
         Radius.circular(5 * unit),
       ),
       collarPaint,
@@ -365,7 +386,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
     // 5. 3D Chibi Anime Head with Soft Subsurface Gradient
     final headCenter = Offset(0, -14 * unit);
-    final headRect = Rect.fromCenter(center: headCenter, width: 50 * unit, height: 46 * unit);
+    final headRect = Rect.fromCenter(
+      center: headCenter,
+      width: 50 * unit,
+      height: 46 * unit,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(headRect, Radius.circular(22 * unit)),
       Paint()
@@ -391,16 +416,23 @@ class _AnimeMascot3DPainter extends CustomPainter {
     canvas.drawPath(
       bangsPath,
       Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF22D3EE), Color(0xFF4F46E5), Color(0xFF312E81)],
-        ).createShader(Rect.fromLTWH(-26 * unit, -41 * unit, 52 * unit, 26 * unit)),
+        ..shader =
+            const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF22D3EE), Color(0xFF4F46E5), Color(0xFF312E81)],
+            ).createShader(
+              Rect.fromLTWH(-26 * unit, -41 * unit, 52 * unit, 26 * unit),
+            ),
     );
 
     // Cute Hair Gloss Highlight
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(-4 * unit, -32 * unit), width: 22 * unit, height: 9 * unit),
+      Rect.fromCenter(
+        center: Offset(-4 * unit, -32 * unit),
+        width: 22 * unit,
+        height: 9 * unit,
+      ),
       math.pi * 1.08,
       math.pi * 0.72,
       false,
@@ -413,14 +445,21 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
     // 6. Signature Oversized Neon Headphones (Inspired by Ref Image 1)
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(0, -17 * unit), width: 56 * unit, height: 54 * unit),
+      Rect.fromCenter(
+        center: Offset(0, -17 * unit),
+        width: 56 * unit,
+        height: 54 * unit,
+      ),
       math.pi,
       math.pi,
       false,
       Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF06B6D4), Color(0xFF8B5CF6)],
-        ).createShader(Rect.fromLTWH(-28 * unit, -45 * unit, 56 * unit, 30 * unit))
+        ..shader =
+            const LinearGradient(
+              colors: [Color(0xFF06B6D4), Color(0xFF8B5CF6)],
+            ).createShader(
+              Rect.fromLTWH(-28 * unit, -45 * unit, 56 * unit, 30 * unit),
+            )
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4.2 * unit
         ..strokeCap = StrokeCap.round,
@@ -429,13 +468,24 @@ class _AnimeMascot3DPainter extends CustomPainter {
       final cupCenter = Offset(side * 27 * unit, -14 * unit);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: cupCenter, width: 11 * unit, height: 18 * unit),
+          Rect.fromCenter(
+            center: cupCenter,
+            width: 11 * unit,
+            height: 18 * unit,
+          ),
           Radius.circular(5 * unit),
         ),
         Paint()
-          ..shader = LinearGradient(
-            colors: [primaryGlow, const Color(0xFF4F46E5)],
-          ).createShader(Rect.fromCenter(center: cupCenter, width: 12 * unit, height: 18 * unit)),
+          ..shader =
+              LinearGradient(
+                colors: [primaryGlow, const Color(0xFF4F46E5)],
+              ).createShader(
+                Rect.fromCenter(
+                  center: cupCenter,
+                  width: 12 * unit,
+                  height: 18 * unit,
+                ),
+              ),
       );
       canvas.drawCircle(
         cupCenter,
@@ -446,7 +496,8 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
     // 7. Expressive Anime Eyes + Cheeks + Mouth
     final blinkCycle = t % 1.0;
-    final isBlinking = (blinkCycle > 0.91 && blinkCycle < 0.96) || poke > 0.25 && poke < 0.6;
+    final isBlinking =
+        (blinkCycle > 0.91 && blinkCycle < 0.96) || poke > 0.25 && poke < 0.6;
 
     // Blush cheeks
     for (final side in [-1.0, 1.0]) {
@@ -466,7 +517,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
       if (state == MascotState.success) {
         // Happy ^ ^ eyes
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(ex, ey + 1 * unit), width: 9 * unit, height: 8 * unit),
+          Rect.fromCenter(
+            center: Offset(ex, ey + 1 * unit),
+            width: 9 * unit,
+            height: 8 * unit,
+          ),
           math.pi * 1.15,
           math.pi * 0.7,
           false,
@@ -492,17 +547,32 @@ class _AnimeMascot3DPainter extends CustomPainter {
 
       // Glossy 3D anime iris
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(ex, ey), width: 9.5 * unit, height: 11 * unit),
+        Rect.fromCenter(
+          center: Offset(ex, ey),
+          width: 9.5 * unit,
+          height: 11 * unit,
+        ),
         Paint()..color = const Color(0xFF0F172A),
       );
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(ex, ey + 1.2 * unit), width: 7.4 * unit, height: 7.4 * unit),
+        Rect.fromCenter(
+          center: Offset(ex, ey + 1.2 * unit),
+          width: 7.4 * unit,
+          height: 7.4 * unit,
+        ),
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [const Color(0xFF312E81), primaryGlow],
-          ).createShader(Rect.fromCenter(center: Offset(ex, ey), width: 8 * unit, height: 8 * unit)),
+          ..shader =
+              LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [const Color(0xFF312E81), primaryGlow],
+              ).createShader(
+                Rect.fromCenter(
+                  center: Offset(ex, ey),
+                  width: 8 * unit,
+                  height: 8 * unit,
+                ),
+              ),
       );
       // Big anime specular sparkle
       canvas.drawCircle(
@@ -523,7 +593,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
     // Cyber Scanner Visor Overlay (Scanning / Welcome / Searching shades vibe)
     if (state == MascotState.scanning || state == MascotState.searching) {
       final visorRect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(0, -13 * unit), width: 38 * unit, height: 12 * unit),
+        Rect.fromCenter(
+          center: Offset(0, -13 * unit),
+          width: 38 * unit,
+          height: 12 * unit,
+        ),
         Radius.circular(6 * unit),
       );
       canvas.drawRRect(
@@ -567,7 +641,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
       case MascotState.welcome:
       case MascotState.success:
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(0, -4.5 * unit), width: 9 * unit, height: 7 * unit),
+          Rect.fromCenter(
+            center: Offset(0, -4.5 * unit),
+            width: 9 * unit,
+            height: 7 * unit,
+          ),
           0.15,
           math.pi - 0.3,
           true,
@@ -575,7 +653,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
         );
       default:
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(0, -5 * unit), width: 8 * unit, height: 5.5 * unit),
+          Rect.fromCenter(
+            center: Offset(0, -5 * unit),
+            width: 8 * unit,
+            height: 5.5 * unit,
+          ),
           0.2,
           math.pi - 0.4,
           false,
@@ -589,13 +671,21 @@ class _AnimeMascot3DPainter extends CustomPainter {
         // Sweeping holographic beam downward
         final beamY = (math.sin(angle * 2) * 0.5 + 0.5) * 44 * unit;
         final beamPaint = Paint()
-          ..shader = LinearGradient(
-            colors: [
-              Colors.transparent,
-              const Color(0xFF22D3EE).withValues(alpha: 0.85),
-              Colors.transparent,
-            ],
-          ).createShader(Rect.fromLTWH(-40 * unit, -6 * unit + beamY, 80 * unit, 4 * unit));
+          ..shader =
+              LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  const Color(0xFF22D3EE).withValues(alpha: 0.85),
+                  Colors.transparent,
+                ],
+              ).createShader(
+                Rect.fromLTWH(
+                  -40 * unit,
+                  -6 * unit + beamY,
+                  80 * unit,
+                  4 * unit,
+                ),
+              );
         canvas.drawRect(
           Rect.fromLTWH(-38 * unit, -6 * unit + beamY, 76 * unit, 3.2 * unit),
           beamPaint,
@@ -631,7 +721,8 @@ class _AnimeMascot3DPainter extends CustomPainter {
         // Orbiting thought nodes (?)
         for (int i = 0; i < 3; i++) {
           final r = (2.8 + i * 1.4) * unit;
-          final oy = -28 * unit - i * 8 * unit + math.sin(angle * 2 + i) * 2 * unit;
+          final oy =
+              -28 * unit - i * 8 * unit + math.sin(angle * 2 + i) * 2 * unit;
           canvas.drawCircle(
             Offset(24 * unit + i * 5 * unit, oy),
             r,
@@ -688,7 +779,11 @@ class _AnimeMascot3DPainter extends CustomPainter {
           ..lineTo(19 * unit, wy + 7 * unit)
           ..close();
         canvas.drawPath(tri, Paint()..color = const Color(0xFFF59E0B));
-        canvas.drawCircle(Offset(28 * unit, wy + 4 * unit), 1.4 * unit, Paint()..color = Colors.white);
+        canvas.drawCircle(
+          Offset(28 * unit, wy + 4 * unit),
+          1.4 * unit,
+          Paint()..color = Colors.white,
+        );
         canvas.drawLine(
           Offset(28 * unit, wy - 3 * unit),
           Offset(28 * unit, wy + 1 * unit),
@@ -712,9 +807,17 @@ class _AnimeMascot3DPainter extends CustomPainter {
         canvas.drawPath(
           shield,
           Paint()
-            ..shader = const LinearGradient(
-              colors: [Color(0xFF8B5CF6), Color(0xFF22D3EE)],
-            ).createShader(Rect.fromLTWH(-44 * unit, sy - 10 * unit, 20 * unit, 22 * unit)),
+            ..shader =
+                const LinearGradient(
+                  colors: [Color(0xFF8B5CF6), Color(0xFF22D3EE)],
+                ).createShader(
+                  Rect.fromLTWH(
+                    -44 * unit,
+                    sy - 10 * unit,
+                    20 * unit,
+                    22 * unit,
+                  ),
+                ),
         );
         canvas.drawPath(
           shield,
@@ -729,7 +832,10 @@ class _AnimeMascot3DPainter extends CustomPainter {
         for (int i = 0; i < 3; i++) {
           final theta = angle + i * 2.1;
           canvas.drawCircle(
-            Offset(math.cos(theta) * 42 * unit, -12 * unit + math.sin(theta * 2) * 14 * unit),
+            Offset(
+              math.cos(theta) * 42 * unit,
+              -12 * unit + math.sin(theta * 2) * 14 * unit,
+            ),
             2.2 * unit,
             Paint()..color = primaryGlow.withValues(alpha: 0.7),
           );

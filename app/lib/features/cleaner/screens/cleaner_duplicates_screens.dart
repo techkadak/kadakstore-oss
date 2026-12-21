@@ -58,8 +58,7 @@ class _CleanerDuplicatePhotosScreenState
     final selectedItems = visibleItems
         .where((i) => state.selectedIds.contains(i.id))
         .toList();
-    final selectedBytes =
-        selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
+    final selectedBytes = selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
 
     return Scaffold(
       appBar: AppBar(
@@ -69,7 +68,9 @@ class _CleanerDuplicatePhotosScreenState
               (_tabIndex == 0 ? exactGroups : similarGroups).isNotEmpty)
             TextButton(
               onPressed: () {
-                ref.read(cleanerProvider.notifier).selectDuplicateCopiesOnly(
+                ref
+                    .read(cleanerProvider.notifier)
+                    .selectDuplicateCopiesOnly(
                       _tabIndex == 0 ? exactGroups : similarGroups,
                     );
               },
@@ -85,7 +86,7 @@ class _CleanerDuplicatePhotosScreenState
               delegate: SliverChildListDelegate([
                 // Mascot Banner + Permission hint if needed
                 CleanerGlassCard(
-                  glowColor: CleanerColors.cyan,
+                  glowColor: context.cleanerPalette.cyan,
                   child: Row(
                     children: [
                       const KadakCleanerMascot(
@@ -101,8 +102,8 @@ class _CleanerDuplicatePhotosScreenState
                               _tabIndex == 0
                                   ? 'Exact Photo Hashes (${exactGroups.length} groups)'
                                   : (_tabIndex == 1
-                                      ? 'Visually Similar (${similarGroups.length} groups)'
-                                      : 'Blurry Photo Check (${blurryItems.length} flagged)'),
+                                        ? 'Visually Similar (${similarGroups.length} groups)'
+                                        : 'Blurry Photo Check (${blurryItems.length} flagged)'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
@@ -113,12 +114,11 @@ class _CleanerDuplicatePhotosScreenState
                               _tabIndex == 0
                                   ? 'Byte-for-byte SHA-256 identical photos detected in MediaStore.'
                                   : (_tabIndex == 1
-                                      ? 'Grouped by 64-bit visual perceptual similarity hash (dHash). Tap any photo to inspect full size.'
-                                      : 'Detected via Laplacian sharpness variance — always review manually before deletion.'),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(fontSize: 11.5),
+                                        ? 'Grouped by 64-bit visual perceptual similarity hash (dHash). Tap any photo to inspect full size.'
+                                        : 'Detected via Laplacian sharpness variance — always review manually before deletion.'),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -144,7 +144,8 @@ class _CleanerDuplicatePhotosScreenState
                     ),
                   ],
                   selected: {_tabIndex},
-                  onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
+                  onSelectionChanged: (s) =>
+                      setState(() => _tabIndex = s.first),
                 ),
                 const SizedBox(height: 14),
 
@@ -210,8 +211,11 @@ class _CleanerDuplicatePhotosScreenState
                   label:
                       'Clean ${selectedItems.length} Photo${selectedItems.length == 1 ? '' : 's'} (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF06B6D4), Color(0xFF4F46E5)],
+                  gradient: LinearGradient(
+                    colors: [
+                      context.cleanerPalette.cyan,
+                      context.cleanerPalette.electricBlue,
+                    ],
                   ),
                   onPressed: () => runConfirmedCleanup(
                     context,
@@ -243,8 +247,8 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: CleanerGlassCard(
         glowColor: group.kind == 'exact'
-            ? CleanerColors.cyan
-            : CleanerColors.purple,
+            ? context.cleanerPalette.cyan
+            : context.cleanerPalette.purple,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -257,8 +261,8 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
                 ),
                 Text(
                   'Save up to ${formatCleanerBytes(group.reclaimableBytes)}',
-                  style: const TextStyle(
-                    color: CleanerColors.cyan,
+                  style: TextStyle(
+                    color: context.cleanerPalette.cyan,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -290,8 +294,10 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: selected
-                            ? CleanerColors.coral
-                            : CleanerColors.cyan.withValues(alpha: 0.25),
+                            ? context.cleanerPalette.coral
+                            : context.cleanerPalette.cyan.withValues(
+                                alpha: 0.25,
+                              ),
                         width: selected ? 2.2 : 1.0,
                       ),
                     ),
@@ -318,7 +324,7 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
                                   height: 24,
                                   decoration: BoxDecoration(
                                     color: selected
-                                        ? CleanerColors.coral
+                                        ? context.cleanerPalette.coral
                                         : Colors.black.withValues(alpha: 0.55),
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white),
@@ -342,7 +348,7 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: CleanerColors.mint,
+                                      color: context.cleanerPalette.mint,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: const Text(
@@ -375,9 +381,7 @@ class _DuplicatePhotoGroupCard extends ConsumerWidget {
                               if (item.resolutionLabel.isNotEmpty)
                                 Text(
                                   item.resolutionLabel,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
+                                  style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(fontSize: 9.5),
                                 ),
                             ],
@@ -412,16 +416,16 @@ class _CleanerDuplicateFilesScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(cleanerProvider);
     final scan = state.scanResult;
-    final groups = (scan?.duplicateFileGroups ?? const []).where((g) {
+    final groups = (scan?.nonPhotoDuplicateFileGroups ?? const []).where((g) {
       if (_cat == 'all') return true;
       return g.category == _cat;
     }).toList();
 
     final allItems = [for (final g in groups) ...g.items];
-    final selectedItems =
-        allItems.where((i) => state.selectedIds.contains(i.id)).toList();
-    final selectedBytes =
-        selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
+    final selectedItems = allItems
+        .where((i) => state.selectedIds.contains(i.id))
+        .toList();
+    final selectedBytes = selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
 
     return Scaffold(
       appBar: AppBar(
@@ -448,7 +452,6 @@ class _CleanerDuplicateFilesScreenState
                     children: [
                       for (final c in const [
                         ('all', 'All Types'),
-                        ('image', 'Images'),
                         ('video', 'Videos'),
                         ('audio', 'Audio'),
                         ('document', 'Documents'),
@@ -488,7 +491,7 @@ class _CleanerDuplicateFilesScreenState
                     (g) => Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: CleanerGlassCard(
-                        glowColor: CleanerColors.purple,
+                        glowColor: context.cleanerPalette.purple,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -504,8 +507,8 @@ class _CleanerDuplicateFilesScreenState
                                 ),
                                 Text(
                                   'Hash ${g.hash.substring(0, g.hash.length >= 8 ? 8 : g.hash.length)} • Save ${formatCleanerBytes(g.reclaimableBytes)}',
-                                  style: const TextStyle(
-                                    color: CleanerColors.cyan,
+                                  style: TextStyle(
+                                    color: context.cleanerPalette.cyan,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -541,8 +544,11 @@ class _CleanerDuplicateFilesScreenState
                   label:
                       'Clean ${selectedItems.length} Copies (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF7C3AED), Color(0xFF2563EB)],
+                  gradient: LinearGradient(
+                    colors: [
+                      context.cleanerPalette.purple,
+                      context.cleanerPalette.electricBlue,
+                    ],
                   ),
                   onPressed: () => runConfirmedCleanup(
                     context,

@@ -53,7 +53,7 @@ class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer> with 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final clamped = widget.verifying ? 0.85 : widget.progress.clamp(0.0, 1.0);
+    final clamped = widget.progress.clamp(0.0, 1.0);
 
     return AnimatedBuilder(
       animation: _ctrl,

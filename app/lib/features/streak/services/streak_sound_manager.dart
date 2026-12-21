@@ -18,7 +18,9 @@ abstract class StreakAudioBackend {
 }
 
 class MethodChannelAudioBackend implements StreakAudioBackend {
-  static const MethodChannel _channel = MethodChannel('com.techkadak.kadakstore/platform');
+  static const MethodChannel _channel = MethodChannel(
+    'com.techkadak.kadakstore/platform',
+  );
 
   @override
   Future<void> preload(Map<String, String> assetMap) async {
@@ -28,7 +30,11 @@ class MethodChannelAudioBackend implements StreakAudioBackend {
   }
 
   @override
-  Future<bool> playSfx(String key, double volume, bool respectSilentMode) async {
+  Future<bool> playSfx(
+    String key,
+    double volume,
+    bool respectSilentMode,
+  ) async {
     try {
       return await _channel.invokeMethod<bool>('audioPlaySfx', {
             'id': key,
@@ -49,7 +55,11 @@ class MethodChannelAudioBackend implements StreakAudioBackend {
   }
 
   @override
-  Future<void> playBgm(String assetPath, double volume, bool respectSilentMode) async {
+  Future<void> playBgm(
+    String assetPath,
+    double volume,
+    bool respectSilentMode,
+  ) async {
     try {
       await _channel.invokeMethod('audioPlayBgm', {
         'assetPath': assetPath,
@@ -100,9 +110,32 @@ class SoundDispatchEvent {
   });
 }
 
+/// Bina Riverpod wale widget (app card, nav, press button) ke liye
+/// static raasta. Manager bante hi khud ko yahan register karta hai;
+/// manager na ho (test) toh chup-chaap kuch nahi hota. Saare gate
+/// (master default OFF, individual toggle, volume, cooldown) manager
+/// ke andar hi lagte hain — bus sirf event pahunchaata hai.
+class KadakSoundBus {
+  KadakSoundBus._();
+  static StreakSoundManager? _manager;
+
+  static void register(StreakSoundManager manager) => _manager = manager;
+
+  static void unregister(StreakSoundManager manager) {
+    if (_manager == manager) _manager = null;
+  }
+
+  static void playEvent(KadakSoundEvent event) {
+    final manager = _manager;
+    if (manager == null) return;
+    unawaited(manager.playEvent(event));
+  }
+}
+
 class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
   static const String _prefsKey = 'kadak_streak_sound_settings_v1';
-  static const String _playedCelebrationsKey = 'kadak_streak_played_celebrations_v1';
+  static const String _playedCelebrationsKey =
+      'kadak_streak_played_celebrations_v1';
 
   final StreakAudioBackend _backend;
   final DateTime Function() _clock;
@@ -121,10 +154,11 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     StreakAudioBackend? backend,
     DateTime Function()? clock,
     bool autoInit = true,
-  })  : _backend = backend ?? MethodChannelAudioBackend(),
-        _clock = clock ?? DateTime.now,
-        _autoInit = autoInit,
-        super(const StreakSoundSettings()) {
+  }) : _backend = backend ?? MethodChannelAudioBackend(),
+       _clock = clock ?? DateTime.now,
+       _autoInit = autoInit,
+       super(const StreakSoundSettings()) {
+    KadakSoundBus.register(this);
     if (_autoInit) {
       unawaited(init());
     }
@@ -143,7 +177,9 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
         _playedCelebrationKeys.addAll(played);
       }
     } catch (_) {}
-    await preloadAllSfx();
+    // Sound default OFF hai — band ho toh audio preload bhi nahi,
+    // bekaar kaam nahi. ON karte hi updateSettings preload karega.
+    if (mounted && state.masterEnabled) await preloadAllSfx();
   }
 
   Future<void> preloadAllSfx() async {
@@ -163,7 +199,8 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
       StreakSoundCategory.celebration => state.celebrationSoundsEnabled,
       StreakSoundCategory.mascot => state.mascotVoiceEnabled,
       StreakSoundCategory.mascotVoice => state.mascotVoiceEnabled,
-      StreakSoundCategory.reward => state.celebrationSoundsEnabled || state.streakSoundsEnabled,
+      StreakSoundCategory.reward =>
+        state.celebrationSoundsEnabled || state.streakSoundsEnabled,
       StreakSoundCategory.bgm => state.backgroundMusicEnabled,
     };
   }
@@ -175,10 +212,15 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
       await _prefs!.setString(_prefsKey, next.toEncodedString());
     } catch (_) {}
 
+    if (next.masterEnabled) {
+      await preloadAllSfx();
+    }
     if (!next.masterEnabled || !next.backgroundMusicEnabled) {
       await stopBgm();
     } else if (_activeBgm != null) {
-      await _backend.setBgmVolume((next.masterVolume * next.bgmVolume).clamp(0.0, 1.0));
+      await _backend.setBgmVolume(
+        (next.masterVolume * next.bgmVolume).clamp(0.0, 1.0),
+      );
     }
   }
 
@@ -188,17 +230,46 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     await play(StreakSoundId.uiSuccess, bypassCooldown: true);
   }
 
-  void _record(StreakSoundId id, double vol, bool suppressed, [String? reason]) {
-    debugHistory.add(SoundDispatchEvent(
-      soundId: id,
-      effectiveVolume: vol,
-      timestampMs: _clock().millisecondsSinceEpoch,
-      suppressed: suppressed,
-      reason: reason,
-    ));
+  void _record(
+    StreakSoundId id,
+    double vol,
+    bool suppressed, [
+    String? reason,
+  ]) {
+    debugHistory.add(
+      SoundDispatchEvent(
+        soundId: id,
+        effectiveVolume: vol,
+        timestampMs: _clock().millisecondsSinceEpoch,
+        suppressed: suppressed,
+        reason: reason,
+      ),
+    );
     if (debugHistory.length > 200) {
       debugHistory.removeAt(0);
     }
+  }
+
+  /// Phase 7 asal event sound — master/individual/volume gate ke
+  /// saath. Band ho toh false, koi awaaz nahi.
+  Future<bool> playEvent(KadakSoundEvent event) async {
+    if (!mounted) return false;
+    final id = kadakSoundIdForEvent(event);
+    if (!state.isEventEnabled(event)) {
+      _record(id, 0.0, true, 'event_disabled_${event.name}');
+      return false;
+    }
+    // Category gate bhi lagega (ui category uiEffects se band hoti
+    // hai; download/install/update ui category ke sound use karte
+    // hain par unka apna toggle upar check ho chuka hai, isliye
+    // category wala uiEffects unhe nahi rokna chahiye).
+    final bypassCategory = switch (event) {
+      KadakSoundEvent.downloadComplete ||
+      KadakSoundEvent.installComplete ||
+      KadakSoundEvent.updateAvailable => true,
+      _ => false,
+    };
+    return play(id, allowDuringPreview: bypassCategory);
   }
 
   Future<bool> play(
@@ -224,7 +295,10 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
       return false;
     }
 
-    final effectiveVol = (state.masterVolume * volumeMultiplier).clamp(0.0, 1.0);
+    final effectiveVol = (state.masterVolume * volumeMultiplier).clamp(
+      0.0,
+      1.0,
+    );
     if (effectiveVol <= 0.001) {
       _record(id, 0.0, true, 'zero_volume');
       return false;
@@ -238,7 +312,8 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     return _backend.playSfx(id.key, effectiveVol, state.respectSilentMode);
   }
 
-  bool hasPlayedCelebration(String uniqueKey) => _playedCelebrationKeys.contains(uniqueKey);
+  bool hasPlayedCelebration(String uniqueKey) =>
+      _playedCelebrationKeys.contains(uniqueKey);
 
   Future<bool> playOnce(
     String uniqueKey,
@@ -253,7 +328,9 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     try {
       _prefs ??= await SharedPreferences.getInstance();
       final list = _playedCelebrationKeys.toList();
-      final trimmed = list.length > 400 ? list.sublist(list.length - 400) : list;
+      final trimmed = list.length > 400
+          ? list.sublist(list.length - 400)
+          : list;
       await _prefs!.setStringList(_playedCelebrationsKey, trimmed);
     } catch (_) {}
     return play(id, bypassCooldown: true, volumeMultiplier: volumeMultiplier);
@@ -264,9 +341,13 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     await _backend.vibrate(durationMs, state.respectSilentMode);
   }
 
-  Future<void> startBgm(StreakSoundId bgmId, {bool previewOverride = false}) async {
+  Future<void> startBgm(
+    StreakSoundId bgmId, {
+    bool previewOverride = false,
+  }) async {
     if (!bgmId.isBgm) return;
-    if (!previewOverride && (!state.masterEnabled || !state.backgroundMusicEnabled)) {
+    if (!previewOverride &&
+        (!state.masterEnabled || !state.backgroundMusicEnabled)) {
       _record(bgmId, 0.0, true, 'bgm_disabled');
       return;
     }
@@ -286,7 +367,11 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     timers.add(Timer(Duration(milliseconds: delayMs), action));
   }
 
-  void cancelScreenSequences(Object screenToken, {bool stopBgmToo = true, bool stopSfxToo = false}) {
+  void cancelScreenSequences(
+    Object screenToken, {
+    bool stopBgmToo = true,
+    bool stopSfxToo = false,
+  }) {
     final timers = _screenTimers.remove(screenToken);
     if (timers != null) {
       for (final t in timers) {
@@ -327,7 +412,9 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
     // Step 2 & 4: Mascot fire transformation & fire particle ignition (t = 0.15 -> 330ms)
     _schedule(screenToken, 330, () {
       unawaited(play(StreakSoundId.streakFireIgnition, bypassCooldown: true));
-      unawaited(play(StreakSoundId.streakFireTransformation, bypassCooldown: true));
+      unawaited(
+        play(StreakSoundId.streakFireTransformation, bypassCooldown: true),
+      );
       unawaited(vibrateLight(24));
     });
 
@@ -354,14 +441,22 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
           unawaited(play(StreakSoundId.voiceAmazing, bypassCooldown: true));
         }
       } else {
-        unawaited(play(
-          outcome.xpBoostActive ? StreakSoundId.streakPerfectDay : StreakSoundId.streakDailyGoal,
-          bypassCooldown: true,
-        ));
-        unawaited(play(
-          outcome.newStreak >= 2 ? StreakSoundId.voiceYouDidIt : StreakSoundId.voiceYay,
-          bypassCooldown: true,
-        ));
+        unawaited(
+          play(
+            outcome.xpBoostActive
+                ? StreakSoundId.streakPerfectDay
+                : StreakSoundId.streakDailyGoal,
+            bypassCooldown: true,
+          ),
+        );
+        unawaited(
+          play(
+            outcome.newStreak >= 2
+                ? StreakSoundId.voiceYouDidIt
+                : StreakSoundId.voiceYay,
+            bypassCooldown: true,
+          ),
+        );
       }
     });
 
@@ -426,14 +521,18 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
       final revealSound = switch (rarity) {
         ChestRarity.common => StreakSoundId.xpReward,
         ChestRarity.rare => StreakSoundId.rareRewardReveal,
-        ChestRarity.epic || ChestRarity.legendary || ChestRarity.mega => StreakSoundId.legendaryReward,
+        ChestRarity.epic ||
+        ChestRarity.legendary ||
+        ChestRarity.mega => StreakSoundId.legendaryReward,
       };
       if (previewMode) {
         unawaited(play(revealSound, bypassCooldown: true));
       } else {
         unawaited(playOnce('chest_reveal_$chestId', revealSound));
       }
-      if (rarity == ChestRarity.epic || rarity == ChestRarity.legendary || rarity == ChestRarity.mega) {
+      if (rarity == ChestRarity.epic ||
+          rarity == ChestRarity.legendary ||
+          rarity == ChestRarity.mega) {
         unawaited(play(StreakSoundId.voiceAmazing, bypassCooldown: true));
       } else {
         unawaited(play(StreakSoundId.voiceYay, bypassCooldown: true));
@@ -448,6 +547,7 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
 
   @override
   void dispose() {
+    KadakSoundBus.unregister(this);
     for (final token in _screenTimers.keys.toList()) {
       cancelScreenSequences(token, stopBgmToo: false, stopSfxToo: false);
     }
@@ -456,6 +556,7 @@ class StreakSoundManager extends StateNotifier<StreakSoundSettings> {
   }
 }
 
-final streakSoundProvider = StateNotifierProvider<StreakSoundManager, StreakSoundSettings>((ref) {
-  return StreakSoundManager();
-});
+final streakSoundProvider =
+    StateNotifierProvider<StreakSoundManager, StreakSoundSettings>((ref) {
+      return StreakSoundManager();
+    });

@@ -135,6 +135,11 @@ void main() {
       final mgr = StreakSoundManager(backend: backend, clock: () => now, autoInit: false);
       await mgr.init();
 
+      // Phase 7: sound default OFF hai — init par na preload, na awaaz.
+      expect(mgr.state.masterEnabled, isFalse);
+      expect(backend.preloaded, isEmpty);
+      expect(await mgr.play(StreakSoundId.uiTap), isFalse);
+      await mgr.updateSettings(mgr.state.copyWith(masterEnabled: true));
       expect(backend.preloaded.length, StreakSoundId.sfxAssets.length);
       expect(mgr.state.backgroundMusicEnabled, isFalse);
 
@@ -168,6 +173,7 @@ void main() {
       expect(restarted.state.masterVolume, closeTo(0.6, 0.001));
 
       await restarted.resetSettings();
+      expect(restarted.state.masterEnabled, isFalse);
       expect(restarted.state.mascotVoiceEnabled, isTrue);
       expect(restarted.state.backgroundMusicEnabled, isFalse);
       expect(restarted.state.masterVolume, closeTo(0.85, 0.001));
@@ -178,6 +184,8 @@ void main() {
       final backend1 = _RecordingAudioBackend();
       final mgr1 = StreakSoundManager(backend: backend1, clock: () => now, autoInit: false);
       await mgr1.init();
+      // Phase 7 default OFF; celebration test ke liye ON karo.
+      await mgr1.updateSettings(mgr1.state.copyWith(masterEnabled: true));
 
       expect(await mgr1.playOnce('milestone_7', StreakSoundId.streak7Days), isTrue);
       expect(await mgr1.playOnce('milestone_7', StreakSoundId.streak7Days), isFalse);
@@ -196,6 +204,7 @@ void main() {
       final backend = _RecordingAudioBackend();
       final mgr = StreakSoundManager(backend: backend, clock: () => now, autoInit: false);
       await mgr.init();
+      await mgr.updateSettings(mgr.state.copyWith(masterEnabled: true));
 
       final token = Object();
       mgr.playCelebrationTimeline(

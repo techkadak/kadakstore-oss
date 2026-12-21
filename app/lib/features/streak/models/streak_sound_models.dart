@@ -139,6 +139,31 @@ enum StreakSoundId {
       };
 }
 
+/// Phase 7 asal sound event — har sound kisi asal kaam par bajta
+/// hai, bekaar nahi. Button/tab/pop-up UI category mein, download/
+/// install/update/clean ke apne toggle hain.
+enum KadakSoundEvent {
+  button,
+  cardSelect,
+  tabSwitch,
+  popupOpen,
+  downloadComplete,
+  installComplete,
+  updateAvailable,
+  cleanComplete,
+}
+
+StreakSoundId kadakSoundIdForEvent(KadakSoundEvent event) => switch (event) {
+  KadakSoundEvent.button => StreakSoundId.uiTap,
+  KadakSoundEvent.cardSelect => StreakSoundId.uiCardSelect,
+  KadakSoundEvent.tabSwitch => StreakSoundId.uiTabSwitch,
+  KadakSoundEvent.popupOpen => StreakSoundId.uiPopupOpen,
+  KadakSoundEvent.downloadComplete => StreakSoundId.uiProgressComplete,
+  KadakSoundEvent.installComplete => StreakSoundId.uiSuccess,
+  KadakSoundEvent.updateAvailable => StreakSoundId.uiPopupOpen,
+  KadakSoundEvent.cleanComplete => StreakSoundId.uiSuccess,
+};
+
 class StreakSoundSettings {
   final bool masterEnabled;
   final bool uiEffectsEnabled;
@@ -150,9 +175,15 @@ class StreakSoundSettings {
   final double bgmVolume;
   final bool vibrationEnabled;
   final bool respectSilentMode;
+  // Phase 7 individual toggle (master OFF ho toh sab band).
+  final bool introEnabled;
+  final bool downloadEnabled;
+  final bool installEnabled;
+  final bool updateEnabled;
 
   const StreakSoundSettings({
-    this.masterEnabled = true,
+    // Phase 7 (Rohit rule): sound default OFF — Settings se ON hoga.
+    this.masterEnabled = false,
     this.uiEffectsEnabled = true,
     this.streakSoundsEnabled = true,
     this.mascotVoiceEnabled = true,
@@ -162,7 +193,30 @@ class StreakSoundSettings {
     this.bgmVolume = 0.28,
     this.vibrationEnabled = true,
     this.respectSilentMode = true,
+    this.introEnabled = true,
+    this.downloadEnabled = true,
+    this.installEnabled = true,
+    this.updateEnabled = true,
   });
+
+  /// Asal event bajega ya nahi — master + individual toggle + volume.
+  bool isEventEnabled(KadakSoundEvent event) {
+    if (!masterEnabled || masterVolume <= 0.001) return false;
+    return switch (event) {
+      KadakSoundEvent.button ||
+      KadakSoundEvent.cardSelect ||
+      KadakSoundEvent.tabSwitch ||
+      KadakSoundEvent.popupOpen => uiEffectsEnabled,
+      KadakSoundEvent.downloadComplete => downloadEnabled,
+      KadakSoundEvent.installComplete => installEnabled,
+      KadakSoundEvent.updateAvailable => updateEnabled,
+      KadakSoundEvent.cleanComplete => uiEffectsEnabled,
+    };
+  }
+
+  /// Intro sound ka gate — pehle master OFF par bhi bajta tha (bug).
+  bool get introSoundAllowed =>
+      masterEnabled && introEnabled && masterVolume > 0.001;
 
   StreakSoundSettings copyWith({
     bool? masterEnabled,
@@ -175,6 +229,10 @@ class StreakSoundSettings {
     double? bgmVolume,
     bool? vibrationEnabled,
     bool? respectSilentMode,
+    bool? introEnabled,
+    bool? downloadEnabled,
+    bool? installEnabled,
+    bool? updateEnabled,
   }) =>
       StreakSoundSettings(
         masterEnabled: masterEnabled ?? this.masterEnabled,
@@ -187,6 +245,10 @@ class StreakSoundSettings {
         bgmVolume: (bgmVolume ?? this.bgmVolume).clamp(0.0, 1.0),
         vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
         respectSilentMode: respectSilentMode ?? this.respectSilentMode,
+        introEnabled: introEnabled ?? this.introEnabled,
+        downloadEnabled: downloadEnabled ?? this.downloadEnabled,
+        installEnabled: installEnabled ?? this.installEnabled,
+        updateEnabled: updateEnabled ?? this.updateEnabled,
       );
 
   Map<String, dynamic> toJson() => {
@@ -200,10 +262,15 @@ class StreakSoundSettings {
         'bgmVolume': bgmVolume,
         'vibrationEnabled': vibrationEnabled,
         'respectSilentMode': respectSilentMode,
+        'introEnabled': introEnabled,
+        'downloadEnabled': downloadEnabled,
+        'installEnabled': installEnabled,
+        'updateEnabled': updateEnabled,
       };
 
   factory StreakSoundSettings.fromJson(Map<String, dynamic> j) => StreakSoundSettings(
-        masterEnabled: j['masterEnabled'] != false,
+        // Saved pasand hi chalegi; key na ho toh default OFF.
+        masterEnabled: j['masterEnabled'] == true,
         uiEffectsEnabled: j['uiEffectsEnabled'] != false,
         streakSoundsEnabled: j['streakSoundsEnabled'] != false,
         mascotVoiceEnabled: j['mascotVoiceEnabled'] != false,
@@ -213,6 +280,10 @@ class StreakSoundSettings {
         bgmVolume: ((j['bgmVolume'] as num?)?.toDouble() ?? 0.28).clamp(0.0, 1.0),
         vibrationEnabled: j['vibrationEnabled'] != false,
         respectSilentMode: j['respectSilentMode'] != false,
+        introEnabled: j['introEnabled'] != false,
+        downloadEnabled: j['downloadEnabled'] != false,
+        installEnabled: j['installEnabled'] != false,
+        updateEnabled: j['updateEnabled'] != false,
       );
 
   String toEncodedString() => jsonEncode(toJson());

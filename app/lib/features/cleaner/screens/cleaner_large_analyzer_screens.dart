@@ -30,10 +30,10 @@ class _CleanerLargeFilesScreenState
         ? const <CleanerFileItem>[]
         : sortLargeFilesList(scan.largeFiles, _sort, categoryFilter: _cat);
 
-    final selectedItems =
-        items.where((i) => state.selectedIds.contains(i.id)).toList();
-    final selectedBytes =
-        selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
+    final selectedItems = items
+        .where((i) => state.selectedIds.contains(i.id))
+        .toList();
+    final selectedBytes = selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
     final usedTotal = state.overview.usedBytes;
 
     return Scaffold(
@@ -133,9 +133,10 @@ class _CleanerLargeFilesScreenState
                               child: LinearProgressIndicator(
                                 minHeight: 3,
                                 value: (sharePct / 10.0).clamp(0.03, 1.0),
-                                color: CleanerColors.electricBlue,
-                                backgroundColor:
-                                    Colors.grey.withValues(alpha: 0.16),
+                                color: context.cleanerPalette.electricBlue,
+                                backgroundColor: Colors.grey.withValues(
+                                  alpha: 0.16,
+                                ),
                               ),
                             ),
                           ),
@@ -182,27 +183,27 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
       StorageSegmentSlice(
         label: 'Images (${ov.imagesCount})',
         bytes: ov.imagesBytes,
-        color: CleanerColors.cyan,
+        color: context.cleanerPalette.cyan,
       ),
       StorageSegmentSlice(
         label: 'Videos (${ov.videosCount})',
         bytes: ov.videosBytes,
-        color: CleanerColors.purple,
+        color: context.cleanerPalette.purple,
       ),
       StorageSegmentSlice(
         label: 'Audio (${ov.audioCount})',
         bytes: ov.audioBytes,
-        color: const Color(0xFFEC4899),
+        color: context.cleanerPalette.indigo,
       ),
       StorageSegmentSlice(
         label: 'Downloads (${ov.downloadsCount})',
         bytes: ov.downloadsBytes,
-        color: CleanerColors.mint,
+        color: context.cleanerPalette.mint,
       ),
       StorageSegmentSlice(
         label: 'Apps & System',
         bytes: ov.systemAndOtherBytes,
-        color: CleanerColors.electricBlue,
+        color: context.cleanerPalette.electricBlue,
       ),
     ];
 
@@ -231,7 +232,7 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 CleanerGlassCard(
-                  glowColor: CleanerColors.cyan,
+                  glowColor: context.cleanerPalette.cyan,
                   child: Row(
                     children: [
                       CleanerCategoryDonut(
@@ -299,7 +300,7 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 CleanerGlassCard(
-                  glowColor: CleanerColors.purple,
+                  glowColor: context.cleanerPalette.purple,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -342,10 +343,9 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
 
                 Text(
                   'Largest Accessible Folders',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
 
@@ -371,8 +371,10 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                   CleanerGlassCard(
                     child: Column(
                       children: topFolders.map((folder) {
-                        final ratio =
-                            (folder.sizeBytes / maxFolderBytes).clamp(0.04, 1.0);
+                        final ratio = (folder.sizeBytes / maxFolderBytes).clamp(
+                          0.04,
+                          1.0,
+                        );
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Column(
@@ -395,8 +397,8 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                                   ),
                                   Text(
                                     formatCleanerBytes(folder.sizeBytes),
-                                    style: const TextStyle(
-                                      color: CleanerColors.cyan,
+                                    style: TextStyle(
+                                      color: context.cleanerPalette.cyan,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12.5,
                                     ),
@@ -409,9 +411,11 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                                 child: LinearProgressIndicator(
                                   value: ratio,
                                   minHeight: 7,
-                                  color: CleanerColors.cyan,
-                                  backgroundColor:
-                                      CleanerColors.electricBlue.withValues(alpha: 0.14),
+                                  color: context.cleanerPalette.cyan,
+                                  backgroundColor: context
+                                      .cleanerPalette
+                                      .electricBlue
+                                      .withValues(alpha: 0.14),
                                 ),
                               ),
                             ],
@@ -428,9 +432,7 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Top Heavy Files',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
+                        style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       TextButton(
@@ -439,7 +441,9 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  ...scan.largeFiles.take(5).map(
+                  ...scan.largeFiles
+                      .take(5)
+                      .map(
                         (f) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: CleanerGlassCard(
@@ -471,8 +475,8 @@ class CleanerAnalyzerScreen extends ConsumerWidget {
                                 ),
                                 Text(
                                   formatCleanerBytes(f.sizeBytes),
-                                  style: const TextStyle(
-                                    color: CleanerColors.purple,
+                                  style: TextStyle(
+                                    color: context.cleanerPalette.purple,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 12.5,
                                   ),

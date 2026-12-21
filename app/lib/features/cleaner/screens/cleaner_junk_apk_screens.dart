@@ -26,10 +26,12 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
     final items = scan == null
         ? const <CleanerFileItem>[]
         : [...scan.junkItems, ...scan.emptyFolders]
-            .fold<Map<String, CleanerFileItem>>({}, (m, e) {
-            m[e.id] = e;
-            return m;
-          }).values.toList();
+              .fold<Map<String, CleanerFileItem>>({}, (m, e) {
+                m[e.id] = e;
+                return m;
+              })
+              .values
+              .toList();
 
     final filtered = items.where((item) {
       switch (_filter) {
@@ -38,18 +40,18 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
         case 'empty':
           return item.isFolder;
         case 'residual':
-          return item.category == 'apk' ||
-              (item.tag?.contains('Residual') ?? false) ||
-              (item.tag?.contains('Installer') ?? false);
+          // User files found in authorised folders (.bak/.old/.log):
+          // review-only, never pre-selected. APKs live in APK Finder.
+          return !item.isSafeAutoSelectJunk && !item.isFolder;
         default:
           return true;
       }
     }).toList();
 
-    final selectedItems =
-        filtered.where((i) => state.selectedIds.contains(i.id)).toList();
-    final selectedBytes =
-        selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
+    final selectedItems = filtered
+        .where((i) => state.selectedIds.contains(i.id))
+        .toList();
+    final selectedBytes = selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
 
     return Scaffold(
       appBar: AppBar(
@@ -80,7 +82,7 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 CleanerGlassCard(
-                  glowColor: CleanerColors.coral,
+                  glowColor: context.cleanerPalette.coral,
                   child: Row(
                     children: [
                       const KadakCleanerMascot(
@@ -95,7 +97,7 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                             Text(
                               scan == null
                                   ? 'Scan Needed'
-                                  : '${items.length} Safe Junk Items',
+                                  : '${items.length} Junk Items (${scan.safeJunkItems.length} safe)',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,
@@ -103,11 +105,10 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Scans safe app staging, temp/log/residual files, APKs, and empty directories in authorized SAF folders. Other apps private caches remain protected by Android.',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(fontSize: 11.5),
+                              'Sirf KadakStore ka apna temp/cache junk pre-selected hai. .bak/.old jaisi user files aur empty folders khud review karke chunein — APKs APK Finder mein milenge. Dusre apps ke private cache Android surakshit rakhta hai.',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontSize: 11.5),
                             ),
                             if (state.permissions.safFolders.isEmpty) ...[
                               const SizedBox(height: 8),
@@ -121,7 +122,9 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                                   Icons.create_new_folder_outlined,
                                   size: 16,
                                 ),
-                                label: const Text('Authorize Download/Docs Folder'),
+                                label: const Text(
+                                  'Authorize Download/Docs Folder',
+                                ),
                               ),
                             ],
                           ],
@@ -139,7 +142,7 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                       for (final entry in const [
                         ('all', 'All'),
                         ('app', 'App Staging'),
-                        ('residual', 'Residual / APKs'),
+                        ('residual', 'Review wali files'),
                         ('empty', 'Empty Folders'),
                       ])
                         Padding(
@@ -147,7 +150,8 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                           child: ChoiceChip(
                             label: Text(entry.$2),
                             selected: _filter == entry.$1,
-                            onSelected: (_) => setState(() => _filter = entry.$1),
+                            onSelected: (_) =>
+                                setState(() => _filter = entry.$1),
                           ),
                         ),
                     ],
@@ -169,13 +173,13 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                 else if (filtered.isEmpty)
                   CleanerGlassCard(
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.check_circle_rounded,
-                          color: CleanerColors.mint,
+                          color: context.cleanerPalette.mint,
                         ),
-                        SizedBox(width: 10),
-                        Expanded(
+                        const SizedBox(width: 10),
+                        const Expanded(
                           child: Text(
                             'No junk files found in this filter! Try authorizing Downloads or Documents folder in Permissions to inspect residual files and empty directories.',
                           ),
@@ -207,8 +211,11 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                   label:
                       'Clean ${selectedItems.length} (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF43F5E), Color(0xFFEC4899)],
+                  gradient: LinearGradient(
+                    colors: [
+                      context.cleanerPalette.coral,
+                      context.cleanerPalette.indigo,
+                    ],
                   ),
                   onPressed: () => runConfirmedCleanup(
                     context,
@@ -235,47 +242,47 @@ class CleanerToolkitScreen extends ConsumerWidget {
 
     final (title, desc, color, items) = switch (toolType) {
       CleanerToolkitType.emptyFolders => (
-          'Empty Folder Finder',
-          'Real 0-child empty directories discovered inside your SAF-authorized folders.',
-          CleanerColors.amber,
-          scan?.emptyFolders ?? const <CleanerFileItem>[],
-        ),
+        'Empty Folder Finder',
+        'Real 0-child empty directories discovered inside your SAF-authorized folders.',
+        context.cleanerPalette.amber,
+        scan?.emptyFolders ?? const <CleanerFileItem>[],
+      ),
       CleanerToolkitType.oldDownloads => (
-          'Old Downloads Manager',
-          'Files inside Downloads untouched for over 30 days.',
-          CleanerColors.cyan,
-          scan?.oldDownloads ?? const <CleanerFileItem>[],
-        ),
+        'Old Downloads Manager',
+        'Files inside Downloads untouched for over 30 days.',
+        context.cleanerPalette.cyan,
+        scan?.oldDownloads ?? const <CleanerFileItem>[],
+      ),
       CleanerToolkitType.screenshots => (
-          'Screenshots Organizer',
-          'Screenshots detected across MediaStore so you can review and prune clutter.',
-          CleanerColors.electricBlue,
-          scan?.screenshots ?? const <CleanerFileItem>[],
-        ),
+        'Screenshots Organizer',
+        'Screenshots detected across MediaStore so you can review and prune clutter.',
+        context.cleanerPalette.electricBlue,
+        scan?.screenshots ?? const <CleanerFileItem>[],
+      ),
       CleanerToolkitType.blurryPhotos => (
-          'Blurry Photo Suggestions',
-          'Photos flagged with low Laplacian focus sharpness — inspect before removing.',
-          CleanerColors.coral,
-          scan?.blurryPhotos ?? const <CleanerFileItem>[],
-        ),
+        'Blurry Photo Suggestions',
+        'Photos flagged with low Laplacian focus sharpness — inspect before removing.',
+        context.cleanerPalette.coral,
+        scan?.blurryPhotos ?? const <CleanerFileItem>[],
+      ),
       CleanerToolkitType.unusedMedia => (
-          'Unused Media Suggestions',
-          'Heavy media older than 6 months for selective review.',
-          const Color(0xFFEC4899),
-          scan?.unusedMedia ?? const <CleanerFileItem>[],
-        ),
+        'Purani Media (6+ mahine)',
+        '6 mahine se purani badi media — asal mein use hui ya nahi, ye hum nahi jaante; khud review karo.',
+        context.cleanerPalette.indigo,
+        scan?.unusedMedia ?? const <CleanerFileItem>[],
+      ),
       CleanerToolkitType.apkFinder => (
-          'APK File Finder',
-          'Downloaded .apk / .apks / .xapk installer packages stored on your device.',
-          CleanerColors.mint,
-          scan?.apkFiles ?? const <CleanerFileItem>[],
-        ),
+        'APK File Finder',
+        'Downloaded .apk / .apks / .xapk installer packages stored on your device.',
+        context.cleanerPalette.mint,
+        scan?.apkFiles ?? const <CleanerFileItem>[],
+      ),
     };
 
-    final selectedItems =
-        items.where((i) => state.selectedIds.contains(i.id)).toList();
-    final selectedBytes =
-        selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
+    final selectedItems = items
+        .where((i) => state.selectedIds.contains(i.id))
+        .toList();
+    final selectedBytes = selectedItems.fold<int>(0, (s, e) => s + e.sizeBytes);
 
     return Scaffold(
       appBar: AppBar(
@@ -326,10 +333,9 @@ class CleanerToolkitScreen extends ConsumerWidget {
                             const SizedBox(height: 3),
                             Text(
                               desc,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(fontSize: 11.5),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -396,7 +402,7 @@ class CleanerToolkitScreen extends ConsumerWidget {
                       'Clean ${selectedItems.length} (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
                   gradient: LinearGradient(
-                    colors: [color, CleanerColors.electricBlue],
+                    colors: [color, context.cleanerPalette.electricBlue],
                   ),
                   onPressed: () => runConfirmedCleanup(
                     context,

@@ -77,7 +77,7 @@ class _StreakSoundSettingsScreenState extends ConsumerState<StreakSoundSettingsS
                       color: tokens.primary,
                     ),
                     title: const Text('Master Sound', style: TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text('Enable all Tech Kadak audio & celebrations'),
+                    subtitle: const Text('Default band hai — ON karne par hi saari awaaz bajegi (preview tap par sun sakte ho)'),
                     value: s.masterEnabled,
                     onChanged: (v) async {
                       await _sound.updateSettings(s.copyWith(masterEnabled: v));

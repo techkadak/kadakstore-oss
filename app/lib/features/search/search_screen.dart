@@ -13,6 +13,8 @@ import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/logic/phase6_logic.dart';
+import '../../core/widgets/kadak_empty_state.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -48,7 +50,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _formFactor = 'all'; // #34: all | tv | tablet
   String _sortBy = 'popular';
 
-  static const _licenses = ['MIT', 'GPL-3.0', 'Apache-2.0', 'AGPL-3.0', 'GPL-2.0'];
+  static const _licenses = [
+    'MIT',
+    'GPL-3.0',
+    'Apache-2.0',
+    'AGPL-3.0',
+    'GPL-2.0',
+  ];
 
   @override
   void initState() {
@@ -74,7 +82,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialCategory != oldWidget.initialCategory && widget.initialCategory != null) {
+    if (widget.initialCategory != oldWidget.initialCategory &&
+        widget.initialCategory != null) {
       setState(() => _selectedCategory = widget.initialCategory);
     }
   }
@@ -136,10 +145,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           );
           results = res.items;
         } catch (_) {
-          results = await ref.read(githubApiProvider).searchLiveRepositories(query);
+          results = await ref
+              .read(githubApiProvider)
+              .searchLiveRepositories(query);
         }
       } else {
-        results = await ref.read(githubApiProvider).searchLiveRepositories(query);
+        results = await ref
+            .read(githubApiProvider)
+            .searchLiveRepositories(query);
       }
       // Drop stale responses: a slower earlier query must not
       // overwrite results for the query now in the field.
@@ -175,7 +188,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!available) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Speech recognition unavailable or microphone permission denied.')),
+          const SnackBar(
+            content: Text(
+              'Speech recognition unavailable or microphone permission denied.',
+            ),
+          ),
         );
       }
       return;
@@ -208,11 +225,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         if (s <= 0) return false;
         scores[a.id] = s;
       }
-      if (_selectedCategory != null && a.category != _selectedCategory) return false;
-      if (_selectedLicense != null && (a.license ?? '').toLowerCase() != _selectedLicense!.toLowerCase()) {
+      if (_selectedCategory != null && a.category != _selectedCategory) {
         return false;
       }
-      if (_maxSizeMb != null && (a.apkSizeBytes <= 0 || a.apkSizeBytes > _maxSizeMb! * 1024 * 1024)) {
+      if (_selectedLicense != null &&
+          (a.license ?? '').toLowerCase() != _selectedLicense!.toLowerCase()) {
+        return false;
+      }
+      if (_maxSizeMb != null &&
+          (a.apkSizeBytes <= 0 || a.apkSizeBytes > _maxSizeMb! * 1024 * 1024)) {
         return false;
       }
       if (_maxMinSdk != null && a.minSdk != null && a.minSdk! > _maxMinSdk!) {
@@ -255,7 +276,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Filters & Sorting', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'Filters & Sorting',
+                      style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () {
                         setState(() {
@@ -346,7 +372,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   }).toList(),
                 ),
                 const SizedBox(height: 14),
-                Text('Android Compatibility', style: Theme.of(ctx).textTheme.titleSmall),
+                Text(
+                  'Android Compatibility',
+                  style: Theme.of(ctx).textTheme.titleSmall,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -398,14 +427,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allKnownApps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
+    final allKnownApps = ref.watch(
+      catalogProvider.select((c) => c.allKnownApps),
+    );
+    final catalogError = ref.watch(catalogProvider.select((c) => c.error));
     final favoriteIds = ref.watch(catalogProvider.select((c) => c.favoriteIds));
-    final installedPackages = ref.watch(catalogProvider.select((c) => c.installedPackages));
-    final hapticFeedback = ref.watch(settingsProvider.select((p) => p.hapticFeedback));
+    final installedPackages = ref.watch(
+      catalogProvider.select((c) => c.installedPackages),
+    );
+    final hapticFeedback = ref.watch(
+      settingsProvider.select((p) => p.hapticFeedback),
+    );
     final tokens = context.tokens;
     final textScaler = MediaQuery.textScalerOf(context);
     final results = _filteredResults(allKnownApps);
-    final alternatives = findOpenSourceAlternatives(_debouncedQuery, allKnownApps);
+    final heroIndexes = firstOccurrenceIndexes(results);
+    final alternatives = findOpenSourceAlternatives(
+      _debouncedQuery,
+      allKnownApps,
+    );
 
     return SafeArea(
       bottom: false,
@@ -425,38 +465,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       controller: _queryCtrl,
                       onChanged: _onQueryChanged,
                       onSubmitted: _performLiveSearch,
-                    decoration: InputDecoration(
-                      hintText: _listening ? 'Listening...' : 'Search GitHub OSS Android apps...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_queryCtrl.text.isNotEmpty)
+                      decoration: InputDecoration(
+                        hintText: _listening
+                            ? 'Listening...'
+                            : 'Search GitHub OSS Android apps...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_queryCtrl.text.isNotEmpty)
+                              IconButton(
+                                onPressed: () {
+                                  _queryCtrl.clear();
+                                  _debounce?.cancel();
+                                  _localDebounce?.cancel();
+                                  _searchGeneration++;
+                                  setState(() {
+                                    _debouncedQuery = '';
+                                    _liveRemoteResults = [];
+                                    _searchingRemote = false;
+                                  });
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
                             IconButton(
-                              onPressed: () {
-                                _queryCtrl.clear();
-                                _debounce?.cancel();
-                                _localDebounce?.cancel();
-                                _searchGeneration++;
-                                setState(() {
-                                  _debouncedQuery = '';
-                                  _liveRemoteResults = [];
-                                  _searchingRemote = false;
-                                });
-                              },
-                              icon: const Icon(Icons.close_rounded, size: 18),
+                              tooltip: 'Voice search',
+                              onPressed: _toggleVoiceSearch,
+                              icon: Icon(
+                                _listening
+                                    ? Icons.mic_rounded
+                                    : Icons.mic_none_rounded,
+                                color: _listening
+                                    ? tokens.danger
+                                    : tokens.primary,
+                              ),
                             ),
-                          IconButton(
-                            tooltip: 'Voice search',
-                            onPressed: _toggleVoiceSearch,
-                            icon: Icon(
-                              _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                              color: _listening ? tokens.danger : tokens.primary,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                     ),
                   ),
                 ),
@@ -481,7 +527,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               children: [
-                for (final ff in const {'all': 'All Devices', 'tv': 'Android TV', 'tablet': 'Tablet / Fold'}.entries)
+                for (final ff in const {
+                  'all': 'All Devices',
+                  'tv': 'Android TV',
+                  'tablet': 'Tablet / Fold',
+                }.entries)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
@@ -505,25 +555,38 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: [
                     Text(
                       'Free Open-Source Alternatives for "${_debouncedQuery.trim()}"',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: tokens.primary),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: tokens.primary,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
                       children: alternatives
-                          .map((alt) => ActionChip(
-                                label: Text(alt.name, style: const TextStyle(fontSize: 11.5)),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => context.push('/app/${alt.id}', extra: alt),
-                              ))
+                          .map(
+                            (alt) => ActionChip(
+                              label: Text(
+                                alt.name,
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  context.push('/app/${alt.id}', extra: alt),
+                            ),
+                          )
                           .toList(),
                     ),
                   ],
                 ),
               ),
             ),
-          if (_selectedCategory != null || _selectedLicense != null || _maxSizeMb != null || _downloadableOnly)
+          if (_selectedCategory != null ||
+              _selectedLicense != null ||
+              _maxSizeMb != null ||
+              _downloadableOnly)
             SizedBox(
               height: kadakScaledRailHeight(40, textScaler),
               child: ListView(
@@ -535,7 +598,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       padding: const EdgeInsets.only(right: 6),
                       child: InputChip(
                         label: Text('Category: $_selectedCategory'),
-                        onDeleted: () => setState(() => _selectedCategory = null),
+                        onDeleted: () =>
+                            setState(() => _selectedCategory = null),
                       ),
                     ),
                   if (_selectedLicense != null)
@@ -543,7 +607,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       padding: const EdgeInsets.only(right: 6),
                       child: InputChip(
                         label: Text(_selectedLicense!),
-                        onDeleted: () => setState(() => _selectedLicense = null),
+                        onDeleted: () =>
+                            setState(() => _selectedLicense = null),
                       ),
                     ),
                   if (_maxSizeMb != null)
@@ -557,7 +622,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   if (_downloadableOnly)
                     InputChip(
                       label: const Text('APK Ready'),
-                      onDeleted: () => setState(() => _downloadableOnly = false),
+                      onDeleted: () =>
+                          setState(() => _downloadableOnly = false),
                     ),
                 ],
               ),
@@ -579,7 +645,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ActionChip(
-                        avatar: Icon(Icons.auto_awesome_rounded, size: 14, color: tokens.primary),
+                        avatar: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 14,
+                          color: tokens.primary,
+                        ),
                         label: Text(need),
                         onPressed: () {
                           _queryCtrl.text = need;
@@ -601,10 +671,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Recent Searches', style: Theme.of(context).textTheme.labelLarge),
+                        Text(
+                          'Recent Searches',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
                         TextButton(
                           onPressed: () async {
-                            await ref.read(localDbProvider).clearSearchHistory();
+                            await ref
+                                .read(localDbProvider)
+                                .clearSearchHistory();
                             if (mounted) setState(() => _history = []);
                           },
                           child: const Text('Clear'),
@@ -632,16 +707,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           if (_searchingRemote) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: results.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'No matching open-source apps found. Try broadening filters or tapping Search.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
-                      ),
-                    ),
-                  )
+                ? (catalogError != null && allKnownApps.isEmpty)
+                      ? KadakEmptyState(
+                          kind: KadakEmptyKind.offline,
+                          detail: catalogError,
+                          onAction: () =>
+                              ref.read(catalogProvider.notifier).refreshFeed(),
+                        )
+                      : KadakEmptyState(
+                          kind: KadakEmptyKind.noSearchResults,
+                          detail: _queryCtrl.text.trim().isEmpty
+                              ? null
+                              : _queryCtrl.text.trim(),
+                          onAction: () {
+                            _queryCtrl.clear();
+                            setState(() {
+                              _debouncedQuery = '';
+                              _liveRemoteResults = [];
+                              _selectedCategory = null;
+                              _selectedLicense = null;
+                              _downloadableOnly = false;
+                              _playStoreOnly = false;
+                            });
+                          },
+                          secondaryLabel: 'Saare Apps Dekho',
+                          onSecondary: () => context.go('/discover'),
+                        )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
                     physics: const BouncingScrollPhysics(),
@@ -649,25 +740,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, idx) {
                       final app = results[idx];
-                      final installed = app.packageName != null ? installedPackages[app.packageName!] : null;
+                      final installed = app.packageName != null
+                          ? installedPackages[app.packageName!]
+                          : null;
                       return KadakPerspectiveRollItem(
                         key: ValueKey('search-${app.id}'),
                         child: KadakScrollReveal(
                           index: idx,
                           child: AppCard(
                             app: app,
-                            enableHero: !results.take(idx).any((a) => a.id == app.id),
+                            enableHero: heroIndexes.contains(idx),
                             isFavorite: favoriteIds.contains(app.id),
                             isInstalled: installed != null,
                             enableHaptics: hapticFeedback,
-                            onFavoriteTap: () => ref.read(catalogProvider.notifier).toggleFavorite(app.id),
+                            onFavoriteTap: () => ref
+                                .read(catalogProvider.notifier)
+                                .toggleFavorite(app.id),
                             onQuickInstallTap: () {
-                              ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+                              ref
+                                  .read(downloadManagerProvider.notifier)
+                                  .enqueueAppDownload(app);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Queued ${app.name} APK download.')),
+                                SnackBar(
+                                  content: Text(
+                                    'Queued ${app.name} APK download.',
+                                  ),
+                                ),
                               );
                             },
-                            onTap: () => context.push('/app/${app.id}', extra: app),
+                            onTap: () =>
+                                context.push('/app/${app.id}', extra: app),
                           ),
                         ),
                       );

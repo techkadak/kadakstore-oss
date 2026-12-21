@@ -51,7 +51,9 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('KadakSmartGridToggle switches between list and grid', (tester) async {
+  testWidgets('KadakSmartGridToggle switches between list and grid', (
+    tester,
+  ) async {
     bool isGrid = false;
     await tester.pumpWidget(
       _wrapWithTheme(
@@ -70,39 +72,41 @@ void main() {
     expect(isGrid, isTrue);
   });
 
-  testWidgets('KadakNeonBorderCard and KadakBadgeShowcaseCard respect reduced motion',
-      (tester) async {
-    await tester.pumpWidget(
-      _wrapWithTheme(
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            KadakNeonBorderCard(
-              active: true,
-              child: Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('NeonCard'),
+  testWidgets(
+    'KadakNeonBorderCard and KadakBadgeShowcaseCard respect reduced motion',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              KadakNeonBorderCard(
+                active: true,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text('NeonCard'),
+                ),
               ),
-            ),
-            KadakBadgeShowcaseCard(
-              unlocked: false,
-              child: Text('LockedBadge'),
-            ),
-            KadakBadgeShowcaseCard(
-              unlocked: true,
-              isLegendary: true,
-              child: Text('LegendaryBadge'),
-            ),
-          ],
+              KadakBadgeShowcaseCard(
+                unlocked: false,
+                child: Text('LockedBadge'),
+              ),
+              KadakBadgeShowcaseCard(
+                unlocked: true,
+                isLegendary: true,
+                child: Text('LegendaryBadge'),
+              ),
+            ],
+          ),
+          disableAnimations: true,
         ),
-        disableAnimations: true,
-      ),
-    );
+      );
 
-    expect(find.text('NeonCard'), findsOneWidget);
-    expect(find.text('LockedBadge'), findsOneWidget);
-    expect(find.text('LegendaryBadge'), findsOneWidget);
-  });
+      expect(find.text('NeonCard'), findsOneWidget);
+      expect(find.text('LockedBadge'), findsOneWidget);
+      expect(find.text('LegendaryBadge'), findsOneWidget);
+    },
+  );
 
   testWidgets('KadakCarousel3D renders and swipes smoothly', (tester) async {
     await tester.pumpWidget(
@@ -126,42 +130,56 @@ void main() {
     expect(find.text('Slide 1'), findsOneWidget);
   });
 
-  testWidgets('KadakBottomNav soRoyaPill auto-compacts inactive tabs and expands active tab',
-      (tester) async {
-    int selected = 0;
-    const cfg = ThemeStudioConfig(
-      preset: ThemePresetId.soroyaLiquidFrost,
-      navBarStyle: NavBarStyle.soRoyaPill,
-    );
-    final theme = buildKadakTheme(cfg, platformBrightness: Brightness.light);
+  testWidgets(
+    'KadakBottomNav 5 ya kam tab par saare label dikhata hai, tap se badalta hai',
+    (tester) async {
+      int selected = 0;
+      const cfg = ThemeStudioConfig(
+        preset: ThemePresetId.soroyaLiquidFrost,
+        navBarStyle: NavBarStyle.soRoyaPill,
+      );
+      final theme = buildKadakTheme(cfg, platformBrightness: Brightness.light);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: theme,
-        home: StatefulBuilder(
-          builder: (context, setState) => Scaffold(
-            bottomNavigationBar: KadakBottomNav(
-              currentIndex: selected,
-              onSelect: (i) => setState(() => selected = i),
-              destinations: const [
-                KadakNavDestination(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Discover'),
-                KadakNavDestination(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
-                KadakNavDestination(icon: Icons.local_fire_department_outlined, activeIcon: Icons.local_fire_department, label: 'Streak'),
-              ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              bottomNavigationBar: KadakBottomNav(
+                currentIndex: selected,
+                onSelect: (i) => setState(() => selected = i),
+                destinations: const [
+                  KadakNavDestination(
+                    icon: Icons.explore_outlined,
+                    activeIcon: Icons.explore,
+                    label: 'Discover',
+                  ),
+                  KadakNavDestination(
+                    icon: Icons.search,
+                    activeIcon: Icons.search,
+                    label: 'Search',
+                  ),
+                  KadakNavDestination(
+                    icon: Icons.local_fire_department_outlined,
+                    activeIcon: Icons.local_fire_department,
+                    label: 'Streak',
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    // Only active tab label ('Discover') is expanded; inactive labels are compacted
-    expect(find.text('Discover'), findsOneWidget);
-    expect(find.text('Search'), findsNothing);
+      // Phase 4: 5-tab nav mein saare label dikhte hain.
+      expect(find.text('Discover'), findsOneWidget);
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Streak'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.search));
-    await tester.pumpAndSettle();
-    expect(selected, 1);
-    expect(find.text('Search'), findsOneWidget);
-    expect(find.text('Discover'), findsNothing);
-  });
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+      expect(selected, 1);
+      expect(find.text('Search'), findsOneWidget);
+    },
+  );
 }

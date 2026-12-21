@@ -395,6 +395,12 @@ class BrowserDownload {
   /// this field existed (migration-safe default).
   final String userAgent;
 
+  /// MediaStore content URI once the finished file has been published to
+  /// the user's public Downloads folder (Download/KadakStore). Empty while
+  /// downloading (staging file at [savedPath]) and for legacy downloads
+  /// that only exist in the app folder.
+  final String publicUri;
+
   const BrowserDownload({
     required this.id,
     required this.fileName,
@@ -405,7 +411,15 @@ class BrowserDownload {
     required this.status,
     required this.startedAtMs,
     this.userAgent = '',
+    this.publicUri = '',
   });
+
+  bool get isInPublicDownloads => publicUri.startsWith('content://');
+
+  /// Honest location shown in the downloads panel.
+  String get locationLabel => isInPublicDownloads
+      ? 'Downloads/KadakStore'
+      : 'App folder (Downloads mein nahi gaya)';
 
   double get progress =>
       totalBytes <= 0 ? 0 : (receivedBytes / totalBytes).clamp(0.0, 1.0);
@@ -440,6 +454,7 @@ class BrowserDownload {
     BrowserDownloadStatus? status,
     String? savedPath,
     String? userAgent,
+    String? publicUri,
   }) => BrowserDownload(
     id: id,
     fileName: fileName,
@@ -450,6 +465,7 @@ class BrowserDownload {
     status: status ?? this.status,
     startedAtMs: startedAtMs,
     userAgent: userAgent ?? this.userAgent,
+    publicUri: publicUri ?? this.publicUri,
   );
 
   Map<String, dynamic> toJson() => {
@@ -462,6 +478,7 @@ class BrowserDownload {
     'status': status.name,
     'startedAtMs': startedAtMs,
     'userAgent': userAgent,
+    'publicUri': publicUri,
   };
 
   factory BrowserDownload.fromJson(Map<String, dynamic> j) => BrowserDownload(
@@ -477,6 +494,7 @@ class BrowserDownload {
     ),
     startedAtMs: (j['startedAtMs'] as num?)?.toInt() ?? 0,
     userAgent: (j['userAgent'] as String?) ?? '',
+    publicUri: (j['publicUri'] as String?) ?? '',
   );
 }
 
@@ -556,4 +574,141 @@ class BrowserSettings {
     restoreSession: (j['restoreSession'] as bool?) ?? true,
     textZoom: ((j['textZoom'] as num?)?.toInt() ?? 100).clamp(50, 200),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5: privacy-safe favicons, adblock allowlist hosts, site permissions
+// ---------------------------------------------------------------------------
+
+/// Favicon URL fetched directly from the site itself
+/// (`https://<host>/favicon.ico`) — never through a third-party favicon
+/// service (the old Google s2 endpoint leaked every visited host to
+/// Google). Returns null for hosts that are not plain web hosts
+/// (localhost/IPs still work over http only when [allowInsecure] and the
+/// page itself is http; we never downgrade an https page's favicon).
+String? faviconUrlForHost(String host, {String pageScheme = 'https'}) {
+  final h = host.trim().toLowerCase();
+  if (h.isEmpty || h.contains('/') || h.contains(' ') || h.contains('@')) {
+    return null;
+  }
+  if (!RegExp(r'^[a-z0-9.\-:]+$').hasMatch(h)) return null;
+  final scheme = pageScheme.toLowerCase() == 'http' ? 'http' : 'https';
+  return '$scheme://$h/favicon.ico';
+}
+
+/// Normalises user input for the adblock allowlist to a bare host
+/// (`https://www.Example.com/path` -> `example.com`), or null when the
+/// input is not a plausible domain. `www.` is stripped because
+/// [isBlockedHost] already matches parent domains.
+String? normalizeAllowlistHost(String input) {
+  var s = input.trim().toLowerCase();
+  if (s.isEmpty || s.contains(' ')) return null;
+  s = s.replaceFirst(RegExp(r'^[a-z][a-z0-9+.-]*://'), '');
+  s = s.split(RegExp(r'[/?#]')).first;
+  s = s.split('@').last;
+  s = s.split(':').first;
+  if (s.startsWith('www.')) s = s.substring(4);
+  if (s.startsWith('.') || s.endsWith('.') || s.contains('..')) return null;
+  if (!RegExp(
+    r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$',
+  ).hasMatch(s)) {
+    return null;
+  }
+  final tld = s.split('.').last;
+  if (!RegExp(r'^[a-z]{2,}$').hasMatch(tld)) return null;
+  return s;
+}
+
+/// A sensitive capability a website can ask for.
+enum SitePermissionKind { camera, microphone, location }
+
+extension SitePermissionKindLabel on SitePermissionKind {
+  String get label => switch (this) {
+    SitePermissionKind.camera => 'camera',
+    SitePermissionKind.microphone => 'microphone',
+    SitePermissionKind.location => 'location',
+  };
+
+  /// Android runtime permissions that must actually be granted to the app
+  /// before the WebView may hand this capability to a site. Granting the
+  /// site prompt alone is not enough on Android.
+  List<String> get androidPermissions => switch (this) {
+    SitePermissionKind.camera => const ['android.permission.CAMERA'],
+    SitePermissionKind.microphone => const ['android.permission.RECORD_AUDIO'],
+    SitePermissionKind.location => const [
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_COARSE_LOCATION',
+    ],
+  };
+}
+
+/// The user's remembered answer for one site + capability. Only exact-host
+/// rules are stored: allowing `example.com` never silently allows
+/// `login.example.com` or any other subdomain.
+class SitePermissionRule {
+  final String host;
+  final SitePermissionKind kind;
+  final bool allowed;
+
+  const SitePermissionRule({
+    required this.host,
+    required this.kind,
+    required this.allowed,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'host': host,
+    'kind': kind.name,
+    'allowed': allowed,
+  };
+
+  factory SitePermissionRule.fromJson(Map<String, dynamic> j) =>
+      SitePermissionRule(
+        host: (j['host'] as String?)?.toLowerCase() ?? '',
+        kind: SitePermissionKind.values.firstWhere(
+          (k) => k.name == j['kind'],
+          orElse: () => SitePermissionKind.camera,
+        ),
+        allowed: j['allowed'] == true,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SitePermissionRule &&
+      other.host == host &&
+      other.kind == kind &&
+      other.allowed == allowed;
+
+  @override
+  int get hashCode => Object.hash(host, kind, allowed);
+}
+
+/// Remembered decision for [host] + [kind], or null when the user has not
+/// decided yet (the browser must ask). Exact host match only.
+bool? rememberedSitePermission(
+  List<SitePermissionRule> rules,
+  String host,
+  SitePermissionKind kind,
+) {
+  final h = host.trim().toLowerCase();
+  for (final rule in rules) {
+    if (rule.host == h && rule.kind == kind) return rule.allowed;
+  }
+  return null;
+}
+
+/// Returns [rules] with the decision for [host] + [kind] set (replacing any
+/// previous decision for the same pair).
+List<SitePermissionRule> upsertSitePermission(
+  List<SitePermissionRule> rules,
+  String host,
+  SitePermissionKind kind,
+  bool allowed,
+) {
+  final h = host.trim().toLowerCase();
+  return [
+    for (final rule in rules)
+      if (!(rule.host == h && rule.kind == kind)) rule,
+    SitePermissionRule(host: h, kind: kind, allowed: allowed),
+  ];
 }

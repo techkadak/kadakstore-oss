@@ -21,17 +21,15 @@ enum CleanerToolkitType {
   apkFinder,
 }
 
-enum LargeFileSort {
-  largestFirst,
-  smallestFirst,
-  newestFirst,
-  oldestFirst,
-}
+enum LargeFileSort { largestFirst, smallestFirst, newestFirst, oldestFirst }
 
 String formatCleanerBytes(int bytes) {
   if (bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  final idx = (math.log(bytes) / math.log(1024)).floor().clamp(0, units.length - 1);
+  final idx = (math.log(bytes) / math.log(1024)).floor().clamp(
+    0,
+    units.length - 1,
+  );
   final value = bytes / math.pow(1024, idx);
   final digits = idx <= 1 ? 0 : (value >= 100 ? 0 : (value >= 10 ? 1 : 2));
   return '${value.toStringAsFixed(digits)} ${units[idx]}';
@@ -45,8 +43,18 @@ String formatCleanerDate(int millis) {
   if (diff.inHours < 24) return '${diff.inHours}h ago';
   if (diff.inDays < 30) return '${diff.inDays}d ago';
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
 }
@@ -127,11 +135,11 @@ class SafFolderGrant {
   });
 
   factory SafFolderGrant.fromMap(Map<String, dynamic> m) => SafFolderGrant(
-        uri: m['uri']?.toString() ?? '',
-        name: m['name']?.toString() ?? 'Folder',
-        canWrite: m['canWrite'] != false,
-        persistedTime: (m['persistedTime'] as num?)?.toInt() ?? 0,
-      );
+    uri: m['uri']?.toString() ?? '',
+    name: m['name']?.toString() ?? 'Folder',
+    canWrite: m['canWrite'] != false,
+    persistedTime: (m['persistedTime'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class CleanerPermissionStatus {
@@ -169,7 +177,8 @@ class CleanerPermissionStatus {
           .whereType<Map>()
           .map((e) => SafFolderGrant.fromMap(Map<String, dynamic>.from(e)))
           .toList(),
-      androidLimitationNote: m['androidLimitationNote']?.toString() ??
+      androidLimitationNote:
+          m['androidLimitationNote']?.toString() ??
           'Android 11–16 isolates other apps private caches.',
     );
   }
@@ -182,7 +191,8 @@ class CleanerFileItem {
   final String name;
   final int sizeBytes;
   final int modifiedMillis;
-  final String category; // image | video | audio | document | download | apk | junk | folder
+  final String
+  category; // image | video | audio | document | download | apk | junk | folder
   final String bucketName;
   final String mimeType;
   final String source; // media | saf | app_file
@@ -213,35 +223,76 @@ class CleanerFileItem {
   bool get isVisualMedia => category == 'image' || category == 'video';
   bool get isFolder => category == 'folder';
 
+  String get extension =>
+      name.contains('.') ? name.split('.').last.toLowerCase() : '';
+
+  /// True only for KadakStore's own temp/cache staging files that are
+  /// safe to pre-select for cleanup. User files are NEVER auto-selected:
+  /// APK installers, .bak/.old backups, anything from MediaStore or a
+  /// SAF folder, folders, and duplicate copies all need the user's own
+  /// tap. (Phase 5: APK/.bak files used to ride along in junk and got
+  /// pre-selected.)
+  bool get isSafeAutoSelectJunk {
+    if (source != 'app_file' || category != 'junk' || isFolder) return false;
+    const neverAuto = {'apk', 'apks', 'xapk', 'apkm', 'bak', 'old'};
+    if (neverAuto.contains(extension)) return false;
+    const safeExt = {'tmp', 'temp', 'cache', 'part', 'dmp', 'log'};
+    // App-cache files with no/unknown extension are still our own
+    // staging; anything recognisably a user document is not.
+    const userExt = {
+      'pdf',
+      'doc',
+      'docx',
+      'xls',
+      'xlsx',
+      'ppt',
+      'pptx',
+      'txt',
+      'zip',
+      'rar',
+      '7z',
+      'jpg',
+      'jpeg',
+      'png',
+      'mp4',
+      'mp3',
+    };
+    if (userExt.contains(extension)) return false;
+    return safeExt.contains(extension) || extension.isEmpty;
+  }
+
+  /// Can this item go to the Android system trash (API 30+ MediaStore)?
+  bool get isTrashable => source == 'media' && !isFolder;
+
   String get resolutionLabel =>
       (width > 0 && height > 0) ? '$width×$height' : '';
 
   Map<String, dynamic> toDeletePayload() => {
-        'id': id,
-        'uri': uri,
-        'path': path,
-        'source': source,
-        'sizeBytes': sizeBytes,
-        'category': category,
-      };
+    'id': id,
+    'uri': uri,
+    'path': path,
+    'source': source,
+    'sizeBytes': sizeBytes,
+    'category': category,
+  };
 
   factory CleanerFileItem.fromMap(Map<String, dynamic> m) => CleanerFileItem(
-        id: m['id']?.toString() ?? '',
-        uri: m['uri']?.toString() ?? '',
-        path: m['path']?.toString(),
-        name: m['name']?.toString() ?? 'Unknown file',
-        sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
-        modifiedMillis: (m['modifiedMillis'] as num?)?.toInt() ?? 0,
-        category: m['category']?.toString() ?? 'junk',
-        bucketName: m['bucketName']?.toString() ?? '',
-        mimeType: m['mimeType']?.toString() ?? '*/*',
-        source: m['source']?.toString() ?? 'media',
-        width: (m['width'] as num?)?.toInt() ?? 0,
-        height: (m['height'] as num?)?.toInt() ?? 0,
-        hash: m['hash']?.toString(),
-        blurScore: (m['blurScore'] as num?)?.toDouble(),
-        tag: m['tag']?.toString(),
-      );
+    id: m['id']?.toString() ?? '',
+    uri: m['uri']?.toString() ?? '',
+    path: m['path']?.toString(),
+    name: m['name']?.toString() ?? 'Unknown file',
+    sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
+    modifiedMillis: (m['modifiedMillis'] as num?)?.toInt() ?? 0,
+    category: m['category']?.toString() ?? 'junk',
+    bucketName: m['bucketName']?.toString() ?? '',
+    mimeType: m['mimeType']?.toString() ?? '*/*',
+    source: m['source']?.toString() ?? 'media',
+    width: (m['width'] as num?)?.toInt() ?? 0,
+    height: (m['height'] as num?)?.toInt() ?? 0,
+    hash: m['hash']?.toString(),
+    blurScore: (m['blurScore'] as num?)?.toDouble(),
+    tag: m['tag']?.toString(),
+  );
 }
 
 class DuplicateGroup {
@@ -284,9 +335,9 @@ class FolderUsageItem {
   const FolderUsageItem({required this.name, required this.sizeBytes});
 
   factory FolderUsageItem.fromMap(Map<String, dynamic> m) => FolderUsageItem(
-        name: m['name']?.toString() ?? 'Folder',
-        sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
-      );
+    name: m['name']?.toString() ?? 'Folder',
+    sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class CleanerScanProgress {
@@ -355,53 +406,103 @@ class CleanerScanResult {
     this.topFolders = const [],
   });
 
-  int get junkTotalBytes =>
-      junkItems.fold<int>(0, (sum, e) => sum + e.sizeBytes);
-
-  int get exactDupPhotoReclaimBytes =>
-      exactDuplicatePhotoGroups.fold<int>(0, (s, g) => s + g.reclaimableBytes);
-
-  int get similarPhotoReclaimBytes =>
-      similarPhotoGroups.fold<int>(0, (s, g) => s + g.reclaimableBytes);
-
-  int get duplicateFilesReclaimBytes =>
-      duplicateFileGroups.fold<int>(0, (s, g) => s + g.reclaimableBytes);
-
-  int get largeFilesTotalBytes =>
-      largeFiles.fold<int>(0, (s, e) => s + e.sizeBytes);
-
-  int get oldDownloadsBytes =>
-      oldDownloads.fold<int>(0, (s, e) => s + e.sizeBytes);
-
-  int get apkFilesBytes =>
-      apkFiles.fold<int>(0, (s, e) => s + e.sizeBytes);
-
-  int get screenshotsBytes =>
-      screenshots.fold<int>(0, (s, e) => s + e.sizeBytes);
-
-  /// Safe recommended reclaimable bytes without double counting across modules.
-  int get totalReclaimableBytes {
-    final seenIds = <String>{};
+  /// Unique-by-id sum helper: the same file can appear in several
+  /// modules (junk + APK finder, exact + similar photos, ...). Every
+  /// headline number must count it once.
+  static int _uniqueBytes(Iterable<CleanerFileItem> items) {
+    final seen = <String>{};
     var total = 0;
-    void addUnique(CleanerFileItem item) {
-      if (seenIds.add(item.id)) total += item.sizeBytes;
-    }
-
-    for (final j in junkItems) {
-      addUnique(j);
-    }
-    for (final g in exactDuplicatePhotoGroups) {
-      for (final copy in g.items.skip(1)) {
-        addUnique(copy);
-      }
-    }
-    for (final g in duplicateFileGroups) {
-      for (final copy in g.items.skip(1)) {
-        addUnique(copy);
-      }
+    for (final item in items) {
+      if (seen.add(item.id)) total += item.sizeBytes;
     }
     return total;
   }
+
+  static List<CleanerFileItem> _uniqueItems(Iterable<CleanerFileItem> items) {
+    final seen = <String>{};
+    return [
+      for (final item in items)
+        if (seen.add(item.id)) item,
+    ];
+  }
+
+  /// Junk list as shown for review (includes .bak/.log user files found
+  /// in authorised folders — review only, never pre-selected).
+  List<CleanerFileItem> get uniqueJunkItems => _uniqueItems(junkItems);
+
+  int get junkTotalBytes => _uniqueBytes(junkItems);
+
+  /// Only KadakStore's own temp/cache files: the sole pre-selected set.
+  List<CleanerFileItem> get safeJunkItems =>
+      uniqueJunkItems.where((e) => e.isSafeAutoSelectJunk).toList();
+
+  int get safeJunkBytes => _uniqueBytes(safeJunkItems);
+
+  Set<String> get safeAutoSelectIds => safeJunkItems.map((e) => e.id).toSet();
+
+  /// Extra copies of exact duplicate photos (first/newest copy kept).
+  List<CleanerFileItem> get exactDuplicateCopies => _uniqueItems([
+    for (final g in exactDuplicatePhotoGroups) ...g.items.skip(1),
+  ]);
+
+  int get exactDupPhotoReclaimBytes => _uniqueBytes(exactDuplicateCopies);
+
+  /// Similar-photo copies, excluding anything already counted as an
+  /// exact-duplicate copy (the two lists overlap).
+  List<CleanerFileItem> get similarPhotoCopies {
+    final exactIds = exactDuplicateCopies.map((e) => e.id).toSet();
+    return _uniqueItems([
+      for (final g in similarPhotoGroups) ...g.items.skip(1),
+    ]).where((e) => !exactIds.contains(e.id)).toList();
+  }
+
+  int get similarPhotoReclaimBytes => _uniqueBytes(similarPhotoCopies);
+
+  /// Exact + similar photo reclaim, each file counted once.
+  int get photoDuplicateReclaimBytes =>
+      exactDupPhotoReclaimBytes + similarPhotoReclaimBytes;
+
+  /// Duplicate video/audio/document copies. Exact photo groups used to
+  /// be included here as well, double-counting them; they are excluded
+  /// by id even if an older native payload still sends them.
+  List<CleanerFileItem> get duplicateFileCopies {
+    final photoIds = <String>{
+      for (final g in exactDuplicatePhotoGroups)
+        for (final item in g.items) item.id,
+    };
+    return _uniqueItems([
+      for (final g in duplicateFileGroups) ...g.items.skip(1),
+    ]).where((e) => !photoIds.contains(e.id)).toList();
+  }
+
+  int get duplicateFilesReclaimBytes => _uniqueBytes(duplicateFileCopies);
+
+  /// Duplicate-file groups with photo groups removed (for counts/lists).
+  List<DuplicateGroup> get nonPhotoDuplicateFileGroups {
+    final photoGroupIds = exactDuplicatePhotoGroups
+        .map((g) => g.groupId)
+        .toSet();
+    return duplicateFileGroups
+        .where((g) => !photoGroupIds.contains(g.groupId))
+        .toList();
+  }
+
+  int get largeFilesTotalBytes => _uniqueBytes(largeFiles);
+
+  int get oldDownloadsBytes => _uniqueBytes(oldDownloads);
+
+  int get apkFilesBytes => _uniqueBytes(apkFiles);
+
+  int get screenshotsBytes => _uniqueBytes(screenshots);
+
+  /// Honest reclaimable total: safe junk + exact duplicate copies
+  /// (photos and files), each file counted once. Similar photos,
+  /// APKs, backups and large files are review-only and not included.
+  int get totalReclaimableBytes => _uniqueBytes([
+    ...safeJunkItems,
+    ...exactDuplicateCopies,
+    ...duplicateFileCopies,
+  ]);
 
   List<CleanerFileItem> allDiscoveredUniqueItems() {
     final map = <String, CleanerFileItem>{};
@@ -447,7 +548,9 @@ class CleanerScanResult {
               kind: g.kind,
               category: g.category,
               hash: g.hash,
-              reclaimableBytes: rem.skip(1).fold<int>(0, (s, e) => s + e.sizeBytes),
+              reclaimableBytes: rem
+                  .skip(1)
+                  .fold<int>(0, (s, e) => s + e.sizeBytes),
               items: rem,
             ),
           );
@@ -497,7 +600,8 @@ class CleanerScanResult {
 
     return CleanerScanResult(
       scannedAt: DateTime.fromMillisecondsSinceEpoch(
-        (m['scannedAtMillis'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+        (m['scannedAtMillis'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch,
       ),
       scannedTotalFiles: (m['scannedTotalFiles'] as num?)?.toInt() ?? 0,
       storageOverview: rawOverview != null
@@ -527,6 +631,10 @@ class CleanExecutionResult {
   final List<String> failedIds;
   final int freedBytes;
   final bool cancelled;
+
+  /// True when items went to the Android system trash instead of being
+  /// permanently deleted (space frees only when the trash empties).
+  final bool trashed;
   final int beforeUsedBytes;
   final int afterUsedBytes;
   final int afterFreeBytes;
@@ -537,6 +645,7 @@ class CleanExecutionResult {
     this.failedIds = const [],
     this.freedBytes = 0,
     this.cancelled = false,
+    this.trashed = false,
     this.beforeUsedBytes = 0,
     this.afterUsedBytes = 0,
     this.afterFreeBytes = 0,

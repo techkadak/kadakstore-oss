@@ -819,14 +819,26 @@ class IntroSound {
       '30P1+7zkGfK85PkXaQFyT8ka2+bj9HzzXBVOry97NWV/XARMJfRc353dk88nU1NTsMzHebXNd/yH++/Nx8X7+Dg4AJIoDgJZX+cB'
       'AYAFQox4ZaLCHnRhGIOCAUDPC0DaoAkA3oX855n4iB3whppiF/KfZ+IjdsAbaooAAAAAAAAAAAAAAA==';
 
-  static Future<void> play() async {
+  /// Phase 7: caller pehle master/intro toggle/volume gate check
+  /// karta hai (pehle master OFF par bhi bajta tha — bug). Volume
+  /// Settings wali master volume hai; silent mode ka samman native
+  /// side par hota hai jab [respectSilentMode] true ho.
+  static Future<void> play({
+    double volume = 0.85,
+    bool respectSilentMode = true,
+  }) async {
+    if (volume <= 0.001) return;
     try {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/intro_k_morph.ogg');
       if (!await file.exists() || await file.length() == 0) {
         await file.writeAsBytes(base64Decode(_oggBase64), flush: true);
       }
-      await _channel.invokeMethod('playSoundFile', {'path': file.path});
+      await _channel.invokeMethod('playSoundFile', {
+        'path': file.path,
+        'volume': volume.clamp(0.0, 1.0),
+        'respectSilentMode': respectSilentMode,
+      });
     } catch (_) {
       // Intro sound is decorative; never block startup on it.
     }

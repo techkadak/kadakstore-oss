@@ -6,6 +6,7 @@ import '../animations/kadak_motion_tokens.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
+import 'kadak_animation_styles.dart';
 
 class KadakGradientScaffold extends StatefulWidget {
   final Widget body;
@@ -14,6 +15,16 @@ class KadakGradientScaffold extends StatefulWidget {
   final Widget? floatingActionButton;
   final bool extendBody;
 
+  /// Phase 4 side drawer (sirf main shell deta hai).
+  final Widget? drawer;
+
+  /// Andar wale Scaffold ki key (drawer kholne ke liye).
+  final GlobalKey<ScaffoldState>? scaffoldKey;
+
+  /// Phase 7 Aurora Flow: ye screen home surface hai ya nahi —
+  /// effect-area Home+Nav ho toh leher sirf home par dikhegi.
+  final bool auroraHomeSurface;
+
   const KadakGradientScaffold({
     super.key,
     required this.body,
@@ -21,6 +32,9 @@ class KadakGradientScaffold extends StatefulWidget {
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.extendBody = true,
+    this.drawer,
+    this.scaffoldKey,
+    this.auroraHomeSurface = false,
   });
 
   @override
@@ -45,7 +59,8 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
     super.didChangeDependencies();
     final tokens = context.tokens;
     final performance = KadakPerformance.of(context);
-    final shouldAnimate = performance.animateAmbient &&
+    final shouldAnimate =
+        performance.animateAmbient &&
         !KadakMotion.isReducedMotion(context) &&
         tokens.canvasEffect != CanvasEffectStyle.cleanMatte;
     if (shouldAnimate) {
@@ -73,14 +88,17 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final showAmbient = KadakPerformance.of(context).showAmbientLayer &&
+    final showAmbient =
+        KadakPerformance.of(context).showAmbientLayer &&
         tokens.canvasEffect != CanvasEffectStyle.cleanMatte;
 
     return Scaffold(
+      key: widget.scaffoldKey,
       extendBody: widget.extendBody,
       appBar: widget.appBar,
       bottomNavigationBar: widget.bottomNavigationBar,
       floatingActionButton: widget.floatingActionButton,
+      drawer: widget.drawer,
       body: Stack(
         children: [
           Positioned.fill(
@@ -89,7 +107,8 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
               decoration: BoxDecoration(gradient: tokens.backgroundGradient),
             ),
           ),
-          if (tokens.dotMatrix || tokens.canvasEffect == CanvasEffectStyle.cyberGrid)
+          if (tokens.dotMatrix ||
+              tokens.canvasEffect == CanvasEffectStyle.cyberGrid)
             Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(
@@ -127,7 +146,8 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                               ),
                             ),
                           ),
-                          if (tokens.canvasEffect == CanvasEffectStyle.auroraMesh)
+                          if (tokens.canvasEffect ==
+                              CanvasEffectStyle.auroraMesh)
                             Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
@@ -186,6 +206,13 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                 ),
               ),
             ),
+          // Phase 7 Aurora Flow: background neon leher, sirf is
+          // dikhti screen par (ek hi scaffold layer), performance
+          // mode + style toggle + effect area ke gate ke saath.
+          if (showAmbient)
+            Positioned.fill(
+              child: AuroraFlow(isHomeSurface: widget.auroraHomeSurface),
+            ),
           Positioned.fill(child: widget.body),
         ],
       ),
@@ -234,7 +261,9 @@ class KadakSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final radius = borderRadius ?? tokens.cardRadius;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
 
     BoxDecoration decoration;
     switch (tokens.cardAppearance) {
@@ -259,11 +288,16 @@ class KadakSurface extends StatelessWidget {
                 ),
           color: tokens.neoBrutalist ? tokens.surface : null,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: tokens.borderThickness),
+          border: Border.all(
+            color: borderColor ?? tokens.border,
+            width: tokens.borderThickness,
+          ),
           boxShadow: tokens.useGlow && tokens.shadowDepth > 0
               ? [
                   BoxShadow(
-                    color: tokens.primary.withValues(alpha: 0.08 * tokens.shadowDepth.clamp(0.0, 1.5)),
+                    color: tokens.primary.withValues(
+                      alpha: 0.08 * tokens.shadowDepth.clamp(0.0, 1.5),
+                    ),
                     blurRadius: 18 * tokens.shadowDepth,
                     offset: Offset(0, 6 * tokens.shadowDepth),
                   ),
@@ -290,7 +324,10 @@ class KadakSurface extends StatelessWidget {
         decoration = BoxDecoration(
           color: tokens.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: tokens.borderThickness),
+          border: Border.all(
+            color: borderColor ?? tokens.border,
+            width: tokens.borderThickness,
+          ),
         );
         break;
       case CardAppearance.minimal:
@@ -300,12 +337,17 @@ class KadakSurface extends StatelessWidget {
         );
         break;
       case CardAppearance.brutalist:
-        final stroke = tokens.borderThickness < 1.8 ? 2.0 : tokens.borderThickness;
+        final stroke = tokens.borderThickness < 1.8
+            ? 2.0
+            : tokens.borderThickness;
         final off = 4.0 * tokens.shadowDepth;
         decoration = BoxDecoration(
           color: tokens.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor ?? tokens.border, width: stroke),
+          border: Border.all(
+            color: borderColor ?? tokens.border,
+            width: stroke,
+          ),
           boxShadow: tokens.shadowDepth > 0
               ? [
                   BoxShadow(
@@ -328,7 +370,8 @@ class KadakSurface extends StatelessWidget {
     // Liquid-glass finish: specular top sheen + refractive edge glow
     // painted as a cheap overlay (no per-card BackdropFilter, so the
     // v2.5 performance win stays). Skipped in Maximum Performance.
-    final liquidGlass = tokens.cardAppearance != CardAppearance.brutalist &&
+    final liquidGlass =
+        tokens.cardAppearance != CardAppearance.brutalist &&
         !tokens.neoBrutalist &&
         KadakPerformance.of(context).resolvedMode !=
             KadakPerformanceMode.maximumPerformance;
@@ -354,7 +397,8 @@ class KadakSurface extends StatelessWidget {
       );
     }
 
-    if (tokens.folderTabs && tokens.cardAppearance == CardAppearance.brutalist) {
+    if (tokens.folderTabs &&
+        tokens.cardAppearance == CardAppearance.brutalist) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,11 +409,16 @@ class KadakSurface extends StatelessWidget {
             height: 9,
             decoration: BoxDecoration(
               color: tokens.primary,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(6),
+              ),
               border: Border(
                 top: BorderSide(color: borderColor ?? tokens.border, width: 2),
                 left: BorderSide(color: borderColor ?? tokens.border, width: 2),
-                right: BorderSide(color: borderColor ?? tokens.border, width: 2),
+                right: BorderSide(
+                  color: borderColor ?? tokens.border,
+                  width: 2,
+                ),
               ),
             ),
           ),
@@ -379,8 +428,9 @@ class KadakSurface extends StatelessWidget {
     }
 
     if (blur) {
-      final sigma = KadakPerformance.of(context)
-          .blurSigmaFor(blurSigma ?? tokens.glassBlurSigma);
+      final sigma = KadakPerformance.of(
+        context,
+      ).blurSigmaFor(blurSigma ?? tokens.glassBlurSigma);
       if (sigma > 0.5) {
         content = ClipRRect(
           borderRadius: BorderRadius.circular(radius),
@@ -396,11 +446,7 @@ class KadakSurface extends StatelessWidget {
       content = Material(
         color: Colors.transparent,
         shape: shape,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: content,
-        ),
+        child: InkWell(customBorder: shape, onTap: onTap, child: content),
       );
     }
 
@@ -424,9 +470,9 @@ class _DotMatrixPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
-
 
 /// Paints the liquid-glass optical finish: a soft specular highlight
 /// along the top edge, a faint chromatic rim (primary on one side,
@@ -472,10 +518,7 @@ class _LiquidGlassPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomCenter,
         end: Alignment.center,
-        colors: [
-          primary.withValues(alpha: 0.10),
-          Colors.transparent,
-        ],
+        colors: [primary.withValues(alpha: 0.10), Colors.transparent],
       ).createShader(rect);
     canvas.drawRect(rect, glow);
     canvas.restore();
@@ -502,10 +545,7 @@ class _LiquidGlassPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomRight,
         end: Alignment.topLeft,
-        colors: [
-          secondary.withValues(alpha: 0.40),
-          Colors.transparent,
-        ],
+        colors: [secondary.withValues(alpha: 0.40), Colors.transparent],
         stops: const [0.0, 0.55],
       ).createShader(rect);
     canvas.drawRRect(rrect.deflate(0.6), rimBottom);
@@ -585,21 +625,34 @@ class _LiveBackgroundPainter extends CustomPainter {
       final amp = 16.0 + layer * 9;
       path.moveTo(0, size.height);
       for (var x = 0.0; x <= size.width; x += 14) {
-        final y = baseY +
-            math.sin((x / size.width) * math.pi * (2 + layer) + phase * (1 + layer * 0.4)) * amp;
+        final y =
+            baseY +
+            math.sin(
+                  (x / size.width) * math.pi * (2 + layer) +
+                      phase * (1 + layer * 0.4),
+                ) *
+                amp;
         path.lineTo(x, y);
       }
       path.lineTo(size.width, size.height);
       path.close();
       final paint = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            colors[layer % 3].withValues(alpha: 0.10 - layer * 0.02),
-            colors[layer % 3].withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromLTWH(0, baseY - amp, size.width, size.height - baseY + amp));
+        ..shader =
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                colors[layer % 3].withValues(alpha: 0.10 - layer * 0.02),
+                colors[layer % 3].withValues(alpha: 0.0),
+              ],
+            ).createShader(
+              Rect.fromLTWH(
+                0,
+                baseY - amp,
+                size.width,
+                size.height - baseY + amp,
+              ),
+            );
       canvas.drawPath(path, paint);
     }
   }

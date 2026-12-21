@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadakstore_oss/core/logic/catalog_logic.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
@@ -294,8 +295,13 @@ void main() {
     ) async {
       var explored = false;
       await tester.pumpWidget(
-        themed(
-          DailyNewAppsHero(newTodayCount: 7, onExplore: () => explored = true),
+        ProviderScope(
+          child: themed(
+            DailyNewAppsHero(
+              newTodayCount: 7,
+              onExplore: () => explored = true,
+            ),
+          ),
         ),
       );
       expect(find.text("TODAY'S PICK"), findsOneWidget);

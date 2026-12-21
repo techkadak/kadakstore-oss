@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import 'kadak_motion_tokens.dart';
 
@@ -66,7 +67,11 @@ class _KadakScrollRevealState extends State<KadakScrollReveal>
 
   @override
   Widget build(BuildContext context) {
-    if (KadakMotion.isReducedMotion(context)) return widget.child;
+    // Phase 8: Maximum Performance par reveal bhi seedha static.
+    if (KadakMotion.isReducedMotion(context) ||
+        !KadakPerformance.of(context).allowDecorativeAnimation) {
+      return widget.child;
+    }
     return AnimatedBuilder(
       animation: _curved,
       builder: (context, child) {
@@ -148,8 +153,9 @@ mixin _CachedScrollGeometry<T extends StatefulWidget> on State<T> {
       // its offset inside the scroll content (relativeTop + pixels).
       final viewportObj = pos.context.storageContext.findRenderObject();
       if (viewportObj is! RenderBox || !viewportObj.attached) return null;
-      final relativeTop =
-          renderObj.localToGlobal(Offset.zero, ancestor: viewportObj).dy;
+      final relativeTop = renderObj
+          .localToGlobal(Offset.zero, ancestor: viewportObj)
+          .dy;
       _contentTop = relativeTop + pos.pixels;
       _cachedHeight = renderObj.size.height;
       _cachedViewport = vpHeight;
@@ -195,7 +201,9 @@ class _KadakPerspectiveRollItemState extends State<KadakPerspectiveRollItem>
   @override
   Widget build(BuildContext context) {
     final pos = _position;
-    if (pos == null || KadakMotion.isReducedMotion(context)) {
+    if (pos == null ||
+        KadakMotion.isReducedMotion(context) ||
+        !KadakPerformance.of(context).allowDecorativeAnimation) {
       return widget.child;
     }
     final intensity = context.tokens.animationIntensity.scale;
@@ -256,7 +264,9 @@ class _KadakDeckOverlapItemState extends State<KadakDeckOverlapItem>
   @override
   Widget build(BuildContext context) {
     final pos = _position;
-    if (pos == null || KadakMotion.isReducedMotion(context)) {
+    if (pos == null ||
+        KadakMotion.isReducedMotion(context) ||
+        !KadakPerformance.of(context).allowDecorativeAnimation) {
       return widget.child;
     }
     final intensity = context.tokens.animationIntensity.scale;
@@ -288,7 +298,8 @@ class _KadakDeckOverlapItemState extends State<KadakDeckOverlapItem>
 /// while adjacent cards tilt outward and scale down smoothly.
 class KadakCarousel3D extends StatefulWidget {
   final int itemCount;
-  final Widget Function(BuildContext context, int index, bool isFocused) itemBuilder;
+  final Widget Function(BuildContext context, int index, bool isFocused)
+  itemBuilder;
   final double height;
   final double viewportFraction;
   final ValueChanged<int>? onPageChanged;
@@ -357,14 +368,20 @@ class _KadakCarousel3DState extends State<KadakCarousel3D> {
               final delta = (index - page).clamp(-1.5, 1.5);
               final absDelta = delta.abs();
 
-              final scale = (1.0 - absDelta * 0.10 * intensity).clamp(0.84, 1.0);
+              final scale = (1.0 - absDelta * 0.10 * intensity).clamp(
+                0.84,
+                1.0,
+              );
               final tiltZ = delta * 0.055 * intensity;
               final rotateY = delta * 0.16 * intensity;
               final dy = absDelta * 8.0 * intensity;
 
               return Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
                   child: Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()
@@ -467,8 +484,8 @@ class _PillBtn extends StatelessWidget {
             size: 16,
             color: selected
                 ? (tokens.primary.computeLuminance() > 0.55
-                    ? Colors.black
-                    : Colors.white)
+                      ? Colors.black
+                      : Colors.white)
                 : tokens.textSecondary,
           ),
         ),
@@ -476,5 +493,3 @@ class _PillBtn extends StatelessWidget {
     );
   }
 }
-
-

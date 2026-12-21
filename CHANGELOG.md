@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.0.0] - 2026-12-21
+### Kya Naya Hai 🔥
+- 📚 278 APPS APP KE ANDAR: Website wale saare apps ab KadakStore ke andar, real official icon ke saath, 186 apps ka seedha download!
+- 🎨 9 COLOUR + 9 ANIME THEMES: Poori app ka rang, font aur andaaz ek tap mein badlo, purani pasand apne aap naye theme par aa jayegi!
+- 🧭 NAYA NAVIGATION: Neeche 5 tab, Browser beech mein ubhra hua, Settings se 6 alag navigation design chuno!
+- 📰 CHALTI HEADLINE: Upar asal apps ki headline 6 alag style mein chalegi, Settings se apna style rakho!
+- ⬇️ BACKGROUND DOWNLOAD: App band kar do, download chalta rahega, notification mein asal percent aur Pause Resume Cancel milega!
+- 📥 MY DOWNLOADS: Downloaded, Installing, Updates aur Installed alag alag, search aur sort ke saath, phone storage ka asal number bhi!
+- 🌐 MIKU BROWSER FIX: Quick Access icon ab tap par seedha site kholenge, downloads phone ke Downloads folder mein jayenge!
+- 🧹 SURAKSHIT CLEANER: Sirf safe junk apne aap chuna jayega, delete se pehle preview aur confirm, system trash ka option bhi!
+- ✨ ZABARDAST ANIMATION: 10 animation style poori app mein, Settings se speed aur zor apne hisaab se rakho!
+- 🔤 OFFLINE FONTS: Sora, Inter samet 7 font app ke andar, bina internet ke chalenge!
+- 🪶 HALKI AUR TEZ APP: App ke assets bahut halke hue, kamzor phone par bhi smooth chalegi!
+- 👑 ROHIT SAINI CREDITS: Drawer aur Credits page mein Founder ki asal jaankari aur saare official link!
+
+### Details
+- Website catalog ke 278 apps app ke andar hain, 273 ke real official icon hain. 186 apps ke paas GitHub ya F-Droid se asal APK link, exact size aur version hai. Baaki apps official page aur Hinglish guide se milenge, nakli download nahi dikhega.
+- Purane 37 themes ki jagah 9 colour theme aur 9 anime theme aaye hain. Saved purani pasand nearest naye theme par migrate hogi. KadakPlay, KadakCinema aur KadakTV streaming layout hat gaye hain, Character Center bacha hai.
+- Anime theme art abhi original scene art hai, character wali generated art baad mein aayegi.
+- Background download Android foreground service se chalta hai. Notification Resume par kabhi Android roke toh app kholne ki notification aayegi. Android 15 par bahut lambe download ko system rok sakta hai.
+- Sound default band rahega, Settings se chaalu kar sakte ho.
+- On-device test is release se pehle nahi hua hai. Kuch gadbad dikhe toh Tech Kadak ko batao.
+
 ## [2.8.0] - 2026-12-19
 ### Kya Naya Hai 🔥
 - 🎴 KADAK MEMBER CARD: Login, sign-in ya guest — sabko milega apna real ATM-card jaisa 3D TECH KADAK card, naam, member ID aur card number ke saath! Settings mein card par tap karke 3D mein ghuma kar dekho, flip bhi hota hai!

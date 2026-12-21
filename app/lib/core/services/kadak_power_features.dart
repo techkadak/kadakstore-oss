@@ -159,8 +159,12 @@ int smartMatchScore(StoreApp app, String rawQuery) {
     app.fullName,
     app.tagline,
     app.category,
+    app.categoryLabel ?? '',
     app.developerName,
     app.license ?? '',
+    // Chhoti Hinglish description search mein kaam aati hai; lamba
+    // README haystack ko bhaari kar dega, woh nahi jodte.
+    if (app.description.length <= 600) app.description,
     ...app.topics,
   ].join(' ').toLowerCase();
 

@@ -19,7 +19,8 @@ class CleanerThumbnailBox extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<CleanerThumbnailBox> createState() => _CleanerThumbnailBoxState();
+  ConsumerState<CleanerThumbnailBox> createState() =>
+      _CleanerThumbnailBoxState();
 }
 
 class _CleanerThumbnailBoxState extends ConsumerState<CleanerThumbnailBox> {
@@ -41,7 +42,9 @@ class _CleanerThumbnailBoxState extends ConsumerState<CleanerThumbnailBox> {
 
   void _load() {
     if (widget.item.isVisualMedia && widget.item.uri.isNotEmpty) {
-      _thumbFuture = ref.read(cleanerPlatformProvider).getThumbnail(
+      _thumbFuture = ref
+          .read(cleanerPlatformProvider)
+          .getThumbnail(
             widget.item.uri,
             maxPx: (widget.size * 2.5).round().clamp(128, 360),
           );
@@ -116,15 +119,21 @@ class _CleanerThumbnailBoxState extends ConsumerState<CleanerThumbnailBox> {
   }
 
   (IconData, Color) _iconForItem(CleanerFileItem f) => switch (f.category) {
-        'image' => (Icons.image_rounded, CleanerColors.cyan),
-        'video' => (Icons.videocam_rounded, CleanerColors.purple),
-        'audio' => (Icons.audiotrack_rounded, const Color(0xFFEC4899)),
-        'document' => (Icons.description_rounded, CleanerColors.electricBlue),
-        'apk' => (Icons.android_rounded, CleanerColors.mint),
-        'folder' => (Icons.folder_open_rounded, CleanerColors.amber),
-        'download' => (Icons.download_for_offline_rounded, CleanerColors.cyan),
-        _ => (Icons.cleaning_services_rounded, CleanerColors.coral),
-      };
+    'image' => (Icons.image_rounded, context.cleanerPalette.cyan),
+    'video' => (Icons.videocam_rounded, context.cleanerPalette.purple),
+    'audio' => (Icons.audiotrack_rounded, context.cleanerPalette.indigo),
+    'document' => (
+      Icons.description_rounded,
+      context.cleanerPalette.electricBlue,
+    ),
+    'apk' => (Icons.android_rounded, context.cleanerPalette.mint),
+    'folder' => (Icons.folder_open_rounded, context.cleanerPalette.amber),
+    'download' => (
+      Icons.download_for_offline_rounded,
+      context.cleanerPalette.cyan,
+    ),
+    _ => (Icons.cleaning_services_rounded, context.cleanerPalette.coral),
+  };
 }
 
 class CleanerSelectableFileTile extends ConsumerWidget {
@@ -146,7 +155,9 @@ class CleanerSelectableFileTile extends ConsumerWidget {
       child: CleanerGlassCard(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         borderRadius: 18,
-        glowColor: selected ? CleanerColors.cyan : CleanerColors.electricBlue,
+        glowColor: selected
+            ? context.cleanerPalette.cyan
+            : context.cleanerPalette.electricBlue,
         onTap: onToggle,
         child: Row(
           children: [
@@ -160,7 +171,10 @@ class CleanerSelectableFileTile extends ConsumerWidget {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Wrap(
@@ -169,9 +183,11 @@ class CleanerSelectableFileTile extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        item.isFolder ? 'Empty folder' : formatCleanerBytes(item.sizeBytes),
-                        style: const TextStyle(
-                          color: CleanerColors.cyan,
+                        item.isFolder
+                            ? 'Empty folder'
+                            : formatCleanerBytes(item.sizeBytes),
+                        style: TextStyle(
+                          color: context.cleanerPalette.cyan,
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
@@ -179,32 +195,42 @@ class CleanerSelectableFileTile extends ConsumerWidget {
                       if (item.modifiedMillis > 0)
                         Text(
                           '• ${formatCleanerDate(item.modifiedMillis)}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(fontSize: 11),
                         ),
                       if (item.tag != null && item.tag!.isNotEmpty)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: CleanerColors.purple.withValues(alpha: 0.16),
+                            color: context.cleanerPalette.purple.withValues(
+                              alpha: 0.16,
+                            ),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             item.tag!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: CleanerColors.purple,
+                              color: context.cleanerPalette.purple,
                             ),
                           ),
                         ),
                     ],
                   ),
-                  if (item.bucketName.isNotEmpty || (item.path?.isNotEmpty ?? false))
+                  if (item.bucketName.isNotEmpty ||
+                      (item.path?.isNotEmpty ?? false))
                     Text(
                       item.path ?? item.bucketName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10.5),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelSmall?.copyWith(fontSize: 10.5),
                     ),
                 ],
               ),
@@ -216,7 +242,7 @@ class CleanerSelectableFileTile extends ConsumerWidget {
             ),
             Checkbox(
               value: selected,
-              activeColor: CleanerColors.cyan,
+              activeColor: context.cleanerPalette.cyan,
               checkColor: Colors.black,
               onChanged: (_) => onToggle(),
             ),
@@ -256,13 +282,15 @@ Future<void> showCleanerFilePreviewSheet(
                           item.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${formatCleanerBytes(item.sizeBytes)} • ${formatCleanerDate(item.modifiedMillis)}',
-                          style: const TextStyle(
-                            color: CleanerColors.cyan,
+                          style: TextStyle(
+                            color: context.cleanerPalette.cyan,
                             fontWeight: FontWeight.w700,
                             fontSize: 12.5,
                           ),
@@ -279,11 +307,20 @@ Future<void> showCleanerFilePreviewSheet(
               ),
               const SizedBox(height: 12),
               if (item.bucketName.isNotEmpty)
-                Text('Folder / Bucket: ${item.bucketName}', style: Theme.of(ctx).textTheme.bodySmall),
+                Text(
+                  'Folder / Bucket: ${item.bucketName}',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
               if (item.path != null && item.path!.isNotEmpty)
-                Text('Location: ${item.path}', style: Theme.of(ctx).textTheme.bodySmall),
+                Text(
+                  'Location: ${item.path}',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
               if (item.hash != null)
-                Text('SHA-256: ${item.hash!.substring(0, 16)}...', style: Theme.of(ctx).textTheme.bodySmall),
+                Text(
+                  'SHA-256: ${item.hash!.substring(0, 16)}...',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -303,7 +340,9 @@ Future<void> showCleanerFilePreviewSheet(
                         label: 'Open File',
                         icon: Icons.open_in_new_rounded,
                         onPressed: () async {
-                          await ref.read(cleanerPlatformProvider).openFileInSystem(
+                          await ref
+                              .read(cleanerPlatformProvider)
+                              .openFileInSystem(
                                 item.uri,
                                 mimeType: item.mimeType,
                               );

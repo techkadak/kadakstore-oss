@@ -5,45 +5,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/animations/kadak_motion_tokens.dart';
 import '../../../core/theme/kadak_theme.dart';
+
+export '../../../core/theme/kadak_theme.dart'
+    show KadakDesignTokens, KadakThemeContext;
 import '../models/cleaner_models.dart';
 
-class CleanerColors {
-  static const Color cyan = Color(0xFF22D3EE);
-  static const Color electricBlue = Color(0xFF3B82F6);
-  static const Color indigo = Color(0xFF4F46E5);
-  static const Color purple = Color(0xFF8B5CF6);
-  static const Color mint = Color(0xFF10F5A0);
-  static const Color coral = Color(0xFFF43F5E);
-  static const Color amber = Color(0xFFF59E0B);
+/// Cleaner accent palette derived from the active premium theme tokens,
+/// so every colour theme restyles the cleaner (Phase 5). The old fixed
+/// cyan/blue/purple constants made the cleaner look identical in all
+/// themes. Names keep the old roles so call sites read the same.
+class CleanerPalette {
+  final KadakDesignTokens tokens;
+  const CleanerPalette(this.tokens);
 
-  static const LinearGradient heroGradient = LinearGradient(
+  Color get cyan => tokens.primary;
+  Color get electricBlue => tokens.secondary;
+  Color get indigo => tokens.accent;
+  Color get purple => tokens.secondary;
+  Color get mint => tokens.success;
+  Color get coral => tokens.danger;
+  Color get amber => tokens.warning;
+
+  LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF0EA5E9),
-      Color(0xFF4F46E5),
-      Color(0xFF7C3AED),
-    ],
+    colors: [tokens.primary, tokens.secondary, tokens.accent],
   );
 
-  static const LinearGradient mintHeroGradient = LinearGradient(
+  LinearGradient get mintHeroGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF06B6D4),
-      Color(0xFF10B981),
-    ],
+    colors: [tokens.success, tokens.primary],
   );
 
-  static const LinearGradient ctaGradient = LinearGradient(
+  LinearGradient get ctaGradient => LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [
-      Color(0xFF06B6D4),
-      Color(0xFF3B82F6),
-      Color(0xFF8B5CF6),
-    ],
+    colors: [tokens.primary, tokens.secondary, tokens.accent],
   );
+}
+
+extension CleanerPaletteX on BuildContext {
+  CleanerPalette get cleanerPalette => CleanerPalette(tokens);
 }
 
 class CleanerGlassCard extends StatefulWidget {
@@ -75,23 +78,25 @@ class _CleanerGlassCardState extends State<CleanerGlassCard> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColors = widget.tintColors ??
-        (isDark
-            ? [
-                const Color(0xFF131C35).withValues(alpha: 0.86),
-                const Color(0xFF0F172A).withValues(alpha: 0.78),
-              ]
-            : [
-                Colors.white.withValues(alpha: 0.90),
-                const Color(0xFFF0F7FF).withValues(alpha: 0.86),
-              ]);
+    final baseColors =
+        widget.tintColors ??
+        [
+          tokens.surface.withValues(alpha: isDark ? 0.88 : 0.94),
+          tokens.surfaceAlt.withValues(alpha: isDark ? 0.80 : 0.90),
+        ];
 
-    final glow = widget.glowColor ?? CleanerColors.electricBlue;
+    final glow = widget.glowColor ?? tokens.secondary;
 
     return GestureDetector(
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
-      onTapCancel: widget.onTap == null ? null : () => setState(() => _down = false),
-      onTapUp: widget.onTap == null ? null : (_) => setState(() => _down = false),
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _down = true),
+      onTapCancel: widget.onTap == null
+          ? null
+          : () => setState(() => _down = false),
+      onTapUp: widget.onTap == null
+          ? null
+          : (_) => setState(() => _down = false),
       onTap: widget.onTap == null
           ? null
           : () {
@@ -142,7 +147,7 @@ class CleanerGradientButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
-  final LinearGradient gradient;
+  final LinearGradient? gradient;
   final bool compact;
 
   const CleanerGradientButton({
@@ -150,12 +155,13 @@ class CleanerGradientButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
-    this.gradient = CleanerColors.ctaGradient,
+    this.gradient,
     this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final gradient = this.gradient ?? context.cleanerPalette.ctaGradient;
     final disabled = onPressed == null;
     return Opacity(
       opacity: disabled ? 0.55 : 1.0,
@@ -213,8 +219,8 @@ class CleanerProgressRing extends StatelessWidget {
   final double size;
   final double strokeWidth;
   final Widget centerChild;
-  final List<Color> colors;
-  final Color trackColor;
+  final List<Color>? colors;
+  final Color? trackColor;
 
   const CleanerProgressRing({
     super.key,
@@ -222,17 +228,17 @@ class CleanerProgressRing extends StatelessWidget {
     required this.centerChild,
     this.size = 138,
     this.strokeWidth = 12,
-    this.colors = const [
-      CleanerColors.cyan,
-      CleanerColors.electricBlue,
-      CleanerColors.purple,
-      CleanerColors.mint,
-    ],
-    this.trackColor = const Color(0x33FFFFFF),
+    this.colors,
+    this.trackColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final ringColors =
+        colors ??
+        [tokens.primary, tokens.secondary, tokens.accent, tokens.success];
+    final ringTrack = trackColor ?? tokens.textPrimary.withValues(alpha: 0.18);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
       duration: const Duration(milliseconds: 650),
@@ -249,8 +255,8 @@ class CleanerProgressRing extends StatelessWidget {
                 painter: _GlowRingPainter(
                   progress: animVal,
                   strokeWidth: strokeWidth,
-                  colors: colors,
-                  trackColor: trackColor,
+                  colors: ringColors,
+                  trackColor: ringTrack,
                 ),
               ),
               child!,
@@ -330,7 +336,7 @@ class _GlowRingPainter extends CustomPainter {
       center.dx + math.cos(tipAngle) * radius,
       center.dy + math.sin(tipAngle) * radius,
     );
-    canvas.drawCircle(tipPos, strokeWidth * 0.34, Paint()..color = Colors.white);
+    canvas.drawCircle(tipPos, strokeWidth * 0.34, Paint()..color = colors.last);
   }
 
   @override
@@ -390,14 +396,14 @@ class _CleanerLiquidWaveBoxState extends State<CleanerLiquidWaveBox>
           fit: StackFit.expand,
           children: [
             DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFF0F172A),
-                    Color(0xFF1E1B4B),
-                    Color(0xFF172554),
+                    context.tokens.bgTop,
+                    context.tokens.surface,
+                    context.tokens.bgBottom,
                   ],
                 ),
               ),
@@ -408,7 +414,11 @@ class _CleanerLiquidWaveBoxState extends State<CleanerLiquidWaveBox>
               builder: (_, _) => CustomPaint(
                 painter: _LiquidWavePainter(
                   phase: _waveCtrl.value * math.pi * 2,
-                  level: widget.fillLevel.clamp(0.18, 0.86),
+                  // Real used-storage ratio; no decorative minimum that
+                  // would pretend storage is fuller than it is.
+                  level: widget.fillLevel.clamp(0.0, 1.0),
+                  colorA: context.tokens.primary,
+                  colorB: context.tokens.secondary,
                 ),
               ),
             ),
@@ -423,18 +433,34 @@ class _CleanerLiquidWaveBoxState extends State<CleanerLiquidWaveBox>
 class _LiquidWavePainter extends CustomPainter {
   final double phase;
   final double level;
+  final Color colorA;
+  final Color colorB;
 
-  const _LiquidWavePainter({required this.phase, required this.level});
+  const _LiquidWavePainter({
+    required this.phase,
+    required this.level,
+    required this.colorA,
+    required this.colorB,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final baseY = size.height * (1.0 - level * 0.56);
 
-    void drawWaveLayer(double amp, double freq, double speedShift, Color c1, Color c2, bool strokeTop) {
+    void drawWaveLayer(
+      double amp,
+      double freq,
+      double speedShift,
+      Color c1,
+      Color c2,
+      bool strokeTop,
+    ) {
       final path = Path()..moveTo(0, size.height);
       for (double x = 0; x <= size.width; x += 6) {
-        final y = baseY +
-            math.sin((x / size.width) * math.pi * freq + phase + speedShift) * amp;
+        final y =
+            baseY +
+            math.sin((x / size.width) * math.pi * freq + phase + speedShift) *
+                amp;
         path.lineTo(x, y);
       }
       path.lineTo(size.width, size.height);
@@ -443,18 +469,28 @@ class _LiquidWavePainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [c1, c2],
-          ).createShader(Rect.fromLTWH(0, baseY - amp, size.width, size.height - baseY + amp)),
+          ..shader =
+              LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [c1, c2],
+              ).createShader(
+                Rect.fromLTWH(
+                  0,
+                  baseY - amp,
+                  size.width,
+                  size.height - baseY + amp,
+                ),
+              ),
       );
 
       if (strokeTop) {
         final line = Path();
         for (double x = 0; x <= size.width; x += 6) {
-          final y = baseY +
-              math.sin((x / size.width) * math.pi * freq + phase + speedShift) * amp;
+          final y =
+              baseY +
+              math.sin((x / size.width) * math.pi * freq + phase + speedShift) *
+                  amp;
           if (x == 0) {
             line.moveTo(x, y);
           } else {
@@ -464,7 +500,7 @@ class _LiquidWavePainter extends CustomPainter {
         canvas.drawPath(
           line,
           Paint()
-            ..color = Colors.white.withValues(alpha: 0.52)
+            ..color = colorA.withValues(alpha: 0.52)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6,
         );
@@ -475,23 +511,26 @@ class _LiquidWavePainter extends CustomPainter {
       10,
       2.2,
       1.4,
-      const Color(0xFF06B6D4).withValues(alpha: 0.24),
-      const Color(0xFF4F46E5).withValues(alpha: 0.45),
+      colorA.withValues(alpha: 0.24),
+      colorB.withValues(alpha: 0.45),
       false,
     );
     drawWaveLayer(
       8,
       2.6,
       0,
-      const Color(0xFF3B82F6).withValues(alpha: 0.34),
-      const Color(0xFF7C3AED).withValues(alpha: 0.56),
+      colorB.withValues(alpha: 0.34),
+      colorA.withValues(alpha: 0.56),
       true,
     );
   }
 
   @override
   bool shouldRepaint(covariant _LiquidWavePainter old) =>
-      old.phase != phase || old.level != level;
+      old.phase != phase ||
+      old.level != level ||
+      old.colorA != colorA ||
+      old.colorB != colorB;
 }
 
 /// Smooth curved storage history chart inspired by Ref Image 2 ("Overview").
@@ -521,6 +560,8 @@ class CleanerStorageWaveChart extends StatelessWidget {
         painter: _BezierWaveChartPainter(
           values: samples,
           isDark: Theme.of(context).brightness == Brightness.dark,
+          primary: context.tokens.primary,
+          secondary: context.tokens.secondary,
         ),
       ),
     );
@@ -530,8 +571,15 @@ class CleanerStorageWaveChart extends StatelessWidget {
 class _BezierWaveChartPainter extends CustomPainter {
   final List<double> values;
   final bool isDark;
+  final Color primary;
+  final Color secondary;
 
-  const _BezierWaveChartPainter({required this.values, required this.isDark});
+  const _BezierWaveChartPainter({
+    required this.values,
+    required this.isDark,
+    required this.primary,
+    required this.secondary,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -570,8 +618,8 @@ class _BezierWaveChartPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            CleanerColors.purple.withValues(alpha: 0.28),
-            CleanerColors.cyan.withValues(alpha: 0.02),
+            secondary.withValues(alpha: 0.28),
+            primary.withValues(alpha: 0.02),
           ],
         ).createShader(Offset.zero & size),
     );
@@ -579,7 +627,9 @@ class _BezierWaveChartPainter extends CustomPainter {
     canvas.drawPath(
       strokePath,
       Paint()
-        ..shader = CleanerColors.ctaGradient.createShader(Offset.zero & size)
+        ..shader = LinearGradient(
+          colors: [primary, secondary],
+        ).createShader(Offset.zero & size)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 3.2,
@@ -590,9 +640,9 @@ class _BezierWaveChartPainter extends CustomPainter {
     canvas.drawCircle(
       last,
       7,
-      Paint()..color = CleanerColors.purple.withValues(alpha: 0.28),
+      Paint()..color = secondary.withValues(alpha: 0.28),
     );
-    canvas.drawCircle(last, 4.5, Paint()..color = CleanerColors.cyan);
+    canvas.drawCircle(last, 4.5, Paint()..color = primary);
     canvas.drawCircle(last, 2.2, Paint()..color = Colors.white);
 
     final labelText = '${pts.last.toStringAsFixed(1)} GB';
@@ -608,7 +658,10 @@ class _BezierWaveChartPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final bx = (last.dx - tp.width / 2 - 8).clamp(4.0, size.width - tp.width - 20);
+    final bx = (last.dx - tp.width / 2 - 8).clamp(
+      4.0,
+      size.width - tp.width - 20,
+    );
     final by = (last.dy - 30).clamp(2.0, size.height - 26);
     final badgeRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(bx, by, tp.width + 16, 22),
@@ -617,8 +670,8 @@ class _BezierWaveChartPainter extends CustomPainter {
     canvas.drawRRect(
       badgeRect,
       Paint()
-        ..shader = const LinearGradient(
-          colors: [CleanerColors.electricBlue, CleanerColors.purple],
+        ..shader = LinearGradient(
+          colors: [primary, secondary],
         ).createShader(badgeRect.outerRect),
     );
     tp.paint(canvas, Offset(bx + 8, by + 4));
@@ -626,7 +679,10 @@ class _BezierWaveChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BezierWaveChartPainter old) =>
-      old.values != values || old.isDark != isDark;
+      old.values != values ||
+      old.isDark != isDark ||
+      old.primary != primary ||
+      old.secondary != secondary;
 }
 
 class StorageSegmentSlice {
@@ -668,11 +724,18 @@ class CleanerCategoryDonut extends StatelessWidget {
             children: [
               const Text(
                 'USED',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
               ),
               Text(
                 formatCleanerBytes(slices.fold<int>(0, (s, e) => s + e.bytes)),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ],
           ),
@@ -730,21 +793,38 @@ class _DonutPainter extends CustomPainter {
       old.totalBytes != totalBytes || old.slices != slices;
 }
 
-/// Mandatory confirmation modal before deleting any user files.
-Future<bool> showConfirmCleanModal(
+/// What the user picked in the mandatory pre-delete confirmation.
+enum CleanConfirmChoice { cancel, trash, deletePermanently }
+
+/// Mandatory preview + confirmation before deleting any user files.
+/// Shows every selected item (scrollable), the real total, and — when
+/// MediaStore items are included — a system-trash option (recoverable
+/// ~30 days, space frees only when the trash empties) alongside
+/// permanent deletion. Nothing is deleted without this confirmation,
+/// and Android shows its own system prompt after it for media files.
+Future<CleanConfirmChoice> showConfirmCleanModal(
   BuildContext context, {
   required List<CleanerFileItem> items,
   required String actionTitle,
 }) async {
-  if (items.isEmpty) return false;
-  final totalBytes = items.fold<int>(0, (sum, e) => sum + e.sizeBytes);
-  final hasMedia = items.any((i) => i.source == 'media');
+  if (items.isEmpty) return CleanConfirmChoice.cancel;
+  // The same file can be selected from two modules; preview/count once.
+  final seen = <String>{};
+  final uniqueItems = [
+    for (final item in items)
+      if (seen.add(item.id)) item,
+  ];
+  final totalBytes = uniqueItems.fold<int>(0, (sum, e) => sum + e.sizeBytes);
+  final trashable = uniqueItems.where((i) => i.isTrashable).toList();
+  final notTrashable = uniqueItems.length - trashable.length;
+  final hasMedia = uniqueItems.any((i) => i.source == 'media');
 
-  final confirmed = await showModalBottomSheet<bool>(
+  final choice = await showModalBottomSheet<CleanConfirmChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (ctx) {
+      final tokens = ctx.tokens;
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
@@ -757,10 +837,13 @@ Future<bool> showConfirmCleanModal(
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: CleanerColors.coral.withValues(alpha: 0.14),
+                      color: tokens.danger.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.delete_sweep_rounded, color: CleanerColors.coral),
+                    child: Icon(
+                      Icons.delete_sweep_rounded,
+                      color: tokens.danger,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -769,11 +852,16 @@ Future<bool> showConfirmCleanModal(
                       children: [
                         Text(
                           'Confirm $actionTitle',
-                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         Text(
-                          '${items.length} item${items.length == 1 ? '' : 's'} • ${formatCleanerBytes(totalBytes)}',
-                          style: const TextStyle(color: CleanerColors.cyan, fontWeight: FontWeight.w700),
+                          '${uniqueItems.length} item${uniqueItems.length == 1 ? '' : 's'} • ${formatCleanerBytes(totalBytes)}',
+                          style: TextStyle(
+                            color: tokens.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
@@ -782,67 +870,96 @@ Future<bool> showConfirmCleanModal(
               ),
               const SizedBox(height: 12),
               Text(
-                hasMedia
-                    ? 'On Android 11–16, Android will display one final system prompt so you can confirm permanently deleting selected photos/videos/downloads.'
-                    : 'Selected temporary files / authorized items will be permanently deleted from storage.',
+                [
+                  if (trashable.isNotEmpty)
+                    'Trash: ${trashable.length} item Android system trash '
+                        'mein jayenge — lagbhag 30 din tak wapas mil sakte '
+                        'hain, jagah trash khaali hone par hi free hogi.'
+                        '${notTrashable > 0 ? ' Baaki $notTrashable item trash mein nahi ja sakte, woh chhuye nahi jayenge.' : ''}',
+                  if (hasMedia) 'Android ek final system prompt bhi dikhayega.',
+                  'Permanent delete wapas nahi aata.',
+                ].join(' '),
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 160),
+                constraints: const BoxConstraints(maxHeight: 220),
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: math.min(items.length, 6),
+                  itemCount: uniqueItems.length,
                   separatorBuilder: (_, _) => const Divider(height: 8),
                   itemBuilder: (_, idx) {
-                    final f = items[idx];
+                    final f = uniqueItems[idx];
                     return Row(
                       children: [
-                        const Icon(Icons.insert_drive_file_outlined, size: 16),
+                        Icon(
+                          f.isFolder
+                              ? Icons.folder_outlined
+                              : Icons.insert_drive_file_outlined,
+                          size: 16,
+                          color: tokens.textSecondary,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             f.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         Text(
-                          f.isFolder ? 'Empty' : formatCleanerBytes(f.sizeBytes),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                          f.isFolder
+                              ? 'Empty'
+                              : formatCleanerBytes(f.sizeBytes),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     );
                   },
                 ),
               ),
-              if (items.length > 6)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    '+ ${items.length - 6} more items selected',
-                    style: Theme.of(ctx).textTheme.labelSmall,
+              const SizedBox(height: 16),
+              if (trashable.isNotEmpty) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        Navigator.pop(ctx, CleanConfirmChoice.trash),
+                    icon: const Icon(Icons.restore_from_trash_rounded),
+                    label: Text('Trash mein bhejo (${trashable.length})'),
                   ),
                 ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx, false),
+                      onPressed: () =>
+                          Navigator.pop(ctx, CleanConfirmChoice.cancel),
                       child: const Text('Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: CleanerGradientButton(
-                      label: 'Clean ${formatCleanerBytes(totalBytes)}',
-                      icon: Icons.cleaning_services_rounded,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFEF4444), Color(0xFFEC4899)],
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.danger,
+                        foregroundColor: Colors.white,
                       ),
-                      onPressed: () => Navigator.pop(ctx, true),
+                      onPressed: () => Navigator.pop(
+                        ctx,
+                        CleanConfirmChoice.deletePermanently,
+                      ),
+                      icon: const Icon(Icons.delete_forever_rounded),
+                      label: Text('Delete ${formatCleanerBytes(totalBytes)}'),
                     ),
                   ),
                 ],
@@ -853,5 +970,5 @@ Future<bool> showConfirmCleanModal(
       );
     },
   );
-  return confirmed == true;
+  return choice ?? CleanConfirmChoice.cancel;
 }
