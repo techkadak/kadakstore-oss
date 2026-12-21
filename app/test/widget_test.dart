@@ -6,6 +6,7 @@ import 'package:kadakstore_oss/core/config/app_config.dart';
 import 'package:kadakstore_oss/core/models/models.dart';
 import 'package:kadakstore_oss/core/providers/app_providers.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
+import 'package:kadakstore_oss/core/theme/premium_design.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/widgets/app_card.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
@@ -14,7 +15,7 @@ import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
 void main() {
-  testWidgets('ThemeStudioScreen displays all 12 presets and switches live', (
+  testWidgets('ThemeStudioScreen sirf 9 colour + anime background dikhata hai', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -39,24 +40,48 @@ void main() {
     );
 
     expect(find.text('Theme Studio'), findsOneWidget);
-    // Theme preview deck auto-swipes on top; preset grid is below.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Liquid Glass'), findsWidgets);
+    expect(find.text('Colour Themes (9)'), findsOneWidget);
+    // Purane preset naam kahin nahi dikhne chahiye.
+    expect(find.text('iOS-Inspired Glass'), findsNothing);
+    expect(find.text('Cyberpunk'), findsNothing);
+    expect(find.text('Neo-Brutalist Lime'), findsNothing);
 
     await tester.scrollUntilVisible(
-      find.text('Nothing OS Inspired'),
+      find.text('Cyber Purple'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('Nothing OS Inspired'));
+    await tester.ensureVisible(find.text('Cyber Purple'));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Nothing OS Inspired'));
+    await tester.tap(find.text('Cyber Purple'));
     await tester.pump(const Duration(milliseconds: 350));
-
     expect(
-      container.read(settingsProvider).theme.preset,
-      ThemePresetId.nothingOs,
+      container.read(settingsProvider).theme.premiumColorTheme,
+      PremiumColorTheme.cyberPurple,
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Anime Themes — Background (9)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Anime Themes — Background (9)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Red Library'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Red Library'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Red Library'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(
+      container.read(settingsProvider).theme.animeTheme,
+      AnimeTheme.redLibrary,
+    );
+    expect(
+      container.read(settingsProvider).theme.premiumColorTheme,
+      PremiumColorTheme.crimsonRed,
     );
   });
 

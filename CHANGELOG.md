@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.0.1] - 2026-12-22
+### Kya Naya Hai 🔥
+- 🎨 ASLI 9 COLOUR THEMES: Neon Dark, Cyber Purple, Aqua Blue, Sunset Orange, Crimson Red, Emerald Teal, Royal Blue, Pure Light aur AMOLED Black — Theme Studio mein seedha chuno, poora app usi rang aur glow mein badal jayega!
+- 🖼️ ANIME BACKGROUND ALAG SECTION: Theme Studio mein alag Anime Themes section, background chunte hi poora UI usi andaaz mein badlega!
+- 📰 HEADLINE WAPAS TOP PAR: Home ke upar chalti headline ab badi aur saaf dikhegi, Settings se 6 design badlo — Classic Marquee, Typewriter, Slide Card, Wave Glow, Bold Banner, Neon Chip!
+- 🧹 PURANE THEME SAAF: iOS Glass, Cyberpunk, Neon Tech wali purani list poori tarah hat gayi, kahin nahi dikhegi!
+
+### Details
+- Purani saved pasand apne aap sabse paas wale naye colour theme par aa jayegi, kuch reset nahi hoga.
+
 ## [3.0.0] - 2026-12-21
 ### Kya Naya Hai 🔥
 - 📚 278 APPS APP KE ANDAR: Website wale saare apps ab KadakStore ke andar, real official icon ke saath, 186 apps ka seedha download!

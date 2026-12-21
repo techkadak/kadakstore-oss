@@ -7,11 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/theme_models.dart';
-import '../../core/theme/theme_presets.dart';
+import '../../core/theme/premium_design.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
-import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../streak/services/streak_sound_manager.dart';
 
@@ -94,7 +93,7 @@ class ThemeStudioScreen extends ConsumerWidget {
               onPick(null);
               Navigator.pop(ctx);
             },
-            child: const Text('Reset Preset Default'),
+            child: const Text('Reset Theme Default'),
           ),
         ],
       ),
@@ -113,13 +112,11 @@ class ThemeStudioScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Shuffle Random Theme (C12)',
             onPressed: () {
-              final p = ThemePresetId
-                  .values[math.Random().nextInt(ThemePresetId.values.length)];
-              final pal = paletteForPreset(
-                p,
-                targetBrightness: Theme.of(context).brightness,
-              );
-              _apply(ref, pal.applyTo(config, p));
+              final t =
+                  PremiumColorTheme.values[math.Random().nextInt(
+                    PremiumColorTheme.values.length,
+                  )];
+              _apply(ref, config.copyWith(premiumColorTheme: t));
             },
             icon: const Icon(Icons.shuffle_rounded),
           ),
@@ -156,7 +153,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
-                        '${config.preset.label} • ${config.cardAppearance.label}',
+                        '${config.premiumColorTheme.label} • ${config.animeTheme?.label ?? 'Koi anime background nahi'}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 6),
@@ -201,147 +198,15 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 20),
           Text(
-            'Theme Preview Deck',
+            'Colour Themes (9)',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            'Swipe karo ya auto-swipe dekho — card tap karte hi theme apply ho jayega.',
+            'Ek theme chuno — poora app usi rang mein badal jayega.',
             style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          KadakCardDeck(
-            itemCount: ThemePresetId.values.length,
-            height: 172,
-            autoAdvance: const Duration(seconds: 4),
-            onTapIndex: (idx) {
-              final preset = ThemePresetId.values[idx];
-              final pal = paletteForPreset(
-                preset,
-                targetBrightness: Theme.of(context).brightness,
-              );
-              _apply(ref, pal.applyTo(config, preset));
-            },
-            itemBuilder: (context, idx) {
-              final preset = ThemePresetId.values[idx];
-              final pal = paletteForPreset(
-                preset,
-                targetBrightness: Theme.of(context).brightness,
-              );
-              final selected = config.preset == preset;
-              final onBg = pal.bgTop.computeLuminance() > 0.5
-                  ? Colors.black
-                  : Colors.white;
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [pal.bgTop, pal.bgBottom],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: selected
-                        ? pal.primary
-                        : pal.primary.withValues(alpha: 0.35),
-                    width: selected ? 2.5 : 1,
-                  ),
-                ),
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _Dot(pal.primary, size: 18),
-                        const SizedBox(width: 6),
-                        _Dot(pal.secondary, size: 18),
-                        const SizedBox(width: 6),
-                        _Dot(pal.accent, size: 18),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: pal.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            selected ? 'ACTIVE' : 'TAP TO APPLY',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.6,
-                              color: pal.primary.computeLuminance() > 0.5
-                                  ? Colors.black
-                                  : Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    KineticText(
-                      preset.label,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: onBg,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      preset.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: onBg.withValues(alpha: 0.75),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [pal.primary, pal.secondary, pal.accent],
-                        ),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 20),
-          Text(
-            'Brightness Mode',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          SegmentedButton<ThemeModeChoice>(
-            segments: ThemeModeChoice.values
-                .map((m) => ButtonSegment(value: m, label: Text(m.label)))
-                .toList(),
-            selected: {config.themeMode},
-            onSelectionChanged: (set) =>
-                _apply(ref, config.copyWith(themeMode: set.first)),
-          ),
-
-          const SizedBox(height: 20),
-          Text(
-            '${ThemePresetId.values.length} Signature Themes',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
           GridView.builder(
@@ -354,18 +219,16 @@ class ThemeStudioScreen extends ConsumerWidget {
               childAspectRatio: 1.55,
               textScale: MediaQuery.textScalerOf(context).scale(1),
             ),
-            itemCount: ThemePresetId.values.length,
+            itemCount: PremiumColorTheme.values.length,
             itemBuilder: (context, idx) {
-              final preset = ThemePresetId.values[idx];
-              final selected = config.preset == preset;
-              final p = paletteForPreset(
-                preset,
-                targetBrightness: Theme.of(context).brightness,
-              );
+              final theme = PremiumColorTheme.values[idx];
+              final selected = config.premiumColorTheme == theme;
+              final pal = paletteForPremiumTheme(theme);
               return KadakSurface(
                 padding: const EdgeInsets.all(12),
-                borderColor: selected ? tokens.primary : null,
-                onTap: () => _apply(ref, p.applyTo(config, preset)),
+                borderColor: selected ? pal.primary : null,
+                onTap: () =>
+                    _apply(ref, config.copyWith(premiumColorTheme: theme)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -375,17 +238,17 @@ class ThemeStudioScreen extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            _Dot(p.bgTop),
+                            _Dot(pal.bgTop),
                             const SizedBox(width: 4),
-                            _Dot(p.primary),
+                            _Dot(pal.primary),
                             const SizedBox(width: 4),
-                            _Dot(p.secondary),
+                            _Dot(pal.secondary),
                           ],
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (preset == ThemePresetId.techKadak)
+                            if (theme == PremiumColorTheme.neonDark)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -410,7 +273,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                               Icon(
                                 Icons.check_circle_rounded,
                                 size: 18,
-                                color: tokens.primary,
+                                color: pal.primary,
                               ),
                             ],
                           ],
@@ -421,7 +284,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          preset.label,
+                          theme.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -430,7 +293,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          preset.description,
+                          theme.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
@@ -438,6 +301,131 @@ class ThemeStudioScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+          Text(
+            'Anime Themes — Background (9)',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Background badlo — anime theme chunte hi poora UI usi rang, '
+            'font aur andaaz mein badal jayega.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: kadakResponsiveGridDelegate(
+              maxCrossAxisExtent: 190,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.82,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+            ),
+            itemCount: AnimeTheme.values.length + 1,
+            itemBuilder: (context, idx) {
+              if (idx == 0) {
+                final selected = config.animeTheme == null;
+                return GestureDetector(
+                  onTap: () =>
+                      _apply(ref, config.copyWith(animeTheme: () => null)),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [tokens.surfaceAlt, tokens.surface],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? tokens.primary
+                            : tokens.primary.withValues(alpha: 0.3),
+                        width: selected ? 2.5 : 1,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Icon(Icons.block_rounded, color: tokens.textSecondary),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Koi Nahi',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          'Sirf colour theme',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              final anime = AnimeTheme.values[idx - 1];
+              final selected = config.animeTheme == anime;
+              return GestureDetector(
+                onTap: () => _apply(
+                  ref,
+                  config.copyWith(
+                    animeTheme: () => anime,
+                    premiumColorTheme: anime.pairedColorTheme,
+                    headingFont: anime.headingFont,
+                    fontFamily: anime.bodyFont,
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: anime.sceneGradient,
+                    image: anime.heroDecorationImage,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: selected
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.3),
+                      width: selected ? 2.5 : 1,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (selected)
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      const Spacer(),
+                      Text(
+                        anime.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        anime.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

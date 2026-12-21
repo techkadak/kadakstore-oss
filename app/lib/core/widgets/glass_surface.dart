@@ -364,7 +364,9 @@ class KadakSurface extends StatelessWidget {
     Widget content = Container(
       padding: padding,
       decoration: decoration,
-      child: child,
+      // ListTile ink/background assertion na aaye — card ke andar
+      // apna transparent Material.
+      child: Material(type: MaterialType.transparency, child: child),
     );
 
     // Liquid-glass finish: specular top sheen + refractive edge glow

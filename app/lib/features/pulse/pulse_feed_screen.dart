@@ -261,7 +261,7 @@ Future<void> showExplorerBadgesSheet(
     ),
     (
       title: 'Theme Architect',
-      desc: 'Customize Theme Studio (34 Themes + 12 Download FX)',
+      desc: 'Customize Theme Studio (9 Colour Themes + Anime Background)',
       unlocked:
           (prefs.theme.preset != ThemePresetId.liquidGlass &&
               prefs.theme.preset != ThemePresetId.techKadak) ||

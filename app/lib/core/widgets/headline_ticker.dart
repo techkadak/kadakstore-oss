@@ -19,7 +19,7 @@ class HeadlineTicker extends StatefulWidget {
     super.key,
     required this.headlines,
     required this.design,
-    this.height = 38,
+    this.height = 46,
   });
 
   @override
@@ -108,16 +108,25 @@ class _HeadlineTickerState extends State<HeadlineTicker>
               : null,
         ),
         clipBehavior: Clip.antiAlias,
-        child: reduceMotion
-            ? Center(
-                child: Text(
-                  headlines.first,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.textPrimary),
-                ),
-              )
-            : content,
+        child: Row(
+          children: [
+            const SizedBox(width: 12),
+            Icon(Icons.campaign_rounded, size: 20, color: tokens.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: reduceMotion
+                  ? Center(
+                      child: Text(
+                        headlines.first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: tokens.textPrimary),
+                      ),
+                    )
+                  : content,
+            ),
+          ],
+        ),
       ),
     );
   }

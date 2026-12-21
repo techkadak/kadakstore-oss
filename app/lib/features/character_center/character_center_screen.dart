@@ -53,6 +53,9 @@ class _CharacterCenterScreenState extends ConsumerState<CharacterCenterScreen> {
     final tokens = context.tokens;
     final state = ref.watch(characterProvider);
     final preset = ref.watch(settingsProvider.select((p) => p.theme.preset));
+    final colorTheme = ref.watch(
+      settingsProvider.select((p) => p.theme.premiumColorTheme),
+    );
     final themeStyle = CharacterEngine.styleForTheme(preset);
     final daily = state.dailyVariant();
     final current = state.currentVariant();
@@ -116,7 +119,7 @@ class _CharacterCenterScreenState extends ConsumerState<CharacterCenterScreen> {
           const SizedBox(height: 6),
           Center(
             child: Text(
-              '${preset.label} theme style: ${themeStyle.styleLabel}',
+              '${colorTheme.label} theme style: ${themeStyle.styleLabel}',
               textAlign: TextAlign.center,
               style: TextStyle(color: tokens.textSecondary, fontSize: 12),
             ),

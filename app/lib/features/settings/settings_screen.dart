@@ -353,7 +353,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   leading: Icon(Icons.palette_rounded, color: tokens.primary),
                   title: const Text('Theme Studio'),
                   subtitle: Text(
-                    '${prefs.theme.premiumColorTheme.label} • ${prefs.theme.navDesign.label}',
+                    '9 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/theme-studio'),
@@ -452,86 +452,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Colour Theme (9)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: PremiumColorTheme.values.map((theme) {
-                    final palette = paletteForPremiumTheme(theme);
-                    return ChoiceChip(
-                      avatar: CircleAvatar(
-                        backgroundColor: palette.primary,
-                        radius: 8,
-                      ),
-                      label: Text(theme.label),
-                      selected: prefs.theme.premiumColorTheme == theme,
-                      onSelected: (_) => ref
-                          .read(settingsProvider.notifier)
-                          .updateTheme(
-                            prefs.theme.copyWith(premiumColorTheme: theme),
-                          ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Anime Themes (9)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Anime theme chunte hi poora UI usi rang aur font mein badal jayega.',
-                ),
-                const SizedBox(height: 8),
-                // Phase 8: asal bundled scene art ke preview card —
-                // tap karte hi theme + paired rang + font laagu.
-                SizedBox(
-                  height: 148,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: AnimeTheme.values.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        final selected = prefs.theme.animeTheme == null;
-                        return _AnimeArtCard(
-                          label: 'Koi Nahi',
-                          selected: selected,
-                          gradient: LinearGradient(
-                            colors: [tokens.surfaceAlt, tokens.surface],
-                          ),
-                          onTap: () => ref
-                              .read(settingsProvider.notifier)
-                              .updateTheme(
-                                prefs.theme.copyWith(animeTheme: () => null),
-                              ),
-                        );
-                      }
-                      final anime = AnimeTheme.values[i - 1];
-                      return _AnimeArtCard(
-                        label: anime.label,
-                        selected: prefs.theme.animeTheme == anime,
-                        artAsset: anime.artAsset,
-                        gradient: anime.sceneGradient,
-                        onTap: () => ref
-                            .read(settingsProvider.notifier)
-                            .updateTheme(
-                              prefs.theme.copyWith(
-                                animeTheme: () => anime,
-                                premiumColorTheme: anime.pairedColorTheme,
-                                headingFont: anime.headingFont,
-                                fontFamily: anime.bodyFont,
-                              ),
-                            ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
                 const Text(
                   'Navigation Design (6)',
                   style: TextStyle(fontWeight: FontWeight.w800),
@@ -1328,98 +1248,6 @@ class _ShizukuStatusTile extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Anime theme preview card — bundled original scene art, neeche naam.
-/// Art load na ho toh scene gradient hi dikhta hai (blank kabhi nahi).
-class _AnimeArtCard extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final String? artAsset;
-  final Gradient gradient;
-  final VoidCallback onTap;
-
-  const _AnimeArtCard({
-    required this.label,
-    required this.selected,
-    this.artAsset,
-    required this.gradient,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          width: 104,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: gradient,
-            border: Border.all(
-              color: selected ? tokens.primary : tokens.border,
-              width: selected ? 2.5 : 1,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (artAsset != null)
-                Image.asset(
-                  artAsset!,
-                  fit: BoxFit.cover,
-                  // Preview chhota hai — poora 900px decode bekaar hai.
-                  cacheWidth: 312,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black87],
-                    ),
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              if (selected)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    color: tokens.primary,
-                    size: 20,
-                  ),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }
