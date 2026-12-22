@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/effects/kadak_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
 import '../../core/providers/app_providers.dart';
@@ -61,7 +62,8 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
       if (mounted) {
         setState(() {
           _syncing = false;
-          _statusMsg = 'Sync complete: discovered=${res['appsDiscovered']}, updated=${res['appsUpdated']}';
+          _statusMsg =
+              'Sync complete: discovered=${res['appsDiscovered']}, updated=${res['appsUpdated']}';
         });
       }
     } catch (e) {
@@ -77,12 +79,16 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   Future<void> _submitRepo() async {
     final repo = _repoCtrl.text.trim();
     if (!repo.contains('/')) {
-      setState(() => _statusMsg = 'Enter a valid GitHub repository like owner/repo');
+      setState(
+        () => _statusMsg = 'Enter a valid GitHub repository like owner/repo',
+      );
       return;
     }
     setState(() => _statusMsg = 'Syncing $repo from GitHub...');
     try {
-      final app = await ref.read(backendApiProvider).adminSubmitRepo(
+      final app = await ref
+          .read(backendApiProvider)
+          .adminSubmitRepo(
             repo,
             category: _selectedCat,
             featured: _featured,
@@ -92,7 +98,10 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
       await ref.read(catalogProvider.notifier).refreshFeed();
       await _loadOverview();
       if (mounted) {
-        setState(() => _statusMsg = 'Indexed ${app.fullName} (APK: ${app.downloadAvailable ? 'Yes' : 'No'})');
+        setState(
+          () => _statusMsg =
+              'Indexed ${app.fullName} (APK: ${app.downloadAvailable ? 'Yes' : 'No'})',
+        );
       }
     } catch (e) {
       if (mounted) setState(() => _statusMsg = 'Failed to add repo: $e');
@@ -109,15 +118,27 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final stats = _overview?['stats'] as Map<String, dynamic>?;
-    final runs = (_overview?['recentSyncRuns'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+    final runs =
+        (_overview?['recentSyncRuns'] as List?)
+            ?.whereType<Map<String, dynamic>>()
+            .toList() ??
+        [];
 
     return KadakGradientScaffold(
       appBar: AppBar(title: const Text('Developer & Admin Console')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          (MediaQuery.sizeOf(context).width - 760).clamp(
+                32.0,
+                double.infinity,
+              ) /
+              2,
           10,
-          (MediaQuery.sizeOf(context).width - 760).clamp(32.0, double.infinity) / 2,
+          (MediaQuery.sizeOf(context).width - 760).clamp(
+                32.0,
+                double.infinity,
+              ) /
+              2,
           40,
         ),
         children: [
@@ -136,7 +157,12 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Automated GitHub Discovery', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  'Automated GitHub Discovery',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Catalog manifests live in ${AppConfig.githubOwner}/${AppConfig.githubRepo}/catalog and auto-sync daily.',
@@ -149,7 +175,9 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                     runSpacing: 8,
                     children: [
                       Chip(label: Text('Apps: ${stats['total_apps']}')),
-                      Chip(label: Text('APK Ready: ${stats['downloadable_apps']}')),
+                      Chip(
+                        label: Text('APK Ready: ${stats['downloadable_apps']}'),
+                      ),
                       Chip(label: Text('Users: ${stats['total_users']}')),
                       Chip(label: Text('Reviews: ${stats['total_reviews']}')),
                     ],
@@ -158,7 +186,11 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                 FilledButton.icon(
                   onPressed: _syncing ? null : _triggerSync,
                   icon: _syncing
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.sync_rounded),
                   label: const Text('Run Full GitHub Sync Now'),
                 ),
@@ -172,7 +204,12 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Add GitHub Repository', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  'Add GitHub Repository',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _repoCtrl,
@@ -186,7 +223,12 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                   initialValue: _selectedCat,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: AppConfig.defaultCategories
-                      .map((c) => DropdownMenuItem(value: c['slug'] as String, child: Text(c['name'] as String)))
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c['slug'] as String,
+                          child: Text(c['name'] as String),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) => setState(() => _selectedCat = v ?? 'tools'),
                 ),
@@ -212,36 +254,57 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
           ),
 
           const SizedBox(height: 16),
-          Text('Recent Sync Runs', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'Recent Sync Runs',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
           if (_loading)
-            const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: KadakLoader(size: 36),
+              ),
+            )
           else if (runs.isEmpty)
-            KadakSurface(padding: const EdgeInsets.all(14), child: const Text('No sync runs logged yet.'))
+            KadakSurface(
+              padding: const EdgeInsets.all(14),
+              child: const Text('No sync runs logged yet.'),
+            )
           else
-            ...runs.map((r) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: KadakSurface(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${r['triggerType']} • ${r['status']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text(
-                              'Discovered: ${r['appsDiscovered']} • Updated: ${r['appsUpdated']}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+            ...runs.map(
+              (r) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: KadakSurface(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${r['triggerType']} • ${r['status']}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            'Discovered: ${r['appsDiscovered']} • Updated: ${r['appsUpdated']}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      if (r['rateLimitRemaining'] != null)
+                        Text(
+                          'RL: ${r['rateLimitRemaining']}',
+                          style: Theme.of(context).textTheme.labelSmall,
                         ),
-                        if (r['rateLimitRemaining'] != null)
-                          Text('RL: ${r['rateLimitRemaining']}', style: Theme.of(context).textTheme.labelSmall),
-                      ],
-                    ),
+                    ],
                   ),
-                )),
+                ),
+              ),
+            ),
         ],
       ),
     );

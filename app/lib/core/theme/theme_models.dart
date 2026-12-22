@@ -1,11 +1,17 @@
 import 'dart:convert';
+import '../effects/effects_config.dart';
 import 'premium_design.dart';
+
+export '../effects/effects_config.dart';
 
 enum ThemePresetId {
   liquidGlass('Liquid Glass', 'Translucent liquid layers & ambient light'),
   darkAmoled('Dark AMOLED', 'Pure #000000 OLED canvas with razor clarity'),
   lightMinimal('Light Minimal', 'Crisp editorial surfaces & airy whitespace'),
-  nothingOs('Nothing OS Inspired', 'Monochrome modularity with crimson dot pulse'),
+  nothingOs(
+    'Nothing OS Inspired',
+    'Monochrome modularity with crimson dot pulse',
+  ),
   iosGlass('iOS-Inspired Glass', 'Soft frosted surfaces & refined pill depth'),
   cyberpunk('Cyberpunk', 'Electric yellow & neon cyan over void slate'),
   neonTech('Neon Tech', 'Bioluminescent emerald & cyber indigo glow'),
@@ -14,34 +20,94 @@ enum ThemePresetId {
   aurora('Aurora', 'Northern-lights teal & violet gradient mesh'),
   minimalBw('Minimal Black & White', 'Pure monochrome high-contrast focus'),
   premiumDynamic('Dynamic Horizon', 'Time-adaptive horizon tones & sheen'),
-  neoBrutalistLime('Neo-Brutalist Lime', 'Cream cards, 2px ink borders & neon lime pop'),
-  retroFolderBento('Retro Folder Bento', 'Folder-tab cards, hard shadows & vibrant icons'),
-  bauhausDotted('Bauhaus Dotted Studio', 'Mustard dotted canvas & sharp studio pills'),
-  studyBloomPastel('StudyBloom Lavender', 'Soft lilac-cream pastels & dreamy rounded UI'),
-  berryCreamVelvet('Berry Cream Velvet', 'Warm blush cream, deep plum velvet & peach pills'),
-  voltOliveObsidian('Volt Olive Obsidian', 'Deep olive-black canvas with electric volt lime deck'),
-  mirageDesertGlass('Mirage Desert Glass', 'Frosted sand-taupe glass with amber & aqua accents'),
-  frostedMintWellness('Frosted Mint Wellness', 'Misty eucalyptus glass & crisp spruce pill dock'),
-  neoTactileGlass('Neo-Tactile Glass', 'Slate frost glass, glowing cyan rings & royal blue pills'),
-  pastelEditorial('Pastel Editorial', 'Blush cream canvas, lavender sky cards & editorial serif'),
-  roseGlassNoir('Rose Glass Noir', 'Translucent rose-tinted glass over deep obsidian bloom'),
-  arcDialMinimal('Arc Dial Minimal', 'Clean porcelain white with pastel orbital ring accents'),
-  focusAuroraGlass('Focus Aurora Glass', 'Indigo-to-peach liquid aurora with frosted bento cards'),
+  neoBrutalistLime(
+    'Neo-Brutalist Lime',
+    'Cream cards, 2px ink borders & neon lime pop',
+  ),
+  retroFolderBento(
+    'Retro Folder Bento',
+    'Folder-tab cards, hard shadows & vibrant icons',
+  ),
+  bauhausDotted(
+    'Bauhaus Dotted Studio',
+    'Mustard dotted canvas & sharp studio pills',
+  ),
+  studyBloomPastel(
+    'StudyBloom Lavender',
+    'Soft lilac-cream pastels & dreamy rounded UI',
+  ),
+  berryCreamVelvet(
+    'Berry Cream Velvet',
+    'Warm blush cream, deep plum velvet & peach pills',
+  ),
+  voltOliveObsidian(
+    'Volt Olive Obsidian',
+    'Deep olive-black canvas with electric volt lime deck',
+  ),
+  mirageDesertGlass(
+    'Mirage Desert Glass',
+    'Frosted sand-taupe glass with amber & aqua accents',
+  ),
+  frostedMintWellness(
+    'Frosted Mint Wellness',
+    'Misty eucalyptus glass & crisp spruce pill dock',
+  ),
+  neoTactileGlass(
+    'Neo-Tactile Glass',
+    'Slate frost glass, glowing cyan rings & royal blue pills',
+  ),
+  pastelEditorial(
+    'Pastel Editorial',
+    'Blush cream canvas, lavender sky cards & editorial serif',
+  ),
+  roseGlassNoir(
+    'Rose Glass Noir',
+    'Translucent rose-tinted glass over deep obsidian bloom',
+  ),
+  arcDialMinimal(
+    'Arc Dial Minimal',
+    'Clean porcelain white with pastel orbital ring accents',
+  ),
+  focusAuroraGlass(
+    'Focus Aurora Glass',
+    'Indigo-to-peach liquid aurora with frosted bento cards',
+  ),
   warmClay3d('Warm Clay 3D', 'Warm porcelain glow cards over soft 3D sky clay'),
-  soroyaLiquidFrost('SoRoya Liquid Frost', 'Icy lavender-pink liquid glass & auto-compact pill dock'),
-  noorRamadanGold('Noor Ramadan Gold', 'Warm cream & gold by day, deep evening brown & gold by night'),
+  soroyaLiquidFrost(
+    'SoRoya Liquid Frost',
+    'Icy lavender-pink liquid glass & auto-compact pill dock',
+  ),
+  noorRamadanGold(
+    'Noor Ramadan Gold',
+    'Warm cream & gold by day, deep evening brown & gold by night',
+  ),
   // v2.6 additions — appended at the END only: presets persist by name, and
   // existing indices/order must never shift for saved choices.
-  techKadak('Tech Kadak Default', 'Pure black canvas, neon lime #A8FF00 & bold white — signature brand'),
-  retroPixel('Retro Pixel', '8-bit arcade blocks, chunky ink borders & mono type'),
-  animeWorld('Anime World', 'Sakura pink & violet sky over dreamy pastel glass'),
+  techKadak(
+    'Tech Kadak Default',
+    'Pure black canvas, neon lime #A8FF00 & bold white — signature brand',
+  ),
+  retroPixel(
+    'Retro Pixel',
+    '8-bit arcade blocks, chunky ink borders & mono type',
+  ),
+  animeWorld(
+    'Anime World',
+    'Sakura pink & violet sky over dreamy pastel glass',
+  ),
   oceanBlue('Ocean Blue', 'Deep-sea navy, tide cyan & glassy wave surfaces'),
   crimson('Crimson', 'Blood-red neon glow over blackened wine depths'),
   emerald('Emerald', 'Jewel emerald glow over deep forest black'),
   // v2.7 additions — streaming UI experiences, appended at the END only:
   // presets persist by name, existing indices/order must never shift.
-  kadakVideo('KadakPlay', 'Video-first feed — bade thumbnails, chips aur Shorts-style rail'),
-  kadakCinema('KadakCinema', 'Cinematic black, bada hero banner aur poster rails'),
+  kadakVideo(
+    'KadakPlay',
+    'Video-first feed — bade thumbnails, chips aur Shorts-style rail',
+  ),
+  kadakCinema(
+    'KadakCinema',
+    'Cinematic black, bada hero banner aur poster rails',
+  ),
   kadakTvPremium('KadakTV', 'Minimal TV — spacious hero, elegant type');
 
   final String label;
@@ -168,6 +234,7 @@ enum PageTransitionStyle {
   cinemaZoom('Cinema Hero Zoom'),
   flip3d('3D Card Flip'),
   slideMotion('Smooth Slide'),
+  frostGlass('Frost Glass'),
   crispFade('Crisp Fade');
 
   final String label;
@@ -262,6 +329,10 @@ class ThemeStudioConfig {
   final PremiumAnimationStyle globalAnimationStyle;
   final AnimationEffectArea animationArea;
   final Set<PremiumAnimationStyle> disabledAnimationStyles;
+  // MeeTube effects (2026-12-22): liquid glass, nav lens, jelly
+  // controls, particles, sheet style, bounce, search glow, accent,
+  // loader, card FX, launch FX — sab Settings se, turant laagu.
+  final KadakEffectsConfig effects;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
@@ -282,7 +353,7 @@ class ThemeStudioConfig {
     this.showQuickInstallOnCard = true,
     this.showCardMetaPills = true,
     this.cardDescriptionLines = 2,
-    this.pageTransition = PageTransitionStyle.slideMotion,
+    this.pageTransition = PageTransitionStyle.frostGlass,
     this.showNavLabels = true,
     this.startupTabIndex = 0,
     this.customGreetingName = '',
@@ -307,6 +378,7 @@ class ThemeStudioConfig {
     this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
     this.animationArea = AnimationEffectArea.everywhere,
     this.disabledAnimationStyles = const {},
+    this.effects = const KadakEffectsConfig(),
   });
 
   ThemeStudioConfig copyWith({
@@ -353,14 +425,23 @@ class ThemeStudioConfig {
     PremiumAnimationStyle? globalAnimationStyle,
     AnimationEffectArea? animationArea,
     Set<PremiumAnimationStyle>? disabledAnimationStyles,
+    KadakEffectsConfig? effects,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
       themeMode: themeMode ?? this.themeMode,
-      customPrimaryArgb: customPrimaryArgb != null ? customPrimaryArgb() : this.customPrimaryArgb,
-      customSecondaryArgb: customSecondaryArgb != null ? customSecondaryArgb() : this.customSecondaryArgb,
-      customBackgroundArgb: customBackgroundArgb != null ? customBackgroundArgb() : this.customBackgroundArgb,
-      customAccentArgb: customAccentArgb != null ? customAccentArgb() : this.customAccentArgb,
+      customPrimaryArgb: customPrimaryArgb != null
+          ? customPrimaryArgb()
+          : this.customPrimaryArgb,
+      customSecondaryArgb: customSecondaryArgb != null
+          ? customSecondaryArgb()
+          : this.customSecondaryArgb,
+      customBackgroundArgb: customBackgroundArgb != null
+          ? customBackgroundArgb()
+          : this.customBackgroundArgb,
+      customAccentArgb: customAccentArgb != null
+          ? customAccentArgb()
+          : this.customAccentArgb,
       cardAppearance: cardAppearance ?? this.cardAppearance,
       navBarStyle: navBarStyle ?? this.navBarStyle,
       iconShape: iconShape ?? this.iconShape,
@@ -370,7 +451,8 @@ class ThemeStudioConfig {
       spotlightStyle: spotlightStyle ?? this.spotlightStyle,
       homeLayout: homeLayout ?? this.homeLayout,
       canvasEffect: canvasEffect ?? this.canvasEffect,
-      showQuickInstallOnCard: showQuickInstallOnCard ?? this.showQuickInstallOnCard,
+      showQuickInstallOnCard:
+          showQuickInstallOnCard ?? this.showQuickInstallOnCard,
       showCardMetaPills: showCardMetaPills ?? this.showCardMetaPills,
       cardDescriptionLines: cardDescriptionLines ?? this.cardDescriptionLines,
       pageTransition: pageTransition ?? this.pageTransition,
@@ -399,55 +481,58 @@ class ThemeStudioConfig {
       animationArea: animationArea ?? this.animationArea,
       disabledAnimationStyles:
           disabledAnimationStyles ?? this.disabledAnimationStyles,
+      effects: effects ?? this.effects,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'preset': preset.name,
-        'themeMode': themeMode.name,
-        'customPrimaryArgb': customPrimaryArgb,
-        'customSecondaryArgb': customSecondaryArgb,
-        'customBackgroundArgb': customBackgroundArgb,
-        'customAccentArgb': customAccentArgb,
-        'cardAppearance': cardAppearance.name,
-        'navBarStyle': navBarStyle.name,
-        'iconShape': iconShape.name,
-        'animationIntensity': animationIntensity.name,
-        'cornerRadius': cornerRadius,
-        'fontFamily': fontFamily.name,
-        'spotlightStyle': spotlightStyle.name,
-        'homeLayout': homeLayout.name,
-        'canvasEffect': canvasEffect.name,
-        'showQuickInstallOnCard': showQuickInstallOnCard,
-        'showCardMetaPills': showCardMetaPills,
-        'cardDescriptionLines': cardDescriptionLines,
-        'pageTransition': pageTransition.name,
-        'showNavLabels': showNavLabels,
-        'startupTabIndex': startupTabIndex,
-        'customGreetingName': customGreetingName,
-        'compactHeader': compactHeader,
-        'buttonChipShape': buttonChipShape.name,
-        'downloadAnimStyle': downloadAnimStyle.name,
-        'glassBlurSigma': glassBlurSigma,
-        'borderThickness': borderThickness,
-        'shadowDepth': shadowDepth,
-        'uiFontScale': uiFontScale,
-        'enableSoundFx': enableSoundFx,
-        'adaptiveCardTint': adaptiveCardTint,
-        'enableCardSwipes': enableCardSwipes,
-        'zenMinimalDetails': zenMinimalDetails,
-        'navBadgeStyle': navBadgeStyle.name,
-        'premiumColorTheme': premiumColorTheme.name,
-        'animeTheme': animeTheme?.name,
-        'navDesign': navDesign.name,
-        'headlineDesign': headlineDesign.name,
-        'animationSpeed': animationSpeed.name,
-        'headingFont': headingFont.name,
-        'globalAnimationStyle': globalAnimationStyle.name,
-        'animationArea': animationArea.name,
-        'disabledAnimationStyles':
-            disabledAnimationStyles.map((e) => e.name).toList(),
-      };
+    'preset': preset.name,
+    'themeMode': themeMode.name,
+    'customPrimaryArgb': customPrimaryArgb,
+    'customSecondaryArgb': customSecondaryArgb,
+    'customBackgroundArgb': customBackgroundArgb,
+    'customAccentArgb': customAccentArgb,
+    'cardAppearance': cardAppearance.name,
+    'navBarStyle': navBarStyle.name,
+    'iconShape': iconShape.name,
+    'animationIntensity': animationIntensity.name,
+    'cornerRadius': cornerRadius,
+    'fontFamily': fontFamily.name,
+    'spotlightStyle': spotlightStyle.name,
+    'homeLayout': homeLayout.name,
+    'canvasEffect': canvasEffect.name,
+    'showQuickInstallOnCard': showQuickInstallOnCard,
+    'showCardMetaPills': showCardMetaPills,
+    'cardDescriptionLines': cardDescriptionLines,
+    'pageTransition': pageTransition.name,
+    'showNavLabels': showNavLabels,
+    'startupTabIndex': startupTabIndex,
+    'customGreetingName': customGreetingName,
+    'compactHeader': compactHeader,
+    'buttonChipShape': buttonChipShape.name,
+    'downloadAnimStyle': downloadAnimStyle.name,
+    'glassBlurSigma': glassBlurSigma,
+    'borderThickness': borderThickness,
+    'shadowDepth': shadowDepth,
+    'uiFontScale': uiFontScale,
+    'enableSoundFx': enableSoundFx,
+    'adaptiveCardTint': adaptiveCardTint,
+    'enableCardSwipes': enableCardSwipes,
+    'zenMinimalDetails': zenMinimalDetails,
+    'navBadgeStyle': navBadgeStyle.name,
+    'premiumColorTheme': premiumColorTheme.name,
+    'animeTheme': animeTheme?.name,
+    'navDesign': navDesign.name,
+    'headlineDesign': headlineDesign.name,
+    'animationSpeed': animationSpeed.name,
+    'headingFont': headingFont.name,
+    'globalAnimationStyle': globalAnimationStyle.name,
+    'animationArea': animationArea.name,
+    'disabledAnimationStyles': disabledAnimationStyles
+        .map((e) => e.name)
+        .toList(),
+    'effects': effects.toJson(),
+  };
 
   String toShareCode() {
     final encoded = base64UrlEncode(utf8.encode(jsonEncode(toJson())));
@@ -456,7 +541,9 @@ class ThemeStudioConfig {
 
   static ThemeStudioConfig? tryParseShareCode(String raw) {
     final cleaned = raw.trim();
-    final payload = cleaned.startsWith('KADAKTHEME:') ? cleaned.substring('KADAKTHEME:'.length) : cleaned;
+    final payload = cleaned.startsWith('KADAKTHEME:')
+        ? cleaned.substring('KADAKTHEME:'.length)
+        : cleaned;
     try {
       final decoded = utf8.decode(base64Url.decode(payload));
       final map = jsonDecode(decoded);
@@ -473,62 +560,169 @@ class ThemeStudioConfig {
       return values.firstWhere((e) => e.name == raw, orElse: () => fallback);
     }
 
-    final legacyPreset =
-        byName(ThemePresetId.values, json['preset']?.toString(), ThemePresetId.techKadak);
+    final legacyPreset = byName(
+      ThemePresetId.values,
+      json['preset']?.toString(),
+      ThemePresetId.techKadak,
+    );
     return ThemeStudioConfig(
       preset: legacyPreset,
-      themeMode: byName(ThemeModeChoice.values, json['themeMode']?.toString(), ThemeModeChoice.dark),
+      themeMode: byName(
+        ThemeModeChoice.values,
+        json['themeMode']?.toString(),
+        ThemeModeChoice.dark,
+      ),
       customPrimaryArgb: (json['customPrimaryArgb'] as num?)?.toInt(),
       customSecondaryArgb: (json['customSecondaryArgb'] as num?)?.toInt(),
       customBackgroundArgb: (json['customBackgroundArgb'] as num?)?.toInt(),
       customAccentArgb: (json['customAccentArgb'] as num?)?.toInt(),
-      cardAppearance: byName(CardAppearance.values, json['cardAppearance']?.toString(), CardAppearance.glass),
-      navBarStyle: byName(NavBarStyle.values, json['navBarStyle']?.toString(), NavBarStyle.floatingGlass),
-      iconShape: byName(AppIconShape.values, json['iconShape']?.toString(), AppIconShape.squircle),
-      animationIntensity: byName(AnimationIntensity.values, json['animationIntensity']?.toString(), AnimationIntensity.balanced),
-      cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 20.0).clamp(4.0, 28.0),
-      fontFamily: byName(FontFamilyChoice.values, json['fontFamily']?.toString(), FontFamilyChoice.spaceGrotesk),
-      spotlightStyle: byName(SpotlightMotionStyle.values, json['spotlightStyle']?.toString(), SpotlightMotionStyle.cinema3d),
-      homeLayout: byName(HomeLayoutStyle.values, json['homeLayout']?.toString(), HomeLayoutStyle.detailedList),
-      canvasEffect: byName(CanvasEffectStyle.values, json['canvasEffect']?.toString(), CanvasEffectStyle.glowOrbs),
+      cardAppearance: byName(
+        CardAppearance.values,
+        json['cardAppearance']?.toString(),
+        CardAppearance.glass,
+      ),
+      navBarStyle: byName(
+        NavBarStyle.values,
+        json['navBarStyle']?.toString(),
+        NavBarStyle.floatingGlass,
+      ),
+      iconShape: byName(
+        AppIconShape.values,
+        json['iconShape']?.toString(),
+        AppIconShape.squircle,
+      ),
+      animationIntensity: byName(
+        AnimationIntensity.values,
+        json['animationIntensity']?.toString(),
+        AnimationIntensity.balanced,
+      ),
+      cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 20.0).clamp(
+        4.0,
+        28.0,
+      ),
+      fontFamily: byName(
+        FontFamilyChoice.values,
+        json['fontFamily']?.toString(),
+        FontFamilyChoice.spaceGrotesk,
+      ),
+      spotlightStyle: byName(
+        SpotlightMotionStyle.values,
+        json['spotlightStyle']?.toString(),
+        SpotlightMotionStyle.cinema3d,
+      ),
+      homeLayout: byName(
+        HomeLayoutStyle.values,
+        json['homeLayout']?.toString(),
+        HomeLayoutStyle.detailedList,
+      ),
+      canvasEffect: byName(
+        CanvasEffectStyle.values,
+        json['canvasEffect']?.toString(),
+        CanvasEffectStyle.glowOrbs,
+      ),
       showQuickInstallOnCard: json['showQuickInstallOnCard'] != false,
       showCardMetaPills: json['showCardMetaPills'] != false,
-      cardDescriptionLines: ((json['cardDescriptionLines'] as num?)?.toInt() ?? 2).clamp(1, 3),
-      pageTransition: byName(PageTransitionStyle.values, json['pageTransition']?.toString(), PageTransitionStyle.slideMotion),
+      cardDescriptionLines:
+          ((json['cardDescriptionLines'] as num?)?.toInt() ?? 2).clamp(1, 3),
+      pageTransition: byName(
+        PageTransitionStyle.values,
+        json['pageTransition']?.toString(),
+        PageTransitionStyle.slideMotion,
+      ),
       showNavLabels: json['showNavLabels'] != false,
-      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(0, 7),
+      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        7,
+      ),
       customGreetingName: json['customGreetingName']?.toString() ?? '',
       compactHeader: json['compactHeader'] == true,
-      buttonChipShape: byName(ButtonChipShape.values, json['buttonChipShape']?.toString(), ButtonChipShape.pill),
-      downloadAnimStyle: byName(DownloadAnimStyle.values, json['downloadAnimStyle']?.toString(), DownloadAnimStyle.liquidWave),
-      glassBlurSigma: ((json['glassBlurSigma'] as num?)?.toDouble() ?? 14.0).clamp(0.0, 28.0),
-      borderThickness: ((json['borderThickness'] as num?)?.toDouble() ?? 1.2).clamp(0.5, 3.5),
-      shadowDepth: ((json['shadowDepth'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
-      uiFontScale: ((json['uiFontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.20),
+      buttonChipShape: byName(
+        ButtonChipShape.values,
+        json['buttonChipShape']?.toString(),
+        ButtonChipShape.pill,
+      ),
+      downloadAnimStyle: byName(
+        DownloadAnimStyle.values,
+        json['downloadAnimStyle']?.toString(),
+        DownloadAnimStyle.liquidWave,
+      ),
+      glassBlurSigma: ((json['glassBlurSigma'] as num?)?.toDouble() ?? 14.0)
+          .clamp(0.0, 28.0),
+      borderThickness: ((json['borderThickness'] as num?)?.toDouble() ?? 1.2)
+          .clamp(0.5, 3.5),
+      shadowDepth: ((json['shadowDepth'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.0,
+        2.0,
+      ),
+      uiFontScale: ((json['uiFontScale'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.85,
+        1.20,
+      ),
       enableSoundFx: json['enableSoundFx'] == true,
       adaptiveCardTint: json['adaptiveCardTint'] == true,
       enableCardSwipes: json['enableCardSwipes'] != false,
       zenMinimalDetails: json['zenMinimalDetails'] == true,
-      navBadgeStyle: byName(NavBadgeStyle.values, json['navBadgeStyle']?.toString(), NavBadgeStyle.counterPill),
+      navBadgeStyle: byName(
+        NavBadgeStyle.values,
+        json['navBadgeStyle']?.toString(),
+        NavBadgeStyle.counterPill,
+      ),
       // Purani pasand migration: premium theme saved na ho toh purane
       // preset ke sabse paas wala premium colour theme lagega.
-      premiumColorTheme: byName(PremiumColorTheme.values,
-          json['premiumColorTheme']?.toString(), premiumThemeForLegacyPreset(legacyPreset)),
+      premiumColorTheme: byName(
+        PremiumColorTheme.values,
+        json['premiumColorTheme']?.toString(),
+        premiumThemeForLegacyPreset(legacyPreset),
+      ),
       animeTheme: json['animeTheme'] == null
           ? null
-          : byName(AnimeTheme.values, json['animeTheme']?.toString(), AnimeTheme.silverJersey),
-      navDesign: byName(NavDesign.values, json['navDesign']?.toString(), NavDesign.floatingPill),
-      headlineDesign: byName(HeadlineDesign.values, json['headlineDesign']?.toString(), HeadlineDesign.classicMarquee),
-      animationSpeed: byName(AnimationSpeed.values, json['animationSpeed']?.toString(), AnimationSpeed.normal),
-      headingFont: byName(FontFamilyChoice.values, json['headingFont']?.toString(), FontFamilyChoice.sora),
-      globalAnimationStyle: byName(PremiumAnimationStyle.values,
-          json['globalAnimationStyle']?.toString(), PremiumAnimationStyle.elasticBounce),
-      animationArea: byName(AnimationEffectArea.values,
-          json['animationArea']?.toString(), AnimationEffectArea.everywhere),
+          : byName(
+              AnimeTheme.values,
+              json['animeTheme']?.toString(),
+              AnimeTheme.silverJersey,
+            ),
+      navDesign: byName(
+        NavDesign.values,
+        json['navDesign']?.toString(),
+        NavDesign.floatingPill,
+      ),
+      headlineDesign: byName(
+        HeadlineDesign.values,
+        json['headlineDesign']?.toString(),
+        HeadlineDesign.classicMarquee,
+      ),
+      animationSpeed: byName(
+        AnimationSpeed.values,
+        json['animationSpeed']?.toString(),
+        AnimationSpeed.normal,
+      ),
+      headingFont: byName(
+        FontFamilyChoice.values,
+        json['headingFont']?.toString(),
+        FontFamilyChoice.sora,
+      ),
+      globalAnimationStyle: byName(
+        PremiumAnimationStyle.values,
+        json['globalAnimationStyle']?.toString(),
+        PremiumAnimationStyle.elasticBounce,
+      ),
+      animationArea: byName(
+        AnimationEffectArea.values,
+        json['animationArea']?.toString(),
+        AnimationEffectArea.everywhere,
+      ),
       disabledAnimationStyles: {
-        for (final raw in (json['disabledAnimationStyles'] as List? ?? const []))
-          ...PremiumAnimationStyle.values.where((e) => e.name == raw.toString()),
+        for (final raw
+            in (json['disabledAnimationStyles'] as List? ?? const []))
+          ...PremiumAnimationStyle.values.where(
+            (e) => e.name == raw.toString(),
+          ),
       },
+      effects: KadakEffectsConfig.fromJson(
+        json['effects'] is Map
+            ? Map<String, dynamic>.from(json['effects'] as Map)
+            : null,
+      ),
     );
   }
 }

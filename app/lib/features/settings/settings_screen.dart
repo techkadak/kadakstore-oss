@@ -25,6 +25,7 @@ import '../streak/providers/streak_provider.dart';
 import '../streak/widgets/kadak_mascot_widget.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
 import 'animation_sound_settings.dart';
+import 'effects_settings.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -174,7 +175,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       KadakAvatar(
                         radius: 24,
                         avatarUrl: auth.user?.avatarUrl,
-                        backgroundColor: tokens.secondary.withValues(alpha: 0.18),
+                        backgroundColor: tokens.secondary.withValues(
+                          alpha: 0.18,
+                        ),
                         iconColor: tokens.secondary,
                       ),
                       Positioned(
@@ -284,7 +287,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           KadakSurface(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: ListTile(
-              leading: Icon(Icons.font_download_rounded, color: tokens.textSecondary),
+              leading: Icon(
+                Icons.font_download_rounded,
+                color: tokens.textSecondary,
+              ),
               title: const Text('App Font'),
               subtitle: Text(
                 '${prefs.theme.fontFamily.label} • ${FontFamilyChoice.values.length} fonts, preview ke saath',
@@ -350,7 +356,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.palette_rounded, color: tokens.textSecondary),
+                  leading: Icon(
+                    Icons.palette_rounded,
+                    color: tokens.textSecondary,
+                  ),
                   title: const Text('Theme Studio'),
                   subtitle: Text(
                     '9 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
@@ -409,7 +418,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .updateSettings(hapticFeedback: v),
                 ),
                 ListTile(
-                  leading: Icon(Icons.speed_rounded, color: tokens.textSecondary),
+                  leading: Icon(
+                    Icons.speed_rounded,
+                    color: tokens.textSecondary,
+                  ),
                   title: const Text('Performance Mode'),
                   subtitle: Text(prefs.performanceMode.description),
                 ),
@@ -433,7 +445,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 ListTile(
-                  leading: Icon(Icons.volume_up_rounded, color: tokens.textSecondary),
+                  leading: Icon(
+                    Icons.volume_up_rounded,
+                    color: tokens.textSecondary,
+                  ),
                   title: const Text('Streak Sound & Audio Settings'),
                   subtitle: const Text(
                     'UI SFX, Mascot voices, BGM & sound library preview',
@@ -550,6 +565,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: 16),
+          _SectionTitle('Liquid Glass Effects'),
+          const EffectsSettingsSection(),
+
+          const SizedBox(height: 16),
           _SectionTitle('Animation Settings'),
           const AnimationSettingsSection(),
 
@@ -590,7 +609,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.go('/onboarding'),
                 ),
                 ListTile(
-                  leading: Icon(Icons.layers_rounded, color: tokens.textSecondary),
+                  leading: Icon(
+                    Icons.layers_rounded,
+                    color: tokens.textSecondary,
+                  ),
                   title: const Text('3D Community Promo Banners'),
                   subtitle: const Text(
                     'Preview Instagram & YouTube 3D flip pop-up cards',

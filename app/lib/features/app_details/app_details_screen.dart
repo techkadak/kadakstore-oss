@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/effects/kadak_loader.dart';
 import '../../core/widgets/kadak_image_cache.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -406,7 +407,9 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     final health = evaluateRepoHealth(app);
                     final hColor = health.level == 2
                         ? tokens.success
-                        : (health.level == 1 ? tokens.secondary : tokens.warning);
+                        : (health.level == 1
+                              ? tokens.secondary
+                              : tokens.warning);
                     return _StatBadge(
                       icon: Icons.monitor_heart_outlined,
                       label: '${health.label} • ${health.detail}',
@@ -735,9 +738,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                         memCacheWidth: decodeWidth,
                         placeholder: (_, _) => SizedBox(
                           height: carouselHeight,
-                          child: const Center(
-                            child: CircularProgressIndicator(),
-                          ),
+                          child: const Center(child: KadakLoader(size: 36)),
                         ),
                         errorWidget: (_, _, _) => const SizedBox.shrink(),
                       ),
@@ -780,7 +781,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     if (app == null) {
       return KadakGradientScaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: KadakLoader(size: 36)),
       );
     }
 
@@ -1764,8 +1765,7 @@ class _FullscreenScreenshotsState extends State<_FullscreenScreenshots> {
               imageUrl: widget.shots[idx],
               fit: BoxFit.contain,
               memCacheWidth: decodeWidth,
-              placeholder: (_, _) =>
-                  const Center(child: CircularProgressIndicator()),
+              placeholder: (_, _) => const Center(child: KadakLoader(size: 36)),
               errorWidget: (_, _, _) => const Icon(
                 Icons.broken_image_outlined,
                 color: Colors.white54,

@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/effects/kadak_loader.dart';
 import '../../core/widgets/kadak_image_cache.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -137,7 +138,9 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: tokens.secondary.withValues(alpha: 0.16),
+                                  color: tokens.secondary.withValues(
+                                    alpha: 0.16,
+                                  ),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -170,9 +173,7 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                                         .clamp(200, 1200),
                                 placeholder: (_, _) => const SizedBox(
                                   height: 150,
-                                  child: Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
+                                  child: Center(child: KadakLoader(size: 36)),
                                 ),
                                 errorWidget: (_, _, _) =>
                                     const SizedBox.shrink(),
@@ -344,7 +345,9 @@ Future<void> showExplorerBadgesSheet(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: KadakSurface(
                   padding: const EdgeInsets.all(12),
-                  borderColor: b.unlocked ? tokens.success.withValues(alpha: 0.5) : null,
+                  borderColor: b.unlocked
+                      ? tokens.success.withValues(alpha: 0.5)
+                      : null,
                   child: Row(
                     children: [
                       CircleAvatar(

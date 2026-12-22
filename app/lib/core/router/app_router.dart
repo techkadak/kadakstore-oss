@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -53,6 +54,7 @@ import '../widgets/glass_surface.dart';
 import '../widgets/kadak_bottom_nav.dart';
 import '../widgets/orbital_bookmarks_sheet.dart';
 import '../widgets/social_promo_popup.dart';
+import '../effects/kadak_motion_fx.dart';
 
 CustomTransitionPage<T> _kadakPage<T>(
   BuildContext context,
@@ -60,7 +62,9 @@ CustomTransitionPage<T> _kadakPage<T>(
   Widget child,
 ) {
   final tokens = context.tokens;
-  final duration = tokens.motionDuration(280);
+  final duration = tokens.pageTransition == PageTransitionStyle.frostGlass
+      ? tokens.motionDuration(320)
+      : tokens.motionDuration(280);
   return CustomTransitionPage<T>(
     key: state.pageKey,
     transitionDuration: duration,
@@ -96,6 +100,25 @@ CustomTransitionPage<T> _kadakPage<T>(
                   child: child,
                 ),
               );
+            },
+          );
+        case PageTransitionStyle.frostGlass:
+          // Frost: blur 14 -> 0, 320ms, emphasized-decelerate.
+          return AnimatedBuilder(
+            animation: animation,
+            builder: (_, _) {
+              final t = KadakMotionFx.emphasizedDecelerate.transform(
+                animation.value.clamp(0.0, 1.0),
+              );
+              final sigma = KadakMotionFx.frostBlur * (1 - t);
+              Widget result = Opacity(opacity: t.clamp(0.0, 1.0), child: child);
+              if (sigma > 0.5) {
+                result = ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                  child: result,
+                );
+              }
+              return result;
             },
           );
         case PageTransitionStyle.crispFade:

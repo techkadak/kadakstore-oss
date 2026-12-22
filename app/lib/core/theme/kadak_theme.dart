@@ -497,8 +497,12 @@ ThemeData buildKadakTheme(
     useGlow: premium.useGlow,
   );
 
+  // Accent palette (MeeTube effects): Kadak Lime = theme ka rang,
+  // baaki palette primary ko apna START rang deti hai.
   final primary = config.customPrimaryArgb != null
       ? Color(config.customPrimaryArgb!)
+      : config.effects.accentPalette != AccentPalette.kadakLime
+      ? config.effects.accentPalette.start
       : preset.primary;
   final secondary = config.customSecondaryArgb != null
       ? Color(config.customSecondaryArgb!)
@@ -757,7 +761,9 @@ ThemeData buildKadakTheme(
     ),
     // Card: 1px neutral border, elevation 0 — glowing border nahi.
     cardTheme: CardThemeData(
-      color: preset.surface,
+      color: config.effects.liquidGlass
+          ? preset.surface.withValues(alpha: 0.72)
+          : preset.surface,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -767,8 +773,10 @@ ThemeData buildKadakTheme(
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: preset.surfaceAlt,
-      selectedColor: primary.withValues(alpha: 0.16),
+      backgroundColor: config.effects.liquidGlass
+          ? preset.surfaceAlt.withValues(alpha: 0.60)
+          : preset.surfaceAlt,
+      selectedColor: primary.withValues(alpha: 0.22),
       checkmarkColor: primary,
       side: neutralBorderSide,
       shape: buttonShape,
@@ -796,7 +804,11 @@ ThemeData buildKadakTheme(
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: buttonStyle.copyWith(
-        backgroundColor: WidgetStatePropertyAll(premium.elevated),
+        backgroundColor: WidgetStatePropertyAll(
+          config.effects.liquidGlass
+              ? premium.elevated.withValues(alpha: 0.55)
+              : premium.elevated,
+        ),
         foregroundColor: WidgetStatePropertyAll(preset.textPrimary),
         elevation: const WidgetStatePropertyAll(0),
         side: WidgetStatePropertyAll(neutralBorderSide),
@@ -804,6 +816,11 @@ ThemeData buildKadakTheme(
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: buttonStyle.copyWith(
+        backgroundColor: WidgetStatePropertyAll(
+          config.effects.liquidGlass
+              ? preset.surface.withValues(alpha: 0.45)
+              : Colors.transparent,
+        ),
         foregroundColor: WidgetStatePropertyAll(preset.textPrimary),
         side: WidgetStatePropertyAll(neutralBorderSide),
       ),
@@ -825,7 +842,9 @@ ThemeData buildKadakTheme(
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: premium.elevated,
+      backgroundColor: config.effects.sheetStyle == GlassSheetStyle.amoled
+          ? Colors.black
+          : premium.elevated.withValues(alpha: 0.92),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -838,7 +857,11 @@ ThemeData buildKadakTheme(
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: preset.surface,
+      backgroundColor: switch (config.effects.sheetStyle) {
+        GlassSheetStyle.amoled => Colors.black,
+        GlassSheetStyle.mist => preset.surface.withValues(alpha: 0.78),
+        GlassSheetStyle.glass => preset.surface.withValues(alpha: 0.86),
+      },
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       showDragHandle: true,
@@ -851,7 +874,9 @@ ThemeData buildKadakTheme(
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: premium.elevated,
+      backgroundColor: config.effects.liquidGlass
+          ? premium.elevated.withValues(alpha: 0.88)
+          : premium.elevated,
       contentTextStyle: textTheme.bodyMedium?.copyWith(
         color: preset.textPrimary,
       ),
@@ -865,7 +890,9 @@ ThemeData buildKadakTheme(
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
+        (states) => config.effects.liquidGlass
+            ? Colors.white.withValues(alpha: 0.92)
+            : states.contains(WidgetState.selected)
             ? effectiveOnAccent
             : preset.textSecondary,
       ),
@@ -881,13 +908,13 @@ ThemeData buildKadakTheme(
     sliderTheme: SliderThemeData(
       activeTrackColor: primary,
       inactiveTrackColor: preset.border,
-      thumbColor: primary,
+      thumbColor: config.effects.liquidGlass ? Colors.white : primary,
       overlayColor: primary.withValues(alpha: 0.12),
       valueIndicatorColor: premium.elevated,
       valueIndicatorTextStyle: textTheme.labelMedium?.copyWith(
         color: preset.textPrimary,
       ),
-      trackHeight: 4,
+      trackHeight: 6,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: primary,
@@ -911,7 +938,9 @@ ThemeData buildKadakTheme(
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: preset.surfaceAlt,
+      fillColor: config.effects.liquidGlass
+          ? preset.surfaceAlt.withValues(alpha: 0.55)
+          : preset.surfaceAlt,
       hintStyle: textTheme.bodyMedium?.copyWith(color: preset.textSecondary),
       labelStyle: textTheme.bodyMedium?.copyWith(color: preset.textSecondary),
       floatingLabelStyle: textTheme.labelMedium?.copyWith(color: primary),

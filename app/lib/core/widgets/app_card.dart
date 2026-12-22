@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../effects/fx_widgets.dart';
 import '../logic/catalog_logic.dart';
 import '../models/models.dart';
 import '../../features/streak/models/streak_sound_models.dart';
@@ -186,20 +187,24 @@ class _AppCardState extends State<AppCard> {
               heroTag: widget.enableHero ? 'app-grid-${app.id}' : null,
             ),
             if (widget.onFavoriteTap != null)
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: () {
-                  if (widget.enableHaptics) HapticFeedback.lightImpact();
-                  widget.onFavoriteTap?.call();
-                },
-                icon: Icon(
-                  widget.isFavorite
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  size: 19,
-                  color: widget.isFavorite
-                      ? tokens.primary
-                      : tokens.textSecondary,
+              PopBurst(
+                trigger: widget.isFavorite,
+                burstColor: tokens.primary,
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    if (widget.enableHaptics) HapticFeedback.lightImpact();
+                    widget.onFavoriteTap?.call();
+                  },
+                  icon: Icon(
+                    widget.isFavorite
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 19,
+                    color: widget.isFavorite
+                        ? tokens.primary
+                        : tokens.textSecondary,
+                  ),
                 ),
               ),
           ],
@@ -430,21 +435,25 @@ class _AppCardState extends State<AppCard> {
                 ),
               ),
             if (widget.onFavoriteTap != null)
-              IconButton(
-                onPressed: () {
-                  if (widget.enableHaptics) HapticFeedback.lightImpact();
-                  widget.onFavoriteTap?.call();
-                },
-                icon: AnimatedSwitcher(
-                  duration: tokens.motionDuration(200),
-                  child: Icon(
-                    widget.isFavorite
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    key: ValueKey(widget.isFavorite),
-                    color: widget.isFavorite
-                        ? tokens.primary
-                        : tokens.textSecondary,
+              PopBurst(
+                trigger: widget.isFavorite,
+                burstColor: tokens.primary,
+                child: IconButton(
+                  onPressed: () {
+                    if (widget.enableHaptics) HapticFeedback.lightImpact();
+                    widget.onFavoriteTap?.call();
+                  },
+                  icon: AnimatedSwitcher(
+                    duration: tokens.motionDuration(200),
+                    child: Icon(
+                      widget.isFavorite
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      key: ValueKey(widget.isFavorite),
+                      color: widget.isFavorite
+                          ? tokens.primary
+                          : tokens.textSecondary,
+                    ),
                   ),
                 ),
               ),

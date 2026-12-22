@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/app_config.dart';
+import 'core/effects/fx_widgets.dart';
+import 'core/effects/kadak_loader.dart';
 import 'core/platform/kadak_system_ui.dart';
 import 'core/providers/app_providers.dart';
 import 'core/responsive/kadak_performance_mode.dart';
@@ -53,22 +55,32 @@ class KadakStoreApp extends ConsumerWidget {
               ThemeMode.dark => Brightness.dark,
               ThemeMode.system => media.platformBrightness,
             };
-            return KadakPerformanceScope(
-              mode: prefs.performanceMode,
-              child: AnnotatedRegion<SystemUiOverlayStyle>(
-                value: KadakSystemUi.overlayStyleFor(brightness),
-                child: MediaQuery(
-                  data: media.copyWith(
-                    // Compose, don't override: the user's in-app UI font
-                    // scale multiplies the system text scaler (which may
-                    // be non-linear on Android 14+), so accessibility
-                    // font sizes keep working.
-                    textScaler: _ComposedTextScaler(
-                      media.textScaler,
-                      themeCfg.uiFontScale,
+            return KadakEffectsScope(
+              config: themeCfg.effects,
+              child: KadakPerformanceScope(
+                mode: prefs.performanceMode,
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: KadakSystemUi.overlayStyleFor(brightness),
+                  child: MediaQuery(
+                    data: media.copyWith(
+                      // Compose, don't override: the user's in-app UI font
+                      // scale multiplies the system text scaler (which may
+                      // be non-linear on Android 14+), so accessibility
+                      // font sizes keep working.
+                      textScaler: _ComposedTextScaler(
+                        media.textScaler,
+                        themeCfg.uiFontScale,
+                      ),
+                    ),
+                    child: ScrollConfiguration(
+                      behavior: themeCfg.effects.bounceScroll
+                          ? const _KadakScrollBehavior()
+                          : const MaterialScrollBehavior(),
+                      child: LaunchFxOverlay(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                  child: child ?? const SizedBox.shrink(),
                 ),
               ),
             );
@@ -123,4 +135,15 @@ class _ComposedTextScaler extends TextScaler {
 
   @override
   int get hashCode => Object.hash(system, factor);
+}
+
+/// Bounce overscroll har list par (Settings se band ho sakta hai):
+/// kinare par aadha follow, spring se wapas — MeeTube andaaz.
+class _KadakScrollBehavior extends MaterialScrollBehavior {
+  const _KadakScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const KadakBouncePhysics(parent: AlwaysScrollableScrollPhysics());
+  }
 }

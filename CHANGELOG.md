@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.2.0] - 2026-12-22
+### Kya Naya Hai 🔥
+- 🪟 POORA UI LIQUID GLASS: Nav bar, card, sheet, dialog, button, search — sab sheeshe jaise glass material mein, peeche ki cheez blur + gehre rang ke saath jhalakti hai!
+- 🧲 NAV LENS GLIDE: Tab badalte hi pill phool kar lens banta hai, spring par glide karke dusre tab tak jaata hai, speed par stretch bhi hota hai!
+- 🍮 JELLY CONTROLS: Switch, slider aur chip pakadne par jelly jaise phoolte-stretch hote hain, chhodne par spring wobble ke saath settle!
+- ❄️ BACKGROUND PARTICLES: Snow, Sakura ya Stars — Settings se chuno, cards ke peeche dheere behte rahenge!
+- 🌈 SEARCH GLOW + FROST TRANSITION: Search khulte hi kinare rangon mein chamkenge, nayi screen frosted glass se saaf hoti hui aayegi!
+- 🎨 8 ACCENT PALETTE, 8 LOADER, 8 CARD FX: Ember, Sakura, Sunset, Honey, Jade, Ocean, Amethyst, Pearl — Settings ke Liquid Glass Effects section se sab badlo!
+
+### Details
+- Saare effects Settings > Liquid Glass Effects se on/off aur style badal sakte ho, pasand save rehti hai.
+- Kamzor phone ya battery saver par effects apne aap halke ho jaate hain, app tez chalegi.
+- Koi feature nahi hata — saare apps, download, browser, cleaner sab pehle jaisa chalega.
+
 ## [3.1.0] - 2026-12-22
 ### Kya Naya Hai 🔥
 - 🎨 PREMIUM NAYA LOOK: Poori app ab ek hi professional rang-system par — gehra AMOLED kaala, controlled neon lime sirf khaas button aur chuni hui cheezon par, baingani dusra highlight!

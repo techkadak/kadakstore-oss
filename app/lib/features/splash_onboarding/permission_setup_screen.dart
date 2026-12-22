@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/effects/kadak_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/character/character_engine.dart';
@@ -583,7 +584,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 36),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: KadakLoader(size: 36)),
                 )
               else ...[
                 for (final info in setupPermissionInfos) _permissionRow(info),

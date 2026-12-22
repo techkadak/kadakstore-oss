@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/effects/kadak_loader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,7 +56,8 @@ class MemberCardController extends StateNotifier<KadakMemberCardData?> {
       cardNumber: prefs.getString(_kNumber) ?? '',
       isGuest: prefs.getBool(_kGuest) ?? true,
       issuedAt: DateTime.fromMillisecondsSinceEpoch(
-          prefs.getInt(_kIssued) ?? DateTime.now().millisecondsSinceEpoch),
+        prefs.getInt(_kIssued) ?? DateTime.now().millisecondsSinceEpoch,
+      ),
     );
   }
 
@@ -66,7 +68,10 @@ class MemberCardController extends StateNotifier<KadakMemberCardData?> {
 
   /// Creates the card if missing; updates name/type if the user signs in
   /// later, keeping the same member ID and number forever.
-  Future<KadakMemberCardData> ensureCard({required String name, required bool isGuest}) async {
+  Future<KadakMemberCardData> ensureCard({
+    required String name,
+    required bool isGuest,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final cleanName = name.trim().isEmpty ? 'Guest' : name.trim();
     final existing = state;
@@ -122,14 +127,19 @@ class MemberCardController extends StateNotifier<KadakMemberCardData?> {
 
 final memberCardProvider =
     StateNotifierProvider<MemberCardController, KadakMemberCardData?>(
-        (ref) => MemberCardController());
+      (ref) => MemberCardController(),
+    );
 
 /// Real-card style 3D member card. Drag to tilt/rotate in 3D with a moving
 /// light shine; flip reveals the back (strip, member ID, barcode).
 class KadakMemberCard3D extends StatefulWidget {
   final KadakMemberCardData data;
   final bool interactive;
-  const KadakMemberCard3D({super.key, required this.data, this.interactive = true});
+  const KadakMemberCard3D({
+    super.key,
+    required this.data,
+    this.interactive = true,
+  });
 
   @override
   State<KadakMemberCard3D> createState() => _KadakMemberCard3DState();
@@ -139,8 +149,10 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
     with SingleTickerProviderStateMixin {
   double _rotX = 0;
   double _rotY = 0;
-  late final AnimationController _settle =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
   double _fromX = 0;
   double _fromY = 0;
 
@@ -187,61 +199,79 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
   @override
   Widget build(BuildContext context) {
     final reduced = KadakMotion.isReducedMotion(context);
-    return LayoutBuilder(builder: (context, constraints) {
-      final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 340.0;
-      final height = width / 1.586; // real card ratio
-      final showBack = math.cos(_rotY) < 0;
-      Widget face = showBack ? _back(context) : _front(context);
-      if (showBack) {
-        face = Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()..rotateY(math.pi),
-          child: face,
-        );
-      }
-      return GestureDetector(
-        onPanUpdate: widget.interactive && !reduced
-            ? (d) => setState(() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 340.0;
+        final height = width / 1.586; // real card ratio
+        final showBack = math.cos(_rotY) < 0;
+        Widget face = showBack ? _back(context) : _front(context);
+        if (showBack) {
+          face = Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..rotateY(math.pi),
+            child: face,
+          );
+        }
+        return GestureDetector(
+          onPanUpdate: widget.interactive && !reduced
+              ? (d) => setState(() {
                   _rotY += d.delta.dx * 0.012;
                   _rotX = (_rotX - d.delta.dy * 0.008).clamp(-0.7, 0.7);
                 })
-            : null,
-        onPanEnd: widget.interactive && !reduced ? (_) => _springBack() : null,
-        onDoubleTap: widget.interactive ? flip : null,
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateX(_rotX)
-              ..rotateY(_rotY),
-            child: face,
+              : null,
+          onPanEnd: widget.interactive && !reduced
+              ? (_) => _springBack()
+              : null,
+          onDoubleTap: widget.interactive ? flip : null,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateX(_rotX)
+                ..rotateY(_rotY),
+              child: face,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   BoxDecoration _decoration() => BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF101408), Color(0xFF1D2B05), Color(0xFF050505), Color(0xFF16240A)],
-          stops: [0, 0.35, 0.7, 1],
-        ),
-        border: Border.all(color: const Color(0xFFB6FF00).withValues(alpha: 0.40), width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFB6FF00).withValues(alpha: 0.15),
-            blurRadius: 28,
-            offset: Offset(-_rotY * 14, 14),
-          ),
-          const BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 10)),
-        ],
-      );
+    borderRadius: BorderRadius.circular(20),
+    gradient: const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFF101408),
+        Color(0xFF1D2B05),
+        Color(0xFF050505),
+        Color(0xFF16240A),
+      ],
+      stops: [0, 0.35, 0.7, 1],
+    ),
+    border: Border.all(
+      color: const Color(0xFFB6FF00).withValues(alpha: 0.40),
+      width: 1.1,
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: const Color(0xFFB6FF00).withValues(alpha: 0.15),
+        blurRadius: 28,
+        offset: Offset(-_rotY * 14, 14),
+      ),
+      const BoxShadow(
+        color: Colors.black54,
+        blurRadius: 18,
+        offset: Offset(0, 10),
+      ),
+    ],
+  );
 
   Widget _shine() {
     final shift = (_rotY % (2 * math.pi)) / (2 * math.pi);
@@ -275,8 +305,11 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
           Positioned(
             right: -30,
             top: -30,
-            child: Icon(Icons.bolt_rounded,
-                size: 170, color: const Color(0xFFB6FF00).withValues(alpha: 0.10)),
+            child: Icon(
+              Icons.bolt_rounded,
+              size: 170,
+              color: const Color(0xFFB6FF00).withValues(alpha: 0.10),
+            ),
           ),
           _shine(),
           Padding(
@@ -292,29 +325,42 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                         color: const Color(0xFFB6FF00),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.bolt_rounded, color: Colors.black, size: 18),
+                      child: const Icon(
+                        Icons.bolt_rounded,
+                        color: Colors.black,
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('TECH KADAK',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 17,
-                                letterSpacing: 1.6)),
-                        Text('MEMBER CARD',
-                            style: TextStyle(
-                                color: Color(0xFFB6FF00),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10,
-                                letterSpacing: 3)),
+                        Text(
+                          'TECH KADAK',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                            letterSpacing: 1.6,
+                          ),
+                        ),
+                        Text(
+                          'MEMBER CARD',
+                          style: TextStyle(
+                            color: Color(0xFFB6FF00),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                            letterSpacing: 3,
+                          ),
+                        ),
                       ],
                     ),
                     const Spacer(),
-                    Icon(Icons.contactless_rounded,
-                        color: Colors.white.withValues(alpha: 0.85), size: 26),
+                    Icon(
+                      Icons.contactless_rounded,
+                      color: Colors.white.withValues(alpha: 0.85),
+                      size: 26,
+                    ),
                   ],
                 ),
                 const Spacer(),
@@ -325,7 +371,12 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(7),
                     gradient: const LinearGradient(
-                        colors: [Color(0xFFF4D35E), Color(0xFFD9A62E), Color(0xFFF7E08A)]),
+                      colors: [
+                        Color(0xFFF4D35E),
+                        Color(0xFFD9A62E),
+                        Color(0xFFF7E08A),
+                      ],
+                    ),
                     border: Border.all(color: Colors.black26),
                   ),
                   child: CustomPaint(painter: _ChipPainter()),
@@ -353,18 +404,27 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('CARD HOLDER',
-                              style: TextStyle(color: Colors.white54, fontSize: 8, letterSpacing: 2)),
+                          const Text(
+                            'CARD HOLDER',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 8,
+                              letterSpacing: 2,
+                            ),
+                          ),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(d.name.toUpperCase(),
+                            child: Text(
+                              d.name.toUpperCase(),
                               maxLines: 1,
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  letterSpacing: 1.2)),
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -372,24 +432,44 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('MEMBER ID',
-                            style: TextStyle(color: Colors.white54, fontSize: 8, letterSpacing: 2)),
-                        Text(d.memberId,
-                            style: const TextStyle(
-                                color: Color(0xFFB6FF00),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13)),
+                        const Text(
+                          'MEMBER ID',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 8,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        Text(
+                          d.memberId,
+                          style: const TextStyle(
+                            color: Color(0xFFB6FF00),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(width: 16),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('VALID THRU',
-                            style: TextStyle(color: Colors.white54, fontSize: 8, letterSpacing: 2)),
-                        Text(d.validThru,
-                            style: const TextStyle(
-                                color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                        const Text(
+                          'VALID THRU',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 8,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        Text(
+                          d.validThru,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -398,22 +478,32 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFB6FF00).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: const Color(0xFFB6FF00).withValues(alpha: 0.5)),
+                        border: Border.all(
+                          color: const Color(0xFFB6FF00).withValues(alpha: 0.5),
+                        ),
                       ),
-                      child: Text(d.isGuest ? 'GUEST MEMBER' : 'KADAK MEMBER',
-                          style: const TextStyle(
-                              color: Color(0xFFB6FF00),
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.6)),
+                      child: Text(
+                        d.isGuest ? 'GUEST MEMBER' : 'KADAK MEMBER',
+                        style: const TextStyle(
+                          color: Color(0xFFB6FF00),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    const Text('Membership card • Not a payment card',
-                        style: TextStyle(color: Colors.white38, fontSize: 8.5)),
+                    const Text(
+                      'Membership card • Not a payment card',
+                      style: TextStyle(color: Colors.white38, fontSize: 8.5),
+                    ),
                   ],
                 ),
               ],
@@ -452,17 +542,24 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                               color: Colors.white.withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(d.name,
-                                style: const TextStyle(
-                                    color: Colors.black87,
-                                    fontStyle: FontStyle.italic,
-                                    fontWeight: FontWeight.w600)),
+                            child: Text(
+                              d.name,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontStyle: FontStyle.italic,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text('ID ${d.memberId}',
-                            style: const TextStyle(
-                                color: Color(0xFFB6FF00), fontWeight: FontWeight.w900)),
+                        Text(
+                          'ID ${d.memberId}',
+                          style: const TextStyle(
+                            color: Color(0xFFB6FF00),
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -481,7 +578,10 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                     const SizedBox(height: 8),
                     Text(
                       'Member since ${d.issuedLabel} • techkadak • Ye card sirf KadakStore membership ke liye hai.',
-                      style: const TextStyle(color: Colors.white54, fontSize: 10),
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 10,
+                      ),
                     ),
                   ],
                 ),
@@ -501,14 +601,24 @@ class _ChipPainter extends CustomPainter {
       ..color = Colors.black38
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
-    canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), p);
-    canvas.drawLine(Offset(size.width / 2, 0), Offset(size.width / 2, size.height), p);
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      p,
+    );
+    canvas.drawLine(
+      Offset(size.width / 2, 0),
+      Offset(size.width / 2, size.height),
+      p,
+    );
     canvas.drawRect(
-        Rect.fromCenter(
-            center: Offset(size.width / 2, size.height / 2),
-            width: size.width * 0.42,
-            height: size.height * 0.52),
-        p);
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: size.width * 0.42,
+        height: size.height * 0.52,
+      ),
+      p,
+    );
   }
 
   @override
@@ -526,14 +636,17 @@ class _BarcodePainter extends CustomPainter {
     while (x < size.width) {
       final code = seed.codeUnitAt(i % seed.length) + i * 7;
       final w = 1.0 + (code % 4);
-      if (code % 3 != 0) canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), p);
+      if (code % 3 != 0) {
+        canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), p);
+      }
       x += w + 1.6;
       i++;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _BarcodePainter oldDelegate) => oldDelegate.seed != seed;
+  bool shouldRepaint(covariant _BarcodePainter oldDelegate) =>
+      oldDelegate.seed != seed;
 }
 
 /// Full-screen 3D preview: drag to rotate, double-tap / button to flip,
@@ -541,10 +654,12 @@ class _BarcodePainter extends CustomPainter {
 class MemberCardPreviewScreen extends ConsumerStatefulWidget {
   const MemberCardPreviewScreen({super.key});
   @override
-  ConsumerState<MemberCardPreviewScreen> createState() => _MemberCardPreviewScreenState();
+  ConsumerState<MemberCardPreviewScreen> createState() =>
+      _MemberCardPreviewScreenState();
 }
 
-class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScreen> {
+class _MemberCardPreviewScreenState
+    extends ConsumerState<MemberCardPreviewScreen> {
   final _cardKey = GlobalKey<_KadakMemberCard3DState>();
 
   Future<void> _editName(KadakMemberCardData data) async {
@@ -559,10 +674,14 @@ class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScree
           decoration: const InputDecoration(labelText: 'Tumhara naam'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Save')),
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -577,7 +696,7 @@ class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScree
     return Scaffold(
       appBar: AppBar(title: const Text('Mera Kadak Card')),
       body: data == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: KadakLoader(size: 36))
           : Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -585,8 +704,10 @@ class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScree
                   const SizedBox(height: 12),
                   KadakMemberCard3D(key: _cardKey, data: data),
                   const SizedBox(height: 22),
-                  const Text('Card ko drag karke 3D mein ghumao • Double-tap se flip',
-                      textAlign: TextAlign.center),
+                  const Text(
+                    'Card ko drag karke 3D mein ghumao • Double-tap se flip',
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 18),
                   Wrap(
                     spacing: 10,
@@ -605,7 +726,10 @@ class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScree
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: data.memberId));
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Member ID copy ho gayi')));
+                            const SnackBar(
+                              content: Text('Member ID copy ho gayi'),
+                            ),
+                          );
                         },
                         icon: const Icon(Icons.copy_rounded),
                         label: const Text('ID copy'),
@@ -617,7 +741,8 @@ class _MemberCardPreviewScreenState extends ConsumerState<MemberCardPreviewScree
                     leading: const Icon(Icons.badge_rounded),
                     title: Text(data.name),
                     subtitle: Text(
-                        '${data.memberId} • ${data.isGuest ? 'Guest Member' : 'Kadak Member'} • Member since ${data.issuedLabel}'),
+                      '${data.memberId} • ${data.isGuest ? 'Guest Member' : 'Kadak Member'} • Member since ${data.issuedLabel}',
+                    ),
                   ),
                 ],
               ),
@@ -638,22 +763,29 @@ Future<String?> askGuestCardName(BuildContext context) async {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-              'Guest ke roop mein bhi tumhe ek TECH KADAK member card milega. Card par kaunsa naam likhoon?'),
+            'Guest ke roop mein bhi tumhe ek TECH KADAK member card milega. Card par kaunsa naam likhoon?',
+          ),
           const SizedBox(height: 14),
           TextField(
             controller: ctrl,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
-                labelText: 'Tumhara naam', hintText: 'Khali chhoda toh Guest likhega'),
+              labelText: 'Tumhara naam',
+              hintText: 'Khali chhoda toh Guest likhega',
+            ),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, ''), child: const Text('Guest hi rakho')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, ''),
+          child: const Text('Guest hi rakho'),
+        ),
         FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Card banao')),
+          onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+          child: const Text('Card banao'),
+        ),
       ],
     ),
   );

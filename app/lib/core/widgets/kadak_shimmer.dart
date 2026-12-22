@@ -19,13 +19,17 @@ class KadakShimmerBox extends StatefulWidget {
   State<KadakShimmerBox> createState() => _KadakShimmerBoxState();
 }
 
-class _KadakShimmerBoxState extends State<KadakShimmerBox> with SingleTickerProviderStateMixin {
+class _KadakShimmerBoxState extends State<KadakShimmerBox>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1350));
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
   }
 
   @override

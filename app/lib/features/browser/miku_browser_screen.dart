@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/effects/kadak_loader.dart';
 import '../../core/widgets/kadak_image_cache.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -1710,7 +1711,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
     if (!_ready) {
       return Scaffold(
         backgroundColor: tokens.bgBottom,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: KadakLoader(size: 36)),
       );
     }
     final tab = _tab;
@@ -1936,9 +1937,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                             size: 15,
                             color: tab.isPrivate
                                 ? tokens.secondary
-                                : (isHttps
-                                      ? tokens.success
-                                      : tokens.warning),
+                                : (isHttps ? tokens.success : tokens.warning),
                           ),
                         ],
                       );
@@ -3195,7 +3194,9 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                               decoration: BoxDecoration(
                                 color: t.isPrivate
                                     ? Color.alphaBlend(
-                                        tokens.secondary.withValues(alpha: 0.14),
+                                        tokens.secondary.withValues(
+                                          alpha: 0.14,
+                                        ),
                                         tokens.surface,
                                       )
                                     : tokens.surface,

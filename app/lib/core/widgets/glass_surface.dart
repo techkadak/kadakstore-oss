@@ -3,6 +3,8 @@ import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../animations/kadak_motion_tokens.dart';
+import '../effects/fx_widgets.dart';
+import '../effects/particle_field.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/theme_models.dart';
@@ -105,6 +107,12 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
             child: AnimatedContainer(
               duration: tokens.motionDuration(380),
               decoration: BoxDecoration(gradient: tokens.backgroundGradient),
+            ),
+          ),
+          // Snow/Sakura/Stars particle layer (Settings se).
+          Positioned.fill(
+            child: ParticleField(
+              effect: KadakEffectsScope.of(context).particleEffect,
             ),
           ),
           if (tokens.dotMatrix ||
@@ -360,6 +368,18 @@ class KadakSurface extends StatelessWidget {
               : null,
         );
         break;
+    }
+
+    // Card FX style (Settings): accent roshni card par, shadow wahi.
+    final fxConfig = KadakEffectsScope.of(context);
+    if (fxConfig.liquidGlass &&
+        fxConfig.cardFxStyle != CardFxStyle.plain &&
+        tokens.cardAppearance != CardAppearance.brutalist &&
+        !tokens.neoBrutalist) {
+      decoration = cardFxDecoration(
+        context,
+        borderRadius: radius,
+      ).copyWith(boxShadow: decoration.boxShadow);
     }
 
     Widget content = Container(

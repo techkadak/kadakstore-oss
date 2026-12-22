@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/effects/fx_widgets.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -456,51 +457,58 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: KadakNeonBorderCard(
-                    active: _searchFocused || _listening,
+                  child: SiriGlowBorder(
                     borderRadius: 18,
-                    borderWidth: 1.6,
-                    child: TextField(
-                      focusNode: _searchFocus,
-                      controller: _queryCtrl,
-                      onChanged: _onQueryChanged,
-                      onSubmitted: _performLiveSearch,
-                      decoration: InputDecoration(
-                        hintText: _listening
-                            ? 'Listening...'
-                            : 'Search GitHub OSS Android apps...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_queryCtrl.text.isNotEmpty)
+                    trigger: _searchFocused,
+                    child: KadakNeonBorderCard(
+                      active: _searchFocused || _listening,
+                      borderRadius: 18,
+                      borderWidth: 1.6,
+                      child: TextField(
+                        focusNode: _searchFocus,
+                        controller: _queryCtrl,
+                        onChanged: _onQueryChanged,
+                        onSubmitted: _performLiveSearch,
+                        decoration: InputDecoration(
+                          hintText: _listening
+                              ? 'Listening...'
+                              : 'Search GitHub OSS Android apps...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_queryCtrl.text.isNotEmpty)
+                                IconButton(
+                                  onPressed: () {
+                                    _queryCtrl.clear();
+                                    _debounce?.cancel();
+                                    _localDebounce?.cancel();
+                                    _searchGeneration++;
+                                    setState(() {
+                                      _debouncedQuery = '';
+                                      _liveRemoteResults = [];
+                                      _searchingRemote = false;
+                                    });
+                                  },
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
                               IconButton(
-                                onPressed: () {
-                                  _queryCtrl.clear();
-                                  _debounce?.cancel();
-                                  _localDebounce?.cancel();
-                                  _searchGeneration++;
-                                  setState(() {
-                                    _debouncedQuery = '';
-                                    _liveRemoteResults = [];
-                                    _searchingRemote = false;
-                                  });
-                                },
-                                icon: const Icon(Icons.close_rounded, size: 18),
+                                tooltip: 'Voice search',
+                                onPressed: _toggleVoiceSearch,
+                                icon: Icon(
+                                  _listening
+                                      ? Icons.mic_rounded
+                                      : Icons.mic_none_rounded,
+                                  color: _listening
+                                      ? tokens.danger
+                                      : tokens.textSecondary,
+                                ),
                               ),
-                            IconButton(
-                              tooltip: 'Voice search',
-                              onPressed: _toggleVoiceSearch,
-                              icon: Icon(
-                                _listening
-                                    ? Icons.mic_rounded
-                                    : Icons.mic_none_rounded,
-                                color: _listening
-                                    ? tokens.danger
-                                    : tokens.textSecondary,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

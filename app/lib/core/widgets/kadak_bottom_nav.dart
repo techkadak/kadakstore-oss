@@ -3,6 +3,8 @@ import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../effects/liquid_glass.dart';
+import '../effects/nav_lens.dart';
 import '../responsive/kadak_breakpoints.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../responsive/kadak_responsive_tokens.dart';
@@ -131,6 +133,7 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                     compact: compact,
                     current: current,
                     preview: preview,
+                    topRoom: topRoom,
                   ),
                 ),
               ),
@@ -138,26 +141,27 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
           ),
         );
 
+        // Liquid glass: blur 8dp + saturation 1.5 (source number).
         final blurSigma = switch (design) {
-          NavDesign.liquidGlass => KadakPerformance.of(
-            context,
-          ).blurSigmaFor(20),
-          NavDesign.floatingPill => KadakPerformance.of(
-            context,
-          ).blurSigmaFor(16),
-          NavDesign.animeCard => KadakPerformance.of(context).blurSigmaFor(12),
+          NavDesign.liquidGlass ||
+          NavDesign.floatingPill ||
+          NavDesign.animeCard => KadakPerformance.of(context).blurSigmaFor(8),
           _ => 0.0,
         };
         if (blurSigma > 0.5) {
           bar = ClipRRect(
             borderRadius: BorderRadius.circular(_radiusFor(design)),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              filter: ImageFilter.compose(
+                outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                inner: LiquidGlass.saturationFilter(1.5),
+              ),
               child: bar,
             ),
           );
         }
 
+        bar = NavJiggle(trigger: current, child: bar);
         return SafeArea(
           top: false,
           child: Padding(
@@ -299,6 +303,7 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
     required bool compact,
     required int current,
     required int preview,
+    double topRoom = 0,
   }) {
     final slotWidth = _count == 0 ? barWidth : barWidth / _count;
     final showAllLabels = tokens.showNavLabels && _count <= 5;
@@ -356,7 +361,16 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
         case NavDesign.liquidGlass:
         case NavDesign.animeCard:
         case NavDesign.floatingPill:
-          // Liquid droplet / pill jo chune tab ke peeche sarakta hai.
+          // Nav lens: pill phool kar lens banta hai, spring glide
+          // (1000/0.82), speed par 26% stretch — MeeTube andaaz.
+          if (KadakEffectsScope.of(context).navLens) {
+            return NavLensPill(
+              index: indicatorIndex,
+              slotWidth: slotWidth,
+              barHeight: barHeight,
+              topRoom: topRoom,
+            );
+          }
           final dropletWidth = math.min(slotWidth - 8, 84.0);
           return AnimatedPositioned(
             duration: dur,
@@ -365,8 +379,6 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
             width: dropletWidth,
             top: 6,
             bottom: 6,
-            // Phase 7 Liquid Morph: pill naye tab par fluid squash
-            // ke saath sarakta hai.
             child: LiquidMorph(
               trigger: indicatorIndex,
               child: DecoratedBox(
@@ -384,15 +396,6 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                     color: tokens.primary.withValues(alpha: 0.40),
                     width: 1.1,
                   ),
-                  boxShadow: tokens.useGlow
-                      ? [
-                          BoxShadow(
-                            color: tokens.primary.withValues(alpha: 0.15),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
                 ),
               ),
             ),
