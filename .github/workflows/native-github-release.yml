@@ -1,0 +1,177 @@
+name: Native Kadak Store GitHub Release APK
+
+# Ye workflow PURANE repo (techkadak/kadakstore-oss) mein rehta hai,
+# kyunki same authorised signing key ke secrets yahi hain.
+# Native code (techkadak/kadakstore-native) checkout karke signed APK
+# GitHub Release asset ke roop mein publish karta hai, taaki APK seedha
+# GitHub se download ho.
+#
+# Suraksha:
+# - Sirf manual workflow_dispatch par chalta hai. Push par nahi.
+# - Default PRERELEASE hai. Rohit ke phone test se pehle purane Flutter
+#   users ko latest-release in-app update nahi jayega.
+# - Fail-closed: koi bhi signing secret missing ho toh build rukega.
+#   Nayi/debug key se APK kabhi nahi banega.
+# - Build ke baad signing certificate fingerprint verify hota hai:
+#   CN=KadakStore OSS, SHA-256
+#   1edaede299c8e09390799d5d0263a0c631a94bf2521cb7c5bebaea1efe7f58b0
+#   Match na ho toh workflow fail, release nahi banega.
+# - Release notes mein Rohit ki photo nahi hai, naam Kadak Store hai.
+#
+# Secrets (is repo mein pehle se hain, values kahin print nahi hoti):
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+
+on:
+  workflow_dispatch:
+    inputs:
+      native_ref:
+        description: "kadakstore-native ka branch/tag/commit (default: main)"
+        required: false
+        default: "main"
+      release_tag:
+        description: "GitHub release tag"
+        required: false
+        default: "v4.0.0-native.1"
+      prerelease:
+        description: "Prerelease rakho (Rohit test se pehle true)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-github-release
+  cancel-in-progress: false
+
+jobs:
+  native_github_release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout native Kadak Store code
+        uses: actions/checkout@v4
+        with:
+          repository: techkadak/kadakstore-native
+          ref: ${{ inputs.native_ref }}
+          path: native
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Decode signing keystore (fail-closed)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${KEYSTORE_PASSWORD:-}" || -z "${KEY_ALIAS:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "::error::Signing secrets missing (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Refusing to fall back to debug or a different signing key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kadak-upload.jks"
+          echo "KADAK_KEYSTORE=$RUNNER_TEMP/kadak-upload.jks" >> "$GITHUB_ENV"
+          echo "KADAK_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KADAK_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KADAK_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed native release APK
+        working-directory: native
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Verify signing certificate (same authorised key)
+        working-directory: native
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee cert.txt
+          EXPECTED="1edaede299c8e09390799d5d0263a0c631a94bf2521cb7c5bebaea1efe7f58b0"
+          if ! grep -qi "$EXPECTED" cert.txt; then
+            echo "::error::Signing certificate match nahi hua authorised key se. Release roka gaya."
+            exit 1
+          fi
+          echo "Cert verified: same authorised key"
+
+      - name: Prepare release APK + SHA-256 + notes
+        working-directory: native
+        run: |
+          cp app/build/outputs/apk/release/*.apk "KadakStore-v4.0.0-native.1.apk"
+          sha256sum "KadakStore-v4.0.0-native.1.apk" > "KadakStore-v4.0.0-native.1.apk.sha256"
+          ls -lh KadakStore-v4.0.0-native.1.apk*
+          cat > release-notes.md <<'EOF'
+          # 👑 Kadak Store v4.0.0-native.1
+
+          **Kadak Store ab native Android mein aa gaya hai!** 🔥
+          Liquid-glass UI, nav lens spring motion aur snow/sakura/stars particles ke saath poora naya andaaz.
+
+          ## ✨ Is update mein kya hai?
+
+          - 👑 Native Kadak Store — liquid-glass UI, nav lens motion, particles
+          - 📱 Poora app catalog live, search, categories, real official icons
+          - 📖 Simple Hinglish guide + har app ki sach limit, koi jhootha rating nahi
+          - ⬇ Download manager asal progress ke saath, Install button, cancel/retry
+          - 🎨 9 colour themes, accent rang, fonts, headline + nav designs
+          - 🌐 Kadak Browser — tabs, private tab, curated adblock, bookmarks/history
+          - 🧹 Cleaner asal storage jaankari ke saath
+          - ☰ Side drawer, 🔔 notifications, 🎬 K Morph intro animation
+          - 👑 Member Card + streak, Character Center, favourites, Baad Mein list
+          - 👋 Welcome screen, Instagram/YouTube follow pop-up, backup/restore
+          - 🔄 In-app update check stylish Hinglish pop-up ke saath
+
+          ## 📥 Download
+
+          Neeche **KadakStore-v4.0.0-native.1.apk** download karo.
+          Ye APK purane Kadak Store ki **usi authorised signing key** se signed hai,
+          isliye phone mein seedha update ho jayega — app delete karne ki tension nahi.
+
+          ## ℹ Sach baat
+
+          - Ye native version ka pehla release hai, test karke gadbad dikhe toh batao
+          - Google login asal OAuth setup ke baad aayega — nakli login nahi hai
+          - Kadak Tube baad ke update mein aayega
+
+          **Banaya hai Rohit Saini ne — Founder, Tech Kadak.** 💚
+          Roz free apps, simple Hinglish mein — yahi hai Tech Kadak.
+          EOF
+
+      - name: Publish GitHub Release with APK
+        working-directory: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          TITLE="Kadak Store v4.0.0-native.1"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              KadakStore-v4.0.0-native.1.apk \
+              KadakStore-v4.0.0-native.1.apk.sha256 \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --prerelease="$PRERELEASE"
+          else
+            PRERELEASE_FLAG=""
+            if [[ "$PRERELEASE" == "true" ]]; then
+              PRERELEASE_FLAG="--prerelease"
+            fi
+            gh release create "$RELEASE_TAG" \
+              KadakStore-v4.0.0-native.1.apk \
+              KadakStore-v4.0.0-native.1.apk.sha256 \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              $PRERELEASE_FLAG
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json url,tagName,name,isPrerelease,assets \
+            --jq '{url, tagName, name, isPrerelease, assets: [.assets[] | {name, size, url}]}'
