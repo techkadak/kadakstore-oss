@@ -22,7 +22,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/generate_daily_radar.mjs
-          cp catalog/daily-radar.json app/assets/daily-radar.json
+          python3 scripts/trim_bundled_daily_radar.py
       - name: Commit and push updated daily radar snapshot
         run: |
           git config user.name "kadakstore-bot"
