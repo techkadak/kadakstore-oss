@@ -68,7 +68,7 @@ class _KadakShimmerBoxState extends State<KadakShimmerBox> with SingleTickerProv
               end: Alignment(0.2 + v * 2.4, 0.2),
               colors: [
                 tokens.surfaceAlt.withValues(alpha: 0.45),
-                tokens.primary.withValues(alpha: 0.14),
+                tokens.textSecondary.withValues(alpha: 0.16),
                 tokens.surfaceAlt.withValues(alpha: 0.45),
               ],
             ),

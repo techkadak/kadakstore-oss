@@ -69,7 +69,7 @@ class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer> with 
               style: widget.style,
               primary: tokens.primary,
               secondary: tokens.secondary,
-              accent: tokens.accent,
+              accent: tokens.secondary,
               surfaceAlt: tokens.surfaceAlt,
               border: tokens.border,
               textPrimary: tokens.textPrimary,
@@ -285,7 +285,7 @@ class _DownloadAnimPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment(shift - 0.6, -1),
           end: Alignment(shift + 0.6, 1),
-          colors: [primary, accent, secondary],
+          colors: [primary, secondary],
         ).createShader(Offset.zero & size),
     );
     canvas.restore();

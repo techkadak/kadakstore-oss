@@ -232,10 +232,10 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
           colors: [Color(0xFF101408), Color(0xFF1D2B05), Color(0xFF050505), Color(0xFF16240A)],
           stops: [0, 0.35, 0.7, 1],
         ),
-        border: Border.all(color: const Color(0xFFA8FF00).withValues(alpha: 0.55), width: 1.2),
+        border: Border.all(color: const Color(0xFFB6FF00).withValues(alpha: 0.40), width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFA8FF00).withValues(alpha: 0.25),
+            color: const Color(0xFFB6FF00).withValues(alpha: 0.15),
             blurRadius: 28,
             offset: Offset(-_rotY * 14, 14),
           ),
@@ -255,7 +255,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
               end: Alignment(-0.5 + shift * 3, 1),
               colors: [
                 Colors.transparent,
-                Colors.white.withValues(alpha: 0.16),
+                Colors.white.withValues(alpha: 0.08),
                 Colors.transparent,
               ],
               stops: const [0.35, 0.5, 0.65],
@@ -276,7 +276,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
             right: -30,
             top: -30,
             child: Icon(Icons.bolt_rounded,
-                size: 170, color: const Color(0xFFA8FF00).withValues(alpha: 0.10)),
+                size: 170, color: const Color(0xFFB6FF00).withValues(alpha: 0.10)),
           ),
           _shine(),
           Padding(
@@ -289,7 +289,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFA8FF00),
+                        color: const Color(0xFFB6FF00),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.bolt_rounded, color: Colors.black, size: 18),
@@ -306,7 +306,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                                 letterSpacing: 1.6)),
                         Text('MEMBER CARD',
                             style: TextStyle(
-                                color: Color(0xFFA8FF00),
+                                color: Color(0xFFB6FF00),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 10,
                                 letterSpacing: 3)),
@@ -330,7 +330,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                   ),
                   child: CustomPaint(painter: _ChipPainter()),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -345,7 +345,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -376,7 +376,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                             style: TextStyle(color: Colors.white54, fontSize: 8, letterSpacing: 2)),
                         Text(d.memberId,
                             style: const TextStyle(
-                                color: Color(0xFFA8FF00),
+                                color: Color(0xFFB6FF00),
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13)),
                       ],
@@ -400,13 +400,13 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFA8FF00).withValues(alpha: 0.16),
+                        color: const Color(0xFFB6FF00).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: const Color(0xFFA8FF00).withValues(alpha: 0.5)),
+                        border: Border.all(color: const Color(0xFFB6FF00).withValues(alpha: 0.5)),
                       ),
                       child: Text(d.isGuest ? 'GUEST MEMBER' : 'KADAK MEMBER',
                           style: const TextStyle(
-                              color: Color(0xFFA8FF00),
+                              color: Color(0xFFB6FF00),
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.6)),
@@ -462,7 +462,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
                         const SizedBox(width: 10),
                         Text('ID ${d.memberId}',
                             style: const TextStyle(
-                                color: Color(0xFFA8FF00), fontWeight: FontWeight.w900)),
+                                color: Color(0xFFB6FF00), fontWeight: FontWeight.w900)),
                       ],
                     ),
                     const SizedBox(height: 16),

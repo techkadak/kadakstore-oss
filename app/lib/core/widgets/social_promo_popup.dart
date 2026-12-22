@@ -329,7 +329,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
 
             final backdropAlpha =
                 (enterOpacity * (1.0 - exitT)).clamp(0.0, 1.0);
-            const limeGlow = Color(0xFF99FF00);
+            const limeGlow = Color(0xFFB6FF00);
             final blendAccent = Color.lerp(
                   _banners[0].accentGlow,
                   _banners[1].accentGlow,
@@ -380,12 +380,12 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
                                       color: const Color(0xFF121814).withValues(alpha: 0.88),
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
-                                        color: limeGlow.withValues(alpha: 0.45),
+                                        color: limeGlow.withValues(alpha: 0.30),
                                         width: 1.1,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: blendAccent.withValues(alpha: 0.25),
+                                          color: blendAccent.withValues(alpha: 0.15),
                                           blurRadius: 14,
                                         ),
                                       ],
@@ -414,7 +414,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
                                     color: const Color(0xFF141B16).withValues(alpha: 0.92),
                                     shape: CircleBorder(
                                       side: BorderSide(
-                                        color: limeGlow.withValues(alpha: 0.55),
+                                        color: limeGlow.withValues(alpha: 0.30),
                                         width: 1.2,
                                       ),
                                     ),
@@ -455,14 +455,14 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
                                     boxShadow: [
                                       BoxShadow(
                                         color: limeGlow.withValues(
-                                          alpha: 0.34 * backdropAlpha,
+                                          alpha: 0.18 * backdropAlpha,
                                         ),
                                         blurRadius: 48,
                                         spreadRadius: 4,
                                       ),
                                       BoxShadow(
                                         color: blendAccent.withValues(
-                                          alpha: 0.28 * backdropAlpha,
+                                          alpha: 0.14 * backdropAlpha,
                                         ),
                                         blurRadius: 62,
                                         spreadRadius: -4,
@@ -567,7 +567,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
                                 borderRadius: BorderRadius.circular(999),
                                 gradient: RadialGradient(
                                   colors: [
-                                    limeGlow.withValues(alpha: 0.34 * backdropAlpha),
+                                    limeGlow.withValues(alpha: 0.18 * backdropAlpha),
                                     Colors.black.withValues(alpha: 0.55 * backdropAlpha),
                                     Colors.transparent,
                                   ],
@@ -600,7 +600,7 @@ class _SocialPromoPopupDialogState extends State<SocialPromoPopupDialog>
                                         boxShadow: active
                                             ? [
                                                 BoxShadow(
-                                                  color: limeGlow.withValues(alpha: 0.6),
+                                                  color: limeGlow.withValues(alpha: 0.3),
                                                   blurRadius: 8,
                                                 ),
                                               ]

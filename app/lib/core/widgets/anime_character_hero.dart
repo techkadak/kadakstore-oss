@@ -130,18 +130,13 @@ class _AnimeCharacterHeroState extends State<AnimeCharacterHero>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [ringA, variant.primary, ringB],
+          colors: [ringA, ringB],
         ),
         boxShadow: [
           BoxShadow(
-            color: variant.primary.withValues(alpha: 0.45),
-            blurRadius: 28,
-            spreadRadius: 2,
-          ),
-          BoxShadow(
-            color: ringB.withValues(alpha: 0.25),
-            blurRadius: 44,
-            spreadRadius: 6,
+            color: variant.primary.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -277,9 +272,9 @@ class CharacterFallbackAvatar extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF050505),
-            variant.secondary.withValues(alpha: 0.55),
-            const Color(0xFF050505),
+            context.tokens.bgBottom,
+            variant.secondary.withValues(alpha: 0.35),
+            context.tokens.bgBottom,
           ],
         ),
       ),
@@ -291,11 +286,11 @@ class CharacterFallbackAvatar extends StatelessWidget {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: variant.primary, width: 2.5),
+                border: Border.all(color: variant.primary, width: 1.8),
                 boxShadow: [
                   BoxShadow(
-                    color: variant.primary.withValues(alpha: 0.5),
-                    blurRadius: 24,
+                    color: variant.primary.withValues(alpha: 0.25),
+                    blurRadius: 14,
                   ),
                 ],
               ),

@@ -195,22 +195,16 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            tokens.primary.withValues(alpha: 0.28),
-            tokens.surface,
-            tokens.secondary.withValues(alpha: 0.22),
-          ],
+          colors: [tokens.surfaceAlt, tokens.surface],
         ),
-        border: Border.all(color: tokens.primary.withValues(alpha: 0.45)),
-        boxShadow: tokens.useGlow
-            ? [
-                BoxShadow(
-                  color: tokens.primary.withValues(alpha: 0.25),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
+        border: Border.all(color: tokens.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -219,15 +213,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             height: 56,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
-                colors: [tokens.primary, tokens.secondary],
-              ),
+              color: tokens.primary,
               boxShadow: tokens.useGlow
                   ? [
                       BoxShadow(
-                        color: tokens.primary.withValues(alpha: 0.5),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        color: tokens.primary.withValues(alpha: 0.22),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
                       ),
                     ]
                   : null,
@@ -284,7 +276,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 SnackBar(content: Text('Download Animation: ${next.label}')),
               );
             },
-            icon: Icon(Icons.animation_rounded, color: tokens.primary),
+            icon: Icon(Icons.animation_rounded, color: tokens.textSecondary),
           ),
           IconButton(
             tooltip: 'Refresh installed, vault aur storage',
@@ -375,7 +367,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.sort_rounded, size: 18, color: tokens.primary),
+                  Icon(Icons.sort_rounded, size: 18, color: tokens.textSecondary),
                   const SizedBox(width: 6),
                   Text(
                     _sort.label,
@@ -438,15 +430,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               label: Text(filter.label),
               selected: _filter == filter,
               onSelected: (_) => setState(() => _filter = filter),
-              selectedColor: tokens.primary.withValues(alpha: 0.25),
+              selectedColor: tokens.primary.withValues(alpha: 0.16),
               side: BorderSide(
-                color: _filter == filter ? tokens.primary : tokens.border,
+                color: _filter == filter
+                    ? tokens.primary.withValues(alpha: 0.55)
+                    : tokens.border,
               ),
               labelStyle: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: _filter == filter
-                    ? tokens.primary
+                    ? tokens.textPrimary
                     : tokens.textSecondary,
               ),
             ),
@@ -467,7 +461,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: KadakSurface(
         padding: const EdgeInsets.all(14),
-        borderColor: tokens.primary.withValues(alpha: 0.5),
         onTap: () => context.go('/cleaner'),
         child: Row(
           children: [
@@ -476,13 +469,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               height: 46,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                gradient: LinearGradient(
-                  colors: [tokens.primary, tokens.secondary],
-                ),
+                color: tokens.surfaceAlt,
+                border: Border.all(color: tokens.border),
               ),
               child: Icon(
                 Icons.storage_rounded,
-                color: tokens.bgBottom,
+                color: tokens.secondary,
                 size: 24,
               ),
             ),
@@ -744,7 +736,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           children: [
             KadakSurface(
               padding: const EdgeInsets.all(12),
-              borderColor: tokens.primary,
+              borderColor: tokens.primary.withValues(alpha: 0.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -871,7 +863,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
       child: Row(
         children: [
-          Icon(Icons.history_rounded, size: 19, color: tokens.primary),
+          Icon(Icons.history_rounded, size: 19, color: tokens.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1269,7 +1261,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               tooltip: 'Wi-Fi P2P APK Beam',
               onPressed: () =>
                   showLanShareApkSheet(context, task.localPath!, task.appName),
-              icon: Icon(Icons.wifi_tethering_rounded, color: tokens.primary),
+              icon: Icon(Icons.wifi_tethering_rounded, color: tokens.textSecondary),
             ),
           IconButton(
             tooltip: 'APK delete karo',
@@ -1430,7 +1422,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               children: [
                 Icon(
                   Icons.history_toggle_off_rounded,
-                  color: tokens.primary,
+                  color: tokens.textSecondary,
                   size: 28,
                 ),
                 const SizedBox(width: 12),
@@ -1466,7 +1458,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Icon(Icons.inventory_2_outlined, color: tokens.primary, size: 30),
+          Icon(Icons.inventory_2_outlined, color: tokens.textSecondary, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1490,7 +1482,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           IconButton(
             tooltip: 'Wi-Fi P2P Beam',
             onPressed: () => showLanShareApkSheet(context, path, appId),
-            icon: Icon(Icons.wifi_tethering_rounded, color: tokens.primary),
+            icon: Icon(Icons.wifi_tethering_rounded, color: tokens.textSecondary),
           ),
           IconButton(
             tooltip: 'Backup delete karo',
@@ -1535,15 +1527,12 @@ class _TabPill extends StatelessWidget {
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        gradient: selected
-            ? LinearGradient(colors: [tokens.primary, tokens.secondary])
-            : null,
-        color: selected ? null : tokens.surface,
+        color: selected ? tokens.primary : tokens.surface,
         border: Border.all(color: selected ? tokens.primary : tokens.border),
         boxShadow: selected && tokens.useGlow
             ? [
                 BoxShadow(
-                  color: tokens.primary.withValues(alpha: 0.45),
+                  color: tokens.primary.withValues(alpha: 0.20),
                   blurRadius: 14,
                   offset: const Offset(0, 5),
                 ),
@@ -1563,7 +1552,7 @@ class _TabPill extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: selected ? tokens.bgBottom : tokens.primary,
+                  color: selected ? tokens.bgBottom : tokens.textSecondary,
                 ),
                 const SizedBox(width: 7),
                 Text(

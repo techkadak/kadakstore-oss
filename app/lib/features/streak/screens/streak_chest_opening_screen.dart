@@ -289,7 +289,7 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
                           decoration: BoxDecoration(
                             color: const Color(0xFF4ADE80),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white, width: 3),
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
                           child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 42),
                         ),
@@ -356,12 +356,12 @@ class _StreakChestOpeningScreenState extends ConsumerState<StreakChestOpeningScr
                 colors: [card.cardColor, card.cardColor.withValues(alpha: 0.75)],
               ),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.65), width: 3),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
               boxShadow: [
                 BoxShadow(
-                  color: card.cardColor.withValues(alpha: 0.48),
-                  blurRadius: 34,
-                  spreadRadius: 4,
+                  color: card.cardColor.withValues(alpha: 0.30),
+                  blurRadius: 28,
+                  spreadRadius: 2,
                 ),
               ],
             ),

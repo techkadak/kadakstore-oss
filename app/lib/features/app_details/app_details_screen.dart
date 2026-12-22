@@ -286,7 +286,6 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     return // Hero Summary Card
     KadakSurface(
       padding: const EdgeInsets.all(18),
-      borderColor: tokens.primary.withValues(alpha: 0.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -320,7 +319,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: tokens.primary),
+                                ?.copyWith(color: tokens.secondary),
                           ),
                         ),
                       ],
@@ -362,44 +361,44 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 _StatBadge(
                   icon: Icons.call_split_rounded,
                   label: '${formatCompactCount(app.forks)} Forks',
-                  color: tokens.secondary,
+                  color: tokens.textSecondary,
                 ),
               if (app.categoryLabel != null)
                 _StatBadge(
                   icon: Icons.category_outlined,
                   label: app.categoryLabel!,
-                  color: tokens.secondary,
+                  color: tokens.textSecondary,
                 ),
               if (app.releaseDate != null)
                 _StatBadge(
                   icon: Icons.calendar_month_outlined,
                   label:
                       '${app.releaseDate!.day}/${app.releaseDate!.month}/${app.releaseDate!.year}',
-                  color: tokens.accent,
+                  color: tokens.textSecondary,
                 ),
               if (app.license != null)
                 _StatBadge(
                   icon: Icons.gavel_rounded,
                   label: app.license!,
-                  color: tokens.primary,
+                  color: tokens.textSecondary,
                 ),
               if (app.apkSizeBytes > 0)
                 _StatBadge(
                   icon: Icons.sd_storage_rounded,
                   label: formatBytes(app.apkSizeBytes),
-                  color: tokens.accent,
+                  color: tokens.textSecondary,
                 ),
               if (app.minSdk != null)
                 _StatBadge(
                   icon: Icons.android_rounded,
                   label: 'API ${app.minSdk}+',
-                  color: tokens.success,
+                  color: tokens.textSecondary,
                 ),
               if (app.latestVersion != null)
                 _StatBadge(
                   icon: Icons.sell_outlined,
                   label: 'v${app.latestVersion}',
-                  color: tokens.primary,
+                  color: tokens.textSecondary,
                 ),
               if (app.fullName.isNotEmpty)
                 Builder(
@@ -407,7 +406,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     final health = evaluateRepoHealth(app);
                     final hColor = health.level == 2
                         ? tokens.success
-                        : (health.level == 1 ? tokens.primary : tokens.warning);
+                        : (health.level == 1 ? tokens.secondary : tokens.warning);
                     return _StatBadge(
                       icon: Icons.monitor_heart_outlined,
                       label: '${health.label} • ${health.detail}',
@@ -562,7 +561,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 avatar: Icon(
                   Icons.info_outline_rounded,
                   size: 16,
-                  color: tokens.primary,
+                  color: tokens.textSecondary,
                 ),
                 label: const Text('About & Credits'),
                 onPressed: () => Navigator.of(context).push(
@@ -592,7 +591,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   avatar: Icon(
                     Icons.language_rounded,
                     size: 16,
-                    color: tokens.primary,
+                    color: tokens.textSecondary,
                   ),
                   label: const Text('Official Website'),
                   onPressed: () => launchUrl(
@@ -605,7 +604,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     avatar: Icon(
                       Icons.favorite_outline_rounded,
                       size: 16,
-                      color: tokens.accent,
+                      color: tokens.secondary,
                     ),
                     label: const Text('Sponsor Dev'),
                     onPressed: () => launchUrl(
@@ -915,7 +914,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                     height: 22,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: tokens.primary.withValues(
+                                      color: tokens.secondary.withValues(
                                         alpha: 0.16,
                                       ),
                                       shape: BoxShape.circle,
@@ -925,7 +924,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w800,
-                                        color: tokens.primary,
+                                        color: tokens.secondary,
                                       ),
                                     ),
                                   ),
@@ -1052,7 +1051,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                   style: Theme.of(context).textTheme.labelLarge
                                       ?.copyWith(
                                         fontWeight: FontWeight.w800,
-                                        color: tokens.primary,
+                                        color: tokens.textPrimary,
                                       ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1224,7 +1223,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                                             (b) => ListTile(
                                               leading: Icon(
                                                 Icons.history_rounded,
-                                                color: tokens.primary,
+                                                color: tokens.textSecondary,
                                               ),
                                               title: Text(
                                                 '${app.name} v${b['version']}',

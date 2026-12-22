@@ -84,7 +84,7 @@ class _StreakProfileScreenState extends ConsumerState<StreakProfileScreen> {
                           ),
                           Text(
                             '${p.currentTitle} • Level ${p.currentLevel} (${XpLevelSystem.rankLabelForLevel(p.currentLevel)})',
-                            style: TextStyle(color: tokens.primary, fontWeight: FontWeight.w800, fontSize: 12.5),
+                            style: TextStyle(color: tokens.secondary, fontWeight: FontWeight.w800, fontSize: 12.5),
                           ),
                           const SizedBox(height: 4),
                           Row(
@@ -150,8 +150,8 @@ class _StreakProfileScreenState extends ConsumerState<StreakProfileScreen> {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: tokens.primary.withValues(alpha: 0.16),
-                        child: Text('#${i + 1}', style: TextStyle(color: tokens.primary, fontWeight: FontWeight.w900)),
+                        backgroundColor: tokens.secondary.withValues(alpha: 0.16),
+                        child: Text('#${i + 1}', style: TextStyle(color: tokens.secondary, fontWeight: FontWeight.w900)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -281,7 +281,7 @@ class _StreakSettingsScreenState extends ConsumerState<StreakSettingsScreen> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
                             color: selected ? v.midColor.withValues(alpha: 0.16) : null,
-                            border: Border.all(color: selected ? v.midColor : Colors.grey.withValues(alpha: 0.3), width: selected ? 2 : 1),
+                            border: Border.all(color: selected ? v.midColor : context.tokens.border, width: selected ? 2 : 1),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,

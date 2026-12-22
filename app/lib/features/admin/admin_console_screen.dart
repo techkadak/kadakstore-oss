@@ -126,7 +126,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: KadakSurface(
                 padding: const EdgeInsets.all(12),
-                borderColor: tokens.primary,
+                borderColor: tokens.primary.withValues(alpha: 0.5),
                 child: Text(_statusMsg!),
               ),
             ),

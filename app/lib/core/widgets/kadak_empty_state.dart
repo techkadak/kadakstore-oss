@@ -84,7 +84,6 @@ class KadakEmptyState extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 440),
           child: KadakSurface(
             padding: EdgeInsets.all(compact ? 18 : 26),
-            borderColor: accent.withValues(alpha: 0.45),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -93,27 +92,11 @@ class KadakEmptyState extends StatelessWidget {
                   height: ringSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        accent.withValues(alpha: 0.28),
-                        tokens.secondary.withValues(alpha: 0.20),
-                      ],
-                    ),
+                    color: tokens.surfaceAlt,
                     border: Border.all(
-                      color: accent.withValues(alpha: 0.65),
-                      width: 1.6,
+                      color: accent.withValues(alpha: 0.35),
+                      width: 1.2,
                     ),
-                    boxShadow: tokens.useGlow
-                        ? [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.40),
-                              blurRadius: 22,
-                              offset: const Offset(0, 8),
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Icon(_icon, size: iconSize, color: accent),
                 ),
@@ -139,14 +122,12 @@ class KadakEmptyState extends StatelessWidget {
                   SizedBox(height: compact ? 14 : 18),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [tokens.primary, tokens.secondary],
-                      ),
+                      color: tokens.primary,
                       borderRadius: BorderRadius.circular(999),
                       boxShadow: tokens.useGlow
                           ? [
                               BoxShadow(
-                                color: tokens.primary.withValues(alpha: 0.45),
+                                color: tokens.primary.withValues(alpha: 0.22),
                                 blurRadius: 16,
                                 offset: const Offset(0, 6),
                               ),
@@ -165,8 +146,8 @@ class KadakEmptyState extends StatelessWidget {
                           ),
                           child: Text(
                             copy.actionLabel!,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: tokens.bgTop,
                               fontWeight: FontWeight.w900,
                               fontSize: 14.5,
                             ),

@@ -85,15 +85,15 @@ class _CleanerDashboardScreenState
                           boxShadow: [
                             BoxShadow(
                               color: context.cleanerPalette.cyan.withValues(
-                                alpha: 0.35,
+                                alpha: 0.18,
                               ),
                               blurRadius: 12,
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.cleaning_services_rounded,
-                          color: Colors.white,
+                          color: context.tokens.bgTop,
                           size: 20,
                         ),
                       ),
@@ -661,18 +661,10 @@ class _ModuleCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [color, color.withValues(alpha: 0.65)],
-                  ),
+                  color: color.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.32),
-                      blurRadius: 10,
-                    ),
-                  ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 22),
+                child: Icon(icon, color: color, size: 22),
               ),
               Icon(
                 Icons.arrow_forward_ios_rounded,

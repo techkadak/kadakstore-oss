@@ -497,7 +497,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                     : Icons.mic_none_rounded,
                                 color: _listening
                                     ? tokens.danger
-                                    : tokens.primary,
+                                    : tokens.textSecondary,
                               ),
                             ),
                           ],
@@ -549,7 +549,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
               child: KadakSurface(
                 padding: const EdgeInsets.all(10),
-                borderColor: tokens.primary,
+                borderColor: tokens.secondary.withValues(alpha: 0.45),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -558,7 +558,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: tokens.primary,
+                        color: tokens.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -648,7 +648,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         avatar: Icon(
                           Icons.auto_awesome_rounded,
                           size: 14,
-                          color: tokens.primary,
+                          color: tokens.secondary,
                         ),
                         label: Text(need),
                         onPressed: () {

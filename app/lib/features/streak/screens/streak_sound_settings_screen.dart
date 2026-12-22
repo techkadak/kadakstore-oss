@@ -74,7 +74,9 @@ class _StreakSoundSettingsScreenState extends ConsumerState<StreakSoundSettingsS
                     contentPadding: EdgeInsets.zero,
                     secondary: Icon(
                       s.masterEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                      color: tokens.primary,
+                      color: s.masterEnabled
+                          ? tokens.primary
+                          : tokens.textSecondary,
                     ),
                     title: const Text('Master Sound', style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text('Default band hai — ON karne par hi saari awaaz bajegi (preview tap par sun sakte ho)'),
@@ -274,13 +276,13 @@ class _StreakSoundSettingsScreenState extends ConsumerState<StreakSoundSettingsS
                     dense: true,
                     leading: CircleAvatar(
                       radius: 16,
-                      backgroundColor: tokens.primary.withValues(alpha: 0.14),
+                      backgroundColor: tokens.surfaceAlt,
                       child: Icon(
                         sound.isBgm
                             ? (_playingBgm == sound ? Icons.stop_rounded : Icons.music_note_rounded)
                             : Icons.play_arrow_rounded,
                         size: 18,
-                        color: tokens.primary,
+                        color: tokens.textSecondary,
                       ),
                     ),
                     title: Text(sound.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
@@ -289,7 +291,7 @@ class _StreakSoundSettingsScreenState extends ConsumerState<StreakSoundSettingsS
                       sound.isBgm
                           ? (_playingBgm == sound ? 'Stop' : 'Loop')
                           : 'Preview',
-                      style: TextStyle(color: tokens.primary, fontWeight: FontWeight.w800, fontSize: 12),
+                      style: TextStyle(color: tokens.secondary, fontWeight: FontWeight.w800, fontSize: 12),
                     ),
                     onTap: () async {
                       if (sound.isBgm) {

@@ -67,14 +67,14 @@ class AppIconAvatar extends StatelessWidget {
                   tokens.primary.withValues(alpha: 0.24),
                   tokens.secondary.withValues(alpha: 0.28),
                 ]
-              : [
-                  tokens.primary.withValues(
-                    alpha: tokens.neoBrutalist ? 0.85 : 0.25,
-                  ),
-                  tokens.secondary.withValues(
-                    alpha: tokens.neoBrutalist ? 0.25 : 0.22,
-                  ),
-                ],
+              : tokens.neoBrutalist
+              ? [
+                  tokens.primary.withValues(alpha: 0.85),
+                  tokens.secondary.withValues(alpha: 0.25),
+                ]
+              // Default: asal icon ke peeche neutral surface, rang wala
+              // gradient har icon par nahi.
+              : [tokens.surfaceAlt, tokens.surface],
         ),
         shadows: tokens.neoBrutalist
             ? [
@@ -154,7 +154,7 @@ class AppIconAvatar extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: size * (showEmoji ? 0.5 : 0.4),
-            color: tokens.primary,
+            color: tokens.textPrimary,
           ),
         ),
       ),

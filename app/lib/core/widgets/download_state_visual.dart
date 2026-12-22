@@ -122,16 +122,16 @@ class _KadakDownloadStateVisualState extends State<KadakDownloadStateVisual>
         tokens.secondary,
       ),
       DownloadStatus.installing => (
-        tokens.accent,
+        tokens.secondary,
         Icons.install_mobile_rounded,
-        tokens.accent,
+        tokens.secondary,
       ),
       DownloadStatus.queued => (
-        tokens.primary,
+        tokens.textSecondary,
         widget.waitingForWifi
             ? Icons.wifi_off_rounded
             : Icons.hourglass_top_rounded,
-        tokens.primary,
+        tokens.textSecondary,
       ),
       DownloadStatus.downloading => (
         tokens.primary,

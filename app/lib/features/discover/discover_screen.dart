@@ -178,20 +178,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             height: 44,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(13),
-                              border: Border.all(
-                                color: tokens.primary.withValues(alpha: 0.6),
-                                width: 1.3,
-                              ),
-                              boxShadow: tokens.useGlow
-                                  ? [
-                                      BoxShadow(
-                                        color: tokens.primary.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                        blurRadius: 14,
-                                      ),
-                                    ]
-                                  : null,
+                              border: Border.all(color: tokens.border),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: Image.asset(
@@ -247,17 +234,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: tokens.primary.withValues(alpha: 0.7),
-                                width: 2,
+                                color: tokens.border,
+                                width: 1.5,
                               ),
                             ),
                             child: KadakAvatar(
                               radius: 21,
                               avatarUrl: authUser?.avatarUrl,
-                              backgroundColor: tokens.primary.withValues(
-                                alpha: 0.2,
+                              backgroundColor: tokens.secondary.withValues(
+                                alpha: 0.18,
                               ),
-                              iconColor: tokens.primary,
+                              iconColor: tokens.secondary,
                             ),
                           ),
                         ),
@@ -347,14 +334,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             vertical: 13,
                           ),
                           borderRadius: 999,
-                          borderColor: tokens.primary.withValues(alpha: 0.55),
                           onTap: () => context.go('/search'),
                           child: Row(
                             children: [
                               Icon(
                                 Icons.search_rounded,
                                 size: 21,
-                                color: tokens.primary,
+                                color: tokens.textSecondary,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -456,7 +442,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: KadakSurface(
                     padding: const EdgeInsets.all(14),
-                    borderColor: tokens.primary,
+                    borderColor: tokens.primary.withValues(alpha: 0.5),
                     onTap: () => context.push('/self-update'),
                     child: Row(
                       children: [
@@ -485,7 +471,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         Icon(
                           Icons.arrow_forward_ios_rounded,
                           size: 16,
-                          color: tokens.primary,
+                          color: tokens.textSecondary,
                         ),
                       ],
                     ),
@@ -499,13 +485,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                   child: KadakSurface(
                     padding: const EdgeInsets.all(14),
-                    borderColor: tokens.accent,
+                    borderColor: tokens.secondary.withValues(alpha: 0.5),
                     onTap: () => context.go('/downloads'),
                     child: Row(
                       children: [
                         Icon(
                           Icons.new_releases_rounded,
-                          color: tokens.accent,
+                          color: tokens.secondary,
                           size: 26,
                         ),
                         const SizedBox(width: 12),
@@ -698,7 +684,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 avatar: Icon(
                                   Icons.bolt_rounded,
                                   size: 14,
-                                  color: tokens.accent,
+                                  color: tokens.secondary,
                                 ),
                                 label: const Text('Pulse'),
                                 visualDensity: VisualDensity.compact,
@@ -709,7 +695,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 avatar: Icon(
                                   Icons.casino_outlined,
                                   size: 14,
-                                  color: tokens.secondary,
+                                  color: tokens.textSecondary,
                                 ),
                                 label: const Text('Surprise'),
                                 visualDensity: VisualDensity.compact,
@@ -726,7 +712,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 avatar: Icon(
                                   Icons.track_changes_rounded,
                                   size: 14,
-                                  color: tokens.primary,
+                                  color: tokens.textSecondary,
                                 ),
                                 label: const Text('Track'),
                                 visualDensity: VisualDensity.compact,
@@ -758,7 +744,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       gradient: LinearGradient(
-                                        colors: [tokens.primary, tokens.accent],
+                                        colors: [tokens.secondary, tokens.primary],
                                       ),
                                     ),
                                     child: Container(
@@ -823,7 +809,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: tokens.primary.withValues(alpha: 0.14),
+                                  color: tokens.surfaceAlt,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -840,9 +826,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: tokens.neoBrutalist
-                                        ? tokens.textPrimary
-                                        : tokens.primary,
+                                    color: tokens.textSecondary,
                                   ),
                                 ),
                               ),
@@ -875,7 +859,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               child: Icon(
                                 Icons.view_carousel_rounded,
                                 size: 20,
-                                color: tokens.primary,
+                                color: tokens.textSecondary,
                               ),
                             ),
                         ],
@@ -927,8 +911,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                           fontSize: 52,
                                           height: 0.9,
                                           fontWeight: FontWeight.w900,
-                                          color: tokens.primary.withValues(
-                                            alpha: 0.14,
+                                          color: tokens.textSecondary.withValues(
+                                            alpha: 0.16,
                                           ),
                                         ),
                                       ),
@@ -1008,9 +992,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                                 .textTheme
                                                 .labelMedium
                                                 ?.copyWith(
-                                                  color: tokens.neoBrutalist
-                                                      ? tokens.textPrimary
-                                                      : tokens.primary,
+                                                  color: tokens.warning,
                                                   fontWeight: FontWeight.w700,
                                                 ),
                                           ),
@@ -1661,7 +1643,7 @@ class _HomeIconButton extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: tokens.accent,
+                      color: tokens.primary,
                       shape: BoxShape.circle,
                       border: Border.all(color: tokens.surface, width: 1.4),
                     ),
@@ -1670,7 +1652,7 @@ class _HomeIconButton extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
-                        color: tokens.accent.computeLuminance() > 0.55
+                        color: tokens.primary.computeLuminance() > 0.55
                             ? Colors.black
                             : Colors.white,
                         height: 1,
@@ -1720,24 +1702,19 @@ class _QuickTile extends StatelessWidget {
                   tokens.surface.withValues(alpha: 0.9),
                 ],
               ),
-              border: Border.all(
-                color: tokens.primary.withValues(alpha: 0.45),
-                width: 1.2,
-              ),
-              boxShadow: tokens.useGlow
-                  ? [
-                      BoxShadow(
-                        color: tokens.primary.withValues(alpha: 0.16),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ]
-                  : null,
+              border: Border.all(color: tokens.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: tokens.primary, size: 27),
+                Icon(icon, color: tokens.textPrimary, size: 27),
                 const SizedBox(height: 7),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -1784,24 +1761,18 @@ class _EditorsPicksBanner extends StatelessWidget {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  tokens.secondary.withValues(alpha: 0.65),
+                  tokens.secondary.withValues(alpha: 0.26),
                   tokens.surface,
-                  tokens.primary.withValues(alpha: 0.40),
                 ],
               ),
-          border: Border.all(
-            color: tokens.primary.withValues(alpha: 0.6),
-            width: 1.3,
-          ),
-          boxShadow: tokens.useGlow
-              ? [
-                  BoxShadow(
-                    color: tokens.primary.withValues(alpha: 0.28),
-                    blurRadius: 22,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
+          border: Border.all(color: tokens.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -1826,7 +1797,10 @@ class _EditorsPicksBanner extends StatelessWidget {
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: tokens.primary, width: 2),
+                border: Border.all(
+                  color: tokens.primary.withValues(alpha: 0.5),
+                  width: 1.5,
+                ),
               ),
               child: Icon(Icons.arrow_forward_rounded, color: tokens.primary),
             ),

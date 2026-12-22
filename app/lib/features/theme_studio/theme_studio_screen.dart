@@ -18,7 +18,7 @@ class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
 
   static const _swatches = <int>[
-    0xFFA8FF00, // Tech Kadak brand lime
+    0xFFB6FF00, // Tech Kadak brand lime
     0xFF38BDF8,
     0xFF0A84FF,
     0xFF6366F1,
@@ -80,7 +80,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                       color: current == argb
                           ? context.tokens.primary
                           : Colors.grey.withValues(alpha: 0.4),
-                      width: current == argb ? 3 : 1,
+                      width: current == argb ? 2 : 1,
                     ),
                   ),
                 ),
@@ -255,7 +255,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFA8FF00),
+                                  color: const Color(0xFFB6FF00),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: const Text(
@@ -345,9 +345,9 @@ class ThemeStudioScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: selected
-                            ? tokens.primary
-                            : tokens.primary.withValues(alpha: 0.3),
-                        width: selected ? 2.5 : 1,
+                            ? tokens.primary.withValues(alpha: 0.7)
+                            : tokens.border,
+                        width: selected ? 2 : 1,
                       ),
                     ),
                     padding: const EdgeInsets.all(12),
@@ -391,7 +391,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                       color: selected
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.3),
-                      width: selected ? 2.5 : 1,
+                      width: selected ? 2 : 1,
                     ),
                   ),
                   padding: const EdgeInsets.all(12),
@@ -901,7 +901,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                   'Live Visualizer: ${config.downloadAnimStyle.label}',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: tokens.primary,
+                    color: tokens.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1217,7 +1217,7 @@ class _Dot extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: context.tokens.border),
       ),
     );
   }

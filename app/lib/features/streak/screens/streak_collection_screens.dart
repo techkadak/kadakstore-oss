@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/animations/kadak_animations.dart';
+import '../../../core/theme/kadak_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/kadak_responsive_grid.dart';
 import '../models/streak_models.dart';
@@ -71,12 +72,12 @@ class _StreakAchievementsScreenState extends ConsumerState<StreakAchievementsScr
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: (prog.unlocked ? def.rarity.color : Colors.grey).withValues(alpha: 0.16),
+                          color: (prog.unlocked ? def.rarity.color : context.tokens.textSecondary).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(
                           def.icon,
-                          color: prog.unlocked ? def.rarity.color : Colors.grey,
+                          color: prog.unlocked ? def.rarity.color : context.tokens.textSecondary,
                           size: 26,
                         ),
                       ),
@@ -194,7 +195,7 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
               glowColor: b.rarity.color,
               child: KadakSurface(
                 padding: const EdgeInsets.all(14),
-                borderColor: selected ? b.rarity.color : null,
+                borderColor: selected ? b.rarity.color.withValues(alpha: 0.6) : null,
                 onTap: !unlocked
                     ? null
                     : () {
@@ -215,9 +216,9 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
                         gradient: unlocked
                             ? LinearGradient(colors: [b.rarity.color, b.rarity.color.withValues(alpha: 0.6)])
                             : null,
-                        color: unlocked ? null : Colors.grey.withValues(alpha: 0.2),
+                        color: unlocked ? null : context.tokens.surfaceAlt,
                       ),
-                      child: Icon(b.icon, color: unlocked ? Colors.white : Colors.grey, size: 30),
+                      child: Icon(b.icon, color: unlocked ? Colors.white : context.tokens.textSecondary, size: 30),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -233,7 +234,7 @@ class _StreakBadgesScreenState extends ConsumerState<StreakBadgesScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: selected ? b.rarity.color : (unlocked ? const Color(0xFF22C55E) : Colors.grey),
+                        color: selected ? b.rarity.color : (unlocked ? context.tokens.success : context.tokens.textSecondary),
                       ),
                     ),
                   ],
@@ -340,7 +341,7 @@ class _StreakTitlesScreenState extends ConsumerState<StreakTitlesScreen> {
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                   'Unlocked: $unlockStr',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF22C55E)),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.tokens.success),
                                 ),
                               ),
                           ],
@@ -348,7 +349,7 @@ class _StreakTitlesScreenState extends ConsumerState<StreakTitlesScreen> {
                       ),
                       Icon(
                         unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
-                        color: unlocked ? const Color(0xFF22C55E) : Colors.grey,
+                        color: unlocked ? context.tokens.success : context.tokens.textSecondary,
                       ),
                     ],
                   ),
@@ -405,7 +406,7 @@ class StreakChestsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: KadakSurface(
                     padding: const EdgeInsets.all(14),
-                    borderColor: !chest.claimed ? chest.rarity.color : null,
+                    borderColor: !chest.claimed ? chest.rarity.color.withValues(alpha: 0.55) : null,
                     child: Row(
                       children: [
                         StreakTreasureChestVisual(

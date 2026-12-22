@@ -59,7 +59,7 @@ Future<void> showLanShareApkSheet(BuildContext context, String filePath, String 
       return AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.wifi_tethering_rounded, color: tokens.primary),
+            Icon(Icons.wifi_tethering_rounded, color: tokens.secondary),
             const SizedBox(width: 8),
             const Expanded(child: Text('Wi-Fi P2P APK Beam')),
           ],
@@ -87,7 +87,7 @@ Future<void> showLanShareApkSheet(BuildContext context, String filePath, String 
             SelectableText(
               shareUrl,
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w800, color: tokens.primary, fontSize: 13),
+              style: TextStyle(fontWeight: FontWeight.w800, color: tokens.textPrimary, fontSize: 13),
             ),
           ],
         ),

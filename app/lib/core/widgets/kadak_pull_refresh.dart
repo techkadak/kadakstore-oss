@@ -123,7 +123,7 @@ class _KadakPullRefreshState extends State<KadakPullRefresh>
                         refreshing: _refreshing,
                         primary: tokens.primary,
                         secondary: tokens.secondary,
-                        accent: tokens.accent,
+                        accent: tokens.secondary,
                       ),
                     ),
                   ),

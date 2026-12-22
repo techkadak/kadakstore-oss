@@ -98,7 +98,7 @@ class DailyNewAppsHero extends StatelessWidget {
           borderRadius: 20,
           child: KadakSurface(
             padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-            borderColor: tokens.primary.withValues(alpha: 0.55),
+            borderColor: tokens.primary.withValues(alpha: 0.35),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -347,7 +347,7 @@ class CategoriesGrid extends StatelessWidget {
                         Icon(
                           kadakCategoryIcon(cat.iconKey),
                           size: 24,
-                          color: tokens.primary,
+                          color: tokens.secondary,
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,7 +481,6 @@ class TodaysAppsDeck extends StatelessWidget {
     final isFavorite = favoriteIds.contains(app.id);
     return KadakSurface(
       padding: const EdgeInsets.all(16),
-      borderColor: tokens.primary.withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -524,7 +523,7 @@ class TodaysAppsDeck extends StatelessWidget {
                     isFavorite
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    color: isFavorite ? tokens.accent : tokens.textSecondary,
+                    color: isFavorite ? tokens.primary : tokens.textSecondary,
                   ),
                 ),
             ],
@@ -547,7 +546,7 @@ class TodaysAppsDeck extends StatelessWidget {
                 '★ ${formatCompactCount(app.stars)}  •  ${app.license ?? 'OSS'}'
                 '${app.latestVersion != null ? '  •  v${app.latestVersion}' : ''}',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: tokens.primary,
+                  color: tokens.warning,
                   fontWeight: FontWeight.w700,
                 ),
               ),

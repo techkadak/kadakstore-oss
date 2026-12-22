@@ -72,13 +72,10 @@ class _KadakNeonBorderCardState extends State<KadakNeonBorderCard>
     final tokens = context.tokens;
     final reduced = KadakMotion.isReducedMotion(context);
     final radius = widget.borderRadius;
-    final palette = widget.colors ??
-        [
-          tokens.primary,
-          tokens.accent,
-          tokens.secondary,
-          tokens.primary,
-        ];
+    // Selected/active ke liye do-rang sweep (primary -> secondary);
+    // teen-rang rainbow nahi.
+    final palette =
+        widget.colors ?? [tokens.primary, tokens.secondary, tokens.primary];
 
     if (!widget.active || reduced) {
       return Container(
@@ -88,7 +85,7 @@ class _KadakNeonBorderCardState extends State<KadakNeonBorderCard>
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
             color: widget.active
-                ? tokens.primary.withValues(alpha: 0.7)
+                ? tokens.primary.withValues(alpha: 0.55)
                 : tokens.border,
             width: widget.active ? widget.borderWidth : tokens.borderThickness,
           ),
@@ -113,14 +110,9 @@ class _KadakNeonBorderCardState extends State<KadakNeonBorderCard>
               boxShadow: tokens.useGlow
                   ? [
                       BoxShadow(
-                        color: tokens.primary.withValues(alpha: 0.26),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                      BoxShadow(
-                        color: tokens.accent.withValues(alpha: 0.16),
-                        blurRadius: 24,
-                        offset: const Offset(0, 6),
+                        color: tokens.primary.withValues(alpha: 0.14),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
                       ),
                     ]
                   : null,

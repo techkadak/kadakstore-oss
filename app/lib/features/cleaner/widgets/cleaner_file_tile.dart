@@ -60,16 +60,9 @@ class _CleanerThumbnailBoxState extends ConsumerState<CleanerThumbnailBox> {
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.25),
-            accent.withValues(alpha: 0.10),
-          ],
-        ),
+        color: context.tokens.surfaceAlt,
         borderRadius: BorderRadius.circular(widget.radius),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
+        border: Border.all(color: context.tokens.border),
       ),
       child: Icon(icon, color: accent, size: widget.size * 0.46),
     );

@@ -139,7 +139,7 @@ class StreakDashboardScreen extends ConsumerWidget {
           if (eval.canUseFreezeToRecover) ...[
             KadakSurface(
               padding: const EdgeInsets.all(14),
-              borderColor: const Color(0xFF38BDF8),
+              borderColor: const Color(0xFF38BDF8).withValues(alpha: 0.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -185,7 +185,7 @@ class StreakDashboardScreen extends ConsumerWidget {
           if (nextChest != null) ...[
             KadakSurface(
               padding: const EdgeInsets.all(14),
-              borderColor: nextChest.rarity.color,
+              borderColor: nextChest.rarity.color.withValues(alpha: 0.55),
               onTap: () {
                 sound.play(StreakSoundId.uiCardSelect);
                 Navigator.of(context).push(
@@ -255,13 +255,13 @@ class StreakDashboardScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: (todayDone ? const Color(0xFF22C55E) : tokens.primary).withValues(alpha: 0.15),
+                        color: (todayDone ? tokens.success : tokens.primary).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         todayDone ? 'Today Done ✓' : '+${todayLesson.activityType.baseXp} XP Goal',
                         style: TextStyle(
-                          color: todayDone ? const Color(0xFF22C55E) : tokens.primary,
+                          color: todayDone ? tokens.success : tokens.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -392,7 +392,7 @@ class StreakDashboardScreen extends ConsumerWidget {
                                 ? const Color(0xFF38BDF8)
                                 : done
                                     ? Colors.white
-                                    : Colors.grey,
+                                    : tokens.textSecondary,
                           ),
                         ),
                       ],
@@ -595,7 +595,7 @@ class _HubTile extends StatelessWidget {
                 subtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 10, color: context.tokens.textSecondary, fontWeight: FontWeight.w700),
               ),
             ],
           ],

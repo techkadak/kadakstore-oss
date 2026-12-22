@@ -173,7 +173,7 @@ class _AnimatedCrownState extends State<AnimatedCrown>
           border: Border.all(color: kCrownGold.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
-              color: kCrownGold.withValues(alpha: 0.35),
+              color: kCrownGold.withValues(alpha: 0.18),
               blurRadius: 18,
               spreadRadius: 1,
             ),

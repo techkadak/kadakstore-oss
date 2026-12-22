@@ -184,12 +184,15 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet>
                         width: 68,
                         height: 80,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF14181F),
+                          color: tokens.surfaceAlt,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: tokens.primary, width: 2),
+                          border: Border.all(
+                            color: tokens.primary.withValues(alpha: 0.55),
+                            width: 1.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: tokens.primary.withValues(alpha: 0.25),
+                              color: tokens.primary.withValues(alpha: 0.15),
                               blurRadius: 18,
                             ),
                           ],
@@ -226,8 +229,8 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
+                                color: tokens.border,
+                                width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(

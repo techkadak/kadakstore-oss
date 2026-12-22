@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'design_tokens.dart';
 import 'kadak_fonts.dart';
 import 'premium_design.dart';
 import 'theme_models.dart';
@@ -17,6 +18,12 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final Color border;
   final Color textPrimary;
   final Color textSecondary;
+
+  /// 2026-12-22 design-token fields. Optional hain (master-prompt
+  /// default ke saath), isliye purani construction nahi tootti.
+  final Color bgSecondary;
+  final Color elevated;
+  final Color onAccent;
   final Color success;
   final Color warning;
   final Color danger;
@@ -73,6 +80,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     required this.border,
     required this.textPrimary,
     required this.textSecondary,
+    this.bgSecondary = KadakColors.backgroundSecondary,
+    this.elevated = KadakColors.elevated,
+    this.onAccent = KadakColors.onAccent,
     required this.success,
     required this.warning,
     required this.danger,
@@ -140,11 +150,53 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     return Duration(milliseconds: scaled.clamp(0, 1200));
   }
 
-  LinearGradient get backgroundGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [bgTop, bgBottom],
-  );
+  /// Subtle background gradient — rang-biranga gradient nahi.
+  LinearGradient get backgroundGradient =>
+      KadakGradients.backgroundFor(bgTop, bgBottom);
+
+  // --- Design-token helpers (2026-12-22) ---
+  // Screens hardcoded size/rang na banayein; yahi getters use karein.
+
+  double get spacingXs => KadakSpacing.xs;
+  double get spacingSm => KadakSpacing.sm;
+  double get spacingMd => KadakSpacing.md;
+  double get spacingLg => KadakSpacing.lg;
+  double get spacingXl => KadakSpacing.xl;
+  double get spacingXxl => KadakSpacing.xxl;
+  double get pagePadding => KadakSpacing.pagePadding;
+  double get sectionGap => KadakSpacing.sectionGap;
+  double get cardPadding => KadakSpacing.cardPadding;
+
+  double get radiusSm => KadakRadius.sm;
+  double get radiusMd => KadakRadius.md;
+  double get radiusLg => KadakRadius.lg;
+  double get radiusXl => KadakRadius.xl;
+  double get radiusPill => KadakRadius.pill;
+  BorderRadius get cardBorderRadius => BorderRadius.circular(cardRadius);
+  BorderRadius get sheetBorderRadius =>
+      const BorderRadius.vertical(top: Radius.circular(KadakRadius.sheet));
+
+  double get iconSize => KadakSizes.icon;
+  double get iconSizeSmall => KadakSizes.iconSm;
+  double get iconSizeLarge => KadakSizes.iconLg;
+  double get buttonHeight => KadakSizes.buttonHeight;
+
+  /// Card ka 1px neutral kinara — glowing border nahi.
+  BorderSide get cardBorderSide => KadakBorders.side(border);
+  Border get cardBorder => KadakBorders.all(border);
+
+  /// Aam card ki halki parchaai (glow ke bina).
+  List<BoxShadow> get cardShadow => KadakShadows.card;
+
+  /// Uthe hue surface ki parchaai.
+  List<BoxShadow> get elevatedShadow => KadakShadows.elevated;
+
+  /// Accent glow — SIRF selected button / important icon / promo.
+  /// [useGlow] band ho (jaise Pure Light) toh khaali list.
+  List<BoxShadow> accentGlowShadow({Color? color, double alpha = 0.35}) =>
+      useGlow
+      ? KadakShadows.glow(color ?? accent, alpha: alpha)
+      : KadakShadows.none;
 
   @override
   KadakDesignTokens copyWith({
@@ -158,6 +210,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     Color? border,
     Color? textPrimary,
     Color? textSecondary,
+    Color? bgSecondary,
+    Color? elevated,
+    Color? onAccent,
     double? cardRadius,
   }) {
     return KadakDesignTokens(
@@ -171,6 +226,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       border: border ?? this.border,
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
+      bgSecondary: bgSecondary ?? this.bgSecondary,
+      elevated: elevated ?? this.elevated,
+      onAccent: onAccent ?? this.onAccent,
       success: success,
       warning: warning,
       danger: danger,
@@ -233,6 +291,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
       textSecondary:
           Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      bgSecondary: Color.lerp(bgSecondary, other.bgSecondary, t) ?? bgSecondary,
+      elevated: Color.lerp(elevated, other.elevated, t) ?? elevated,
+      onAccent: Color.lerp(onAccent, other.onAccent, t) ?? onAccent,
       success: Color.lerp(success, other.success, t) ?? success,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       danger: Color.lerp(danger, other.danger, t) ?? danger,
@@ -467,9 +528,14 @@ ThemeData buildKadakTheme(
     border: preset.border,
     textPrimary: preset.textPrimary,
     textSecondary: preset.textSecondary,
-    success: const Color(0xFF10B981),
-    warning: const Color(0xFFF59E0B),
-    danger: const Color(0xFFEF4444),
+    bgSecondary: premium.bgSecondary,
+    elevated: premium.elevated,
+    onAccent: premium.onAccent,
+    // Master prompt: success #35D399, error #FF5268 (light theme
+    // mein palette padhne layak gehra shade deti hai).
+    success: premium.success,
+    warning: KadakColors.warning,
+    danger: premium.error,
     cardRadius: config.cornerRadius,
     cardAppearance: config.cardAppearance,
     navBarStyle: config.navBarStyle,
@@ -525,6 +591,11 @@ ThemeData buildKadakTheme(
   final onPrimary = primary.computeLuminance() > 0.5
       ? Colors.black
       : Colors.white;
+  // User ne khud primary rang badla ho toh usi par padhne wala rang,
+  // warna palette ka onAccent token.
+  final effectiveOnAccent = config.customPrimaryArgb != null
+      ? onPrimary
+      : premium.onAccent;
   final colorScheme = ColorScheme(
     brightness: effectiveBrightness,
     primary: primary,
@@ -534,12 +605,19 @@ ThemeData buildKadakTheme(
         ? Colors.black
         : Colors.white,
     tertiary: accent,
+    onTertiary: effectiveOnAccent,
     error: tokens.danger,
     onError: Colors.white,
     surface: preset.surface,
     onSurface: preset.textPrimary,
+    onSurfaceVariant: preset.textSecondary,
+    surfaceContainerLowest: bgTop,
+    surfaceContainerLow: premium.bgSecondary,
+    surfaceContainer: preset.surface,
+    surfaceContainerHigh: premium.elevated,
     surfaceContainerHighest: preset.surfaceAlt,
     outline: preset.border,
+    outlineVariant: preset.border.withValues(alpha: 0.6),
   );
 
   final bodyTextTheme = _buildTextTheme(
@@ -556,7 +634,7 @@ ThemeData buildKadakTheme(
   );
   // Default Sora headings + Inter body; user ki font pasand body par
   // aur heading font alag se Settings mein badla ja sakta hai.
-  final textTheme = bodyTextTheme.copyWith(
+  final mergedTextTheme = bodyTextTheme.copyWith(
     displayLarge: headingTextTheme.displayLarge,
     displayMedium: headingTextTheme.displayMedium,
     displaySmall: headingTextTheme.displaySmall,
@@ -566,6 +644,89 @@ ThemeData buildKadakTheme(
     titleLarge: headingTextTheme.titleLarge,
     titleMedium: headingTextTheme.titleMedium,
   );
+  // Ek-si typography scale (KadakTypography) — font family user ki
+  // pasand rehti hai, size/weight/line-height har theme mein ek jaise.
+  final textTheme = mergedTextTheme.copyWith(
+    displayLarge: mergedTextTheme.displayLarge?.copyWith(
+      fontSize: KadakTypography.displayLarge,
+      fontWeight: KadakTypography.weightBold,
+      height: KadakTypography.heightTight,
+    ),
+    displayMedium: mergedTextTheme.displayMedium?.copyWith(
+      fontSize: KadakTypography.displayMedium,
+      fontWeight: KadakTypography.weightBold,
+      height: KadakTypography.heightTight,
+    ),
+    headlineLarge: mergedTextTheme.headlineLarge?.copyWith(
+      fontSize: KadakTypography.headlineLarge,
+      fontWeight: KadakTypography.weightBold,
+      height: KadakTypography.heightTight,
+    ),
+    headlineMedium: mergedTextTheme.headlineMedium?.copyWith(
+      fontSize: KadakTypography.headlineMedium,
+      fontWeight: KadakTypography.weightSemiBold,
+      height: KadakTypography.heightTight,
+    ),
+    headlineSmall: mergedTextTheme.headlineSmall?.copyWith(
+      fontSize: KadakTypography.headlineSmall,
+      fontWeight: KadakTypography.weightSemiBold,
+      height: KadakTypography.heightTight,
+    ),
+    titleLarge: mergedTextTheme.titleLarge?.copyWith(
+      fontSize: KadakTypography.titleLarge,
+      fontWeight: KadakTypography.weightSemiBold,
+    ),
+    titleMedium: mergedTextTheme.titleMedium?.copyWith(
+      fontSize: KadakTypography.titleMedium,
+      fontWeight: KadakTypography.weightSemiBold,
+    ),
+    titleSmall: mergedTextTheme.titleSmall?.copyWith(
+      fontSize: KadakTypography.titleSmall,
+      fontWeight: KadakTypography.weightMedium,
+    ),
+    bodyLarge: mergedTextTheme.bodyLarge?.copyWith(
+      fontSize: KadakTypography.bodyLarge,
+      height: KadakTypography.heightBody,
+    ),
+    bodyMedium: mergedTextTheme.bodyMedium?.copyWith(
+      fontSize: KadakTypography.bodyMedium,
+      height: KadakTypography.heightBody,
+    ),
+    bodySmall: mergedTextTheme.bodySmall?.copyWith(
+      fontSize: KadakTypography.bodySmall,
+      height: KadakTypography.heightBody,
+    ),
+    labelLarge: mergedTextTheme.labelLarge?.copyWith(
+      fontSize: KadakTypography.labelLarge,
+      fontWeight: KadakTypography.weightSemiBold,
+    ),
+    labelMedium: mergedTextTheme.labelMedium?.copyWith(
+      fontSize: KadakTypography.labelMedium,
+      fontWeight: KadakTypography.weightMedium,
+    ),
+    labelSmall: mergedTextTheme.labelSmall?.copyWith(
+      fontSize: KadakTypography.labelSmall,
+      fontWeight: KadakTypography.weightMedium,
+    ),
+  );
+
+  // Ek-si button unchai (48) aur icon size (22) — KadakSizes tokens.
+  final buttonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(buttonShape),
+    minimumSize: const WidgetStatePropertyAll(Size(0, KadakSizes.buttonHeight)),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: KadakSpacing.xl),
+    ),
+    textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+    iconSize: const WidgetStatePropertyAll(KadakSizes.icon),
+  );
+  final neutralBorderSide = KadakBorders.side(
+    preset.border,
+    width: preset.neoBrutalist
+        ? KadakSizes.borderWidthEmphasis
+        : KadakSizes.borderWidth,
+  );
+  final inputRadius = BorderRadius.circular(config.cornerRadius * 0.75);
 
   return ThemeData(
     useMaterial3: true,
@@ -573,56 +734,217 @@ ThemeData buildKadakTheme(
     colorScheme: colorScheme,
     scaffoldBackgroundColor: bgTop,
     textTheme: textTheme,
+    iconTheme: IconThemeData(size: KadakSizes.icon, color: preset.textPrimary),
+    primaryIconTheme: IconThemeData(
+      size: KadakSizes.icon,
+      color: preset.textPrimary,
+    ),
+    dividerTheme: DividerThemeData(
+      color: preset.border,
+      thickness: KadakSizes.borderWidth,
+      space: KadakSpacing.lg,
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: preset.textPrimary,
+      iconTheme: IconThemeData(
+        size: KadakSizes.icon,
+        color: preset.textPrimary,
+      ),
+      titleTextStyle: textTheme.titleLarge?.copyWith(color: preset.textPrimary),
     ),
+    // Card: 1px neutral border, elevation 0 — glowing border nahi.
     cardTheme: CardThemeData(
       color: preset.surface,
       elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(config.cornerRadius),
-        side: BorderSide(color: preset.border, width: 1),
+        side: KadakBorders.side(preset.border),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: preset.surfaceAlt,
-      selectedColor: primary.withValues(alpha: 0.22),
-      side: BorderSide(
-        color: preset.border,
-        width: preset.neoBrutalist ? 1.5 : 1.0,
-      ),
+      selectedColor: primary.withValues(alpha: 0.16),
+      checkmarkColor: primary,
+      side: neutralBorderSide,
       shape: buttonShape,
       labelStyle: textTheme.labelMedium?.copyWith(color: preset.textPrimary),
+      secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: primary),
+      iconTheme: IconThemeData(size: KadakSizes.iconSm, color: primary),
+      padding: const EdgeInsets.symmetric(
+        horizontal: KadakSpacing.md,
+        vertical: KadakSpacing.sm,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(shape: buttonShape),
+      style: buttonStyle.copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? preset.surfaceAlt
+              : primary,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? preset.textSecondary
+              : effectiveOnAccent,
+        ),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: buttonStyle.copyWith(
+        backgroundColor: WidgetStatePropertyAll(premium.elevated),
+        foregroundColor: WidgetStatePropertyAll(preset.textPrimary),
+        elevation: const WidgetStatePropertyAll(0),
+        side: WidgetStatePropertyAll(neutralBorderSide),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        shape: buttonShape,
-        side: BorderSide(
-          color: preset.border,
-          width: preset.neoBrutalist ? 1.5 : 1.0,
+      style: buttonStyle.copyWith(
+        foregroundColor: WidgetStatePropertyAll(preset.textPrimary),
+        side: WidgetStatePropertyAll(neutralBorderSide),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: buttonStyle.copyWith(
+        foregroundColor: WidgetStatePropertyAll(primary),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: KadakSpacing.lg),
         ),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: primary,
+      foregroundColor: effectiveOnAccent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KadakRadius.lg),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: premium.elevated,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KadakRadius.lg),
+        side: KadakBorders.side(preset.border),
+      ),
+      titleTextStyle: textTheme.titleLarge?.copyWith(color: preset.textPrimary),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: preset.textSecondary,
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: preset.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      showDragHandle: true,
+      dragHandleColor: preset.border,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(KadakRadius.sheet),
+        ),
+        side: KadakBorders.side(preset.border),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: premium.elevated,
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: preset.textPrimary,
+      ),
+      actionTextColor: primary,
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KadakRadius.md),
+        side: KadakBorders.side(preset.border),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? effectiveOnAccent
+            : preset.textSecondary,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? primary : preset.surfaceAlt,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? primary : preset.border,
+      ),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: primary,
+      inactiveTrackColor: preset.border,
+      thumbColor: primary,
+      overlayColor: primary.withValues(alpha: 0.12),
+      valueIndicatorColor: premium.elevated,
+      valueIndicatorTextStyle: textTheme.labelMedium?.copyWith(
+        color: preset.textPrimary,
+      ),
+      trackHeight: 4,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: primary,
+      linearTrackColor: preset.surfaceAlt,
+      circularTrackColor: preset.surfaceAlt,
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: preset.textSecondary,
+      textColor: preset.textPrimary,
+      titleTextStyle: textTheme.titleSmall?.copyWith(color: preset.textPrimary),
+      subtitleTextStyle: textTheme.bodySmall?.copyWith(
+        color: preset.textSecondary,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: KadakSpacing.lg,
+        vertical: KadakSpacing.xs,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KadakRadius.md),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: preset.surfaceAlt,
+      hintStyle: textTheme.bodyMedium?.copyWith(color: preset.textSecondary),
+      labelStyle: textTheme.bodyMedium?.copyWith(color: preset.textSecondary),
+      floatingLabelStyle: textTheme.labelMedium?.copyWith(color: primary),
+      errorStyle: textTheme.bodySmall?.copyWith(color: premium.error),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: KadakSpacing.lg,
+        vertical: KadakSpacing.md,
+      ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
-        borderSide: BorderSide(color: preset.border),
+        borderRadius: inputRadius,
+        borderSide: KadakBorders.side(preset.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
-        borderSide: BorderSide(color: preset.border),
+        borderRadius: inputRadius,
+        borderSide: KadakBorders.side(preset.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(config.cornerRadius * 0.75),
-        borderSide: BorderSide(color: primary, width: 1.6),
+        borderRadius: inputRadius,
+        borderSide: BorderSide(
+          color: primary,
+          width: KadakSizes.borderWidthFocus,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: inputRadius,
+        borderSide: KadakBorders.side(premium.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: inputRadius,
+        borderSide: BorderSide(
+          color: premium.error,
+          width: KadakSizes.borderWidthFocus,
+        ),
       ),
     ),
     extensions: [tokens],

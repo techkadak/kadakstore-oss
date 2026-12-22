@@ -215,7 +215,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(999),
           ),
-          side: BorderSide(color: tokens.primary),
+          side: BorderSide(color: tokens.primary.withValues(alpha: 0.55)),
           foregroundColor: tokens.textPrimary,
         ),
       );
@@ -283,7 +283,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
       decoration: BoxDecoration(
         color: tokens.success.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tokens.success.withValues(alpha: 0.55)),
+        border: Border.all(color: tokens.success.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -320,16 +320,11 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  tokens.primary.withValues(alpha: 0.28),
-                  tokens.secondary.withValues(alpha: 0.20),
-                ],
-              ),
+              color: tokens.surfaceAlt,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: tokens.primary.withValues(alpha: 0.55)),
+              border: Border.all(color: tokens.border),
             ),
-            child: Icon(_iconFor(info.kind), color: tokens.primary, size: 24),
+            child: Icon(_iconFor(info.kind), color: tokens.secondary, size: 24),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -358,11 +353,11 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                             (info.isRequired
                                     ? tokens.secondary
                                     : tokens.surfaceAlt)
-                                .withValues(alpha: 0.35),
+                                .withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: info.isRequired
-                              ? tokens.secondary.withValues(alpha: 0.70)
+                              ? tokens.secondary.withValues(alpha: 0.45)
                               : tokens.border,
                         ),
                       ),
@@ -473,10 +468,10 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: tokens.secondary.withValues(alpha: 0.22),
+                        color: tokens.secondary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: tokens.secondary.withValues(alpha: 0.65),
+                          color: tokens.secondary.withValues(alpha: 0.45),
                         ),
                       ),
                       child: Row(
@@ -518,13 +513,13 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: tokens.primary.withValues(alpha: 0.65),
-                        width: 1.6,
+                        color: tokens.primary.withValues(alpha: 0.20),
+                        width: 1.2,
                       ),
                       boxShadow: tokens.useGlow
                           ? [
                               BoxShadow(
-                                color: tokens.primary.withValues(alpha: 0.40),
+                                color: tokens.primary.withValues(alpha: 0.20),
                                 blurRadius: 22,
                                 offset: const Offset(0, 8),
                               ),
@@ -539,7 +534,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                         color: tokens.surfaceAlt,
                         child: Icon(
                           variant.icon,
-                          color: tokens.primary,
+                          color: tokens.secondary,
                           size: 36,
                         ),
                       ),
@@ -607,7 +602,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                     children: [
                       Icon(
                         Icons.download_rounded,
-                        color: tokens.primary,
+                        color: tokens.secondary,
                         size: 26,
                       ),
                       const SizedBox(width: 14),
@@ -644,15 +639,10 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        tokens.success.withValues(alpha: 0.20),
-                        tokens.primary.withValues(alpha: 0.14),
-                      ],
-                    ),
+                    color: tokens.surface.withValues(alpha: 0.60),
                     borderRadius: BorderRadius.circular(tokens.cardRadius + 6),
                     border: Border.all(
-                      color: tokens.success.withValues(alpha: 0.60),
+                      color: tokens.success.withValues(alpha: 0.45),
                     ),
                   ),
                   child: Row(
@@ -700,14 +690,12 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                 const SizedBox(height: 22),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [tokens.primary, tokens.secondary],
-                    ),
+                    color: tokens.primary,
                     borderRadius: BorderRadius.circular(999),
                     boxShadow: tokens.useGlow
                         ? [
                             BoxShadow(
-                              color: tokens.primary.withValues(alpha: 0.50),
+                              color: tokens.primary.withValues(alpha: 0.28),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -732,7 +720,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: Colors.black,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 15.5,
                                 ),
@@ -741,7 +729,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                             const SizedBox(width: 8),
                             const Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.white,
+                              color: Colors.black,
                               size: 19,
                             ),
                           ],

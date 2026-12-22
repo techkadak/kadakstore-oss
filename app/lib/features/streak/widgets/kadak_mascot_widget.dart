@@ -549,7 +549,7 @@ class KadakMascotHeroStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgTop = isDark
-        ? variant.shadowColor.withValues(alpha: 0.28)
+        ? variant.shadowColor.withValues(alpha: 0.18)
         : variant.highlightColor.withValues(alpha: 0.34);
     final bgBottom = isDark
         ? const Color(0xFF101822)
@@ -565,12 +565,12 @@ class KadakMascotHeroStage extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: variant.midColor.withValues(alpha: isDark ? 0.42 : 0.36),
-          width: 1.4,
+          color: variant.midColor.withValues(alpha: isDark ? 0.32 : 0.30),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: variant.midColor.withValues(alpha: 0.16),
+            color: variant.midColor.withValues(alpha: 0.10),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -582,7 +582,7 @@ class KadakMascotHeroStage extends StatelessWidget {
             children: [
               _FloatingBadgeChip(
                 icon: Icons.circle,
-                iconColor: const Color(0xFF22C55E),
+                iconColor: const Color(0xFF35D399),
                 iconSize: 9,
                 label: 'Active now',
               ),

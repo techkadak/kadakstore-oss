@@ -36,7 +36,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
       WhatsNewCategory.newFeature => tokens.primary,
       WhatsNewCategory.uiUpgrade => tokens.secondary,
       WhatsNewCategory.performance => tokens.warning,
-      WhatsNewCategory.bugFix => tokens.accent,
+      WhatsNewCategory.bugFix => tokens.textSecondary,
       WhatsNewCategory.security => tokens.success,
       WhatsNewCategory.general => tokens.textSecondary,
     };
@@ -85,19 +85,10 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [color, tokens.secondary]),
+              color: color.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(11),
-              boxShadow: tokens.useGlow
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.45),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
             ),
-            child: Icon(_iconFor(item.category), size: 16, color: Colors.white),
+            child: Icon(_iconFor(item.category), size: 16, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -206,13 +197,13 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                     end: Alignment.bottomRight,
                     colors: [tokens.bgTop, tokens.bgBottom],
                   ),
-                  border: Border.all(color: accent.withValues(alpha: 0.65)),
+                  border: Border.all(color: accent.withValues(alpha: 0.45)),
                   borderRadius: BorderRadius.circular(radius),
                   boxShadow: tokens.useGlow
                       ? [
                           BoxShadow(
-                            color: accent.withValues(alpha: 0.45),
-                            blurRadius: 34,
+                            color: accent.withValues(alpha: 0.18),
+                            blurRadius: 20,
                             offset: const Offset(0, 14),
                           ),
                         ]
@@ -230,11 +221,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [
-                            accent.withValues(alpha: 0.92),
-                            tokens.secondary.withValues(alpha: 0.92),
-                            tokens.accent.withValues(alpha: 0.85),
-                          ],
+                          colors: [tokens.surfaceAlt, tokens.surface],
                         ),
                       ),
                       child: Column(
@@ -250,9 +237,9 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                   width: 32,
                                   height: 32,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(
+                                  errorBuilder: (_, _, _) => Icon(
                                     Icons.bolt_rounded,
-                                    color: Colors.white,
+                                    color: tokens.primary,
                                   ),
                                 ),
                               ),
@@ -261,10 +248,10 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Kadak Store',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: tokens.textPrimary,
                                         fontWeight: FontWeight.w900,
                                         fontSize: 15,
                                         height: 1.1,
@@ -273,9 +260,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                     Text(
                                       'by Tech Kadak',
                                       style: TextStyle(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.85,
-                                        ),
+                                        color: tokens.textSecondary,
                                         fontSize: 11.5,
                                       ),
                                     ),
@@ -285,15 +270,13 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                               if (!info.isMandatory && !state.downloading)
                                 IconButton(
                                   onPressed: dismiss,
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close_rounded,
-                                    color: Colors.white,
+                                    color: tokens.textPrimary,
                                   ),
                                   tooltip: 'Baad Mein',
                                   style: IconButton.styleFrom(
-                                    backgroundColor: Colors.black.withValues(
-                                      alpha: 0.25,
-                                    ),
+                                    backgroundColor: tokens.surfaceAlt,
                                   ),
                                 ),
                             ],
@@ -314,7 +297,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                           .textTheme
                                           .headlineSmall
                                           ?.copyWith(
-                                            color: Colors.white,
+                                            color: tokens.textPrimary,
                                             fontWeight: FontWeight.w900,
                                             height: 1.15,
                                           ),
@@ -324,9 +307,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                       'Kadak Store ka naya version taiyaar '
                                       'hai — neeche dekho kya-kya naya aaya 👇',
                                       style: TextStyle(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.92,
-                                        ),
+                                        color: tokens.textSecondary,
                                         fontSize: 12.5,
                                         height: 1.4,
                                       ),
@@ -347,27 +328,27 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                 Icons.swap_horiz_rounded,
                                 'v${state.currentVersion} → '
                                 'v${info.latestVersion}',
-                                Colors.white,
+                                tokens.textPrimary,
                               ),
                               // Size asal ho tabhi — unknown par chip hi nahi.
                               if (sizeLabel != null)
                                 _chip(
                                   Icons.inventory_2_rounded,
                                   sizeLabel,
-                                  Colors.white,
+                                  tokens.textPrimary,
                                 ),
                               _chip(
                                 Icons.verified_rounded,
                                 info.apkSha256 != null
                                     ? 'SHA-256 milega verify ke liye'
                                     : 'Signed APK',
-                                Colors.white,
+                                tokens.textPrimary,
                               ),
                               if (info.isMandatory)
                                 _chip(
                                   Icons.priority_high_rounded,
                                   'Mandatory',
-                                  Colors.white,
+                                  tokens.textPrimary,
                                 ),
                             ],
                           ),
@@ -385,7 +366,7 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                 Icon(
                                   Icons.auto_awesome_rounded,
                                   size: 19,
-                                  color: tokens.primary,
+                                  color: tokens.secondary,
                                 ),
                                 const SizedBox(width: 7),
                                 Expanded(
@@ -561,17 +542,15 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                   flex: 2,
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [accent, tokens.secondary],
-                                      ),
+                                      color: accent,
                                       borderRadius: BorderRadius.circular(999),
                                       boxShadow: tokens.useGlow
                                           ? [
                                               BoxShadow(
                                                 color: accent.withValues(
-                                                  alpha: 0.45,
+                                                  alpha: 0.22,
                                                 ),
-                                                blurRadius: 16,
+                                                blurRadius: 12,
                                                 offset: const Offset(0, 6),
                                               ),
                                             ]
@@ -613,7 +592,9 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                                           .install_mobile_rounded
                                                     : Icons.download_rounded,
                                                 size: 19,
-                                                color: Colors.white,
+                                                color: accent.computeLuminance() > 0.30
+                                                    ? tokens.bgTop
+                                                    : Colors.white,
                                               ),
                                               const SizedBox(width: 8),
                                               Flexible(
@@ -627,8 +608,10 @@ class KadakUpdatePopupDialog extends ConsumerWidget {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
+                                                  style: TextStyle(
+                                                    color: accent.computeLuminance() > 0.30
+                                                        ? tokens.bgTop
+                                                        : Colors.white,
                                                     fontWeight: FontWeight.w900,
                                                     fontSize: 15,
                                                   ),
@@ -763,13 +746,13 @@ class _UpdateCharacterPointerState
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        width: 2,
+                        color: context.tokens.border,
+                        width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: variant.primary.withValues(alpha: 0.55),
-                          blurRadius: 20,
+                          color: variant.primary.withValues(alpha: 0.25),
+                          blurRadius: 14,
                           offset: const Offset(0, 8),
                         ),
                       ],
@@ -779,10 +762,10 @@ class _UpdateCharacterPointerState
                       variant.assetPath,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
-                        color: Colors.white24,
+                        color: context.tokens.surfaceAlt,
                         child: Icon(
                           variant.icon,
-                          color: Colors.white,
+                          color: context.tokens.textSecondary,
                           size: 34,
                         ),
                       ),

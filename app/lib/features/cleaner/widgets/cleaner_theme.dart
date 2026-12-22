@@ -20,29 +20,22 @@ class CleanerPalette {
 
   Color get cyan => tokens.primary;
   Color get electricBlue => tokens.secondary;
-  Color get indigo => tokens.accent;
+  Color get indigo => const Color(0xFF6366F1);
   Color get purple => tokens.secondary;
   Color get mint => tokens.success;
   Color get coral => tokens.danger;
   Color get amber => tokens.warning;
 
-  LinearGradient get heroGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [tokens.primary, tokens.secondary, tokens.accent],
-  );
+  // Solid rang (gradient API call sites ke liye rakha hai): main action
+  // lime, success action success — teen-rang gradient nahi.
+  LinearGradient get heroGradient =>
+      LinearGradient(colors: [tokens.primary, tokens.primary]);
 
-  LinearGradient get mintHeroGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [tokens.success, tokens.primary],
-  );
+  LinearGradient get mintHeroGradient =>
+      LinearGradient(colors: [tokens.success, tokens.success]);
 
-  LinearGradient get ctaGradient => LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [tokens.primary, tokens.secondary, tokens.accent],
-  );
+  LinearGradient get ctaGradient =>
+      LinearGradient(colors: [tokens.primary, tokens.primary]);
 }
 
 extension CleanerPaletteX on BuildContext {
@@ -123,14 +116,15 @@ class _CleanerGlassCardState extends State<CleanerGlassCard> {
                 border: Border.all(
                   color: tokens.neoBrutalist
                       ? tokens.border
-                      : glow.withValues(alpha: isDark ? 0.28 : 0.22),
-                  width: tokens.neoBrutalist ? 1.8 : 1.15,
+                      : glow.withValues(alpha: 0.16),
+                  width: tokens.neoBrutalist ? 1.8 : 1.1,
                 ),
+                // Neutral shadow; rang wala glow har card par nahi.
                 boxShadow: [
                   BoxShadow(
-                    color: glow.withValues(alpha: isDark ? 0.14 : 0.10),
-                    blurRadius: 22,
-                    offset: const Offset(0, 10),
+                    color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.10),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
@@ -163,6 +157,10 @@ class CleanerGradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final gradient = this.gradient ?? context.cleanerPalette.ctaGradient;
     final disabled = onPressed == null;
+    // Lime/success par kaala text, gehre rang par safed.
+    final onColor = gradient.colors.first.computeLuminance() > 0.30
+        ? context.tokens.bgTop
+        : Colors.white;
     return Opacity(
       opacity: disabled ? 0.55 : 1.0,
       child: DecoratedBox(
@@ -172,7 +170,7 @@ class CleanerGradientButton extends StatelessWidget {
           boxShadow: [
             if (!disabled)
               BoxShadow(
-                color: gradient.colors.first.withValues(alpha: 0.38),
+                color: gradient.colors.first.withValues(alpha: 0.20),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -192,12 +190,12 @@ class CleanerGradientButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: Colors.white, size: compact ? 16 : 20),
+                  Icon(icon, color: onColor, size: compact ? 16 : 20),
                   const SizedBox(width: 8),
                   Text(
                     label,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: onColor,
                       fontSize: compact ? 12 : 14,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.2,
@@ -236,9 +234,8 @@ class CleanerProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final ringColors =
-        colors ??
-        [tokens.primary, tokens.secondary, tokens.accent, tokens.success];
-    final ringTrack = trackColor ?? tokens.textPrimary.withValues(alpha: 0.18);
+        colors ?? [tokens.primary, tokens.secondary, tokens.primary];
+    final ringTrack = trackColor ?? tokens.border.withValues(alpha: 0.55);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
       duration: const Duration(milliseconds: 650),
@@ -312,8 +309,8 @@ class _GlowRingPainter extends CustomPainter {
       ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = strokeWidth + 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      ..strokeWidth = strokeWidth + 3
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
     canvas.drawArc(rect, startAngle, sweep, false, glowPaint);
 
@@ -400,11 +397,7 @@ class _CleanerLiquidWaveBoxState extends State<CleanerLiquidWaveBox>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    context.tokens.bgTop,
-                    context.tokens.surface,
-                    context.tokens.bgBottom,
-                  ],
+                  colors: [context.tokens.bgTop, context.tokens.bgBottom],
                 ),
               ),
               child: const SizedBox.expand(),
@@ -500,7 +493,7 @@ class _LiquidWavePainter extends CustomPainter {
         canvas.drawPath(
           line,
           Paint()
-            ..color = colorA.withValues(alpha: 0.52)
+            ..color = colorA.withValues(alpha: 0.35)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6,
         );
@@ -511,16 +504,16 @@ class _LiquidWavePainter extends CustomPainter {
       10,
       2.2,
       1.4,
-      colorA.withValues(alpha: 0.24),
-      colorB.withValues(alpha: 0.45),
+      colorA.withValues(alpha: 0.12),
+      colorB.withValues(alpha: 0.22),
       false,
     );
     drawWaveLayer(
       8,
       2.6,
       0,
-      colorB.withValues(alpha: 0.34),
-      colorA.withValues(alpha: 0.56),
+      colorB.withValues(alpha: 0.16),
+      colorA.withValues(alpha: 0.28),
       true,
     );
   }
@@ -618,7 +611,7 @@ class _BezierWaveChartPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            secondary.withValues(alpha: 0.28),
+            secondary.withValues(alpha: 0.16),
             primary.withValues(alpha: 0.02),
           ],
         ).createShader(Offset.zero & size),
@@ -632,7 +625,7 @@ class _BezierWaveChartPainter extends CustomPainter {
         ).createShader(Offset.zero & size)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = 3.2,
+        ..strokeWidth = 2.6,
     );
 
     // Highlight latest point with floating tooltip badge (like Ref Image 2's '22h')
@@ -650,7 +643,7 @@ class _BezierWaveChartPainter extends CustomPainter {
       text: TextSpan(
         text: labelText,
         style: const TextStyle(
-          color: Colors.white,
+          color: Colors.black,
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
         ),
@@ -667,13 +660,7 @@ class _BezierWaveChartPainter extends CustomPainter {
       Rect.fromLTWH(bx, by, tp.width + 16, 22),
       const Radius.circular(999),
     );
-    canvas.drawRRect(
-      badgeRect,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [primary, secondary],
-        ).createShader(badgeRect.outerRect),
-    );
+    canvas.drawRRect(badgeRect, Paint()..color = primary);
     tp.paint(canvas, Offset(bx + 8, by + 4));
   }
 
@@ -717,6 +704,7 @@ class CleanerCategoryDonut extends StatelessWidget {
         painter: _DonutPainter(
           slices: slices,
           totalBytes: math.max(1, totalBytes),
+          trackColor: context.tokens.border,
         ),
         child: Center(
           child: Column(
@@ -748,8 +736,13 @@ class CleanerCategoryDonut extends StatelessWidget {
 class _DonutPainter extends CustomPainter {
   final List<StorageSegmentSlice> slices;
   final int totalBytes;
+  final Color trackColor;
 
-  const _DonutPainter({required this.slices, required this.totalBytes});
+  const _DonutPainter({
+    required this.slices,
+    required this.totalBytes,
+    required this.trackColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -764,7 +757,7 @@ class _DonutPainter extends CustomPainter {
       math.pi * 2,
       false,
       Paint()
-        ..color = Colors.grey.withValues(alpha: 0.16)
+        ..color = trackColor.withValues(alpha: 0.55)
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke,
     );
@@ -790,7 +783,9 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutPainter old) =>
-      old.totalBytes != totalBytes || old.slices != slices;
+      old.totalBytes != totalBytes ||
+      old.slices != slices ||
+      old.trackColor != trackColor;
 }
 
 /// What the user picked in the mandatory pre-delete confirmation.
@@ -826,145 +821,147 @@ Future<CleanConfirmChoice> showConfirmCleanModal(
     builder: (ctx) {
       final tokens = ctx.tokens;
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: tokens.danger.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(14),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: tokens.danger.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.delete_sweep_rounded,
+                        color: tokens.danger,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.delete_sweep_rounded,
-                      color: tokens.danger,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Confirm $actionTitle',
-                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Confirm $actionTitle',
+                            style: Theme.of(ctx).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
-                        ),
-                        Text(
-                          '${uniqueItems.length} item${uniqueItems.length == 1 ? '' : 's'} • ${formatCleanerBytes(totalBytes)}',
-                          style: TextStyle(
-                            color: tokens.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                [
-                  if (trashable.isNotEmpty)
-                    'Trash: ${trashable.length} item Android system trash '
-                        'mein jayenge — lagbhag 30 din tak wapas mil sakte '
-                        'hain, jagah trash khaali hone par hi free hogi.'
-                        '${notTrashable > 0 ? ' Baaki $notTrashable item trash mein nahi ja sakte, woh chhuye nahi jayenge.' : ''}',
-                  if (hasMedia) 'Android ek final system prompt bhi dikhayega.',
-                  'Permanent delete wapas nahi aata.',
-                ].join(' '),
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 220),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: uniqueItems.length,
-                  separatorBuilder: (_, _) => const Divider(height: 8),
-                  itemBuilder: (_, idx) {
-                    final f = uniqueItems[idx];
-                    return Row(
-                      children: [
-                        Icon(
-                          f.isFolder
-                              ? Icons.folder_outlined
-                              : Icons.insert_drive_file_outlined,
-                          size: 16,
-                          color: tokens.textSecondary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            f.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                          Text(
+                            '${uniqueItems.length} item${uniqueItems.length == 1 ? '' : 's'} • ${formatCleanerBytes(totalBytes)}',
+                            style: TextStyle(
+                              color: tokens.textSecondary,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                        Text(
-                          f.isFolder
-                              ? 'Empty'
-                              : formatCleanerBytes(f.sizeBytes),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (trashable.isNotEmpty) ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        Navigator.pop(ctx, CleanConfirmChoice.trash),
-                    icon: const Icon(Icons.restore_from_trash_rounded),
-                    label: Text('Trash mein bhejo (${trashable.length})'),
-                  ),
+                const SizedBox(height: 12),
+                Text(
+                  [
+                    if (trashable.isNotEmpty)
+                      'Trash: ${trashable.length} item Android system trash '
+                          'mein jayenge — lagbhag 30 din tak wapas mil sakte '
+                          'hain, jagah trash khaali hone par hi free hogi.'
+                          '${notTrashable > 0 ? ' Baaki $notTrashable item trash mein nahi ja sakte, woh chhuye nahi jayenge.' : ''}',
+                    if (hasMedia)
+                      'Android ek final system prompt bhi dikhayega.',
+                    'Permanent delete wapas nahi aata.',
+                  ].join(' '),
+                  style: Theme.of(ctx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 10),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () =>
-                          Navigator.pop(ctx, CleanConfirmChoice.cancel),
-                      child: const Text('Cancel'),
-                    ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: uniqueItems.length,
+                    separatorBuilder: (_, _) => const Divider(height: 8),
+                    itemBuilder: (_, idx) {
+                      final f = uniqueItems[idx];
+                      return Row(
+                        children: [
+                          Icon(
+                            f.isFolder
+                                ? Icons.folder_outlined
+                                : Icons.insert_drive_file_outlined,
+                            size: 16,
+                            color: tokens.textSecondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              f.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            f.isFolder
+                                ? 'Empty'
+                                : formatCleanerBytes(f.sizeBytes),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
+                ),
+                const SizedBox(height: 16),
+                if (trashable.isNotEmpty) ...[
+                  SizedBox(
+                    width: double.infinity,
                     child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: tokens.danger,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () => Navigator.pop(
-                        ctx,
-                        CleanConfirmChoice.deletePermanently,
-                      ),
-                      icon: const Icon(Icons.delete_forever_rounded),
-                      label: Text('Delete ${formatCleanerBytes(totalBytes)}'),
+                      onPressed: () =>
+                          Navigator.pop(ctx, CleanConfirmChoice.trash),
+                      icon: const Icon(Icons.restore_from_trash_rounded),
+                      label: Text('Trash mein bhejo (${trashable.length})'),
                     ),
                   ),
+                  const SizedBox(height: 10),
                 ],
-              ),
-            ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            Navigator.pop(ctx, CleanConfirmChoice.cancel),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.danger,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => Navigator.pop(
+                          ctx,
+                          CleanConfirmChoice.deletePermanently,
+                        ),
+                        icon: const Icon(Icons.delete_forever_rounded),
+                        label: Text('Delete ${formatCleanerBytes(totalBytes)}'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       );

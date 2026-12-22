@@ -209,10 +209,10 @@ class _NeonPulseState extends State<NeonPulse>
                   ? [
                       BoxShadow(
                         color: color.withValues(
-                          alpha: (0.22 + 0.42 * pulse) * intensity.clamp(0, 1),
+                          alpha: (0.10 + 0.20 * pulse) * intensity.clamp(0, 1),
                         ),
-                        blurRadius: 12 + 20 * pulse * intensity,
-                        spreadRadius: 0.5 + 2.0 * pulse,
+                        blurRadius: 8 + 12 * pulse * intensity,
+                        spreadRadius: 0.5 * pulse,
                       ),
                     ]
                   : null,
@@ -418,7 +418,6 @@ class _ParticleBurstState extends State<ParticleBurst>
                     colors: [
                       tokens.primary,
                       tokens.secondary,
-                      tokens.accent,
                       tokens.success,
                     ],
                   ),
@@ -830,8 +829,8 @@ class _ElasticBouncePressState extends State<ElasticBouncePress> {
                     tokens.useGlow
                 ? [
                     BoxShadow(
-                      color: tokens.primary.withValues(alpha: 0.55),
-                      blurRadius: 22,
+                      color: tokens.primary.withValues(alpha: 0.30),
+                      blurRadius: 14,
                       spreadRadius: 1,
                     ),
                   ]
@@ -979,7 +978,7 @@ class _SheenPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             Colors.transparent,
-            Colors.white.withValues(alpha: 0.28),
+            Colors.white.withValues(alpha: 0.14),
             Colors.transparent,
           ],
         ).createShader(rect),
@@ -1061,7 +1060,6 @@ class _AuroraFlowState extends State<AuroraFlow>
               t: _ctrl.value,
               primary: tokens.primary,
               secondary: tokens.secondary,
-              accent: tokens.accent,
               intensity: tokens.animationIntensity.scale,
             ),
           ),
@@ -1075,14 +1073,12 @@ class _AuroraPainter extends CustomPainter {
   final double t;
   final Color primary;
   final Color secondary;
-  final Color accent;
   final double intensity;
 
   const _AuroraPainter({
     required this.t,
     required this.primary,
     required this.secondary,
-    required this.accent,
     required this.intensity,
   });
 
@@ -1114,7 +1110,7 @@ class _AuroraPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            color.withValues(alpha: 0.16 * intensity.clamp(0, 1)),
+            color.withValues(alpha: 0.07 * intensity.clamp(0, 1)),
             color.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromLTWH(0, baseY - 40, size.width, size.height)),
@@ -1126,7 +1122,7 @@ class _AuroraPainter extends CustomPainter {
     if (size.isEmpty) return;
     _ribbon(canvas, size, size.height * 0.30, primary, 0);
     _ribbon(canvas, size, size.height * 0.48, secondary, 2.1);
-    _ribbon(canvas, size, size.height * 0.66, accent, 4.2);
+    _ribbon(canvas, size, size.height * 0.66, secondary, 4.2);
   }
 
   @override

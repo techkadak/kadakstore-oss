@@ -211,12 +211,7 @@ class _CleanerDuplicatePhotosScreenState
                   label:
                       'Clean ${selectedItems.length} Photo${selectedItems.length == 1 ? '' : 's'} (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
-                  gradient: LinearGradient(
-                    colors: [
-                      context.cleanerPalette.cyan,
-                      context.cleanerPalette.electricBlue,
-                    ],
-                  ),
+                  gradient: context.cleanerPalette.ctaGradient,
                   onPressed: () => runConfirmedCleanup(
                     context,
                     ref,
@@ -547,7 +542,7 @@ class _CleanerDuplicateFilesScreenState
                   gradient: LinearGradient(
                     colors: [
                       context.cleanerPalette.purple,
-                      context.cleanerPalette.electricBlue,
+                      context.cleanerPalette.purple,
                     ],
                   ),
                   onPressed: () => runConfirmedCleanup(

@@ -214,7 +214,7 @@ class _CleanerJunkScreenState extends ConsumerState<CleanerJunkScreen> {
                   gradient: LinearGradient(
                     colors: [
                       context.cleanerPalette.coral,
-                      context.cleanerPalette.indigo,
+                      context.cleanerPalette.coral,
                     ],
                   ),
                   onPressed: () => runConfirmedCleanup(
@@ -402,7 +402,7 @@ class CleanerToolkitScreen extends ConsumerWidget {
                       'Clean ${selectedItems.length} (${formatCleanerBytes(selectedBytes)})',
                   icon: Icons.delete_sweep_rounded,
                   gradient: LinearGradient(
-                    colors: [color, context.cleanerPalette.electricBlue],
+                    colors: [color, color],
                   ),
                   onPressed: () => runConfirmedCleanup(
                     context,

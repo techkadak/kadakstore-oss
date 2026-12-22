@@ -137,16 +137,16 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                               }
                               context.pop();
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.arrow_back_rounded,
-                              color: Colors.white,
+                              color: context.tokens.textPrimary,
                             ),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Deep Storage Scan',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: context.tokens.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -189,8 +189,8 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                           ),
                           Text(
                             '$pct%',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: context.tokens.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
                             ),
@@ -203,8 +203,8 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
 
                     Text(
                       _completedOnce ? 'Scan Complete!' : prog.label,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.tokens.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
@@ -217,7 +217,7 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: context.tokens.textSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -244,14 +244,14 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                             decoration: BoxDecoration(
                               color: active
                                   ? context.cleanerPalette.cyan.withValues(
-                                      alpha: 0.18,
+                                      alpha: 0.14,
                                     )
-                                  : Colors.white.withValues(alpha: 0.08),
+                                  : context.tokens.surface.withValues(alpha: 0.65),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: active
-                                    ? context.cleanerPalette.cyan
-                                    : Colors.white.withValues(alpha: 0.14),
+                                    ? context.cleanerPalette.cyan.withValues(alpha: 0.55)
+                                    : context.tokens.border,
                               ),
                             ),
                             child: Row(
@@ -263,7 +263,7 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                                       ? context.cleanerPalette.mint
                                       : (active
                                             ? context.cleanerPalette.cyan
-                                            : Colors.white54),
+                                            : context.tokens.textSecondary),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -271,8 +271,8 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                                     label,
                                     style: TextStyle(
                                       color: done || active
-                                          ? Colors.white
-                                          : Colors.white60,
+                                          ? context.tokens.textPrimary
+                                          : context.tokens.textSecondary,
                                       fontWeight: active
                                           ? FontWeight.w800
                                           : FontWeight.w600,
@@ -296,9 +296,9 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                                     ),
                                   )
                                 else
-                                  const Icon(
+                                  Icon(
                                     Icons.circle_outlined,
-                                    color: Colors.white30,
+                                    color: context.tokens.border,
                                     size: 16,
                                   ),
                               ],
@@ -315,8 +315,8 @@ class _CleanerScanScreenState extends ConsumerState<CleanerScanScreen>
                         child: state.scanning
                             ? OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(color: Colors.white38),
+                                  foregroundColor: context.tokens.textPrimary,
+                                  side: BorderSide(color: context.tokens.border),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 14,
                                   ),
@@ -376,9 +376,9 @@ class _ScanLaserWavePainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             Colors.transparent,
-            colorA.withValues(alpha: 0.28),
-            colorB.withValues(alpha: 0.55),
-            colorA.withValues(alpha: 0.28),
+            colorA.withValues(alpha: 0.10),
+            colorB.withValues(alpha: 0.18),
+            colorA.withValues(alpha: 0.10),
             Colors.transparent,
           ],
           stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
@@ -447,11 +447,10 @@ class CleanerResultsScreen extends ConsumerWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    context.tokens.primary,
-                    context.tokens.secondary,
-                    context.tokens.accent,
-                  ],
+                  colors: [context.tokens.surfaceAlt, context.tokens.surface],
+                ),
+                border: Border(
+                  bottom: BorderSide(color: context.tokens.border),
                 ),
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(30),
@@ -464,16 +463,16 @@ class CleanerResultsScreen extends ConsumerWidget {
                     children: [
                       IconButton(
                         onPressed: () => context.pop(),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: Colors.white,
+                          color: context.tokens.textPrimary,
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Scan Results',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: context.tokens.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                           ),
@@ -483,9 +482,9 @@ class CleanerResultsScreen extends ConsumerWidget {
                         tooltip: 'Rescan',
                         onPressed: () =>
                             context.pushReplacement('/cleaner/scan'),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.refresh_rounded,
-                          color: Colors.white,
+                          color: context.tokens.textPrimary,
                         ),
                       ),
                     ],
@@ -498,8 +497,8 @@ class CleanerResultsScreen extends ConsumerWidget {
                           children: [
                             Text(
                               formatCleanerBytes(scan.totalReclaimableBytes),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.tokens.textPrimary,
                                 fontSize: 32,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -507,7 +506,7 @@ class CleanerResultsScreen extends ConsumerWidget {
                             Text(
                               'Reclaimable • ${scan.scannedTotalFiles} files scanned',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
+                                color: context.tokens.textSecondary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -744,7 +743,7 @@ class _ResultModuleRow extends StatelessWidget {
                   icon: Icons.chevron_right_rounded,
                   compact: true,
                   gradient: LinearGradient(
-                    colors: [color, context.cleanerPalette.electricBlue],
+                    colors: [color, color],
                   ),
                   onPressed: onTap,
                 ),

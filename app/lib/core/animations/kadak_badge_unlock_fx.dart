@@ -125,7 +125,7 @@ class _KadakBadgeShowcaseCardState extends State<KadakBadgeShowcaseCard>
                     boxShadow: [
                       BoxShadow(
                         color: accent.withValues(
-                          alpha: (widget.isLegendary ? 0.34 : 0.20) + pulse * 0.14,
+                          alpha: (widget.isLegendary ? 0.24 : 0.14) + pulse * 0.08,
                         ),
                         blurRadius: 14 + pulse * 8,
                         spreadRadius: widget.isLegendary ? 1.5 : 0.5,
@@ -210,7 +210,7 @@ class KadakAnimatedRingProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final c1 = color ?? tokens.primary;
-    final c2 = secondaryColor ?? tokens.accent;
+    final c2 = secondaryColor ?? tokens.secondary;
 
     return SizedBox(
       width: size,
@@ -288,7 +288,7 @@ class _RingPainter extends CustomPainter {
 
     if (glow) {
       final glowPaint = Paint()
-        ..color = c1.withValues(alpha: 0.32)
+        ..color = c1.withValues(alpha: 0.18)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth + 4
         ..strokeCap = StrokeCap.round

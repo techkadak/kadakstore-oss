@@ -82,7 +82,7 @@ class _AppCardState extends State<AppCard> {
               widget.compact || widget.gridTile ? 12 : 14,
             ),
             borderColor: tokens.adaptiveCardTint
-                ? tokens.primary.withValues(alpha: 0.45)
+                ? tokens.primary.withValues(alpha: 0.22)
                 : null,
             child: widget.gridTile
                 ? _buildGridTile(context, tokens, app)
@@ -136,7 +136,7 @@ class _AppCardState extends State<AppCard> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: tokens.accent.withValues(alpha: 0.18),
+          color: tokens.secondary.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(tokens.cardRadius),
         ),
         child: Row(
@@ -146,11 +146,11 @@ class _AppCardState extends State<AppCard> {
               'Bookmark',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: tokens.accent,
+                color: tokens.secondary,
               ),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.bookmark_rounded, color: tokens.accent),
+            Icon(Icons.bookmark_rounded, color: tokens.secondary),
           ],
         ),
       ),
@@ -249,7 +249,7 @@ class _AppCardState extends State<AppCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: tokens.primary.withValues(alpha: 0.16),
+                  color: tokens.surfaceAlt,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -257,7 +257,7 @@ class _AppCardState extends State<AppCard> {
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
-                    color: tokens.primary,
+                    color: tokens.textSecondary,
                   ),
                 ),
               ),
@@ -344,13 +344,9 @@ class _AppCardState extends State<AppCard> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color:
-                            (widget.hasUpdate
-                                    ? tokens.warning
-                                    : app.downloadAvailable
-                                    ? tokens.primary
-                                    : tokens.accent)
-                                .withValues(alpha: 0.16),
+                        color: widget.hasUpdate
+                            ? tokens.warning.withValues(alpha: 0.16)
+                            : tokens.surfaceAlt,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -360,9 +356,7 @@ class _AppCardState extends State<AppCard> {
                           fontWeight: FontWeight.w700,
                           color: widget.hasUpdate
                               ? tokens.warning
-                              : app.downloadAvailable
-                              ? tokens.primary
-                              : tokens.accent,
+                              : tokens.textSecondary,
                         ),
                       ),
                     ),
@@ -396,13 +390,13 @@ class _AppCardState extends State<AppCard> {
                       _MetaPill(
                         icon: Icons.gavel_rounded,
                         label: app.license!,
-                        color: tokens.secondary,
+                        color: tokens.textSecondary,
                       ),
                     if (app.apkSizeBytes > 0)
                       _MetaPill(
                         icon: Icons.storage_rounded,
                         label: formatBytes(app.apkSizeBytes),
-                        color: tokens.accent,
+                        color: tokens.textSecondary,
                       ),
                     if (app.latestVersion != null)
                       _MetaPill(

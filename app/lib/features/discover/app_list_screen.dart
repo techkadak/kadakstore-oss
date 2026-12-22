@@ -123,16 +123,14 @@ class AppListScreen extends ConsumerWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: tokens.primary.withValues(alpha: 0.16),
+                            color: tokens.surfaceAlt,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: tokens.primary.withValues(alpha: 0.5),
-                            ),
+                            border: Border.all(color: tokens.border),
                           ),
                           child: Text(
                             '${apps.length} apps',
                             style: TextStyle(
-                              color: tokens.primary,
+                              color: tokens.textSecondary,
                               fontWeight: FontWeight.w900,
                               fontSize: 12,
                             ),

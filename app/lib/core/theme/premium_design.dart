@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'design_tokens.dart';
 import 'theme_models.dart';
 
 /// KadakStore premium update (2026-12-21) design system.
@@ -31,6 +32,13 @@ enum PremiumColorTheme {
   bool get isLight => this == PremiumColorTheme.pureLight;
 }
 
+/// Ek colour theme ke saare rang.
+///
+/// 2026-12-22 design-token update: [bgSecondary], [elevated],
+/// [success], [error] aur [onAccent] naye token fields hain. Ye
+/// optional hain — purani construction bina inke bhi chalti hai
+/// (bgSecondary/elevated apne sabse paas wale purane rang par gir
+/// jaate hain, baaki master-prompt default le lete hain).
 class PremiumPalette {
   final Color primary;
   final Color secondary;
@@ -44,6 +52,18 @@ class PremiumPalette {
   final Color textSecondary;
   final bool useGlow;
 
+  final Color? _bgSecondary;
+  final Color? _elevated;
+
+  /// Safalta ka rang (master prompt: #35D399).
+  final Color success;
+
+  /// Galti/khatre ka rang (master prompt: #FF5268).
+  final Color error;
+
+  /// Accent/primary button ke upar ka text-icon rang.
+  final Color onAccent;
+
   const PremiumPalette({
     required this.primary,
     required this.secondary,
@@ -56,128 +76,183 @@ class PremiumPalette {
     required this.textPrimary,
     required this.textSecondary,
     this.useGlow = true,
-  });
+    Color? bgSecondary,
+    Color? elevated,
+    this.success = KadakColors.success,
+    this.error = KadakColors.error,
+    this.onAccent = KadakColors.onAccent,
+  }) : _bgSecondary = bgSecondary,
+       _elevated = elevated;
+
+  /// Dusra background rang (section/sheet ke peeche).
+  Color get bgSecondary => _bgSecondary ?? bgBottom;
+
+  /// Utha hua surface (dialog, sheet, floating bar, snack bar).
+  Color get elevated => _elevated ?? surfaceAlt;
 }
 
 PremiumPalette paletteForPremiumTheme(PremiumColorTheme theme) {
   switch (theme) {
     case PremiumColorTheme.neonDark:
+      // Default theme — master prompt (2026-12-22) ke exact rang.
+      // Neon lime sirf important action/active/selected; purple
+      // secondary highlight; card par 1px neutral border, glow nahi.
       return const PremiumPalette(
-        primary: Color(0xFFA8FF00),
-        secondary: Color(0xFF7C3AED),
-        accent: Color(0xFFA8FF00),
-        bgTop: Color(0xFF050505),
-        bgBottom: Color(0xFF0D0D12),
-        surface: Color(0xFF121218),
-        surfaceAlt: Color(0xFF1A1A22),
-        border: Color(0xFF2A2A35),
-        textPrimary: Color(0xFFFFFFFF),
-        textSecondary: Color(0xFFB8B8C4),
+        primary: KadakColors.primaryAccent, // #B6FF00
+        secondary: KadakColors.secondaryAccent, // #A855F7
+        accent: KadakColors.primaryAccent,
+        bgTop: KadakColors.background, // #080B12
+        bgBottom: KadakColors.backgroundSecondary, // #101522
+        bgSecondary: KadakColors.backgroundSecondary,
+        surface: KadakColors.surface, // #171D2B
+        surfaceAlt: KadakColors.elevated, // #20283A
+        elevated: KadakColors.elevated,
+        border: KadakColors.border, // #30394B
+        textPrimary: KadakColors.textPrimary, // #F5F7FF
+        textSecondary: KadakColors.textSecondary, // #A7B0C2
+        success: KadakColors.success, // #35D399
+        error: KadakColors.error, // #FF5268
+        onAccent: KadakColors.onAccent,
       );
     case PremiumColorTheme.cyberPurple:
+      // Pehchan baingani hi, par surface/border neutral-dark —
+      // magenta sirf secondary highlight, har jagah glow nahi.
       return const PremiumPalette(
-        primary: Color(0xFFB537F2),
-        secondary: Color(0xFFFF2E9E),
-        accent: Color(0xFFD946EF),
-        bgTop: Color(0xFF0B0218),
-        bgBottom: Color(0xFF170A2E),
-        surface: Color(0xFF1B0F33),
-        surfaceAlt: Color(0xFF261547),
-        border: Color(0xFF3D2566),
-        textPrimary: Color(0xFFF7F0FF),
-        textSecondary: Color(0xFFC4B0E8),
+        primary: Color(0xFFA855F7),
+        secondary: Color(0xFFEC4899),
+        accent: Color(0xFFC084FC),
+        bgTop: Color(0xFF0B0814),
+        bgBottom: Color(0xFF130E22),
+        bgSecondary: Color(0xFF130E22),
+        surface: Color(0xFF181422),
+        surfaceAlt: Color(0xFF211A30),
+        elevated: Color(0xFF211A30),
+        border: Color(0xFF332A45),
+        textPrimary: Color(0xFFF5F2FF),
+        textSecondary: Color(0xFFB3A8C9),
+        onAccent: Color(0xFFF5F2FF),
       );
     case PremiumColorTheme.aquaBlue:
+      // Naam ka aqua rang accent mein; surface/border/text
+      // neutral-dark taaki theme sasta na lage.
       return const PremiumPalette(
-        primary: Color(0xFF00E5FF),
-        secondary: Color(0xFF2979FF),
-        accent: Color(0xFF18FFFF),
-        bgTop: Color(0xFF010B14),
-        bgBottom: Color(0xFF03202E),
-        surface: Color(0xFF062634),
-        surfaceAlt: Color(0xFF0A3446),
-        border: Color(0xFF11495F),
-        textPrimary: Color(0xFFE8FBFF),
-        textSecondary: Color(0xFF9FD4E6),
+        primary: Color(0xFF22D3EE),
+        secondary: Color(0xFF38BDF8),
+        accent: Color(0xFF67E8F9),
+        bgTop: Color(0xFF080D14),
+        bgBottom: Color(0xFF0F1722),
+        bgSecondary: Color(0xFF0F1722),
+        surface: Color(0xFF161E2A),
+        surfaceAlt: Color(0xFF1F2A3A),
+        elevated: Color(0xFF1F2A3A),
+        border: Color(0xFF2E3B4D),
+        textPrimary: Color(0xFFEFF8FF),
+        textSecondary: Color(0xFFA9BCCB),
+        onAccent: Color(0xFF06202B),
       );
     case PremiumColorTheme.sunsetOrange:
       return const PremiumPalette(
-        primary: Color(0xFFFF7A00),
-        secondary: Color(0xFFFFC400),
-        accent: Color(0xFFFF9100),
-        bgTop: Color(0xFF140701),
-        bgBottom: Color(0xFF2A0E02),
-        surface: Color(0xFF331505),
-        surfaceAlt: Color(0xFF452008),
-        border: Color(0xFF5F2E0D),
-        textPrimary: Color(0xFFFFF3E6),
-        textSecondary: Color(0xFFE8C39F),
+        primary: Color(0xFFF97316),
+        secondary: Color(0xFFF59E0B),
+        accent: Color(0xFFFB923C),
+        bgTop: Color(0xFF100B08),
+        bgBottom: Color(0xFF181009),
+        bgSecondary: Color(0xFF181009),
+        surface: Color(0xFF1F1812),
+        surfaceAlt: Color(0xFF2A2118),
+        elevated: Color(0xFF2A2118),
+        border: Color(0xFF3D3023),
+        textPrimary: Color(0xFFFFF6EC),
+        textSecondary: Color(0xFFC4B29E),
+        onAccent: Color(0xFF2A1503),
       );
     case PremiumColorTheme.crimsonRed:
       return const PremiumPalette(
-        primary: Color(0xFFFF1744),
-        secondary: Color(0xFFD50000),
-        accent: Color(0xFFFF5252),
-        bgTop: Color(0xFF120103),
-        bgBottom: Color(0xFF26040A),
-        surface: Color(0xFF2E0710),
-        surfaceAlt: Color(0xFF3F0B18),
-        border: Color(0xFF5C1224),
-        textPrimary: Color(0xFFFFEEF1),
-        textSecondary: Color(0xFFE8A9B4),
+        primary: Color(0xFFF43F5E),
+        secondary: Color(0xFFBE123C),
+        accent: Color(0xFFFB7185),
+        bgTop: Color(0xFF10080B),
+        bgBottom: Color(0xFF180D12),
+        bgSecondary: Color(0xFF180D12),
+        surface: Color(0xFF201318),
+        surfaceAlt: Color(0xFF2B1A21),
+        elevated: Color(0xFF2B1A21),
+        border: Color(0xFF3F2730),
+        textPrimary: Color(0xFFFFF1F3),
+        textSecondary: Color(0xFFC4A8B0),
+        onAccent: Color(0xFFFFF1F3),
       );
     case PremiumColorTheme.emeraldTeal:
+      // Naam ka hara-teal accent mein; baaki neutral-dark.
       return const PremiumPalette(
-        primary: Color(0xFF00E676),
-        secondary: Color(0xFF00BFA5),
-        accent: Color(0xFF1DE9B6),
-        bgTop: Color(0xFF01120B),
-        bgBottom: Color(0xFF03231A),
-        surface: Color(0xFF062B20),
-        surfaceAlt: Color(0xFF0A3A2C),
-        border: Color(0xFF11523E),
-        textPrimary: Color(0xFFE9FFF5),
-        textSecondary: Color(0xFF9FE6CC),
+        primary: Color(0xFF34D399),
+        secondary: Color(0xFF2DD4BF),
+        accent: Color(0xFF6EE7B7),
+        bgTop: Color(0xFF08110E),
+        bgBottom: Color(0xFF0F1A16),
+        bgSecondary: Color(0xFF0F1A16),
+        surface: Color(0xFF16211D),
+        surfaceAlt: Color(0xFF1F2D28),
+        elevated: Color(0xFF1F2D28),
+        border: Color(0xFF2E3F38),
+        textPrimary: Color(0xFFECFDF5),
+        textSecondary: Color(0xFFA8BFB5),
+        onAccent: Color(0xFF052E22),
       );
     case PremiumColorTheme.royalBlue:
       return const PremiumPalette(
-        primary: Color(0xFF448AFF),
-        secondary: Color(0xFF651FFF),
-        accent: Color(0xFF69A7FF),
-        bgTop: Color(0xFF020617),
-        bgBottom: Color(0xFF071233),
-        surface: Color(0xFF0B1A42),
-        surfaceAlt: Color(0xFF11255C),
-        border: Color(0xFF1D3880),
-        textPrimary: Color(0xFFEEF4FF),
-        textSecondary: Color(0xFFA9C2E8),
+        primary: Color(0xFF60A5FA),
+        secondary: Color(0xFF818CF8),
+        accent: Color(0xFF93C5FD),
+        bgTop: Color(0xFF080C16),
+        bgBottom: Color(0xFF101728),
+        bgSecondary: Color(0xFF101728),
+        surface: Color(0xFF171F31),
+        surfaceAlt: Color(0xFF202B42),
+        elevated: Color(0xFF202B42),
+        border: Color(0xFF303E5C),
+        textPrimary: Color(0xFFEFF4FF),
+        textSecondary: Color(0xFFA9B8D0),
+        onAccent: Color(0xFF0A1A33),
       );
     case PremiumColorTheme.pureLight:
+      // Light mode: safed canvas, lime accent, purple secondary;
+      // success/error safed par padhne layak gehre shade mein.
       return const PremiumPalette(
         primary: Color(0xFF65A30D),
-        secondary: Color(0xFF7C3AED),
+        secondary: Color(0xFF9333EA),
         accent: Color(0xFF84CC16),
         bgTop: Color(0xFFFFFFFF),
-        bgBottom: Color(0xFFF2F7E9),
+        bgBottom: Color(0xFFF4F6FA),
+        bgSecondary: Color(0xFFEEF1F6),
         surface: Color(0xFFFFFFFF),
-        surfaceAlt: Color(0xFFF1F5E9),
-        border: Color(0xFFD9E2CC),
-        textPrimary: Color(0xFF141A0E),
-        textSecondary: Color(0xFF5B6650),
+        surfaceAlt: Color(0xFFF1F4F9),
+        elevated: Color(0xFFF1F4F9),
+        border: Color(0xFFD8DEE8),
+        textPrimary: Color(0xFF141A24),
+        textSecondary: Color(0xFF5B6675),
+        success: Color(0xFF15803D),
+        error: Color(0xFFDC2626),
+        onAccent: Color(0xFFFFFFFF),
         useGlow: false,
       );
     case PremiumColorTheme.amoledBlack:
+      // Poora kaala canvas; secondary cyan hata kar purple
+      // (master prompt), lime sirf important action par.
       return const PremiumPalette(
-        primary: Color(0xFFA8FF00),
-        secondary: Color(0xFF00E5FF),
-        accent: Color(0xFFA8FF00),
+        primary: KadakColors.primaryAccent,
+        secondary: KadakColors.secondaryAccent,
+        accent: KadakColors.primaryAccent,
         bgTop: Color(0xFF000000),
         bgBottom: Color(0xFF000000),
-        surface: Color(0xFF0A0A0A),
-        surfaceAlt: Color(0xFF141414),
-        border: Color(0xFF242424),
-        textPrimary: Color(0xFFFFFFFF),
-        textSecondary: Color(0xFFB0B0B0),
+        bgSecondary: Color(0xFF0A0A0F),
+        surface: Color(0xFF0D0D12),
+        surfaceAlt: Color(0xFF16161E),
+        elevated: Color(0xFF16161E),
+        border: Color(0xFF26262F),
+        textPrimary: KadakColors.textPrimary,
+        textSecondary: KadakColors.textSecondary,
+        onAccent: KadakColors.onAccent,
       );
   }
 }
@@ -297,7 +372,7 @@ enum AnimeTheme {
     PremiumColorTheme.neonDark,
     FontFamilyChoice.spaceGrotesk,
     FontFamilyChoice.inter,
-    [Color(0xFF0D0D12), Color(0xFF374151), Color(0xFFA8FF00)],
+    [Color(0xFF0D0D12), Color(0xFF374151), Color(0xFFB6FF00)],
   ),
   tealGym(
     'Teal Gym',
@@ -362,10 +437,7 @@ enum AnimeTheme {
       BlendMode.darken,
     ),
   );
-
 }
-
-
 
 /// Bottom navigation designs — all 6 live in Settings (Rohit, 2026-12-21:
 /// "Ye saare rakhne hain setting mein jaakar hum change kar sakein").

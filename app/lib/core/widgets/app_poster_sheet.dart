@@ -40,7 +40,7 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                     ),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: const Color(0xFFC8F904),
+                      color: const Color(0xFFB6FF00),
                       width: 2,
                     ),
                   ),
@@ -55,7 +55,7 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFC8F904),
+                              color: const Color(0xFFB6FF00),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Text(
@@ -161,7 +161,7 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                                         ? 'Latest: v${app.latestVersion}'
                                         : 'Open-Source Release',
                                     style: const TextStyle(
-                                      color: Color(0xFFC8F904),
+                                      color: Color(0xFFB6FF00),
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12,
                                     ),

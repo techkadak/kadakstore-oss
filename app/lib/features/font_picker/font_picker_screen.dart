@@ -140,9 +140,12 @@ class _FontPickerScreenState extends ConsumerState<FontPickerScreen> {
                             .withValues(alpha: 0.55),
                         border: Border.all(
                           color: selected
-                              ? Theme.of(context).colorScheme.primary
+                              ? Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withValues(alpha: 0.65)
                               : Theme.of(context).dividerColor,
-                          width: selected ? 2 : 1,
+                          width: selected ? 1.6 : 1,
                         ),
                       ),
                       child: Row(

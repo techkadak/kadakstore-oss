@@ -109,7 +109,7 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
                       BoxShadow(
                         color: _accentForState(
                           widget.state,
-                        ).withValues(alpha: 0.45),
+                        ).withValues(alpha: 0.25),
                         blurRadius: 10,
                       ),
                     ],
@@ -132,13 +132,13 @@ class _KadakCleanerMascotState extends State<KadakCleanerMascot>
   }
 
   Color _accentForState(MascotState s) => switch (s) {
-    MascotState.scanning => const Color(0xFF06B6D4),
-    MascotState.searching => const Color(0xFF38BDF8),
-    MascotState.cleaning => const Color(0xFF2DD4BF),
-    MascotState.success => const Color(0xFF10B981),
+    MascotState.scanning => const Color(0xFFA855F7),
+    MascotState.searching => const Color(0xFF8B5CF6),
+    MascotState.cleaning => const Color(0xFF35D399),
+    MascotState.success => const Color(0xFF35D399),
     MascotState.warning => const Color(0xFFF59E0B),
     MascotState.permission => const Color(0xFF8B5CF6),
-    _ => const Color(0xFF3B82F6),
+    _ => const Color(0xFFA855F7),
   };
 }
 
@@ -161,14 +161,14 @@ class _AnimeMascot3DPainter extends CustomPainter {
     final angle = t * math.pi * 2;
 
     final primaryGlow = switch (state) {
-      MascotState.scanning => const Color(0xFF22D3EE),
-      MascotState.searching => const Color(0xFF38BDF8),
+      MascotState.scanning => const Color(0xFFA855F7),
+      MascotState.searching => const Color(0xFFC084FC),
       MascotState.thinking => const Color(0xFFA78BFA),
-      MascotState.cleaning => const Color(0xFF10F5A0),
+      MascotState.cleaning => const Color(0xFF35D399),
       MascotState.success => const Color(0xFF34D399),
       MascotState.warning => const Color(0xFFFB923C),
       MascotState.permission => const Color(0xFF8B5CF6),
-      _ => const Color(0xFF60A5FA),
+      _ => const Color(0xFFA78BFA),
     };
 
     // Vertical float per contextual state
@@ -191,7 +191,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
       ..shader =
           RadialGradient(
             colors: [
-              primaryGlow.withValues(alpha: 0.34),
+              primaryGlow.withValues(alpha: 0.22),
               const Color(0xFF7C3AED).withValues(alpha: 0.16),
               Colors.transparent,
             ],
@@ -204,7 +204,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
         state == MascotState.permission ||
         state == MascotState.cleaning) {
       final ringPaint = Paint()
-        ..color = primaryGlow.withValues(alpha: 0.55)
+        ..color = primaryGlow.withValues(alpha: 0.40)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0 * unit;
       canvas.save();
@@ -230,7 +230,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
         math.pi,
         math.pi * 0.65,
         false,
-        ringPaint..color = const Color(0xFFA855F7).withValues(alpha: 0.45),
+        ringPaint..color = const Color(0xFFA855F7).withValues(alpha: 0.25),
       );
       canvas.restore();
     }
@@ -675,7 +675,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
               LinearGradient(
                 colors: [
                   Colors.transparent,
-                  const Color(0xFF22D3EE).withValues(alpha: 0.85),
+                  const Color(0xFFA855F7).withValues(alpha: 0.70),
                   Colors.transparent,
                 ],
               ).createShader(
@@ -698,13 +698,13 @@ class _AnimeMascot3DPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(lx, ly),
           10 * unit,
-          Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.25),
+          Paint()..color = const Color(0xFFA855F7).withValues(alpha: 0.25),
         );
         canvas.drawCircle(
           Offset(lx, ly),
           10 * unit,
           Paint()
-            ..color = const Color(0xFF38BDF8)
+            ..color = const Color(0xFFA855F7)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.5 * unit,
         );
@@ -737,7 +737,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
           Offset(-18 * unit + sweepX * 0.4, 18 * unit),
           Offset(26 * unit + sweepX, 42 * unit),
           Paint()
-            ..color = const Color(0xFF2DD4BF)
+            ..color = const Color(0xFFB6FF00)
             ..strokeWidth = 3.2 * unit
             ..strokeCap = StrokeCap.round,
         );
@@ -756,7 +756,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
         // Celebratory sparkle confetti + neon star burst
         const colors = [
           Color(0xFF34D399),
-          Color(0xFF22D3EE),
+          Color(0xFFB6FF00),
           Color(0xFFA78BFA),
           Color(0xFFFBBF24),
         ];
@@ -809,7 +809,7 @@ class _AnimeMascot3DPainter extends CustomPainter {
           Paint()
             ..shader =
                 const LinearGradient(
-                  colors: [Color(0xFF8B5CF6), Color(0xFF22D3EE)],
+                  colors: [Color(0xFF8B5CF6), Color(0xFFA855F7)],
                 ).createShader(
                   Rect.fromLTWH(
                     -44 * unit,

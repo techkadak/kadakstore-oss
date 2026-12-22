@@ -157,7 +157,7 @@ class _StreakCalendarScreenState extends ConsumerState<StreakCalendarScreen> {
                       decoration: BoxDecoration(
                         color: fill,
                         borderRadius: BorderRadius.circular(12),
-                        border: isToday ? Border.all(color: tokens.primary, width: 2.2) : null,
+                        border: isToday ? Border.all(color: tokens.primary, width: 1.8) : null,
                       ),
                       child: Center(
                         child: Column(
@@ -298,7 +298,7 @@ class StreakFreezeScreen extends ConsumerWidget {
         children: [
           KadakSurface(
             padding: const EdgeInsets.all(16),
-            borderColor: const Color(0xFF38BDF8),
+            borderColor: const Color(0xFF38BDF8).withValues(alpha: 0.5),
             child: Column(
               children: [
                 KadakMascotWidget(
@@ -444,12 +444,12 @@ class StreakXpLevelScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.18),
+                      color: tokens.secondary.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
+                    child: Text(
                       '2x XP Boost Active!',
-                      style: TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.w900),
+                      style: TextStyle(color: tokens.secondary, fontWeight: FontWeight.w900),
                     ),
                   ),
                 ],
@@ -469,7 +469,7 @@ class StreakXpLevelScreen extends ConsumerWidget {
                   children: [
                     CircleAvatar(
                       backgroundColor: lvl >= t.$1 ? tokens.primary : tokens.border.withValues(alpha: 0.28),
-                      child: Text('${t.$1}', style: TextStyle(color: lvl >= t.$1 ? Colors.white : null, fontWeight: FontWeight.w900)),
+                      child: Text('${t.$1}', style: TextStyle(color: lvl >= t.$1 ? Colors.black : null, fontWeight: FontWeight.w900)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -483,7 +483,7 @@ class StreakXpLevelScreen extends ConsumerWidget {
                     ),
                     Icon(
                       lvl >= t.$1 ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
-                      color: lvl >= t.$1 ? const Color(0xFF22C55E) : Colors.grey,
+                      color: lvl >= t.$1 ? tokens.success : tokens.textSecondary,
                     ),
                   ],
                 ),

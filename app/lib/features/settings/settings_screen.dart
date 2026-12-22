@@ -174,8 +174,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       KadakAvatar(
                         radius: 24,
                         avatarUrl: auth.user?.avatarUrl,
-                        backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                        iconColor: tokens.primary,
+                        backgroundColor: tokens.secondary.withValues(alpha: 0.18),
+                        iconColor: tokens.secondary,
                       ),
                       Positioned(
                         right: 0,
@@ -186,10 +186,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             color: tokens.primary,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.camera_alt_rounded,
                             size: 11,
-                            color: Colors.black,
+                            color: tokens.bgTop,
                           ),
                         ),
                       ),
@@ -284,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           KadakSurface(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: ListTile(
-              leading: Icon(Icons.font_download_rounded, color: tokens.primary),
+              leading: Icon(Icons.font_download_rounded, color: tokens.textSecondary),
               title: const Text('App Font'),
               subtitle: Text(
                 '${prefs.theme.fontFamily.label} • ${FontFamilyChoice.values.length} fonts, preview ke saath',
@@ -350,7 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.palette_rounded, color: tokens.primary),
+                  leading: Icon(Icons.palette_rounded, color: tokens.textSecondary),
                   title: const Text('Theme Studio'),
                   subtitle: Text(
                     '9 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
@@ -361,7 +361,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: Icon(
                     Icons.face_retouching_natural_rounded,
-                    color: tokens.primary,
+                    color: tokens.textSecondary,
                   ),
                   title: const Text('Character Center'),
                   subtitle: const Text('Daily anime hero • 7 din, 7 style'),
@@ -409,7 +409,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .updateSettings(hapticFeedback: v),
                 ),
                 ListTile(
-                  leading: Icon(Icons.speed_rounded, color: tokens.primary),
+                  leading: Icon(Icons.speed_rounded, color: tokens.textSecondary),
                   title: const Text('Performance Mode'),
                   subtitle: Text(prefs.performanceMode.description),
                 ),
@@ -433,7 +433,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 ListTile(
-                  leading: Icon(Icons.volume_up_rounded, color: tokens.primary),
+                  leading: Icon(Icons.volume_up_rounded, color: tokens.textSecondary),
                   title: const Text('Streak Sound & Audio Settings'),
                   subtitle: const Text(
                     'UI SFX, Mascot voices, BGM & sound library preview',
@@ -566,7 +566,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: Icon(
                     Icons.system_update_rounded,
-                    color: tokens.primary,
+                    color: tokens.textSecondary,
                   ),
                   title: const Text('In-App Updates'),
                   subtitle: Text(
@@ -590,7 +590,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.go('/onboarding'),
                 ),
                 ListTile(
-                  leading: Icon(Icons.layers_rounded, color: tokens.primary),
+                  leading: Icon(Icons.layers_rounded, color: tokens.textSecondary),
                   title: const Text('3D Community Promo Banners'),
                   subtitle: const Text(
                     'Preview Instagram & YouTube 3D flip pop-up cards',
@@ -843,7 +843,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     leading: Icon(
                       Icons.admin_panel_settings_rounded,
-                      color: tokens.primary,
+                      color: tokens.textSecondary,
                     ),
                     title: const Text('Developer / Admin Console'),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -988,12 +988,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => CircleAvatar(
                           radius: 27,
-                          backgroundColor: tokens.primary.withValues(
-                            alpha: 0.2,
+                          backgroundColor: tokens.secondary.withValues(
+                            alpha: 0.18,
                           ),
                           child: Icon(
                             Icons.person_rounded,
-                            color: tokens.primary,
+                            color: tokens.secondary,
                           ),
                         ),
                       ),
@@ -1012,9 +1012,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             'Founder & Developer • TechKadak',
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
-                                  color: tokens.neoBrutalist
-                                      ? tokens.textPrimary
-                                      : tokens.primary,
+                                  color: tokens.secondary,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -1145,7 +1143,7 @@ class _SectionTitle extends StatelessWidget {
         text,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w800,
-          color: context.tokens.primary,
+          color: context.tokens.textSecondary,
         ),
       ),
     );

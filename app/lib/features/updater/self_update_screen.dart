@@ -46,7 +46,7 @@ class SelfUpdateScreen extends ConsumerWidget {
                     Icon(
                       Icons.system_security_update_good_rounded,
                       size: 34,
-                      color: tokens.primary,
+                      color: tokens.secondary,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -98,7 +98,7 @@ class SelfUpdateScreen extends ConsumerWidget {
               state.playUpdate?.updateAvailable == true)
             KadakSurface(
               padding: const EdgeInsets.all(18),
-              borderColor: tokens.primary,
+              borderColor: tokens.primary.withValues(alpha: 0.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -127,8 +127,8 @@ class SelfUpdateScreen extends ConsumerWidget {
             KadakSurface(
               padding: const EdgeInsets.all(18),
               borderColor: state.availableUpdate!.isMandatory
-                  ? tokens.danger
-                  : tokens.primary,
+                  ? tokens.danger.withValues(alpha: 0.6)
+                  : tokens.primary.withValues(alpha: 0.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

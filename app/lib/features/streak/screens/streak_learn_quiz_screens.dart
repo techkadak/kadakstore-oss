@@ -166,7 +166,7 @@ class _StreakDailyLearnScreenState extends ConsumerState<StreakDailyLearnScreen>
                             ),
                             Icon(
                               done ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
-                              color: done ? const Color(0xFF22C55E) : tokens.primary,
+                              color: done ? tokens.success : tokens.primary,
                             ),
                           ],
                         ),
@@ -479,7 +479,7 @@ class _StreakDailyQuizScreenState extends ConsumerState<StreakDailyQuizScreen> {
                       Color? borderCol;
                       if (_answered) {
                         if (i == q.correctIndex) {
-                          borderCol = const Color(0xFF22C55E);
+                          borderCol = tokens.success;
                         } else if (i == _pickedOption) {
                           borderCol = Colors.redAccent;
                         }
@@ -518,7 +518,7 @@ class _StreakDailyQuizScreenState extends ConsumerState<StreakDailyQuizScreen> {
                                 ),
                               ),
                               if (_answered && i == q.correctIndex)
-                                const Icon(Icons.check_circle_rounded, color: Color(0xFF22C55E)),
+                                Icon(Icons.check_circle_rounded, color: tokens.success),
                               if (_answered && i == _pickedOption && i != q.correctIndex)
                                 const Icon(Icons.cancel_rounded, color: Colors.redAccent),
                             ],
@@ -673,10 +673,10 @@ class StreakLearningHistoryScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: tokens.primary.withValues(alpha: 0.14),
+                            color: tokens.success.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.check_circle_rounded, color: tokens.primary, size: 20),
+                          child: Icon(Icons.check_circle_rounded, color: tokens.success, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -694,12 +694,12 @@ class StreakLearningHistoryScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF22C55E).withValues(alpha: 0.16),
+                            color: tokens.success.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '+${item.earnedXp} XP',
-                            style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.w800, fontSize: 11.5),
+                            style: TextStyle(color: tokens.success, fontWeight: FontWeight.w800, fontSize: 11.5),
                           ),
                         ),
                       ],

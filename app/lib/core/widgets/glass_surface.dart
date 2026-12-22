@@ -141,7 +141,6 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                                 t: t,
                                 primary: tokens.primary,
                                 secondary: tokens.secondary,
-                                accent: tokens.accent,
                                 style: tokens.canvasEffect,
                               ),
                             ),
@@ -158,7 +157,7 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                                     ),
                                     radius: 0.98,
                                     colors: [
-                                      tokens.primary.withValues(alpha: 0.22),
+                                      tokens.secondary.withValues(alpha: 0.08),
                                       Colors.transparent,
                                     ],
                                   ),
@@ -175,7 +174,7 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(
                                   colors: [
-                                    tokens.primary.withValues(alpha: 0.22),
+                                    tokens.primary.withValues(alpha: 0.06),
                                     tokens.primary.withValues(alpha: 0.0),
                                   ],
                                 ),
@@ -192,7 +191,7 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(
                                   colors: [
-                                    tokens.secondary.withValues(alpha: 0.18),
+                                    tokens.secondary.withValues(alpha: 0.09),
                                     tokens.secondary.withValues(alpha: 0.0),
                                   ],
                                 ),
@@ -292,14 +291,16 @@ class KadakSurface extends StatelessWidget {
             color: borderColor ?? tokens.border,
             width: tokens.borderThickness,
           ),
-          boxShadow: tokens.useGlow && tokens.shadowDepth > 0
+          // Neutral soft shadow — rang wala glow har card par nahi,
+          // sirf selected/main-action/promo par (spec 2026-12-22).
+          boxShadow: tokens.shadowDepth > 0
               ? [
                   BoxShadow(
-                    color: tokens.primary.withValues(
-                      alpha: 0.08 * tokens.shadowDepth.clamp(0.0, 1.5),
+                    color: Colors.black.withValues(
+                      alpha: 0.18 * tokens.shadowDepth.clamp(0.0, 1.5),
                     ),
-                    blurRadius: 18 * tokens.shadowDepth,
-                    offset: Offset(0, 6 * tokens.shadowDepth),
+                    blurRadius: 14 * tokens.shadowDepth,
+                    offset: Offset(0, 5 * tokens.shadowDepth),
                   ),
                 ]
               : null,
@@ -389,7 +390,6 @@ class KadakSurface extends StatelessWidget {
                     radius: radius,
                     primary: tokens.primary,
                     secondary: tokens.secondary,
-                    accent: tokens.accent,
                   ),
                 ),
               ),
@@ -484,13 +484,11 @@ class _LiquidGlassPainter extends CustomPainter {
   final double radius;
   final Color primary;
   final Color secondary;
-  final Color accent;
 
   const _LiquidGlassPainter({
     required this.radius,
     required this.primary,
     required this.secondary,
-    required this.accent,
   });
 
   @override
@@ -507,8 +505,8 @@ class _LiquidGlassPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.center,
         colors: [
-          Colors.white.withValues(alpha: 0.20),
-          Colors.white.withValues(alpha: 0.05),
+          Colors.white.withValues(alpha: 0.06),
+          Colors.white.withValues(alpha: 0.02),
           Colors.transparent,
         ],
         stops: const [0.0, 0.45, 1.0],
@@ -520,7 +518,7 @@ class _LiquidGlassPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomCenter,
         end: Alignment.center,
-        colors: [primary.withValues(alpha: 0.10), Colors.transparent],
+        colors: [primary.withValues(alpha: 0.03), Colors.transparent],
       ).createShader(rect);
     canvas.drawRect(rect, glow);
     canvas.restore();
@@ -534,8 +532,8 @@ class _LiquidGlassPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Colors.white.withValues(alpha: 0.55),
-          primary.withValues(alpha: 0.35),
+          Colors.white.withValues(alpha: 0.16),
+          primary.withValues(alpha: 0.10),
           Colors.transparent,
         ],
         stops: const [0.0, 0.35, 0.7],
@@ -547,33 +545,20 @@ class _LiquidGlassPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomRight,
         end: Alignment.topLeft,
-        colors: [secondary.withValues(alpha: 0.40), Colors.transparent],
+        colors: [secondary.withValues(alpha: 0.12), Colors.transparent],
         stops: const [0.0, 0.55],
       ).createShader(rect);
     canvas.drawRRect(rrect.deflate(0.6), rimBottom);
 
-    // Glossy rainbow-tinted 3D edge: theme primary -> accent -> secondary
-    // sweep around the whole card, plus a soft coloured outer glow shade.
-    final rainbowRim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..shader = SweepGradient(
-        colors: [
-          primary.withValues(alpha: 0.65),
-          accent.withValues(alpha: 0.55),
-          secondary.withValues(alpha: 0.65),
-          primary.withValues(alpha: 0.65),
-        ],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(0.8), rainbowRim);
+    // (Rainbow sweep rim hata diya — har card par neon border spec ke
+    // khilaf tha; border tokens.border se aata hai.)
   }
 
   @override
   bool shouldRepaint(covariant _LiquidGlassPainter oldDelegate) =>
       oldDelegate.radius != radius ||
       oldDelegate.primary != primary ||
-      oldDelegate.secondary != secondary ||
-      oldDelegate.accent != accent;
+      oldDelegate.secondary != secondary;
 }
 
 /// Live-wallpaper background: slow drifting glow particles and layered
@@ -585,21 +570,20 @@ class _LiveBackgroundPainter extends CustomPainter {
   final double t; // 0..1 ambient phase
   final Color primary;
   final Color secondary;
-  final Color accent;
   final CanvasEffectStyle style;
 
   const _LiveBackgroundPainter({
     required this.t,
     required this.primary,
     required this.secondary,
-    required this.accent,
     required this.style,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final colors = [primary, secondary, accent];
+    // Teen-rang particles nahi: secondary mukhya, primary kabhi-kabhi.
+    final colors = [secondary, secondary, primary];
     final phase = t * math.pi * 2;
 
     // Particles: 26 soft dots drifting upward/sideways, twinkling alpha.
@@ -611,7 +595,7 @@ class _LiveBackgroundPainter extends CustomPainter {
       final x = (seedX + math.sin(phase * speed + i) * 0.018) * size.width;
       var y = (seedY - (t * 0.06 * speed)) % 1.0;
       if (y < 0) y += 1.0;
-      final twinkle = 0.10 + 0.13 * (0.5 + 0.5 * math.sin(phase * 2 + i * 1.7));
+      final twinkle = 0.05 + 0.06 * (0.5 + 0.5 * math.sin(phase * 2 + i * 1.7));
       dot.color = colors[i % 3].withValues(alpha: twinkle);
       final r = 1.4 + (i % 4) * 1.1;
       canvas.drawCircle(Offset(x, y * size.height), r, dot);
@@ -644,7 +628,7 @@ class _LiveBackgroundPainter extends CustomPainter {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                colors[layer % 3].withValues(alpha: 0.10 - layer * 0.02),
+                colors[layer % 3].withValues(alpha: 0.05 - layer * 0.01),
                 colors[layer % 3].withValues(alpha: 0.0),
               ],
             ).createShader(
@@ -664,6 +648,5 @@ class _LiveBackgroundPainter extends CustomPainter {
       oldDelegate.t != t ||
       oldDelegate.primary != primary ||
       oldDelegate.secondary != secondary ||
-      oldDelegate.accent != accent ||
       oldDelegate.style != style;
 }

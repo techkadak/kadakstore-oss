@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.1.0] - 2026-12-22
+### Kya Naya Hai 🔥
+- 🎨 PREMIUM NAYA LOOK: Poori app ab ek hi professional rang-system par — gehra AMOLED kaala, controlled neon lime sirf khaas button aur chuni hui cheezon par, baingani dusra highlight!
+- 🧹 CYAN-TEAL GADBAD SAAF: Har card par chamakta glow aur random rang-birange gradient hat gaye, ab saaf suthra premium andaaz har screen par!
+- 📐 EK JAISI DESIGN: Home, Categories, Search, Downloads, Browser, Cleaner, Settings — sab jagah ek jaise card, button, icon aur spacing!
+- 👀 PADHNA AASAN: Text ka contrast badha, chhota text bhi saaf padhega, aankhon par zor nahi padega!
+
+### Details
+- 9 colour theme aur anime background section pehle jaise hi hain, theme badalte hi poori app ek saath badlegi.
+- Koi feature nahi hata — saare apps, download, browser, cleaner sab pehle jaisa chalega.
+
 ## [3.0.1] - 2026-12-22
 ### Kya Naya Hai 🔥
 - 🎨 ASLI 9 COLOUR THEMES: Neon Dark, Cyber Purple, Aqua Blue, Sunset Orange, Crimson Red, Emerald Teal, Royal Blue, Pure Light aur AMOLED Black — Theme Studio mein seedha chuno, poora app usi rang aur glow mein badal jayega!

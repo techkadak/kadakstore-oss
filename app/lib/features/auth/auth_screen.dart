@@ -246,11 +246,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
     }
 
     final disableMotion = KadakMotion.isReducedMotion(context);
-    const goldPrimary = Color(0xFFF4C414);
-    const goldDeep = Color(0xFFD89B0C);
+    // Spec palette: main action lime (tokens.primary), alag gold nahi.
+    final goldPrimary = tokens.primary;
+    final goldDeep = tokens.primary;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF07070A),
+      backgroundColor: tokens.bgBottom,
       body: Stack(
         children: [
           // Flowing Silk Ribbon Backdrop (Login V7)
@@ -261,7 +262,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                 painter: _SilkRibbonPainter(
                   phase: disableMotion ? 0.2 : _ribbonCtrl.value * 2 * math.pi,
                   gold: goldPrimary,
-                  accent: tokens.primary,
+                  accent: tokens.secondary,
                 ),
               ),
             ),
@@ -277,7 +278,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                     children: [
                       IconButton(
                         onPressed: () => context.canPop() ? context.pop() : context.go('/discover'),
-                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                        icon: Icon(Icons.arrow_back_rounded, color: context.tokens.textPrimary),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -338,7 +339,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                                 alignment: Alignment.center,
                                 transform: showBack ? Matrix4.rotationY(math.pi) : Matrix4.identity(),
                                 child: _OctagonalGlassCard(
-                                  borderColor: goldPrimary.withValues(alpha: 0.36),
+                                  borderColor: goldPrimary.withValues(alpha: 0.30),
                                   child: inTransition
                                       ? _buildMidFlipShield(goldPrimary)
                                       : (showBack
@@ -373,11 +374,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
           height: 76,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white.withValues(alpha: 0.08),
-            border: Border.all(color: gold.withValues(alpha: 0.55), width: 1.5),
+            color: context.tokens.surfaceAlt,
+            border: Border.all(color: gold.withValues(alpha: 0.40), width: 1.3),
             boxShadow: [
               BoxShadow(
-                color: gold.withValues(alpha: 0.25),
+                color: gold.withValues(alpha: 0.15),
                 blurRadius: 24,
               ),
             ],
@@ -393,10 +394,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Welcome Back',
           style: TextStyle(
-            color: Colors.white,
+            color: context.tokens.textPrimary,
             fontSize: 28,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
@@ -405,7 +406,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
         const SizedBox(height: 6),
         Text(
           'Sign in to your secure KadakStore OSS account',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13.5),
+          style: TextStyle(color: context.tokens.textSecondary, fontSize: 13.5),
         ),
         const SizedBox(height: 24),
 
@@ -432,7 +433,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
             onPressed: () => setState(() => _obscureSignIn = !_obscureSignIn),
             icon: Icon(
               _obscureSignIn ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-              color: Colors.white54,
+              color: context.tokens.textSecondary,
               size: 20,
             ),
           ),
@@ -455,13 +456,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                     child: Checkbox(
                       value: _rememberMe,
                       activeColor: gold,
-                      checkColor: Colors.black,
-                      side: const BorderSide(color: Colors.white38),
+                      checkColor: context.tokens.bgTop,
+                      side: BorderSide(color: context.tokens.border),
                       onChanged: (v) => setState(() => _rememberMe = v ?? true),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('Remember me', style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 12.5)),
+                  Text('Remember me', style: TextStyle(color: context.tokens.textSecondary, fontSize: 12.5)),
                 ],
               ),
             ),
@@ -530,7 +531,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
           children: [
             Text(
               "Don't have an account? ",
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+              style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
             ),
             GestureDetector(
               onTap: () => _toggleMode(true),
@@ -550,10 +551,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Create Account',
           style: TextStyle(
-            color: Colors.white,
+            color: context.tokens.textPrimary,
             fontSize: 28,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
@@ -562,7 +563,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
         const SizedBox(height: 6),
         Text(
           'Join us today and set up your cloud-synced store',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13.5),
+          style: TextStyle(color: context.tokens.textSecondary, fontSize: 13.5),
         ),
         const SizedBox(height: 20),
 
@@ -605,7 +606,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                       onPressed: () => setState(() => _obscureSignUp = !_obscureSignUp),
                       icon: Icon(
                         _obscureSignUp ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                        color: Colors.white54,
+                        color: context.tokens.textSecondary,
                         size: 18,
                       ),
                     ),
@@ -642,8 +643,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
               child: Checkbox(
                 value: _agreeTerms,
                 activeColor: gold,
-                checkColor: Colors.black,
-                side: const BorderSide(color: Colors.white38),
+                checkColor: context.tokens.bgTop,
+                side: BorderSide(color: context.tokens.border),
                 onChanged: (v) => setState(() => _agreeTerms = v ?? false),
               ),
             ),
@@ -653,7 +654,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                 onTap: _showTermsSheet,
                 child: RichText(
                   text: TextSpan(
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 12),
+                    style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
                     children: [
                       const TextSpan(text: 'I agree to the '),
                       TextSpan(
@@ -723,7 +724,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
           children: [
             Text(
               'Already have an account? ',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+              style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
             ),
             GestureDetector(
               onTap: () => _toggleMode(false),
@@ -761,9 +762,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: tokens.primary.withValues(alpha: 0.2),
+                  backgroundColor: tokens.secondary.withValues(alpha: 0.18),
                   backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
-                  child: user.avatarUrl == null ? Icon(Icons.person, color: tokens.primary) : null,
+                  child: user.avatarUrl == null ? Icon(Icons.person, color: tokens.secondary) : null,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -826,7 +827,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
             const SizedBox(height: 12),
             KadakSurface(
               padding: const EdgeInsets.all(14),
-              borderColor: tokens.primary,
+              borderColor: tokens.primary.withValues(alpha: 0.5),
               onTap: () => context.push('/admin'),
               child: Row(
                 children: [
@@ -849,7 +850,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                     padding: const EdgeInsets.all(12),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.folder_special_rounded, color: tokens.primary),
+                      leading: Icon(Icons.folder_special_rounded, color: tokens.textSecondary),
                       title: Text(c.name),
                       subtitle: Text('${c.appIds.length} saved apps'),
                       trailing: IconButton(
@@ -930,7 +931,7 @@ class _OctagonBorderPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [
           color,
-          Colors.white.withValues(alpha: 0.14),
+          color.withValues(alpha: 0.25),
           color.withValues(alpha: 0.5),
         ],
       ).createShader(Offset.zero & size);
@@ -964,8 +965,8 @@ class _OctagonalGlassCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xCC18181D),
-                  const Color(0xDD101014),
+                  context.tokens.surface.withValues(alpha: 0.92),
+                  context.tokens.bgBottom.withValues(alpha: 0.95),
                 ],
               ),
             ),
@@ -994,7 +995,7 @@ class _SilkRibbonPainter extends CustomPainter {
         center: const Alignment(0.0, -0.1),
         radius: 0.85,
         colors: [
-          gold.withValues(alpha: 0.16),
+          gold.withValues(alpha: 0.08),
           accent.withValues(alpha: 0.05),
           Colors.transparent,
         ],
@@ -1020,8 +1021,8 @@ class _SilkRibbonPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             Colors.transparent,
-            gold.withValues(alpha: 0.28 - i * 0.06),
-            accent.withValues(alpha: 0.16),
+            gold.withValues(alpha: 0.14 - i * 0.03),
+            accent.withValues(alpha: 0.08),
             Colors.transparent,
           ],
         ).createShader(Offset.zero & size);
@@ -1042,7 +1043,7 @@ class _V7FieldLabel extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        color: Colors.white.withValues(alpha: 0.86),
+        color: context.tokens.textSecondary,
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
       ),
@@ -1075,19 +1076,19 @@ class _V7Input extends StatelessWidget {
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboardType,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: TextStyle(color: context.tokens.textPrimary, fontSize: 14),
       cursorColor: accent,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.36), fontSize: 13.5),
-        prefixIcon: Icon(icon, color: Colors.white54, size: 19),
+        hintStyle: TextStyle(color: context.tokens.textSecondary, fontSize: 13.5),
+        prefixIcon: Icon(icon, color: context.tokens.textSecondary, size: 19),
         suffixIcon: suffix,
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.06),
+        fillColor: context.tokens.surfaceAlt.withValues(alpha: 0.6),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+          borderSide: BorderSide(color: context.tokens.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -1121,7 +1122,7 @@ class _GoldGradientButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: gold.withValues(alpha: 0.35),
+            color: gold.withValues(alpha: 0.20),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -1136,24 +1137,24 @@ class _GoldGradientButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 15),
             child: Center(
               child: loading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.black),
+                      child: CircularProgressIndicator(strokeWidth: 2.2, color: context.tokens.bgTop),
                     )
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           label,
-                          style: const TextStyle(
-                            color: Colors.black,
+                          style: TextStyle(
+                            color: context.tokens.bgTop,
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.black),
+                        Icon(Icons.arrow_forward_rounded, size: 18, color: context.tokens.bgTop),
                       ],
                     ),
             ),
@@ -1169,15 +1170,15 @@ class _V7Divider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.12))),
+        Expanded(child: Divider(color: context.tokens.border)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
             'or continue with',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+            style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
           ),
         ),
-        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.12))),
+        Expanded(child: Divider(color: context.tokens.border)),
       ],
     );
   }
@@ -1195,9 +1196,9 @@ class _ProviderButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
-        backgroundColor: Colors.white.withValues(alpha: 0.05),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        foregroundColor: context.tokens.textPrimary,
+        backgroundColor: context.tokens.surfaceAlt.withValues(alpha: 0.5),
+        side: BorderSide(color: context.tokens.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         padding: const EdgeInsets.symmetric(vertical: 12),
       ),
@@ -1217,19 +1218,19 @@ class _V7ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.redAccent.withValues(alpha: 0.16),
+        color: context.tokens.danger.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+        border: Border.all(color: context.tokens.danger.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(message, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
+          Text(message, style: TextStyle(color: context.tokens.danger, fontSize: 12.5)),
           if (needsConsole) ...[
             const SizedBox(height: 8),
             TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFF4C414),
+                foregroundColor: context.tokens.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

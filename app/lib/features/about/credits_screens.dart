@@ -43,24 +43,18 @@ class CreditsDeveloperScreen extends ConsumerWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      tokens.secondary.withValues(alpha: 0.55),
+                      tokens.secondary.withValues(alpha: 0.26),
                       tokens.surface,
-                      tokens.primary.withValues(alpha: 0.35),
                     ],
                   ),
-              border: Border.all(
-                color: tokens.primary.withValues(alpha: 0.55),
-                width: 1.3,
-              ),
-              boxShadow: tokens.useGlow
-                  ? [
-                      BoxShadow(
-                        color: tokens.primary.withValues(alpha: 0.28),
-                        blurRadius: 28,
-                        offset: const Offset(0, 10),
-                      ),
-                    ]
-                  : null,
+              border: Border.all(color: tokens.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
             child: Row(
@@ -108,7 +102,7 @@ class CreditsDeveloperScreen extends ConsumerWidget {
                       Text(
                         AppConfig.founderRole,
                         style: TextStyle(
-                          color: tokens.primary,
+                          color: tokens.secondary,
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
@@ -198,7 +192,7 @@ class CreditsDeveloperScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           KadakSurface(
             padding: const EdgeInsets.all(16),
-            borderColor: tokens.success.withValues(alpha: 0.6),
+            borderColor: tokens.success.withValues(alpha: 0.45),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -285,7 +279,6 @@ class AppAboutCreditsScreen extends StatelessWidget {
         children: [
           KadakSurface(
             padding: const EdgeInsets.all(18),
-            borderColor: tokens.primary.withValues(alpha: 0.5),
             child: Row(
               children: [
                 AppIconAvatar(
@@ -309,7 +302,7 @@ class AppAboutCreditsScreen extends StatelessWidget {
                         Text(
                           app.developerName,
                           style: TextStyle(
-                            color: tokens.primary,
+                            color: tokens.secondary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -374,7 +367,7 @@ class AppAboutCreditsScreen extends StatelessWidget {
             const SizedBox(height: 16),
             KadakSurface(
               padding: const EdgeInsets.all(16),
-              borderColor: tokens.success.withValues(alpha: 0.6),
+              borderColor: tokens.success.withValues(alpha: 0.45),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -492,10 +485,10 @@ class _LinkTile extends StatelessWidget {
           height: 42,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            color: tokens.primary.withValues(alpha: 0.14),
-            border: Border.all(color: tokens.primary.withValues(alpha: 0.4)),
+            color: tokens.surfaceAlt,
+            border: Border.all(color: tokens.border),
           ),
-          child: Icon(icon, color: tokens.primary, size: 21),
+          child: Icon(icon, color: tokens.textSecondary, size: 21),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -96,16 +96,14 @@ class _HeadlineTickerState extends State<HeadlineTicker>
         decoration: BoxDecoration(
           color: tokens.surface.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: tokens.primary.withValues(alpha: 0.55)),
-          boxShadow: tokens.useGlow
-              ? [
-                  BoxShadow(
-                    color: tokens.primary.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
+          border: Border.all(color: tokens.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.20),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Row(
@@ -263,9 +261,9 @@ class _SlideCards extends StatelessWidget {
               key: ValueKey(index),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
               decoration: BoxDecoration(
-                color: tokens.primary.withValues(alpha: 0.16),
+                color: tokens.surfaceAlt.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: tokens.primary),
+                border: Border.all(color: tokens.border),
               ),
               child: Text(
                 headlines[index],
@@ -332,9 +330,9 @@ class _WavePainter extends CustomPainter {
     final paint = Paint()
       ..shader = LinearGradient(
         colors: [
-          colorA.withValues(alpha: 0.55),
-          colorB.withValues(alpha: 0.35),
-          colorA.withValues(alpha: 0.55),
+          colorA.withValues(alpha: 0.18),
+          colorB.withValues(alpha: 0.10),
+          colorA.withValues(alpha: 0.18),
         ],
       ).createShader(Offset.zero & size);
     final path = Path()..moveTo(0, size.height);
@@ -443,7 +441,7 @@ class _ChipMarquee extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: tokens.primary),
+                      border: Border.all(color: tokens.border),
                       color: tokens.surfaceAlt.withValues(alpha: 0.8),
                     ),
                     child: Text(

@@ -144,7 +144,7 @@ class KadakAnimatedProgressBar extends StatelessWidget {
     final clamped = value.clamp(0.0, 1.0);
     final radius = borderRadius ?? BorderRadius.circular(999);
     final c1 = color ?? tokens.primary;
-    final c2 = secondaryColor ?? tokens.accent;
+    final c2 = secondaryColor ?? tokens.secondary;
 
     return Container(
       height: height,
@@ -168,7 +168,7 @@ class KadakAnimatedProgressBar extends StatelessWidget {
                 boxShadow: tokens.useGlow && animVal > 0.02
                     ? [
                         BoxShadow(
-                          color: c1.withValues(alpha: 0.45),
+                          color: c1.withValues(alpha: 0.25),
                           blurRadius: 8,
                         ),
                       ]

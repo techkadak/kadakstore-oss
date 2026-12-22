@@ -66,7 +66,7 @@ class KadakDrawer extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         child: Material(
           color: selected
-              ? tokens.primary.withValues(alpha: 0.20)
+              ? tokens.primary.withValues(alpha: 0.14)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
@@ -78,7 +78,7 @@ class KadakDrawer extends ConsumerWidget {
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: tokens.primary.withValues(alpha: 0.65),
+                        color: tokens.primary.withValues(alpha: 0.45),
                       ),
                     )
                   : null,
@@ -111,7 +111,7 @@ class KadakDrawer extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: tokens.accent,
+                        color: tokens.primary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -119,7 +119,7 @@ class KadakDrawer extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
-                          color: tokens.accent.computeLuminance() > 0.55
+                          color: tokens.primary.computeLuminance() > 0.55
                               ? Colors.black
                               : Colors.white,
                         ),
@@ -142,14 +142,14 @@ class KadakDrawer extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [tokens.bgTop, tokens.surface, tokens.bgBottom],
+            colors: [tokens.bgTop, tokens.bgBottom],
           ),
           borderRadius: const BorderRadius.only(
             topRight: Radius.circular(28),
             bottomRight: Radius.circular(28),
           ),
           border: Border(
-            right: BorderSide(color: tokens.primary.withValues(alpha: 0.45)),
+            right: BorderSide(color: tokens.border),
           ),
         ),
         child: SafeArea(
@@ -220,27 +220,21 @@ class KadakDrawer extends ConsumerWidget {
                           gradient:
                               anime?.sceneGradient ??
                               LinearGradient(
-                                colors: [
-                                  tokens.secondary.withValues(alpha: 0.45),
-                                  tokens.surfaceAlt,
-                                  tokens.primary.withValues(alpha: 0.28),
-                                ],
+                                colors: [tokens.surfaceAlt, tokens.surface],
                               ),
-                          border: Border.all(
-                            color: tokens.primary.withValues(alpha: 0.6),
-                          ),
+                          border: Border.all(color: tokens.border),
                         ),
                         child: Row(
                           children: [
                             CircleAvatar(
                               radius: 26,
-                              backgroundColor: tokens.primary.withValues(
-                                alpha: 0.25,
+                              backgroundColor: tokens.secondary.withValues(
+                                alpha: 0.22,
                               ),
                               child: Text(
                                 'R',
                                 style: TextStyle(
-                                  color: tokens.primary,
+                                  color: tokens.secondary,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 22,
                                 ),
@@ -261,7 +255,7 @@ class KadakDrawer extends ConsumerWidget {
                                   Text(
                                     AppConfig.founderRole,
                                     style: TextStyle(
-                                      color: tokens.primary,
+                                      color: tokens.secondary,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -270,7 +264,7 @@ class KadakDrawer extends ConsumerWidget {
                             ),
                             Icon(
                               Icons.chevron_right_rounded,
-                              color: tokens.primary,
+                              color: tokens.textSecondary,
                             ),
                           ],
                         ),
@@ -347,9 +341,10 @@ class KadakDrawer extends ConsumerWidget {
                   child: Text(
                     'More',
                     style: TextStyle(
-                      color: tokens.primary,
+                      color: tokens.textSecondary,
                       fontWeight: FontWeight.w900,
-                      fontSize: 15,
+                      fontSize: 13,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ),
@@ -406,9 +401,10 @@ class KadakDrawer extends ConsumerWidget {
                   child: Text(
                     'Follow Us',
                     style: TextStyle(
-                      color: tokens.primary,
+                      color: tokens.textSecondary,
                       fontWeight: FontWeight.w900,
-                      fontSize: 15,
+                      fontSize: 13,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ),
@@ -537,7 +533,7 @@ class _MoreTile extends StatelessWidget {
     final tokens = context.tokens;
     return Material(
       color: selected
-          ? tokens.primary.withValues(alpha: 0.20)
+          ? tokens.primary.withValues(alpha: 0.14)
           : tokens.surfaceAlt.withValues(alpha: 0.7),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
@@ -549,7 +545,7 @@ class _MoreTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? tokens.primary.withValues(alpha: 0.65)
+                  ? tokens.primary.withValues(alpha: 0.45)
                   : tokens.border.withValues(alpha: 0.6),
             ),
           ),
@@ -581,7 +577,7 @@ class _FollowChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return ActionChip(
-      avatar: Icon(icon, size: 17, color: tokens.primary),
+      avatar: Icon(icon, size: 17, color: tokens.textSecondary),
       label: Text(label),
       onPressed: onTap,
     );

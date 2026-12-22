@@ -1727,7 +1727,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
       child: Scaffold(
         backgroundColor: tab.isPrivate
             ? Color.alphaBlend(
-                tokens.accent.withValues(alpha: 0.16),
+                tokens.secondary.withValues(alpha: 0.10),
                 tokens.bgBottom,
               )
             : tokens.bgBottom,
@@ -1878,7 +1878,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                 decoration: BoxDecoration(
                   color: tab.isPrivate
                       ? Color.alphaBlend(
-                          tokens.accent.withValues(alpha: 0.22),
+                          tokens.secondary.withValues(alpha: 0.14),
                           tokens.surface,
                         )
                       : tokens.surface.withValues(alpha: 0.92),
@@ -1887,14 +1887,6 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                     color: focused ? tokens.primary : tokens.border,
                     width: focused ? 1.6 : 1,
                   ),
-                  boxShadow: tokens.useGlow
-                      ? [
-                          BoxShadow(
-                            color: tokens.primary.withValues(alpha: 0.16),
-                            blurRadius: 16,
-                          ),
-                        ]
-                      : null,
                 ),
                 child: child,
               ),
@@ -1942,9 +1934,11 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                       ? Icons.lock_rounded
                                       : Icons.lock_open_rounded),
                             size: 15,
-                            color: isHttps || tab.isPrivate
-                                ? tokens.primary
-                                : tokens.warning,
+                            color: tab.isPrivate
+                                ? tokens.secondary
+                                : (isHttps
+                                      ? tokens.success
+                                      : tokens.warning),
                           ),
                         ],
                       );
@@ -1992,7 +1986,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                         : IconButton(
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(Icons.mic_rounded, size: 19),
-                            color: tokens.primary,
+                            color: tokens.textSecondary,
                             tooltip: 'Voice search',
                             onPressed: () => unawaited(_voiceSearch()),
                           ),
@@ -2038,7 +2032,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: tokens.primary, width: 1.8),
+          border: Border.all(color: tokens.border, width: 1.4),
           color: tokens.surface.withValues(alpha: 0.9),
         ),
         alignment: Alignment.center,
@@ -2046,7 +2040,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
           '${_tabs.length}',
           style: TextStyle(
             fontWeight: FontWeight.w900,
-            color: tokens.primary,
+            color: tokens.textPrimary,
             fontSize: 15,
           ),
         ),
@@ -2111,7 +2105,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         color:
             (tab.isPrivate
                     ? Color.alphaBlend(
-                        tokens.accent.withValues(alpha: 0.20),
+                        tokens.secondary.withValues(alpha: 0.12),
                         tokens.surface,
                       )
                     : tokens.surface)
@@ -2284,11 +2278,11 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
           colors: private
               ? [
                   Color.alphaBlend(
-                    tokens.accent.withValues(alpha: 0.24),
+                    tokens.secondary.withValues(alpha: 0.14),
                     tokens.bgTop,
                   ),
                   Color.alphaBlend(
-                    tokens.accent.withValues(alpha: 0.12),
+                    tokens.secondary.withValues(alpha: 0.07),
                     tokens.bgBottom,
                   ),
                 ]
@@ -2306,9 +2300,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [tokens.primary, tokens.secondary],
-                  ),
+                  color: tokens.primary,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: const Text(
@@ -2368,7 +2360,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                   child: ListTile(
                     leading: Icon(
                       Icons.content_paste_rounded,
-                      color: tokens.primary,
+                      color: tokens.secondary,
                     ),
                     title: const Text('Clipboard link kholein?'),
                     subtitle: Text(
@@ -2442,7 +2434,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                           child: host.isEmpty
                               ? Icon(
                                   Icons.language_rounded,
-                                  color: tokens.primary,
+                                  color: tokens.textSecondary,
                                 )
                               : CachedNetworkImage(
                                   cacheManager: KadakImageCacheManager.instance,
@@ -2569,7 +2561,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: tokens.border),
             ),
-            child: Icon(icon, color: tokens.primary),
+            child: Icon(icon, color: tokens.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(label, style: TextStyle(fontSize: 12, color: fg)),
@@ -2590,7 +2582,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: OutlinedButton.icon(
           onPressed: onTap,
-          icon: Icon(icon, size: 17, color: tokens.primary),
+          icon: Icon(icon, size: 17, color: tokens.textSecondary),
           label: Text(label, style: const TextStyle(fontSize: 12)),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -3203,7 +3195,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                               decoration: BoxDecoration(
                                 color: t.isPrivate
                                     ? Color.alphaBlend(
-                                        tokens.accent.withValues(alpha: 0.22),
+                                        tokens.secondary.withValues(alpha: 0.14),
                                         tokens.surface,
                                       )
                                     : tokens.surface,
@@ -3212,7 +3204,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                   color: active
                                       ? tokens.primary
                                       : tokens.border,
-                                  width: active ? 2 : 1,
+                                  width: active ? 1.6 : 1,
                                 ),
                               ),
                               clipBehavior: Clip.antiAlias,
@@ -3233,7 +3225,9 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                                               ? Icons.visibility_off_rounded
                                               : Icons.language_rounded,
                                           size: 15,
-                                          color: tokens.primary,
+                                          color: t.isPrivate
+                                              ? tokens.secondary
+                                              : tokens.textSecondary,
                                         ),
                                         const SizedBox(width: 6),
                                         Expanded(
@@ -3896,7 +3890,7 @@ class _MikuBrowserScreenState extends State<MikuBrowserScreen>
                     ListTile(
                       leading: Icon(
                         Icons.add_circle_outline_rounded,
-                        color: tokens.primary,
+                        color: tokens.textSecondary,
                       ),
                       title: Text('Current site jodo: $currentHost'),
                       onTap: () async {

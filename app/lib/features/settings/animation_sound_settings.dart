@@ -59,15 +59,9 @@ class AnimationSettingsSection extends ConsumerWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
                     gradient: LinearGradient(
-                      colors: [
-                        tokens.secondary.withValues(alpha: 0.35),
-                        tokens.surface,
-                        tokens.primary.withValues(alpha: 0.30),
-                      ],
+                      colors: [tokens.surfaceAlt, tokens.surface],
                     ),
-                    border: Border.all(
-                      color: tokens.primary.withValues(alpha: 0.55),
-                    ),
+                    border: Border.all(color: tokens.border),
                   ),
                   child: Row(
                     children: [
@@ -79,9 +73,7 @@ class AnimationSettingsSection extends ConsumerWidget {
                           height: 42,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [tokens.primary, tokens.secondary],
-                            ),
+                            color: tokens.primary,
                           ),
                           child: Icon(
                             Icons.bolt_rounded,
@@ -281,7 +273,9 @@ class SoundSettingsSection extends ConsumerWidget {
                 sound.masterEnabled
                     ? Icons.volume_up_rounded
                     : Icons.volume_off_rounded,
-                color: tokens.primary,
+                color: sound.masterEnabled
+                    ? tokens.primary
+                    : tokens.textSecondary,
               ),
               title: const Text(
                 'Sound ON/OFF',
@@ -359,7 +353,10 @@ class SoundSettingsSection extends ConsumerWidget {
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.library_music_rounded, color: tokens.primary),
+              leading: Icon(
+                Icons.library_music_rounded,
+                color: tokens.textSecondary,
+              ),
               title: const Text('Streak, Mascot aur BGM Sound'),
               subtitle: const Text(
                 'Celebration, mascot voice, background music aur sound preview',

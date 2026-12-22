@@ -70,7 +70,7 @@ class CategoriesScreen extends ConsumerWidget {
                               Icon(
                                 Icons.search_rounded,
                                 size: 19,
-                                color: tokens.primary,
+                                color: tokens.textSecondary,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -117,57 +117,56 @@ class CategoriesScreen extends ConsumerWidget {
                       child: IgnorePointer(
                         child: KadakSurface(
                           padding: const EdgeInsets.all(14),
-                          borderColor: tokens.primary.withValues(alpha: 0.35),
                           onTap: () =>
                               context.go('/search?category=${cat.slug}'),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      tokens.primary.withValues(alpha: 0.28),
-                                      tokens.secondary.withValues(alpha: 0.22),
-                                    ],
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    color: tokens.surfaceAlt,
+                                    border: Border.all(color: tokens.border),
                                   ),
-                                  border: Border.all(
-                                    color: tokens.primary.withValues(
-                                      alpha: 0.5,
+                                  child: Icon(
+                                    kadakCategoryIcon(cat.iconKey),
+                                    color: tokens.secondary,
+                                    size: 24,
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      cat.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w900,
+                                          ),
                                     ),
-                                  ),
+                                    Text(
+                                      count == 1 ? '1 app' : '$count apps',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: tokens.textSecondary,
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                                child: Icon(
-                                  kadakCategoryIcon(cat.iconKey),
-                                  color: tokens.primary,
-                                  size: 24,
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    cat.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w900),
-                                  ),
-                                  Text(
-                                    count == 1 ? '1 app' : '$count apps',
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(color: tokens.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

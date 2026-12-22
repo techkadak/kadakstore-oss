@@ -95,7 +95,6 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
                         colors: [
                           context.cleanerPalette.mint,
                           context.cleanerPalette.cyan,
-                          context.cleanerPalette.purple,
                         ],
                         centerChild: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -106,8 +105,8 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
                             ),
                             Text(
                               '$pct%',
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.tokens.textPrimary,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -116,10 +115,10 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const Text(
+                      Text(
                         'Digital Cleanup Running...',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: context.tokens.textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                         ),
@@ -131,7 +130,7 @@ class _CleanerProgressScreenState extends ConsumerState<CleanerProgressScreen>
                             : state.cleanStatusLabel,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: context.tokens.textSecondary,
                           fontSize: 13.5,
                         ),
                       ),
@@ -174,7 +173,7 @@ class _DigitalCleanupParticlesPainter extends CustomPainter {
         3.5 * p + 1.5,
         Paint()
           ..color = (i.isEven ? colorA : colorB).withValues(
-            alpha: (1 - p) * 0.85,
+            alpha: (1 - p) * 0.40,
           ),
       );
     }
@@ -236,7 +235,7 @@ class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
                   alignment: Alignment.topRight,
                   child: IconButton(
                     onPressed: () => context.pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    icon: Icon(Icons.close_rounded, color: context.tokens.textPrimary),
                   ),
                 ),
                 const Spacer(),
@@ -265,8 +264,8 @@ class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
                       : (res.cancelled
                             ? 'Cleanup Cancelled'
                             : 'Nothing Deleted'),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.tokens.textPrimary,
                     fontSize: 30,
                     fontWeight: FontWeight.w900,
                   ),
@@ -282,7 +281,7 @@ class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
                             : 'Selected files could not be removed without folder permission.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.tokens.textSecondary,
                     fontSize: 13.5,
                   ),
                 ),
@@ -291,18 +290,18 @@ class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
                 CleanerGlassCard(
                   glowColor: context.cleanerPalette.mint,
                   tintColors: [
-                    Colors.white.withValues(alpha: 0.14),
-                    Colors.white.withValues(alpha: 0.08),
+                    context.tokens.surfaceAlt,
+                    context.tokens.surface,
                   ],
                   child: Column(
                     children: [
                       _MetricRow(label: 'Action', value: res.cleanedTitle),
-                      const Divider(color: Colors.white24),
+                      Divider(color: context.tokens.border),
                       _MetricRow(
                         label: 'Actual Storage Released',
                         value: formatCleanerBytes(res.freedBytes),
                       ),
-                      const Divider(color: Colors.white24),
+                      Divider(color: context.tokens.border),
                       _MetricRow(
                         label: 'Updated Free Storage',
                         value: formatCleanerBytes(
@@ -320,8 +319,8 @@ class _CleanerCompleteScreenState extends ConsumerState<CleanerCompleteScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white38),
+                          foregroundColor: context.tokens.textPrimary,
+                          side: BorderSide(color: context.tokens.border),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         onPressed: () =>
@@ -362,12 +361,12 @@ class _MetricRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
+          style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
         ),
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.tokens.textPrimary,
             fontWeight: FontWeight.w800,
             fontSize: 13.5,
           ),

@@ -17,7 +17,7 @@ enum CharacterVariantId {
     title: 'Original Tech Boy',
     tagline: 'Hafta shuru, full neon charge!',
     assetPath: 'assets/images/characters/character_mon_neon.webp',
-    primary: Color(0xFF9DFF00),
+    primary: Color(0xFFB6FF00),
     secondary: Color(0xFF2E7D00),
     icon: Icons.bolt_rounded,
   ),
@@ -84,7 +84,7 @@ enum CharacterVariantId {
     tagline: 'Sunday special — legend entry!',
     assetPath: 'assets/images/characters/character_sun_legendary.webp',
     primary: Color(0xFFFFD700),
-    secondary: Color(0xFF9DFF00),
+    secondary: Color(0xFFB6FF00),
     icon: Icons.workspace_premium_rounded,
   );
 
@@ -155,7 +155,7 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
     case ThemePresetId.darkAmoled:
       return const CharacterThemeStyle(
         variant: CharacterVariantId.monNeon,
-        accent: Color(0xFF9DFF00),
+        accent: Color(0xFFB6FF00),
         companion: Color(0xFF14532D),
         styleLabel: 'AMOLED Neon Pulse',
       );
@@ -232,7 +232,7 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
     case ThemePresetId.neoBrutalistLime:
       return const CharacterThemeStyle(
         variant: CharacterVariantId.monNeon,
-        accent: Color(0xFF9DFF00),
+        accent: Color(0xFFB6FF00),
         companion: Color(0xFF111111),
         styleLabel: 'Brutalist Lime Pop',
       );
@@ -345,7 +345,7 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
     case ThemePresetId.techKadak:
       return const CharacterThemeStyle(
         variant: CharacterVariantId.monNeon,
-        accent: Color(0xFFA8FF00),
+        accent: Color(0xFFB6FF00),
         companion: Color(0xFF000000),
         styleLabel: 'Tech Kadak Signature',
       );

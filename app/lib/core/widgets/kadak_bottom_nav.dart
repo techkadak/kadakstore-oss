@@ -213,20 +213,15 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
               end: Alignment.bottomRight,
               colors: [
                 tokens.surface.withValues(alpha: isLight ? 0.82 : 0.55),
-                tokens.secondary.withValues(alpha: 0.22),
+                tokens.surfaceAlt.withValues(alpha: 0.55),
                 tokens.surface.withValues(alpha: isLight ? 0.88 : 0.62),
               ],
             ),
-            border: Border.all(
-              color: (isLight ? tokens.primary : Colors.white).withValues(
-                alpha: 0.38,
-              ),
-              width: 1.2,
-            ),
+            border: Border.all(color: tokens.border, width: 1.1),
             boxShadow: [
               BoxShadow(
-                color: tokens.primary.withValues(alpha: 0.22),
-                blurRadius: 24,
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
             ],
@@ -239,15 +234,15 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
             shape: BeveledRectangleBorder(
               borderRadius: BorderRadius.circular(18),
               side: BorderSide(
-                color: tokens.primary.withValues(alpha: 0.85),
+                color: tokens.primary.withValues(alpha: 0.55),
                 width: 1.5,
               ),
             ),
             shadows: tokens.useGlow
                 ? [
                     BoxShadow(
-                      color: tokens.primary.withValues(alpha: 0.38),
-                      blurRadius: 20,
+                      color: tokens.primary.withValues(alpha: 0.18),
+                      blurRadius: 14,
                       offset: const Offset(0, 6),
                     ),
                   ]
@@ -260,11 +255,11 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
           painter: _AnimeWavePainter(
             fill: tokens.surface.withValues(alpha: 0.94),
             gradientColors: [
-              tokens.secondary.withValues(alpha: 0.42),
+              tokens.secondary.withValues(alpha: 0.20),
               tokens.surface.withValues(alpha: 0.94),
-              tokens.primary.withValues(alpha: 0.20),
+              tokens.primary.withValues(alpha: 0.08),
             ],
-            border: tokens.primary.withValues(alpha: 0.65),
+            border: tokens.border,
           ),
         );
       case NavDesign.minimalLine:
@@ -279,22 +274,13 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             color: tokens.surface.withValues(alpha: isLight ? 0.96 : 0.88),
-            border: Border.all(
-              color: tokens.primary.withValues(alpha: 0.45),
-              width: 1.2,
-            ),
+            border: Border.all(color: tokens.border, width: 1.1),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.32),
                 blurRadius: 26,
                 offset: const Offset(0, 10),
               ),
-              if (tokens.useGlow)
-                BoxShadow(
-                  color: tokens.primary.withValues(alpha: 0.24),
-                  blurRadius: 22,
-                  offset: const Offset(0, 4),
-                ),
             ],
           ),
         );
@@ -336,7 +322,7 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                 boxShadow: tokens.useGlow
                     ? [
                         BoxShadow(
-                          color: tokens.primary.withValues(alpha: 0.7),
+                          color: tokens.primary.withValues(alpha: 0.35),
                           blurRadius: 8,
                         ),
                       ]
@@ -359,7 +345,10 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                 color: tokens.primary.withValues(alpha: 0.18),
                 shape: BeveledRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: tokens.primary, width: 1.3),
+                  side: BorderSide(
+                    color: tokens.primary.withValues(alpha: 0.55),
+                    width: 1.2,
+                  ),
                 ),
               ),
             ),
@@ -387,19 +376,19 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      tokens.primary.withValues(alpha: 0.30),
-                      tokens.secondary.withValues(alpha: 0.20),
+                      tokens.primary.withValues(alpha: 0.20),
+                      tokens.primary.withValues(alpha: 0.12),
                     ],
                   ),
                   border: Border.all(
-                    color: tokens.primary.withValues(alpha: 0.55),
+                    color: tokens.primary.withValues(alpha: 0.40),
                     width: 1.1,
                   ),
                   boxShadow: tokens.useGlow
                       ? [
                           BoxShadow(
-                            color: tokens.primary.withValues(alpha: 0.30),
-                            blurRadius: 16,
+                            color: tokens.primary.withValues(alpha: 0.15),
+                            blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
                         ]
@@ -560,19 +549,17 @@ class KadakNavigationRail extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: design == NavDesign.neonDock
-              ? tokens.primary.withValues(alpha: 0.8)
+              ? tokens.primary.withValues(alpha: 0.55)
               : tokens.border,
           width: design == NavDesign.neonDock ? 1.5 : 1.1,
         ),
-        boxShadow: tokens.useGlow
-            ? [
-                BoxShadow(
-                  color: tokens.primary.withValues(alpha: 0.18),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -705,16 +692,17 @@ class _NavTab extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [tokens.primary, tokens.secondary],
+            color: active ? tokens.primary : tokens.surfaceAlt,
+            border: Border.all(
+              color: active ? tokens.surface : tokens.border,
+              width: 3,
             ),
-            border: Border.all(color: tokens.surface, width: 3),
             boxShadow: [
               BoxShadow(
-                color: tokens.primary.withValues(alpha: active ? 0.65 : 0.4),
-                blurRadius: active ? 24 : 16,
+                color: active
+                    ? tokens.primary.withValues(alpha: 0.30)
+                    : Colors.black.withValues(alpha: 0.28),
+                blurRadius: active ? 16 : 12,
                 offset: const Offset(0, 6),
               ),
             ],
@@ -727,7 +715,7 @@ class _NavTab extends StatelessWidget {
                 Icon(
                   active ? destination.activeIcon : destination.icon,
                   size: compact ? 25 : 28,
-                  color: onPrimary,
+                  color: active ? onPrimary : tokens.textSecondary,
                 ),
                 if (destination.badgeCount > 0)
                   Positioned(
@@ -751,10 +739,9 @@ class _NavTab extends StatelessWidget {
         height: compact ? 48 : 54,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: active
-              ? LinearGradient(colors: [tokens.primary, tokens.secondary])
-              : null,
-          color: active ? null : tokens.surface.withValues(alpha: 0.92),
+          color: active
+              ? tokens.primary
+              : tokens.surface.withValues(alpha: 0.92),
           border: Border.all(
             color: active
                 ? tokens.primary
@@ -764,8 +751,8 @@ class _NavTab extends StatelessWidget {
           boxShadow: active && tokens.useGlow
               ? [
                   BoxShadow(
-                    color: tokens.primary.withValues(alpha: 0.4),
-                    blurRadius: 16,
+                    color: tokens.primary.withValues(alpha: 0.20),
+                    blurRadius: 12,
                     offset: const Offset(0, 5),
                   ),
                 ]
@@ -852,7 +839,7 @@ class _NavBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final textColor = tokens.accent.computeLuminance() > 0.55
+    final textColor = tokens.primary.computeLuminance() > 0.55
         ? Colors.black
         : Colors.white;
     final text = Text(
@@ -869,7 +856,7 @@ class _NavBadge extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 17, minHeight: 15),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
-          color: tokens.accent,
+          color: tokens.primary,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: tokens.surface, width: 1.2),
         ),
@@ -879,12 +866,12 @@ class _NavBadge extends StatelessWidget {
         width: 10,
         height: 10,
         decoration: BoxDecoration(
-          color: tokens.accent,
+          color: tokens.primary,
           shape: BoxShape.circle,
           border: Border.all(color: tokens.surface, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: tokens.accent.withValues(alpha: 0.85),
+              color: tokens.primary.withValues(alpha: 0.40),
               blurRadius: 8,
               spreadRadius: 1,
             ),
@@ -897,7 +884,7 @@ class _NavBadge extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 17, minHeight: 15),
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
           decoration: BoxDecoration(
-            color: tokens.accent,
+            color: tokens.primary,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(color: tokens.border, width: 1.5),
           ),

@@ -72,7 +72,7 @@ class _CharacterCenterScreenState extends ConsumerState<CharacterCenterScreen> {
           // Daily featured banner.
           KadakSurface(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            borderColor: daily.primary.withValues(alpha: 0.55),
+            borderColor: daily.primary.withValues(alpha: 0.40),
             child: Row(
               children: [
                 Icon(Icons.today_rounded, color: daily.primary),
@@ -88,7 +88,7 @@ class _CharacterCenterScreenState extends ConsumerState<CharacterCenterScreen> {
                   Chip(
                     label: const Text('AUTO'),
                     visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: daily.primary),
+                    side: BorderSide(color: daily.primary.withValues(alpha: 0.5)),
                   ),
               ],
             ),
@@ -142,7 +142,7 @@ class _CharacterCenterScreenState extends ConsumerState<CharacterCenterScreen> {
           KadakSurface(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: SwitchListTile(
-              secondary: Icon(Icons.autorenew_rounded, color: tokens.primary),
+              secondary: Icon(Icons.autorenew_rounded, color: tokens.textSecondary),
               title: const Text('Daily Auto-Rotate'),
               subtitle: const Text(
                 'Har din naya character — Mon se Sun tak full squad',
@@ -237,11 +237,11 @@ class _CharacterCard extends StatelessWidget {
           duration: tokens.motionDuration(220),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: borderColor, width: isPreview ? 2.4 : 1),
+            border: Border.all(color: borderColor, width: isPreview ? 2 : 1),
             boxShadow: isPreview
                 ? [
                     BoxShadow(
-                      color: variant.primary.withValues(alpha: 0.4),
+                      color: variant.primary.withValues(alpha: 0.22),
                       blurRadius: 18,
                       spreadRadius: 1,
                     ),

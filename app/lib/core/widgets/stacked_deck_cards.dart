@@ -66,10 +66,10 @@ class _KadakAnimatedRefreshBannerState extends State<KadakAnimatedRefreshBanner>
                       decoration: BoxDecoration(
                         color: tokens.surface,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: tokens.primary, width: 1.5),
+                        border: Border.all(color: tokens.primary.withValues(alpha: 0.5), width: 1.2),
                         boxShadow: [
                           BoxShadow(
-                            color: tokens.primary.withValues(alpha: 0.22),
+                            color: tokens.primary.withValues(alpha: 0.12),
                             blurRadius: 16,
                           ),
                         ],
@@ -120,8 +120,8 @@ class _StackedColorDeckState extends State<StackedColorDeck> {
   int _frontIndex = 0;
 
   static const _cardColors = [
-    Color(0xFFC8F904),
-    Color(0xFF8BE9FD),
+    Color(0xFFB6FF00),
+    Color(0xFFC4B5FD),
     Color(0xFFF699B8),
     Color(0xFFFCE38A),
   ];

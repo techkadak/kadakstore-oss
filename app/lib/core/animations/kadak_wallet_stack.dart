@@ -72,7 +72,7 @@ class _KadakWalletStackState extends State<KadakWalletStack> {
           borderRadius: BorderRadius.circular(tokens.cardRadius),
           border: Border.all(
             color: _expanded
-                ? tokens.primary.withValues(alpha: 0.6)
+                ? tokens.primary.withValues(alpha: 0.45)
                 : tokens.border,
             width: tokens.borderThickness,
           ),
@@ -164,7 +164,7 @@ class _KadakWalletStackState extends State<KadakWalletStack> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: cards[i].gradient.first.withValues(alpha: 0.3),
+                          color: cards[i].gradient.first.withValues(alpha: 0.18),
                           blurRadius: 10,
                           offset: const Offset(0, -2),
                         ),
@@ -236,16 +236,10 @@ class _KadakWalletStackState extends State<KadakWalletStack> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFF1E293B),
-                      const Color(0xFF0F172A),
-                    ],
+                    colors: [tokens.surfaceAlt, tokens.surface],
                   ),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    width: 1.2,
-                  ),
+                  border: Border.all(color: tokens.border, width: 1.1),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.28),
@@ -263,8 +257,8 @@ class _KadakWalletStackState extends State<KadakWalletStack> {
                         children: [
                           Text(
                             widget.pocketValue,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: tokens.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
                             ),
@@ -274,7 +268,7 @@ class _KadakWalletStackState extends State<KadakWalletStack> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: tokens.textSecondary,
                               fontSize: 11,
                             ),
                           ),

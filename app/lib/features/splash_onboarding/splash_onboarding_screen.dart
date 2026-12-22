@@ -160,7 +160,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               child: const Text(
                                 'K',
                                 style: TextStyle(
-                                  color: Color(0xFFC8F904),
+                                  color: Color(0xFFB6FF00),
                                   fontSize: 64,
                                   fontWeight: FontWeight.w900,
                                   height: 1,
@@ -199,13 +199,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       width: 240 * underline,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFC8F904),
+                        color: const Color(0xFFB6FF00),
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
                             color: const Color(
-                              0xFFC8F904,
-                            ).withValues(alpha: 0.55),
+                              0xFFB6FF00,
+                            ).withValues(alpha: 0.35),
                             blurRadius: 14,
                           ),
                         ],
@@ -217,7 +217,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       child: const Text(
                         'Tech dekho nahi, tech ko kadak banao!',
                         style: TextStyle(
-                          color: Color(0xFF9CA3AF),
+                          color: Color(0xFFA7B0C2),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),

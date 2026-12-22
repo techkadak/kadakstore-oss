@@ -101,8 +101,8 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: CircleAvatar(
                         radius: 16,
-                        backgroundColor: tokens.primary.withValues(alpha: 0.2),
-                        child: Text('VS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: tokens.primary)),
+                        backgroundColor: tokens.secondary.withValues(alpha: 0.18),
+                        child: Text('VS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: tokens.secondary)),
                       ),
                     ),
                     Expanded(
@@ -220,7 +220,7 @@ class _AppPickerHeader extends StatelessWidget {
           ),
           Text(
             'Tap to switch',
-            style: TextStyle(fontSize: 11, color: context.tokens.primary, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11, color: context.tokens.textSecondary, fontWeight: FontWeight.w600),
           ),
         ],
       ),

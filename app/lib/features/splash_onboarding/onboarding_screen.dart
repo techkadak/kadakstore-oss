@@ -164,7 +164,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               ? [
                                   BoxShadow(
                                     color: tokens.primary.withValues(
-                                      alpha: 0.55,
+                                      alpha: 0.30,
                                     ),
                                     blurRadius: 10,
                                   ),
@@ -182,15 +182,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         fit: BoxFit.scaleDown,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [tokens.primary, tokens.secondary],
-                            ),
+                            color: tokens.primary,
                             borderRadius: BorderRadius.circular(999),
                             boxShadow: tokens.useGlow
                                 ? [
                                     BoxShadow(
                                       color: tokens.primary.withValues(
-                                        alpha: 0.50,
+                                        alpha: 0.28,
                                       ),
                                       blurRadius: 18,
                                       offset: const Offset(0, 6),
@@ -214,7 +212,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     Text(
                                       isLast ? 'Get Started' : 'Next',
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Colors.black,
                                         fontWeight: FontWeight.w900,
                                         fontSize: 15.5,
                                       ),
@@ -222,7 +220,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     const SizedBox(width: 8),
                                     const Icon(
                                       Icons.arrow_forward_rounded,
-                                      color: Colors.white,
+                                      color: Colors.black,
                                       size: 19,
                                     ),
                                   ],
@@ -307,9 +305,7 @@ class _SlidePage extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: tokens.surface.withValues(alpha: 0.75),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: tokens.primary.withValues(alpha: 0.45),
-                          ),
+                          border: Border.all(color: tokens.border),
                         ),
                         child: Text(
                           chip,
@@ -356,14 +352,12 @@ class _SlideVisual extends ConsumerWidget {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [tokens.success, tokens.primary],
-                  ),
+                  color: tokens.success,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: tokens.useGlow
                       ? [
                           BoxShadow(
-                            color: tokens.success.withValues(alpha: 0.55),
+                            color: tokens.success.withValues(alpha: 0.30),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -405,7 +399,7 @@ class _SlideVisual extends ConsumerWidget {
                   child: _appTile(
                     context,
                     Icons.play_arrow_rounded,
-                    tokens.accent,
+                    tokens.secondary,
                     104,
                   ),
                 ),
@@ -433,13 +427,13 @@ class _SlideVisual extends ConsumerWidget {
             color: tokens.surface.withValues(alpha: 0.82),
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: tokens.primary.withValues(alpha: 0.55),
-              width: 1.6,
+              color: tokens.primary.withValues(alpha: 0.40),
+              width: 1.2,
             ),
             boxShadow: tokens.useGlow
                 ? [
                     BoxShadow(
-                      color: tokens.primary.withValues(alpha: 0.35),
+                      color: tokens.primary.withValues(alpha: 0.18),
                       blurRadius: 28,
                       offset: const Offset(0, 12),
                     ),
@@ -542,7 +536,7 @@ class _SlideVisual extends ConsumerWidget {
                 const SizedBox(width: 10),
                 _phoneMock(context, tokens.primary, 168),
                 const SizedBox(width: 10),
-                _phoneMock(context, tokens.accent, 128, tilt: 0.06),
+                _phoneMock(context, tokens.secondary, 128, tilt: 0.06),
               ],
             ),
             const SizedBox(height: 16),
@@ -605,11 +599,11 @@ class _SlideVisual extends ConsumerWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: color.withValues(alpha: 0.75), width: 1.6),
+        border: Border.all(color: color.withValues(alpha: 0.45), width: 1.2),
         boxShadow: tokens.useGlow
             ? [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.40),
+                  color: color.withValues(alpha: 0.20),
                   blurRadius: 22,
                   offset: const Offset(0, 10),
                 ),
@@ -632,23 +626,22 @@ class _SlideVisual extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: filled
-            ? LinearGradient(colors: [tokens.primary, tokens.secondary])
-            : null,
-        color: filled ? null : tokens.surfaceAlt.withValues(alpha: 0.85),
+        color: filled
+            ? tokens.primary
+            : tokens.surfaceAlt.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: filled ? Colors.transparent : tokens.border),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 19, color: filled ? Colors.white : color),
+          Icon(icon, size: 19, color: filled ? Colors.black : color),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: filled ? Colors.white : tokens.textPrimary,
+                color: filled ? Colors.black : tokens.textPrimary,
               ),
             ),
           ),
@@ -680,11 +673,11 @@ class _SlideVisual extends ConsumerWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: color.withValues(alpha: 0.60), width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.40), width: 1.2),
         boxShadow: tokens.useGlow
             ? [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.35),
+                  color: color.withValues(alpha: 0.18),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -735,11 +728,11 @@ class _SlideVisual extends ConsumerWidget {
         decoration: BoxDecoration(
           color: tokens.surface.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: color.withValues(alpha: 0.70), width: 1.6),
+          border: Border.all(color: color.withValues(alpha: 0.45), width: 1.2),
           boxShadow: tokens.useGlow
               ? [
                   BoxShadow(
-                    color: color.withValues(alpha: 0.35),
+                    color: color.withValues(alpha: 0.18),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
