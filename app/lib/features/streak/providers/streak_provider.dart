@@ -115,7 +115,8 @@ class StreakController extends StateNotifier<StreakState> {
   })  : _ref = ref,
         _db = db,
         super(const StreakState()) {
-    init();
+    // Background init: galti unhandled na bane (v3.7.0 stuck-fix).
+    unawaited(init().catchError((Object _) {}));
   }
 
   Future<void> init() => _initFuture ??= _performInit();

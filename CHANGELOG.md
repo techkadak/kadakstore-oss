@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.7.0] - 2026-12-24
+### Kya Naya Hai 🔥
+- 🚀 STUCK WALA SCENE KHATM: App khulte hi atakna band — network slow ho ya band, home fatafat khulega, intro par kabhi nahi atkega!
+- ✍️ INTRO AB SIRF TEXT MEIN: Naya saaf-suthra "KADAK STORE" text intro, tumhare theme ke rang mein — halka, tez aur premium!
+- 👆 TAP KARO, SEEDHA HOME: Intro par tap karte hi skip, intezaar khatm!
+
+### Details
+- Cloud sync, downloads aur baaki kaam ab background mein hota hai — home khulne ke liye unka intezaar nahi karna padta, aur tumhari save ki hui pasand bilkul waise hi rahegi.
+- Social popup pehle jaisa hi aayega, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.6.1] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 🛡️ PERSIST QA FIX: Backend cloud sync ab asal change-time yaad rakhta hai — purana sync baad mein aakar nayi pasand nahi mitayega!

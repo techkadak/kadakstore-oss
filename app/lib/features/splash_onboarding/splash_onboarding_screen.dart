@@ -1,45 +1,216 @@
 import 'dart:async';
-import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_links/app_links.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/effects/kadak_motion_fx.dart';
 import '../../core/i18n/kadak_language.dart';
 import '../../core/logic/nav_logic.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/theme/kadak_theme.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/services/streak_sound_manager.dart';
 import 'intro_sound.dart';
 
-/// Cinematic intro (v3.3.0, exact 3000ms): black + laal/lime glow,
-/// particles, logo reveal, Rauba Bhai entry, energy ring, metallic
-/// title sweep, loading particles, fade out. Uske baad social popup
-/// pehle jaisa hi aata hai. Tap to skip.
+/// Text-only intro (v3.7.0): sirf "KADAK STORE" text + tagline +
+/// patli accent bar, theme ke rang mein. Koi logo/mascot/particles
+/// nahi. ~1200ms ka letter-stagger + gradient sweep, phir home.
+///
+/// Stuck-fix ka asal niyam: splash se nikalna sirf (settings ready,
+/// 800ms timeout) AND (animation khatm/skip) par nirbhar hai, aur
+/// 2500ms ka hard cap har haal mein home khol deta hai. Auth/cloud
+/// sync, downloads, streak, sound — sab background mein chalte hain,
+/// splash unka intezaar kabhi nahi karta. Tap-skip hamesha jawab
+/// deta hai.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
+
+  /// Intro animation ki kul lambai (reduced-motion par static).
+  static const introDuration = Duration(milliseconds: 1200);
+
+  /// Settings isse zyada atke toh defaults ke saath aage badho.
+  static const settingsTimeout = Duration(milliseconds: 800);
+
+  /// Shortcut/deep-link read ka budget.
+  static const shortcutTimeout = Duration(milliseconds: 300);
+
+  /// Kuch bhi ho jaye, itne mein splash se nikalna hi hai.
+  static const hardCap = Duration(milliseconds: 2500);
+
+  /// Static (reduced-motion / intro-off) frame ka minimum display.
+  static const staticMinDisplay = Duration(milliseconds: 250);
 
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _ctrl;
-  bool _bootDone = false;
+  late final AnimationController _exitCtrl;
+
+  bool _ready = false; // settings + shortcut gate paar
+  bool _animDone = false; // animation khatm / skip / static
+  bool _static = false; // reduced-motion ya intro-off
+  bool _staticMinElapsed = false;
+  bool _skipped = false;
+  bool _exiting = false;
   bool _navigated = false;
-  bool _soundPlayed = false;
+  bool _soundHandled = false;
+  bool _depsChecked = false;
   String? _shortcutRoute;
+
+  Timer? _hardCapTimer;
+  Timer? _animStartTimer;
+  Timer? _staticMinTimer;
+
+  bool get _reducedMotion => WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .disableAnimations;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
+    _ctrl =
+        AnimationController(vsync: this, duration: SplashScreen.introDuration)
+          ..addStatusListener((status) {
+            // Static mode mein exit static-min timer se hoga, controller
+            // ko 1 par jump karne se nahi.
+            if (status == AnimationStatus.completed && !_static) {
+              _animDone = true;
+              _maybeExit();
+            }
+          });
+    _exitCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3000),
-    )..forward();
-    unawaited(_boot());
-    unawaited(_readShortcut());
+      duration: const Duration(milliseconds: 200),
+    );
+
+    if (_reducedMotion) _static = true;
+    _staticMinTimer = Timer(SplashScreen.staticMinDisplay, () {
+      _staticMinElapsed = true;
+      if (_static && !_animDone) {
+        _animDone = true;
+        _maybeExit();
+      }
+    });
+    // Hard cap: koi init hang/throw kare, tab bhi home khulega.
+    _hardCapTimer = Timer(SplashScreen.hardCap, () {
+      debugPrint('KadakStore: splash hard cap — seedha home');
+      _finish();
+    });
+
+    _boot();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_depsChecked) {
+      _depsChecked = true;
+      if (fxReducedMotion(context)) _setStatic();
+    }
+  }
+
+  void _setStatic() {
+    if (_static) return;
+    _static = true;
+    _ctrl.value = 1;
+    if (_staticMinElapsed && !_animDone) {
+      _animDone = true;
+      _maybeExit();
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _boot() {
+    // Background inits — splash inka intezaar nahi karta, aur inki
+    // galti splash ko kabhi nahi rok sakti.
+    _background(
+      'downloads',
+      () => ref.read(downloadManagerProvider.notifier).init(),
+    );
+    _background('streak', () => ref.read(streakProvider.notifier).init());
+
+    // Settings: asal completion par auth/cloud-sync shuru hoga
+    // (reconcile ko local pasand pehle chahiye — v3.6.1 persist
+    // logic waise ka waisa), lekin splash gate sirf 800ms rukega.
+    final settingsFuture = _guarded(
+      'settings',
+      () => ref.read(settingsProvider.notifier).init(),
+    );
+    unawaited(
+      settingsFuture.then((_) {
+        _onSettingsLoaded();
+        _background('auth', () => ref.read(authProvider.notifier).init());
+      }),
+    );
+
+    // Animation settings ke rang ke saath shuru ho — settings jaldi
+    // aaye toh turant, warna 150ms par defaults ke saath (beech
+    // sweep mein rang snap nahi hoga).
+    unawaited(settingsFuture.then((_) => _maybeStartAnimation()));
+    _animStartTimer = Timer(
+      const Duration(milliseconds: 150),
+      _maybeStartAnimation,
+    );
+
+    final shortcutFuture = _readShortcut();
+    unawaited(() async {
+      await Future.wait([
+        settingsFuture.timeout(
+          SplashScreen.settingsTimeout,
+          onTimeout: () {
+            debugPrint('KadakStore: settings slow — defaults ke saath aage');
+          },
+        ),
+        shortcutFuture.timeout(SplashScreen.shortcutTimeout, onTimeout: () {}),
+      ]);
+      if (!mounted || _navigated) return;
+      _ready = true;
+      // Intro band hai toh static frame, animation ka intezaar nahi.
+      if (!ref.read(settingsProvider).showIntroAnimation) _setStatic();
+      if (mounted) setState(() {});
+      _maybeExit();
+    }());
+  }
+
+  /// Settings asal mein load ho gayi (timeout ke baad bhi aa sakti
+  /// hai): intro sound ka gate yahin se, background mein.
+  void _onSettingsLoaded() {
+    if (!mounted || _navigated || _soundHandled) return;
+    _soundHandled = true;
+    final showIntro =
+        ref.read(settingsProvider).showIntroAnimation && !_reducedMotion;
+    if (!showIntro) {
+      _setStatic();
+      return;
+    }
+    // Sound prefs load hone tak intro nahi rukega; agar tab tak
+    // home khul gaya ho toh is launch par chup rahenge.
+    unawaited(() async {
+      try {
+        await ref.read(streakSoundProvider.notifier).init();
+        if (!mounted || _navigated) return;
+        final sound = ref.read(streakSoundProvider);
+        if (sound.introSoundAllowed) {
+          await IntroSound.play(
+            volume: sound.masterVolume,
+            respectSilentMode: sound.respectSilentMode,
+          );
+        }
+      } catch (e) {
+        debugPrint('KadakStore: intro sound fail (chup): $e');
+      }
+    }());
+  }
+
+  void _maybeStartAnimation() {
+    if (!mounted || _navigated || _static || _skipped) return;
+    if (_ctrl.status == AnimationStatus.dismissed) _ctrl.forward();
   }
 
   Future<void> _readShortcut() async {
@@ -57,60 +228,60 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     } catch (_) {}
   }
 
-  Future<void> _boot() async {
-    await ref.read(settingsProvider.notifier).init();
-    // System reduced-motion: static final frame + short boot, no spin.
-    final reduceMotion = WidgetsBinding
-        .instance
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations;
-    final showIntro =
-        ref.read(settingsProvider).showIntroAnimation && !reduceMotion;
-    if (!showIntro) _ctrl.value = 1;
-    if (showIntro && !_soundPlayed) {
-      _soundPlayed = true;
-      // Phase 7 bug fix: intro sound master/intro toggle/volume
-      // gate se guzrega — sound default OFF hai, band ho toh bilkul
-      // chup. Saved pasand pehle load karni padti hai, warna pehle
-      // frame par default (OFF) dikhega aur ON wale ko bhi nahi
-      // bajega.
-      final soundManager = ref.read(streakSoundProvider.notifier);
-      await soundManager.init();
-      final sound = ref.read(streakSoundProvider);
-      if (sound.introSoundAllowed) {
-        unawaited(
-          IntroSound.play(
-            volume: sound.masterVolume,
-            respectSilentMode: sound.respectSilentMode,
-          ),
-        );
-      }
+  /// Galti ko nigal kar debugPrint karne wala wrapper — koi init
+  /// throw kare toh bhi splash aage badhe.
+  Future<void> _guarded(String name, Future<void> Function() run) async {
+    try {
+      await run();
+    } catch (e) {
+      debugPrint('KadakStore: $name init fail (background): $e');
     }
-    await Future.wait([
-      ref.read(downloadManagerProvider.notifier).init(),
-      ref.read(authProvider.notifier).init(),
-      ref.read(streakProvider.notifier).init(),
-      Future<void>.delayed(Duration(milliseconds: showIntro ? 3000 : 700)),
-    ]);
-    _bootDone = true;
-    _finish();
+  }
+
+  void _background(String name, Future<void> Function() run) {
+    unawaited(_guarded(name, run));
   }
 
   void _skip() {
-    if (_ctrl.value < 1) _ctrl.value = 1;
-    if (_bootDone) _finish();
+    if (_navigated || _exiting) return;
+    // Tap hamesha dikhne wala jawab de: animation final frame par,
+    // aur ready hote hi exit. Ready na ho toh final frame + patli
+    // loading bar dikhegi, frozen screen nahi.
+    _skipped = true;
+    _ctrl.value = 1;
+    _animDone = true;
+    if (mounted) setState(() {});
+    _maybeExit();
+  }
+
+  void _maybeExit() {
+    if (_navigated || _exiting || !_ready || !_animDone) return;
+    _exiting = true;
+    if (_static || _skipped) {
+      _finish();
+      return;
+    }
+    // Halka sa fade-out home mein ghulne ke liye.
+    unawaited(_exitCtrl.forward().whenComplete(_finish));
   }
 
   void _finish() {
     if (_navigated || !mounted) return;
     _navigated = true;
-    ref.read(catalogProvider.notifier).init();
+    _hardCapTimer?.cancel();
+    _background('catalog', () => ref.read(catalogProvider.notifier).init());
     if (ref.read(settingsProvider).autoCheckSelfUpdates) {
-      ref.read(selfUpdaterProvider.notifier).initAndCheck();
+      _background(
+        'self-update',
+        () => ref.read(selfUpdaterProvider.notifier).initAndCheck(),
+      );
     }
     final prefs = ref.read(settingsProvider);
     if (!prefs.onboardingCompleted) {
+      // Note: sirf hard-cap path par settings abhi tak na aayi ho
+      // toh defaults onboarding dikha sakte hain — 800ms budget ke
+      // kaaran ye vanishingly rare hai, aur settings baad mein
+      // aane par user ko zabardasti wapas nahi kheenchna.
       context.go('/onboarding');
       return;
     }
@@ -128,205 +299,169 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _hardCapTimer?.cancel();
+    _animStartTimer?.cancel();
+    _staticMinTimer?.cancel();
     _ctrl.dispose();
+    _exitCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final showIntro = ref.watch(
-      settingsProvider.select((p) => p.showIntroAnimation),
-    );
+    final tokens = context.tokens;
     final language = ref.watch(
       settingsProvider.select((p) => p.theme.language),
     );
-    double seg(double t, double a, double b) =>
-        Curves.easeOutCubic.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
+    final showIntro = ref.watch(
+      settingsProvider.select((p) => p.showIntroAnimation),
+    );
+    final staticFrame = _static || !showIntro || fxReducedMotion(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF050507),
+      backgroundColor: tokens.bgTop,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _skip,
         child: AnimatedBuilder(
-          animation: _ctrl,
+          animation: Listenable.merge([_ctrl, _exitCtrl]),
           builder: (context, _) {
-            final t = showIntro ? _ctrl.value : 1.0;
-            final glow = seg(t, 0, 0.10);
-            final particles = seg(t, 0.10, 0.22);
-            final logo = seg(t, 0.22, 0.37);
-            final mascot = seg(t, 0.37, 0.52);
-            final ring = seg(t, 0.52, 0.65);
-            final title = seg(t, 0.65, 0.78);
-            final loading = seg(t, 0.78, 0.90);
-            final out = seg(t, 0.90, 1.0);
+            final t = staticFrame || _skipped ? 1.0 : _ctrl.value;
+            final tMs = t * SplashScreen.introDuration.inMilliseconds;
+            double seg(double fromMs, double toMs) => Curves.easeOutCubic
+                .transform(((tMs - fromMs) / (toMs - fromMs)).clamp(0.0, 1.0));
+            final sweep = seg(500, 1100);
+            final settle = seg(850, 1200);
+            final tagline = seg(700, 1150);
+            final bar = seg(600, 1100);
+            final waiting = _animDone && !_ready && !_exiting;
             return Opacity(
-              opacity: 1 - out * 0.25,
+              opacity: 1 - _exitCtrl.value,
               child: Transform.scale(
-                scale: 1 + out * 0.04,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: const Alignment(0, -0.25),
-                          radius: 1.1,
-                          colors: [
-                            const Color(
-                              0xFFA7F000,
-                            ).withValues(alpha: 0.16 * glow),
-                            const Color(
-                              0xFFFF243D,
-                            ).withValues(alpha: 0.10 * glow),
-                            const Color(0xFF050507),
-                          ],
-                        ),
-                      ),
+                scale: 1 + _exitCtrl.value * 0.02,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [tokens.bgTop, tokens.bgBottom],
                     ),
-                    CustomPaint(painter: _SplashParticles(particles, t)),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Transform.rotate(
-                                  angle: ring * math.pi * 2,
-                                  child: Opacity(
-                                    opacity: ring,
-                                    child: Container(
-                                      width: 196,
-                                      height: 196,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: const Color(0xFFA7F000),
-                                          width: 3,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(
-                                              0xFFFF243D,
-                                            ).withValues(alpha: 0.45),
-                                            blurRadius: 28,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Opacity(
-                                  opacity: logo,
-                                  child: Transform.scale(
-                                    scale: 0.5 + 0.5 * logo,
-                                    child: Image.asset(
-                                      'assets/images/kadakstore_logo.webp',
-                                      width: 132,
-                                      height: 132,
-                                      errorBuilder: (_, _, _) => const Text(
-                                        'K',
-                                        style: TextStyle(
-                                          color: Color(0xFFA7F000),
-                                          fontSize: 96,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Opacity(
-                                    opacity: mascot,
-                                    child: Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..setEntry(3, 2, 0.0012)
-                                        ..scaleByDouble(
-                                          0.7 + 0.3 * mascot,
-                                          0.7 + 0.3 * mascot,
-                                          1,
-                                          1,
+                  ),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Semantics(
+                            label: 'Kadak Store',
+                            child: ExcludeSemantics(
+                              child: RepaintBoundary(
+                                child: ShaderMask(
+                                  shaderCallback: (rect) {
+                                    final start = Color.lerp(
+                                      tokens.gradientStart,
+                                      tokens.textPrimary,
+                                      settle,
+                                    )!;
+                                    final end = Color.lerp(
+                                      tokens.gradientEnd,
+                                      tokens.textPrimary,
+                                      settle,
+                                    )!;
+                                    final center = -0.25 + sweep * 1.5;
+                                    return LinearGradient(
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                      colors: [
+                                        tokens.textPrimary,
+                                        start,
+                                        end,
+                                        tokens.textPrimary,
+                                      ],
+                                      stops: [
+                                        (center - 0.45).clamp(0.0, 1.0),
+                                        (center - 0.12).clamp(0.0, 1.0),
+                                        (center + 0.12).clamp(0.0, 1.0),
+                                        (center + 0.45).clamp(0.0, 1.0),
+                                      ],
+                                    ).createShader(rect);
+                                  },
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        for (
+                                          var i = 0;
+                                          i < 'KADAK STORE'.length;
+                                          i++
                                         )
-                                        ..rotateY((1 - mascot) * 0.9),
-                                      child: Image.asset(
-                                        'assets/images/characters/character_mon_neon.webp',
-                                        width: 84,
-                                        height: 84,
-                                        errorBuilder: (_, _, _) =>
-                                            const SizedBox.shrink(),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 22),
-                            Opacity(
-                              opacity: title,
-                              child: ShaderMask(
-                                shaderCallback: (rect) => LinearGradient(
-                                  begin: Alignment(-1 + title * 2, 0),
-                                  end: Alignment(title * 2, 0),
-                                  colors: const [
-                                    Colors.white,
-                                    Color(0xFFA7F000),
-                                    Colors.white,
-                                  ],
-                                ).createShader(rect),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'KADAK STORE',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 42,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 2,
+                                          _letter(
+                                            'KADAK STORE'[i],
+                                            seg(i * 40.0, i * 40.0 + 300),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Opacity(
-                              opacity: title,
+                          ),
+                          const SizedBox(height: 14),
+                          Transform.scale(
+                            scaleX: bar,
+                            child: Container(
+                              width: 72,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                gradient: LinearGradient(
+                                  colors: [
+                                    tokens.gradientStart,
+                                    tokens.gradientEnd,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Opacity(
+                            opacity: tagline,
+                            child: Transform.translate(
+                              offset: Offset(0, (1 - tagline) * 8),
                               child: Text(
                                 KadakStrings(language).splashTagline,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Color(0xFFA7B0C2),
+                                style: TextStyle(
+                                  color: tokens.textSecondary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 24),
-                            Opacity(
-                              opacity: loading,
-                              child: SizedBox(
-                                width: 210,
-                                child: LinearProgressIndicator(
-                                  value: loading,
-                                  minHeight: 5,
-                                  borderRadius: BorderRadius.circular(999),
-                                  backgroundColor: Colors.white12,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFFA7F000),
-                                      ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 28),
+                          // Animation khatm, boot abhi baaki: patli
+                          // indeterminate bar — frozen full bar kabhi
+                          // nahi.
+                          SizedBox(
+                            width: 120,
+                            height: 2,
+                            child: waiting
+                                ? LinearProgressIndicator(
+                                    minHeight: 2,
+                                    backgroundColor: tokens.textSecondary
+                                        .withValues(alpha: 0.2),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      tokens.gradientStart,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             );
@@ -335,30 +470,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
     );
   }
-}
 
-class _SplashParticles extends CustomPainter {
-  final double amount;
-  final double t;
-  const _SplashParticles(this.amount, this.t);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (amount <= 0) return;
-    final paint = Paint();
-    for (var i = 0; i < 42; i++) {
-      final seed = i * 37.7;
-      final x = (seed * 13 % size.width);
-      final y =
-          ((seed * 29 % size.height) + t * 60 * (1 + i % 3)) % size.height;
-      paint.color =
-          (i.isEven ? const Color(0xFFA7F000) : const Color(0xFFFF243D))
-              .withValues(alpha: 0.55 * amount);
-      canvas.drawCircle(Offset(x, y), 1.4 + (i % 3), paint);
-    }
+  Widget _letter(String char, double progress) {
+    return Opacity(
+      opacity: progress,
+      child: Transform.translate(
+        offset: Offset(0, (1 - progress) * 12),
+        child: Transform.scale(
+          scale: 0.92 + 0.08 * progress,
+          child: Text(
+            char,
+            style: const TextStyle(
+              color: Colors.white,
+              fontFamily: 'KadakOrbitron',
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 3,
+            ),
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _SplashParticles old) =>
-      old.amount != amount || old.t != t;
 }

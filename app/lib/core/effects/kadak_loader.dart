@@ -301,10 +301,20 @@ class _LoaderPainter extends CustomPainter {
 
 /// Launch animation overlay — canvas 240dp, play 480ms, fade-out
 /// 180ms, process mein ek baar (source). 5 style.
+///
+/// [suppressLaunch] (v3.7.0): splash route par text intro hi launch
+/// animation hai — overlay wahan suppress rahega aur is launch mein
+/// baad mein bhi nahi chalega (double intro khatm). Baaki screens
+/// par behaviour pehle jaisa.
 class LaunchFxOverlay extends StatefulWidget {
   final Widget child;
+  final bool suppressLaunch;
 
-  const LaunchFxOverlay({super.key, required this.child});
+  const LaunchFxOverlay({
+    super.key,
+    required this.child,
+    this.suppressLaunch = false,
+  });
 
   @override
   State<LaunchFxOverlay> createState() => _LaunchFxOverlayState();
@@ -323,6 +333,10 @@ class _LaunchFxOverlayState extends State<LaunchFxOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 660),
     );
+    if (widget.suppressLaunch) {
+      _played = true;
+      _done = true;
+    }
     if (!_played) {
       _played = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -340,6 +354,16 @@ class _LaunchFxOverlayState extends State<LaunchFxOverlay>
   }
 
   @override
+  void didUpdateWidget(LaunchFxOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.suppressLaunch && !_done) {
+      _played = true;
+      _done = true;
+      _controller.stop();
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -347,7 +371,7 @@ class _LaunchFxOverlayState extends State<LaunchFxOverlay>
 
   @override
   Widget build(BuildContext context) {
-    if (_done) return widget.child;
+    if (_done || widget.suppressLaunch) return widget.child;
     final fx = KadakEffectsScope.of(context);
     final tokens = context.tokens;
     return Stack(

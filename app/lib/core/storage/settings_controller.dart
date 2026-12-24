@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -177,7 +178,20 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
 
   AppPreferencesState get current => state;
 
+  /// Kabhi throw nahi karta (v3.7.0 stuck-fix): koi bhi storage
+  /// galti ho toh defaults ke saath aage badho, app khulna sabse
+  /// pehle hai. Secure-storage (Keystore) read alag se timeout +
+  /// try/catch mein hai — woh atke/fail ho toh sirf PAT display
+  /// band rahega, baaki pasand load ho jayegi.
   Future<void> init() async {
+    try {
+      await _initInternal();
+    } catch (e) {
+      debugPrint('KadakStore: settings init fail, defaults chalenge: $e');
+    }
+  }
+
+  Future<void> _initInternal() async {
     _sp = await SharedPreferences.getInstance();
     ThemeStudioConfig theme = const ThemeStudioConfig();
     final themeRaw = _sp?.getString(_themeKey);
@@ -207,7 +221,15 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       }
     }
 
-    final pat = await _secure.read(key: _patKey);
+    String? pat;
+    try {
+      pat = await _secure
+          .read(key: _patKey)
+          .timeout(const Duration(milliseconds: 500));
+    } catch (e) {
+      debugPrint('KadakStore: secure storage read fail (PAT skip): $e');
+      pat = null;
+    }
     state = AppPreferencesState(
       theme: theme,
       themeUpdatedAtMs: (prefsMap['themeUpdatedAtMs'] as num?)?.toInt() ?? 0,

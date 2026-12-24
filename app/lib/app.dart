@@ -76,8 +76,15 @@ class KadakStoreApp extends ConsumerWidget {
                       behavior: themeCfg.effects.bounceScroll
                           ? const _KadakScrollBehavior()
                           : const MaterialScrollBehavior(),
-                      child: LaunchFxOverlay(
-                        child: child ?? const SizedBox.shrink(),
+                      // Splash par text intro hi launch animation hai;
+                      // LaunchFx overlay wahan suppress (double intro
+                      // khatm, v3.7.0). Baaki screens par pehle jaisa.
+                      child: ValueListenableBuilder<RouteInformation>(
+                        valueListenable: appRouter.routeInformationProvider,
+                        builder: (context, info, _) => LaunchFxOverlay(
+                          suppressLaunch: info.uri.path == '/splash',
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
