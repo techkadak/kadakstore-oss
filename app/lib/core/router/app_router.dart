@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
+import '../../features/admin/owner_admin_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash_onboarding/onboarding_screen.dart';
@@ -432,6 +433,13 @@ final appRouter = GoRouter(
       path: '/self-update',
       pageBuilder: (ctx, state) =>
           _kadakPage(ctx, state, const SelfUpdateScreen()),
+    ),
+    // Owner Admin Panel — route guard screen ke andar hai: verified owner
+    // Gmail match na ho toh data query hi nahi chalti, locked screen dikhti hai.
+    GoRoute(
+      path: '/owner-admin',
+      pageBuilder: (ctx, state) =>
+          _kadakPage(ctx, state, const OwnerAdminScreen()),
     ),
     GoRoute(
       path: '/admin',

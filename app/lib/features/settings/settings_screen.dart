@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ import '../../core/widgets/kadak_bottom_nav.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/social_promo_popup.dart';
+import '../admin/owner_admin_service.dart';
 import '../font_picker/font_picker_screen.dart';
 import '../member_card/dp_provider.dart';
 import '../member_card/member_card.dart';
@@ -37,12 +40,39 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   int _apkStorageBytes = 0;
   Map<String, dynamic>? _shizukuStatus;
+  bool _showOwnerPanel = false;
+  StreamSubscription<void>? _ownerAuthSub;
 
   @override
   void initState() {
     super.initState();
     _refreshStorage();
     _refreshShizuku();
+    _watchOwnerPanel();
+  }
+
+  @override
+  void dispose() {
+    _ownerAuthSub?.cancel();
+    super.dispose();
+  }
+
+  // Owner entry Firebase auth par hai, backend authProvider par nahi —
+  // Firebase init + auth change dono par entry dobara decide karo,
+  // warna owner ko entry dikhegi hi nahi (ya sign-out ke baad bhi dikhegi).
+  Future<void> _watchOwnerPanel() async {
+    final service = OwnerAdminService();
+    await service.ownerGate();
+    if (!mounted) return;
+    void refresh() {
+      final show = service.isCurrentUserOwner;
+      if (mounted && show != _showOwnerPanel) {
+        setState(() => _showOwnerPanel = show);
+      }
+    }
+
+    refresh();
+    _ownerAuthSub ??= service.authChanges().skip(1).listen((_) => refresh());
   }
 
   Future<void> _refreshShizuku() async {
@@ -875,6 +905,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   onTap: () => _editBackendUrlDialog(prefs.backendBaseUrl),
                 ),
+                // OWNER ADMIN PANEL — sirf verified owner Gmail ko dikhta hai.
+                if (_showOwnerPanel)
+                  ListTile(
+                    leading: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: tokens.glowColor,
+                    ),
+                    title: const Text('OWNER ADMIN PANEL'),
+                    subtitle: const Text('Owner Control Center'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/owner-admin'),
+                  ),
                 if (auth.user?.isAdmin == true)
                   ListTile(
                     leading: Icon(

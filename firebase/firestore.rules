@@ -190,6 +190,21 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Owner Admin Panel (v3.5.0): sirf verified owner Gmail ya admin
+    // custom claim. ridhirohit0@gmail.com placeholder hai — asli owner
+    // Gmail daal kar rules deploy karna hoga (docs/OWNER_ADMIN_PANEL.md).
+    // Placeholder ke saath koi match nahi karega, panel band rahega.
+    function isAdminOwner() {
+      return isAuthenticated() &&
+        request.auth.token.get('email_verified', false) == true &&
+        (request.auth.token.get('admin', false) == true ||
+         // Dono taraf lower() — owner email kisi bhi case mein daale,
+         // Dart/functions wala case-insensitive match yahan bhi mile.
+         // get() default: email claim na ho toh error nahi, seedha deny.
+         request.auth.token.get('email', '').lower() ==
+           'ridhirohit0@gmail.com'.lower());
+    }
+
     function isDocOwner() {
       return isAuthenticated() &&
         'uid' in resource.data &&
@@ -448,11 +463,13 @@ service cloud.firestore {
     // --- 4. Downloads (`users/{userId}/downloads/{downloadId}`) ---
 
     function isValidDownloadRecord(data) {
-      return hasOnlyAllowedFields(['appId', 'version', 'sha256Verified', 'downloadedAt']) &&
+      return hasOnlyAllowedFields(['appId', 'version', 'sha256Verified', 'downloadedAt', 'source', 'platform']) &&
         hasRequiredFields(['appId', 'version', 'sha256Verified', 'downloadedAt']) &&
         validStringLength('appId', 1, 128) &&
         validStringLength('version', 0, 64) &&
         data.sha256Verified is bool &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 32)) &&
+        (!('platform' in data) || (data.platform is string && data.platform.size() <= 32)) &&
         isValidClientOrServerTime(data.downloadedAt);
     }
 
@@ -802,7 +819,7 @@ service cloud.firestore {
     match /users/{userId} {
       // Strictly owner-only: users/{userId} stores email & fcmToken PII.
       // Public streak showcase data belongs in publicProfiles/{userId}.
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdminOwner();
       allow create: if isOwner(userId) &&
         userId.size() >= 1 && userId.size() <= 128 &&
         isValidUserCreate(userId, request.resource.data);
@@ -836,7 +853,7 @@ service cloud.firestore {
 
       // Download History Audit Log (`users/{userId}/downloads/{downloadId}`)
       match /downloads/{downloadId} {
-        allow read: if isOwner(userId);
+        allow read: if isOwner(userId) || isAdminOwner();
         allow create: if isOwner(userId) &&
           isValidDownloadRecord(request.resource.data);
         allow update: if false;
@@ -896,6 +913,8 @@ service cloud.firestore {
     // Public Streak & Showcase Profiles (`publicProfiles/{userId}`)
     // Strictly PII-free; readable only if missing, opted-in public, or owner.
     match /publicProfiles/{userId} {
+      // Admin ko bhi private (streakPublicVisible=false) profile nahi —
+      // panel ko publicProfiles chahiye hi nahi, opt-out ka matlab rahe.
       allow read: if resource == null ||
         resource.data.streakPublicVisible == true ||
         isOwner(userId);
@@ -919,7 +938,55 @@ service cloud.firestore {
         isValidAppReview(appId, reviewId, request.resource.data) &&
         request.resource.data.userId == resource.data.userId &&
         isTimestampUnchangedOrRecent('updatedAt');
-      allow delete: if isOwner(reviewId);
+      allow delete: if isOwner(reviewId) || isAdminOwner();
+    }
+
+    // Owner Admin Panel audit log — owner create/read, kabhi update/delete nahi.
+    match /adminAuditLog/{logId} {
+      allow read: if isAdminOwner();
+      allow create: if isAdminOwner() &&
+        hasOnlyAllowedFields(['action', 'detail', 'actorUid', 'createdAt']) &&
+        hasRequiredFields(['action', 'detail', 'actorUid', 'createdAt']) &&
+        request.resource.data.action is string &&
+        request.resource.data.action.size() >= 1 &&
+        request.resource.data.action.size() <= 64 &&
+        request.resource.data.detail is string &&
+        request.resource.data.detail.size() <= 512 &&
+        request.resource.data.actorUid == request.auth.uid &&
+        isValidClientOrServerTime(request.resource.data.createdAt);
+      allow update, delete: if false;
+    }
+
+    // Owner broadcast notification queue — owner create/read; asal FCM
+    // Cloud Function (Admin SDK) bhejta hai aur status update karta hai.
+    match /adminNotifications/{notifId} {
+      allow read: if isAdminOwner();
+      allow create: if isAdminOwner() &&
+        hasOnlyAllowedFields(['title', 'body', 'status', 'createdBy', 'createdAt']) &&
+        hasRequiredFields(['title', 'body', 'status', 'createdBy', 'createdAt']) &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 1 &&
+        request.resource.data.title.size() <= 120 &&
+        request.resource.data.body is string &&
+        request.resource.data.body.size() >= 1 &&
+        request.resource.data.body.size() <= 1000 &&
+        request.resource.data.status == 'queued' &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isValidClientOrServerTime(request.resource.data.createdAt);
+      allow update, delete: if false;
+    }
+
+    // Collection-group queries (panel analytics) ke liye recursive match
+    // zaroori hai — nested match collectionGroup ko authorize nahi karta.
+    match /{path=**}/downloads/{downloadId} {
+      allow read: if isAdminOwner();
+    }
+    // NOTE: collectionGroup('reviews') authorize karne ke liye recursive
+    // match zaroori hai, isliye yeh har path ke reviews ko public-read
+    // karta hai. Aage kabhi private reviews subcollection mat banao —
+    // naam badlo (maslan privateReviews), warna woh bhi public ho jayegi.
+    match /{path=**}/reviews/{reviewId} {
+      allow read: if true;
     }
 
     // Default Deny Fallback

@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.5.0] - 2026-12-24
+### Kya Naya Hai 🔥
+- 👑 OWNER ADMIN PANEL: Settings mein sirf owner ko dikhne wala Owner Control Center — users, downloads, reviews, sab asal data ke saath!
+- 📊 ASAL STATS, ZERO FAKE: Registered users, logged-in downloads, reviews, catalog — jo data hai wahi dikhega, na ho toh saaf "Unavailable"!
+- 📈 7-DIN CHARTS: Downloads aur naye users ke asal daily charts!
+- 🔎 USER SEARCH + DOWNLOAD TABLE: Naam/email se user khojo, app-wise download table dekho!
+- ⭐ REVIEW MODERATION: Galat review panel se delete karo, audit log ke saath!
+- 📣 BROADCAST + EXPORT: Notification queue karo, CSV/JSON export karo!
+- 🔒 OWNER LOCK: Panel sirf verified owner Gmail se khulega — baaki sab ke liye band!
+
+### Details
+- Owner Gmail abhi placeholder hai — asli email daalte hi panel sirf owner ke liye khulega (setup: docs/OWNER_ADMIN_PANEL.md).
+- Downloads sirf logged-in users ke ginne jate hain; guest downloads record nahi hote, panel mein label saaf hai.
+- Splash, social popup aur baaki saari functionality bilkul waisi hi — koi badlaav nahi.
+
 ## [3.4.0] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 🎭 CHARACTER THEMES: Purple Girl, Red Girl, White Silver aur Blue Purple — character chuno, pura app usi style mein badal jayega!

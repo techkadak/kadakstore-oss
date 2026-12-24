@@ -19,18 +19,26 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   String _selectedCat = 'tools';
   bool _featured = false;
   bool _devPick = true;
-  bool _loading = true;
+  bool _loading = false;
   bool _syncing = false;
   Map<String, dynamic>? _overview;
   String? _statusMsg;
 
+  bool _loadAttempted = false;
+
+  bool get _isAdmin => ref.read(authProvider).user?.isAdmin == true;
+
   @override
   void initState() {
     super.initState();
-    _loadOverview();
+    // Route seedha /admin khul sakta hai — Settings entry chhupana kaafi
+    // nahi. Non-admin ke liye koi admin API call hi nahi chalegi.
+    // (Server par bhi requireAdmin hai, yeh client gate uske upar hai.)
+    if (_isAdmin) _loadOverview();
   }
 
   Future<void> _loadOverview() async {
+    _loadAttempted = true;
     if (mounted) setState(() => _loading = true);
     try {
       final data = await ref.read(backendApiProvider).getAdminOverview();
@@ -43,7 +51,8 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _statusMsg = 'Admin overview error: $e';
+          _statusMsg =
+              'Admin overview load nahi hua. Login/backend check karo.';
           _loading = false;
         });
       }
@@ -117,6 +126,27 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isAdmin = ref.watch(authProvider).user?.isAdmin == true;
+    if (!isAdmin) {
+      return KadakGradientScaffold(
+        appBar: AppBar(title: const Text('Developer & Admin Console')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Yeh console sirf admin login ke liye hai.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+    if (!_loadAttempted && !_loading) {
+      // Admin login screen khulne ke baad hua ho toh ab load karo.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isAdmin && !_loadAttempted) _loadOverview();
+      });
+    }
     final stats = _overview?['stats'] as Map<String, dynamic>?;
     final runs =
         (_overview?['recentSyncRuns'] as List?)

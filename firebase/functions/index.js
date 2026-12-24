@@ -5,6 +5,8 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { getAuth } = require('firebase-admin/auth');
 
 initializeApp();
 const db = getFirestore();
@@ -361,3 +363,216 @@ exports.sendStreakAtRiskReminders = onSchedule('every 60 minutes', async () => {
     await messaging.sendEach(messages);
   }
 });
+
+
+// =====================================================================
+// Owner Admin Panel (v3.5.0) — SKELETON, deploy owner karega.
+// Owner pehchan: OWNER_GMAIL env/config (placeholder 'ridhirohit0@gmail.com'
+// ke saath koi match nahi karega) ya pehle se set admin custom claim.
+// =====================================================================
+const OWNER_GMAIL = (process.env.OWNER_GMAIL || 'ridhirohit0@gmail.com')
+  .trim()
+  .toLowerCase();
+const OWNER_GMAIL_IS_PLACEHOLDER =
+  OWNER_GMAIL.startsWith('[') || !OWNER_GMAIL.includes('@');
+
+function isOwnerEmail(email, emailVerified) {
+  return (
+    !OWNER_GMAIL_IS_PLACEHOLDER &&
+    emailVerified === true &&
+    typeof email === 'string' &&
+    email.trim().toLowerCase() === OWNER_GMAIL
+  );
+}
+
+// Admin claim dena/lena owner-email ke barabar power hai (saare users ka
+// PII read, broadcast, review delete) — isliye sirf asal owner Gmail hi
+// claim badal sakta hai, koi bhi admin-claim holder nahi. Warna ek
+// compromised admin chupke se dusron ko admin bana kar hamesha ke liye
+// ghus sakta tha, aur revoke ka koi raasta hi nahi tha.
+// data: {uid, admin?: boolean} — admin:false matlab claim hatao.
+exports.setAdminClaim = onCall(async (request) => {
+  const token = request.auth && request.auth.token;
+  if (!token || !isOwnerEmail(token.email, token.email_verified)) {
+    throw new HttpsError('permission-denied', 'Sirf owner ke liye hai.');
+  }
+  const targetUid = request.data && request.data.uid;
+  if (
+    !targetUid ||
+    typeof targetUid !== 'string' ||
+    targetUid.length > 128
+  ) {
+    throw new HttpsError('invalid-argument', 'uid chahiye.');
+  }
+  const grant = !(request.data && request.data.admin === false);
+  let target;
+  try {
+    target = await getAuth().getUser(targetUid);
+  } catch (_) {
+    throw new HttpsError('not-found', 'Yeh uid exist nahi karta.');
+  }
+  // Baaki custom claims mitao mat — sirf admin flag badlo.
+  const claims = { ...(target.customClaims || {}) };
+  if (grant) {
+    claims.admin = true;
+  } else {
+    delete claims.admin;
+  }
+  await getAuth().setCustomUserClaims(targetUid, claims);
+  await db.collection('adminAuditLog').add({
+    action: grant ? 'admin_claim_set' : 'admin_claim_revoked',
+    detail: targetUid,
+    actorUid: request.auth.uid,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: true, uid: targetUid, admin: grant };
+});
+
+// adminNotifications mein queued broadcast -> sab users ke fcmToken par FCM.
+// Token panel mein kabhi nahi aata; yeh function server par hi padhta hai.
+// Rules owner-create enforce karte hain, lekin function khud bhi creator
+// verify karta hai — rules deploy peeche reh jaye ya galti se khul jaye
+// toh bhi koi bhi doc bana kar sab ko notification nahi bhej sakta.
+exports.sendAdminBroadcast = onDocumentCreated(
+  'adminNotifications/{notifId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const notif = snap.data();
+    if (!notif || notif.status !== 'queued') return;
+
+    const reject = async (reason) => {
+      await snap.ref.update({
+        status: 'rejected',
+        rejectedAt: FieldValue.serverTimestamp(),
+        rejectReason: reason,
+      });
+      await db.collection('adminAuditLog').add({
+        action: 'notification_rejected',
+        detail: reason,
+        actorUid: typeof notif.createdBy === 'string' ? notif.createdBy : 'unknown',
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    };
+
+    if (
+      typeof notif.title !== 'string' ||
+      notif.title.trim().length === 0 ||
+      notif.title.length > 120 ||
+      typeof notif.body !== 'string' ||
+      notif.body.trim().length === 0 ||
+      notif.body.length > 1000
+    ) {
+      await reject('invalid_title_or_body');
+      return;
+    }
+    let creator = null;
+    try {
+      if (typeof notif.createdBy === 'string' && notif.createdBy) {
+        creator = await getAuth().getUser(notif.createdBy);
+      }
+    } catch (_) {
+      creator = null;
+    }
+    const creatorIsOwner =
+      creator &&
+      creator.emailVerified === true &&
+      ((creator.customClaims && creator.customClaims.admin === true) ||
+        isOwnerEmail(creator.email, creator.emailVerified));
+    if (!creatorIsOwner) {
+      await reject('creator_not_owner');
+      return;
+    }
+
+    // Idempotency: pehle transaction mein queued -> sending claim karo.
+    // Event redelivery / retry par dusri baar broadcast nahi jayega.
+    // Beech mein crash ho toh status 'sending' par atka rahega (sach
+    // dikhega) — duplicate bhejne se behtar hai.
+    const claimed = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(snap.ref);
+      if (!fresh.exists || fresh.data().status !== 'queued') return false;
+      tx.update(snap.ref, {
+        status: 'sending',
+        claimedAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!claimed) return;
+
+    // Saare users paginate karo (1000 par chup-chaap rukna galat ginti
+    // deta tha), token dedupe karo taaki ek device ko do baar na jaye.
+    const byToken = new Map(); // token -> user doc ref (invalid saaf karne ko)
+    let lastDoc = null;
+    for (;;) {
+      let q = db.collection('users').orderBy('__name__').limit(1000);
+      if (lastDoc) q = q.startAfter(lastDoc);
+      const page = await q.get();
+      if (page.empty) break;
+      for (const doc of page.docs) {
+        const t = doc.data().fcmToken;
+        if (typeof t === 'string' && t.length > 0 && !byToken.has(t)) {
+          byToken.set(t, doc.ref);
+        }
+      }
+      lastDoc = page.docs[page.docs.length - 1];
+      if (page.size < 1000) break;
+    }
+    const tokens = [...byToken.keys()];
+
+    // FCM multicast ek baar mein max 500 token leta hai — 500 se zyada
+    // par poora broadcast throw ho jata tha. Chunk karke bhejo.
+    let successCount = 0;
+    let failureCount = 0;
+    const invalidRefs = [];
+    for (let i = 0; i < tokens.length; i += 500) {
+      const chunk = tokens.slice(i, i + 500);
+      const res = await getMessaging().sendEachForMulticast({
+        tokens: chunk,
+        notification: { title: notif.title, body: notif.body },
+        data: { type: 'admin_broadcast' },
+      });
+      successCount += res.successCount;
+      failureCount += res.failureCount;
+      res.responses.forEach((r, j) => {
+        const code = r.error && r.error.code;
+        if (
+          code === 'messaging/registration-token-not-registered' ||
+          code === 'messaging/invalid-registration-token'
+        ) {
+          invalidRefs.push(byToken.get(chunk[j]));
+        }
+      });
+    }
+    // Mare hue token users doc se hatao — panel ka "token wale users"
+    // number sach rahe aur agli baar fail na ho.
+    await Promise.allSettled(
+      invalidRefs.map((ref) =>
+        ref.update({ fcmToken: FieldValue.delete() }),
+      ),
+    );
+
+    // Status sach bolo: koi recipient nahi / sab fail / kuch fail —
+    // teeno ko 'sent' kehna jhooth tha.
+    const status =
+      tokens.length === 0
+        ? 'no_recipients'
+        : successCount === 0
+          ? 'failed'
+          : failureCount > 0
+            ? 'partial'
+            : 'sent';
+    await snap.ref.update({
+      status,
+      sentAt: FieldValue.serverTimestamp(),
+      recipientCount: tokens.length,
+      successCount,
+      failureCount,
+    });
+    await db.collection('adminAuditLog').add({
+      action: 'notification_sent',
+      detail: `${notif.title} -> ${successCount}/${tokens.length} (${status})`,
+      actorUid: notif.createdBy || 'system',
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  },
+);
