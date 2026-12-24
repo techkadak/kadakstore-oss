@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.3.0] - 2026-12-24
+### Kya Naya Hai 🔥
+- 🎬 CINEMATIC SPLASH: 3 second ka gaming intro — logo, Rauba Bhai, neon energy ring aur metallic title!
+- 💬 SOCIAL POPUP WAISA HI: Instagram/YouTube popup pehle jaisa hi, koi badlaav nahi!
+- ✨ 15-15 ANIMATION: Card, Neon UI, Theme, Download, Refresh, Navigation, Home, Profile, RGB Card, Headline, Search, Loading, Popup, Background — har category mein 15 selectable animation Settings se!
+- 🎨 RESEARCH THEMES: Liquid Glass, Glassmorphism, Neumorphism, Claymorphism, Neo-Brutalism, Bento Grid samet kul 15 colour theme!
+- 🧭 TRENDING NAVIGATION: Floating Pill, Glassmorphism, iOS Dock, Expanding Label, Liquid Notch samet kul 15 navigation design!
+- 🌐 LANGUAGE SWITCH: Hindi, English ya Hinglish — Settings se chuno, pasand save rahegi!
+- 📱 WIDGET + SHORTCUT: Home screen widget par Search/Downloads/Themes button, aur app icon long-press par shortcut!
+
+### Details
+- Saari pasand Settings se badlo, turant laagu hogi aur save rahegi.
+- Koi purana feature nahi hata — apps, download, browser, cleaner sab pehle jaisa chalega.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.2.0] - 2026-12-22
 ### Kya Naya Hai 🔥
 - 🪟 POORA UI LIQUID GLASS: Nav bar, card, sheet, dialog, button, search — sab sheeshe jaise glass material mein, peeche ki cheez blur + gehre rang ke saath jhalakti hai!

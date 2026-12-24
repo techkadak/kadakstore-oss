@@ -362,7 +362,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   title: const Text('Theme Studio'),
                   subtitle: Text(
-                    '9 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
+                    '15 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/theme-studio'),

@@ -198,7 +198,7 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 20),
           Text(
-            'Colour Themes (9)',
+            'Colour Themes (${PremiumColorTheme.values.length})',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),

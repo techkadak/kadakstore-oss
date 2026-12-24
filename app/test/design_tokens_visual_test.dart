@@ -450,6 +450,9 @@ void main() {
     'kadak_member_number': '5310 2026 KADA K202',
     'kadak_member_guest': true,
     'kadak_member_issued_ms': DateTime(2026, 12, 22).millisecondsSinceEpoch,
+    // Golden weekday par na badle: Wednesday character pin karo.
+    'character_override_v1': 'wedCyberpunk',
+    'character_auto_rotate_v1': false,
   });
 
   setUpAll(_loadRealFonts);

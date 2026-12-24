@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/animations/kadak_animation_catalog.dart';
 import '../../core/effects/fx_widgets.dart';
+import '../../core/i18n/kadak_language.dart';
 import '../../core/effects/jelly_controls.dart';
 import '../../core/effects/kadak_loader.dart';
 import '../../core/effects/liquid_glass.dart';
@@ -186,6 +188,73 @@ class EffectsSettingsSection extends ConsumerWidget {
               onSelected: (i) =>
                   apply(fx.copyWith(launchFxStyle: LaunchFxStyle.values[i])),
             ),
+            label(KadakStrings(theme.language).languageLabel),
+            JellyChipTrack(
+              labels: KadakLanguage.values.map((e) => e.label).toList(),
+              selectedIndex: theme.language.index,
+              onSelected: (i) => ref
+                  .read(settingsProvider.notifier)
+                  .updateTheme(
+                    theme.copyWith(language: KadakLanguage.values[i]),
+                  ),
+            ),
+            label(KadakStrings(theme.language).animationsLabel),
+            for (final category in KadakAnimCategory.values) ...[
+              label(category.label),
+              Row(
+                children: [
+                  KadakCategoryAnimation(
+                    category: category,
+                    index: kadakAnimIndex(theme.animationSelections, category),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: LinearGradient(
+                          colors: [
+                            fx.accentPalette.start,
+                            fx.accentPalette.end,
+                          ],
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      kadakAnimationCatalog[category]![kadakAnimIndex(
+                        theme.animationSelections,
+                        category,
+                      )],
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              JellyChipTrack(
+                labels: kadakAnimationCatalog[category]!,
+                selectedIndex: kadakAnimIndex(
+                  theme.animationSelections,
+                  category,
+                ),
+                onSelected: (i) => ref
+                    .read(settingsProvider.notifier)
+                    .updateTheme(
+                      theme.copyWith(
+                        animationSelections: {
+                          ...theme.animationSelections,
+                          category.name: i,
+                        },
+                      ),
+                    ),
+              ),
+            ],
             label('Jelly slider try karo'),
             _JellySliderPreview(onChanged: (_) {}),
           ],

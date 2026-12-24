@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
 
@@ -21,6 +22,18 @@ class KadakWidgetProvider : AppWidgetProvider() {
             val pending = PendingIntent.getActivity(context, 0, intent, flags)
             val views = RemoteViews(context.packageName, R.layout.kadak_widget)
             views.setOnClickPendingIntent(R.id.widget_root, pending)
+            fun deepLink(route: String, code: Int): PendingIntent {
+                val deep = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("kadakstore://open/" + route),
+                    context,
+                    MainActivity::class.java
+                )
+                return PendingIntent.getActivity(context, code, deep, flags)
+            }
+            views.setOnClickPendingIntent(R.id.widget_search, deepLink("search", 1))
+            views.setOnClickPendingIntent(R.id.widget_downloads, deepLink("downloads", 2))
+            views.setOnClickPendingIntent(R.id.widget_settings, deepLink("settings", 3))
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }

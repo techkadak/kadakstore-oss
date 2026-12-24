@@ -23,13 +23,23 @@ enum PremiumColorTheme {
   emeraldTeal('Emerald Teal', 'Hara-teal jewel glow'),
   royalBlue('Royal Blue', 'Shahi neela glow'),
   pureLight('Pure Light', 'Safed light mode, lime accent'),
-  amoledBlack('AMOLED Black', 'Poora kaala, battery bachane wala');
+  amoledBlack('AMOLED Black', 'Poora kaala, battery bachane wala'),
+  liquidGlass('Liquid Glass', 'Translucent glass, aurora roshni'),
+  glassmorphism('Glassmorphism', 'Frosted glass card, naram kinare'),
+  neumorphism('Neumorphism', 'Soft 3D ubhre hue button'),
+  claymorphism('Claymorphism', 'Mitti jaise gol 3D card'),
+  neoBrutalism('Neo-Brutalism', 'Moti ink border, hard shadow'),
+  bentoGrid('Bento Grid', 'Apple-style modular card grid');
 
   final String label;
   final String description;
   const PremiumColorTheme(this.label, this.description);
 
-  bool get isLight => this == PremiumColorTheme.pureLight;
+  bool get isLight =>
+      this == PremiumColorTheme.pureLight ||
+      this == PremiumColorTheme.neumorphism ||
+      this == PremiumColorTheme.claymorphism ||
+      this == PremiumColorTheme.bentoGrid;
 }
 
 /// Ek colour theme ke saare rang.
@@ -254,6 +264,94 @@ PremiumPalette paletteForPremiumTheme(PremiumColorTheme theme) {
         textSecondary: KadakColors.textSecondary,
         onAccent: KadakColors.onAccent,
       );
+    case PremiumColorTheme.liquidGlass:
+      return const PremiumPalette(
+        primary: Color(0xFF67E8F9),
+        secondary: Color(0xFFA855F7),
+        accent: Color(0xFF22D3EE),
+        bgTop: Color(0xFF0A1020),
+        bgBottom: Color(0xFF14102E),
+        surface: Color(0xFF1B2440),
+        surfaceAlt: Color(0xFF27335A),
+        border: Color(0xFF3D4E7A),
+        textPrimary: Color(0xFFF0F7FF),
+        textSecondary: Color(0xFFA9BCD6),
+        onAccent: Color(0xFF06202B),
+      );
+    case PremiumColorTheme.glassmorphism:
+      return const PremiumPalette(
+        primary: Color(0xFF38BDF8),
+        secondary: Color(0xFFF472B6),
+        accent: Color(0xFF7DD3FC),
+        bgTop: Color(0xFF101A2E),
+        bgBottom: Color(0xFF1E1430),
+        surface: Color(0xFF22304D),
+        surfaceAlt: Color(0xFF2E4066),
+        border: Color(0xFF46587E),
+        textPrimary: Color(0xFFF2F7FF),
+        textSecondary: Color(0xFFB3C2D9),
+        onAccent: Color(0xFF06202B),
+      );
+    case PremiumColorTheme.neumorphism:
+      return const PremiumPalette(
+        primary: Color(0xFF5B8DEF),
+        secondary: Color(0xFF94A3B8),
+        accent: Color(0xFF5B8DEF),
+        bgTop: Color(0xFFE8ECF3),
+        bgBottom: Color(0xFFDDE3EE),
+        surface: Color(0xFFE8ECF3),
+        surfaceAlt: Color(0xFFF2F5FA),
+        border: Color(0xFFCBD5E1),
+        textPrimary: Color(0xFF1E293B),
+        textSecondary: Color(0xFF64748B),
+        onAccent: Color(0xFFFFFFFF),
+        useGlow: false,
+      );
+    case PremiumColorTheme.claymorphism:
+      return const PremiumPalette(
+        primary: Color(0xFFFF7A59),
+        secondary: Color(0xFF7C6FF0),
+        accent: Color(0xFFFFB020),
+        bgTop: Color(0xFFFFF3E8),
+        bgBottom: Color(0xFFFFE3EC),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFFEFE3),
+        border: Color(0xFFF3D5C0),
+        textPrimary: Color(0xFF33231A),
+        textSecondary: Color(0xFF8A6D5C),
+        onAccent: Color(0xFFFFFFFF),
+        useGlow: false,
+      );
+    case PremiumColorTheme.neoBrutalism:
+      return const PremiumPalette(
+        primary: Color(0xFFFFD400),
+        secondary: Color(0xFFFF5DA2),
+        accent: Color(0xFFB6FF00),
+        bgTop: Color(0xFFFFF8E7),
+        bgBottom: Color(0xFFFFEFC4),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFFFF1B8),
+        border: Color(0xFF111111),
+        textPrimary: Color(0xFF111111),
+        textSecondary: Color(0xFF444444),
+        onAccent: Color(0xFF111111),
+        useGlow: false,
+      );
+    case PremiumColorTheme.bentoGrid:
+      return const PremiumPalette(
+        primary: Color(0xFF0A84FF),
+        secondary: Color(0xFF30D158),
+        accent: Color(0xFF0A84FF),
+        bgTop: Color(0xFFF5F5F7),
+        bgBottom: Color(0xFFE9E9EE),
+        surface: Color(0xFFFFFFFF),
+        surfaceAlt: Color(0xFFF0F0F5),
+        border: Color(0xFFD9D9E0),
+        textPrimary: Color(0xFF1D1D1F),
+        textSecondary: Color(0xFF6E6E73),
+        onAccent: Color(0xFFFFFFFF),
+        useGlow: false,
+      );
   }
 }
 
@@ -447,7 +545,16 @@ enum NavDesign {
   animeCard('Anime Card', 'Leher-daar bar, beech wala tab ubhra'),
   minimalLine('Minimal Line', 'Saada bar, chuna tab accent line se'),
   floatingPill('Floating Pill', 'Tairti gol pill, beech wala glow ghara'),
-  roundedIcon('Rounded Icon', 'Har tab alag box, chuna box bhara');
+  roundedIcon('Rounded Icon', 'Har tab alag box, chuna box bhara'),
+  glassmorphism('Glassmorphism', 'Frosted floating bar'),
+  iosDock('iOS Dock', 'Liquid glass dock'),
+  expandingLabel('Expanding Label', 'Chuna tab naam ke saath phaila'),
+  pillHighlight('Pill Highlight', 'Chuna tab pill mein'),
+  tabIndicator('Tab Indicator', 'Upar patli line indicator'),
+  centerAction('Center Action', 'Beech mein bada action button'),
+  minimalClean('Minimal Clean', 'Saada kinare wala bar'),
+  morphingPill('Morphing Pill', 'Chhoti pill, tap par menu'),
+  liquidNotch('Liquid Notch', 'Liquid notch bubble slide');
 
   final String label;
   final String description;
@@ -464,7 +571,16 @@ enum HeadlineDesign {
   slideCardNews('Slide Card News', 'Icon wale card ek-ek karke badlein'),
   waveGlowMarquee('Wave Glow Marquee', 'Leher banner par headline'),
   boldBannerRotation('Bold Banner Rotation', 'Bada bold text khud slide ho'),
-  neonChipMarquee('Neon Chip Marquee', 'Neon chip ki kataar sarakti hui');
+  neonChipMarquee('Neon Chip Marquee', 'Neon chip ki kataar sarakti hui'),
+  tickerTape('Ticker Tape', 'Bazaar ticker jaisi patti'),
+  flipWords('Flip Words', 'Shabd flip hote hue'),
+  glowScroll('Glow Scroll', 'Glow ke saath sarakti headline'),
+  bounceLetters('Bounce Letters', 'Akshar uchhalte hue'),
+  elasticBanner('Elastic Banner', 'Spring banner'),
+  glassTicker('Glass Ticker', 'Sheeshe ki patti par headline'),
+  rgbHeadline('RGB Headline', 'Rang badalti headline'),
+  shimmerText('Shimmer Text', 'Chamakti headline'),
+  waveLetters('Wave Letters', 'Leher jaise akshar');
 
   final String label;
   final String description;

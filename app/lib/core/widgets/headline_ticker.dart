@@ -87,6 +87,7 @@ class _HeadlineTickerState extends State<HeadlineTicker>
         headlines: headlines,
         controller: _controller,
       ),
+      _ => _MarqueeText(headlines: headlines, controller: _controller),
     };
 
     return Semantics(

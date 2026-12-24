@@ -15,7 +15,7 @@ import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
 void main() {
-  testWidgets('ThemeStudioScreen sirf 9 colour + anime background dikhata hai', (
+  testWidgets('ThemeStudioScreen sirf 15 colour + anime background dikhata hai', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -40,7 +40,7 @@ void main() {
     );
 
     expect(find.text('Theme Studio'), findsOneWidget);
-    expect(find.text('Colour Themes (9)'), findsOneWidget);
+    expect(find.text('Colour Themes (15)'), findsOneWidget);
     // Purane preset naam kahin nahi dikhne chahiye.
     expect(find.text('iOS-Inspired Glass'), findsNothing);
     expect(find.text('Cyberpunk'), findsNothing);

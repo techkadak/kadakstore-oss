@@ -20,28 +20,41 @@ class KadakDownloadVisualizer extends StatefulWidget {
   });
 
   @override
-  State<KadakDownloadVisualizer> createState() => _KadakDownloadVisualizerState();
+  State<KadakDownloadVisualizer> createState() =>
+      _KadakDownloadVisualizerState();
 }
 
-class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer> with SingleTickerProviderStateMixin {
+class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    KadakMotion.syncRepeat(_ctrl, context, active: widget.active || widget.verifying);
+    KadakMotion.syncRepeat(
+      _ctrl,
+      context,
+      active: widget.active || widget.verifying,
+    );
   }
 
   @override
   void didUpdateWidget(covariant KadakDownloadVisualizer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    KadakMotion.syncRepeat(_ctrl, context, active: widget.active || widget.verifying);
+    KadakMotion.syncRepeat(
+      _ctrl,
+      context,
+      active: widget.active || widget.verifying,
+    );
   }
 
   @override
@@ -58,7 +71,9 @@ class _KadakDownloadVisualizerState extends State<KadakDownloadVisualizer> with 
     return AnimatedBuilder(
       animation: _ctrl,
       builder: (_, _) {
-        final phase = tokens.animationIntensity.scale == 0 ? 0.2 : _ctrl.value * 2 * math.pi;
+        final phase = tokens.animationIntensity.scale == 0
+            ? 0.2
+            : _ctrl.value * 2 * math.pi;
         return SizedBox(
           height: 32,
           width: double.infinity,
@@ -106,7 +121,10 @@ class _DownloadAnimPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final trackRect = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12));
+    final trackRect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(12),
+    );
     canvas.drawRRect(trackRect, Paint()..color = surfaceAlt);
 
     switch (style) {
@@ -146,6 +164,15 @@ class _DownloadAnimPainter extends CustomPainter {
       case DownloadAnimStyle.heartbeatEkg:
         _paintHeartbeatEkg(canvas, size);
         break;
+      case DownloadAnimStyle.ringFill:
+        _paintOrbitalRadar(canvas, size);
+        break;
+      case DownloadAnimStyle.waveTank:
+        _paintLiquidWave(canvas, size, trackRect);
+        break;
+      case DownloadAnimStyle.cometTrail:
+        _paintParticleStream(canvas, size);
+        break;
     }
   }
 
@@ -163,14 +190,19 @@ class _DownloadAnimPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..shader = LinearGradient(colors: [primary, secondary]).createShader(Offset.zero & size),
+        ..shader = LinearGradient(
+          colors: [primary, secondary],
+        ).createShader(Offset.zero & size),
     );
     canvas.restore();
   }
 
   void _paintNeonPulse(Canvas canvas, Size size, RRect clip) {
     final fillW = (size.width * progress).clamp(8.0, size.width);
-    final fillRect = RRect.fromRectAndRadius(Rect.fromLTWH(0, 8, fillW, size.height - 16), const Radius.circular(999));
+    final fillRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 8, fillW, size.height - 16),
+      const Radius.circular(999),
+    );
     canvas.drawRRect(
       fillRect,
       Paint()
@@ -178,32 +210,61 @@ class _DownloadAnimPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 4),
     );
     final cometX = ((phase / (2 * math.pi)) * fillW);
-    canvas.drawCircle(Offset(cometX, size.height / 2), 6, Paint()..color = accent);
+    canvas.drawCircle(
+      Offset(cometX, size.height / 2),
+      6,
+      Paint()..color = accent,
+    );
   }
 
   void _paintOrbitalRadar(Canvas canvas, Size size) {
     final center = Offset(size.height / 2 + 4, size.height / 2);
     final r = size.height * 0.38;
-    canvas.drawCircle(center, r, Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = 2);
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: r),
       -math.pi / 2,
       2 * math.pi * progress,
       false,
-      Paint()..color = primary..style = PaintingStyle.stroke..strokeWidth = 3.5..strokeCap = StrokeCap.round,
+      Paint()
+        ..color = primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
     );
-    final sat = Offset(center.dx + math.cos(phase) * r, center.dy + math.sin(phase) * r);
+    final sat = Offset(
+      center.dx + math.cos(phase) * r,
+      center.dy + math.sin(phase) * r,
+    );
     canvas.drawCircle(sat, 3.2, Paint()..color = accent);
 
     final barLeft = center.dx + r + 14;
     final barW = (size.width - barLeft - 10) * progress;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(barLeft, size.height / 2 - 4, size.width - barLeft - 10, 8), const Radius.circular(999)),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          barLeft,
+          size.height / 2 - 4,
+          size.width - barLeft - 10,
+          8,
+        ),
+        const Radius.circular(999),
+      ),
       Paint()..color = border.withValues(alpha: 0.35),
     );
     if (barW > 0) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(barLeft, size.height / 2 - 4, barW, 8), const Radius.circular(999)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(barLeft, size.height / 2 - 4, barW, 8),
+          const Radius.circular(999),
+        ),
         Paint()..color = primary,
       );
     }
@@ -219,7 +280,10 @@ class _DownloadAnimPainter extends CustomPainter {
         Rect.fromLTWH(i * step + 2, (size.height - h) / 2, step - 4, h),
         const Radius.circular(4),
       );
-      canvas.drawRRect(rect, Paint()..color = lit ? primary : border.withValues(alpha: 0.3));
+      canvas.drawRRect(
+        rect,
+        Paint()..color = lit ? primary : border.withValues(alpha: 0.3),
+      );
     }
   }
 
@@ -229,9 +293,23 @@ class _DownloadAnimPainter extends CustomPainter {
       final active = x <= fillW;
       final y1 = size.height / 2 + math.sin((x / 18.0) + phase) * 8;
       final y2 = size.height / 2 - math.sin((x / 18.0) + phase) * 8;
-      canvas.drawLine(Offset(x, y1), Offset(x, y2), Paint()..color = (active ? secondary : border).withValues(alpha: 0.5)..strokeWidth = 1.6);
-      canvas.drawCircle(Offset(x, y1), 3, Paint()..color = active ? primary : border);
-      canvas.drawCircle(Offset(x, y2), 3, Paint()..color = active ? accent : border.withValues(alpha: 0.5));
+      canvas.drawLine(
+        Offset(x, y1),
+        Offset(x, y2),
+        Paint()
+          ..color = (active ? secondary : border).withValues(alpha: 0.5)
+          ..strokeWidth = 1.6,
+      );
+      canvas.drawCircle(
+        Offset(x, y1),
+        3,
+        Paint()..color = active ? primary : border,
+      );
+      canvas.drawCircle(
+        Offset(x, y2),
+        3,
+        Paint()..color = active ? accent : border.withValues(alpha: 0.5),
+      );
     }
   }
 
@@ -244,13 +322,20 @@ class _DownloadAnimPainter extends CustomPainter {
       final w = size.width / 8 - 3;
       if (x < barW) {
         canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(x + 1, 6, w, size.height - 12), const Radius.circular(6)),
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + 1, 6, w, size.height - 12),
+            const Radius.circular(6),
+          ),
           Paint()..color = color,
         );
       }
     }
     final pulseX = barW.clamp(6.0, size.width - 6);
-    canvas.drawCircle(Offset(pulseX, size.height / 2), 6 + math.sin(phase).abs() * 2, Paint()..color = accent);
+    canvas.drawCircle(
+      Offset(pulseX, size.height / 2),
+      6 + math.sin(phase).abs() * 2,
+      Paint()..color = accent,
+    );
   }
 
   void _paintBouncingDots(Canvas canvas, Size size) {
@@ -260,17 +345,37 @@ class _DownloadAnimPainter extends CustomPainter {
       final x = gap * (i + 1);
       final lit = (i / dots) <= progress;
       final dy = math.sin(phase - i * 0.7) * 7.0;
-      canvas.drawCircle(Offset(x, size.height / 2 + dy), lit ? 5.5 : 3.5, Paint()..color = lit ? primary : border);
+      canvas.drawCircle(
+        Offset(x, size.height / 2 + dy),
+        lit ? 5.5 : 3.5,
+        Paint()..color = lit ? primary : border,
+      );
     }
   }
 
   void _paintParticleStream(Canvas canvas, Size size) {
-    canvas.drawLine(Offset(10, size.height / 2), Offset(size.width - 10, size.height / 2), Paint()..color = border..strokeWidth = 2);
+    canvas.drawLine(
+      Offset(10, size.height / 2),
+      Offset(size.width - 10, size.height / 2),
+      Paint()
+        ..color = border
+        ..strokeWidth = 2,
+    );
     final fillW = size.width * progress;
-    canvas.drawLine(Offset(10, size.height / 2), Offset(fillW.clamp(10.0, size.width - 10), size.height / 2), Paint()..color = primary..strokeWidth = 4);
+    canvas.drawLine(
+      Offset(10, size.height / 2),
+      Offset(fillW.clamp(10.0, size.width - 10), size.height / 2),
+      Paint()
+        ..color = primary
+        ..strokeWidth = 4,
+    );
     for (var i = 0; i < 5; i++) {
       final px = ((phase / (2 * math.pi) + i * 0.2) % 1.0) * size.width;
-      canvas.drawCircle(Offset(px, size.height / 2), 3.6, Paint()..color = accent);
+      canvas.drawCircle(
+        Offset(px, size.height / 2),
+        3.6,
+        Paint()..color = accent,
+      );
     }
   }
 
@@ -294,12 +399,22 @@ class _DownloadAnimPainter extends CustomPainter {
   void _paintRocketThrust(Canvas canvas, Size size, RRect clip) {
     final fillW = (size.width * progress).clamp(16.0, size.width - 10);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(4, size.height / 2 - 4, fillW - 4, 8), const Radius.circular(999)),
-      Paint()..shader = LinearGradient(colors: [secondary, primary]).createShader(Offset.zero & size),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(4, size.height / 2 - 4, fillW - 4, 8),
+        const Radius.circular(999),
+      ),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [secondary, primary],
+        ).createShader(Offset.zero & size),
     );
     // Thruster flame flicker + nose triangle
     final flameLen = 8 + math.sin(phase * 3).abs() * 8;
-    canvas.drawCircle(Offset(fillW - flameLen / 2, size.height / 2), 4.5, Paint()..color = accent);
+    canvas.drawCircle(
+      Offset(fillW - flameLen / 2, size.height / 2),
+      4.5,
+      Paint()..color = accent,
+    );
     final nose = Path()
       ..moveTo(fillW + 8, size.height / 2)
       ..lineTo(fillW - 5, size.height / 2 - 7)
@@ -309,17 +424,28 @@ class _DownloadAnimPainter extends CustomPainter {
   }
 
   void _paintBrutalist(Canvas canvas, Size size, RRect clip) {
-    canvas.drawRRect(clip, Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = 2.4);
+    canvas.drawRRect(
+      clip,
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
     final fillW = (size.width * progress).clamp(0.0, size.width);
     canvas.save();
     canvas.clipRRect(clip);
-    canvas.drawRect(Rect.fromLTWH(0, 0, fillW, size.height), Paint()..color = primary);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, fillW, size.height),
+      Paint()..color = primary,
+    );
     final offset = (phase / (2 * math.pi)) * 18;
     for (double x = -size.height + offset; x < fillW; x += 18) {
       canvas.drawLine(
         Offset(x, size.height),
         Offset(x + 10, 0),
-        Paint()..color = Colors.black.withValues(alpha: 0.25)..strokeWidth = 4,
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.25)
+          ..strokeWidth = 4,
       );
     }
     canvas.restore();
@@ -336,14 +462,28 @@ class _DownloadAnimPainter extends CustomPainter {
       if (mod >= 24 && mod < 30) y = size.height * 0.35;
       path.lineTo(x, y);
     }
-    canvas.drawPath(path, Paint()..color = border.withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 1.8);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = border.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8,
+    );
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, 0, fillW, size.height));
-    canvas.drawPath(path, Paint()..color = primary..style = PaintingStyle.stroke..strokeWidth = 2.6);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6,
+    );
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _DownloadAnimPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.phase != phase || oldDelegate.style != style;
+      oldDelegate.progress != progress ||
+      oldDelegate.phase != phase ||
+      oldDelegate.style != style;
 }

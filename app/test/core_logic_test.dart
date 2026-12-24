@@ -56,7 +56,7 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
 
   test('All 37 Theme Studio presets build cleanly and round-trip JSON', () {
     expect(ThemePresetId.values.length, 37);
-    expect(DownloadAnimStyle.values.length, 12);
+    expect(DownloadAnimStyle.values.length, 15);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(
         preset: preset,

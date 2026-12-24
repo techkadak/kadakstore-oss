@@ -202,6 +202,15 @@ enum FontFamilyChoice {
   const FontFamilyChoice(this.label, this.styleTag);
 }
 
+enum KadakLanguage {
+  hindi('हिंदी'),
+  english('English'),
+  hinglish('Hinglish');
+
+  final String label;
+  const KadakLanguage(this.label);
+}
+
 enum ThemeModeChoice {
   system('System'),
   dark('Dark'),
@@ -263,7 +272,10 @@ enum DownloadAnimStyle {
   shimmerRibbon('Silk Ribbon'),
   rocketThrust('Rocket Thrust'),
   brutalistBlocks('Brutalist Ink'),
-  heartbeatEkg('Pulse EKG');
+  heartbeatEkg('Pulse EKG'),
+  ringFill('Ring Fill'),
+  waveTank('Wave Tank'),
+  cometTrail('Comet Trail');
 
   final String label;
   const DownloadAnimStyle(this.label);
@@ -333,6 +345,8 @@ class ThemeStudioConfig {
   // controls, particles, sheet style, bounce, search glow, accent,
   // loader, card FX, launch FX — sab Settings se, turant laagu.
   final KadakEffectsConfig effects;
+  final KadakLanguage language;
+  final Map<String, int> animationSelections;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
@@ -379,6 +393,8 @@ class ThemeStudioConfig {
     this.animationArea = AnimationEffectArea.everywhere,
     this.disabledAnimationStyles = const {},
     this.effects = const KadakEffectsConfig(),
+    this.language = KadakLanguage.hinglish,
+    this.animationSelections = const {},
   });
 
   ThemeStudioConfig copyWith({
@@ -426,6 +442,8 @@ class ThemeStudioConfig {
     AnimationEffectArea? animationArea,
     Set<PremiumAnimationStyle>? disabledAnimationStyles,
     KadakEffectsConfig? effects,
+    KadakLanguage? language,
+    Map<String, int>? animationSelections,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -482,6 +500,8 @@ class ThemeStudioConfig {
       disabledAnimationStyles:
           disabledAnimationStyles ?? this.disabledAnimationStyles,
       effects: effects ?? this.effects,
+      language: language ?? this.language,
+      animationSelections: animationSelections ?? this.animationSelections,
     );
   }
 
@@ -532,6 +552,8 @@ class ThemeStudioConfig {
         .map((e) => e.name)
         .toList(),
     'effects': effects.toJson(),
+    'language': language.name,
+    'animationSelections': animationSelections,
   };
 
   String toShareCode() {
@@ -717,6 +739,19 @@ class ThemeStudioConfig {
           ...PremiumAnimationStyle.values.where(
             (e) => e.name == raw.toString(),
           ),
+      },
+      language: byName(
+        KadakLanguage.values,
+        json['language']?.toString(),
+        KadakLanguage.hinglish,
+      ),
+      animationSelections: {
+        for (final e
+            in (json['animationSelections'] is Map
+                    ? (json['animationSelections'] as Map)
+                    : const {})
+                .entries)
+          e.key.toString(): ((e.value as num?)?.toInt() ?? 0).clamp(0, 14),
       },
       effects: KadakEffectsConfig.fromJson(
         json['effects'] is Map

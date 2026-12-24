@@ -199,6 +199,15 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
     NavDesign.minimalLine => 0,
     NavDesign.floatingPill => 999,
     NavDesign.roundedIcon => 24,
+    NavDesign.glassmorphism => 999,
+    NavDesign.iosDock => 32,
+    NavDesign.expandingLabel => 999,
+    NavDesign.pillHighlight => 999,
+    NavDesign.tabIndicator => 0,
+    NavDesign.centerAction => 28,
+    NavDesign.minimalClean => 0,
+    NavDesign.morphingPill => 999,
+    NavDesign.liquidNotch => 32,
   };
 
   Widget _barBackground(
@@ -291,6 +300,48 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
       case NavDesign.roundedIcon:
         // Har tab ka apna box hai; bar khud transparent.
         return const SizedBox.expand();
+      case NavDesign.glassmorphism:
+      case NavDesign.iosDock:
+      case NavDesign.expandingLabel:
+      case NavDesign.pillHighlight:
+      case NavDesign.morphingPill:
+      case NavDesign.liquidNotch:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_radiusFor(design)),
+            color: tokens.surface.withValues(alpha: isLight ? 0.9 : 0.72),
+            border: Border.all(
+              color: tokens.primary.withValues(alpha: 0.35),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+        );
+      case NavDesign.tabIndicator:
+      case NavDesign.minimalClean:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.surface.withValues(alpha: 0.98),
+            border: Border(top: BorderSide(color: tokens.border, width: 1)),
+          ),
+        );
+      case NavDesign.centerAction:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            color: tokens.surface.withValues(alpha: 0.96),
+            border: Border.all(
+              color: tokens.primary.withValues(alpha: 0.5),
+              width: 1.3,
+            ),
+          ),
+        );
     }
   }
 
@@ -361,6 +412,15 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
         case NavDesign.liquidGlass:
         case NavDesign.animeCard:
         case NavDesign.floatingPill:
+        case NavDesign.glassmorphism:
+        case NavDesign.iosDock:
+        case NavDesign.expandingLabel:
+        case NavDesign.pillHighlight:
+        case NavDesign.tabIndicator:
+        case NavDesign.centerAction:
+        case NavDesign.minimalClean:
+        case NavDesign.morphingPill:
+        case NavDesign.liquidNotch:
           // Nav lens: pill phool kar lens banta hai, spring glide
           // (1000/0.82), speed par 26% stretch — MeeTube andaaz.
           if (KadakEffectsScope.of(context).navLens) {
