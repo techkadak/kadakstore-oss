@@ -145,8 +145,11 @@ CREATE TABLE IF NOT EXISTS user_preferences (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   theme_json JSONB NOT NULL DEFAULT '{}'::jsonb,
   settings_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  theme_updated_at_ms BIGINT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS theme_updated_at_ms BIGINT;
 
 CREATE TABLE IF NOT EXISTS user_download_history (
   id TEXT PRIMARY KEY,

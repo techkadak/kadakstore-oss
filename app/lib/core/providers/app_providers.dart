@@ -80,6 +80,11 @@ class AuthController extends StateNotifier<AuthState> {
   StreamSubscription<Uri>? _linkSub;
   Timer? _syncDebounce;
   int _syncSeq = 0;
+
+  /// Sabse bada theme ts jo sync ke liye queue ho chuka hai. Persist
+  /// completion order ulta ho jaye toh purana hook baad mein aakar
+  /// cloud ko purana nahi kar sakta.
+  int _highestQueuedSyncTs = 0;
   Future<void> _syncChain = Future<void>.value();
 
   AuthController(this._backend, this._firebase, this._settings)
@@ -93,25 +98,44 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   void _scheduleCloudSync(ThemeStudioConfig theme, int updatedAtMs) {
-    if (state.user == null) return; // login par reconcile push karega
+    final uid = state.user?.id;
+    if (uid == null) return; // login par reconcile push karega
+    if (updatedAtMs < _highestQueuedSyncTs) return; // purana hook, ignore
+    _highestQueuedSyncTs = updatedAtMs;
     final seq = ++_syncSeq;
     _syncDebounce?.cancel();
     _syncDebounce = Timer(const Duration(milliseconds: 800), () {
       if (seq != _syncSeq) return; // latest-wins
-      _enqueueSync(theme, updatedAtMs);
+      _enqueueSync(theme, updatedAtMs, uid: uid);
     });
   }
 
   /// Syncs ek ke baad ek chalte hain — purana sync baad mein land
   /// karke cloud ko purana nahi kar sakta.
-  Future<void> _enqueueSync(ThemeStudioConfig theme, int? updatedAtMs) {
-    _syncChain = _syncChain.then((_) => _pushTheme(theme, updatedAtMs));
+  Future<void> _enqueueSync(
+    ThemeStudioConfig theme,
+    int? updatedAtMs, {
+    String? uid,
+  }) {
+    if (updatedAtMs != null && updatedAtMs > _highestQueuedSyncTs) {
+      _highestQueuedSyncTs = updatedAtMs;
+    }
+    // uid enqueue ke samay ka: account badal jaye toh pichhle user ki
+    // pasand naye account par push nahi hogi.
+    final owner = uid ?? state.user?.id;
+    _syncChain = _syncChain.then(
+      (_) => _pushTheme(theme, updatedAtMs, uid: owner),
+    );
     return _syncChain;
   }
 
-  Future<void> _pushTheme(ThemeStudioConfig theme, int? updatedAtMs) async {
+  Future<void> _pushTheme(
+    ThemeStudioConfig theme,
+    int? updatedAtMs, {
+    String? uid,
+  }) async {
     final user = state.user;
-    if (user == null) return;
+    if (user == null || (uid != null && uid != user.id)) return;
     if (_firebase.isReady) {
       try {
         await _firebase.saveThemePreferences(
@@ -440,6 +464,9 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // Pending debounced sync naye account par na jaaye.
+    _syncDebounce?.cancel();
+    _syncSeq++;
     await _firebase.signOut();
     await _backend.logout();
     state = const AuthState();

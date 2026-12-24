@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.1] - 2026-12-24
+### Kya Naya Hai 🔥
+- 🛡️ PERSIST QA FIX: Backend cloud sync ab asal change-time yaad rakhta hai — purana sync baad mein aakar nayi pasand nahi mitayega!
+- ⏰ GHADI KA KHEL KHATM: Dusre phone ki ghadi aage ho tab bhi tumhari nayi pasand hi jeetegi!
+- 🎭 ANIME NOTE BHI: Character theme on ho toh anime section par bhi saaf note aayega!
+
+### Details
+- Account badalne par pichhle user ki theme naye account par sync nahi hogi; kharab saved prefs ka backup bhi rakha jayega.
+
 ## [3.6.0] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 💾 PASAND AB PAKKI SAVE: Navigation, Headline, Card FX, animation — jo chuno wahi restart ke baad bhi milega, purana cloud data nayi pasand nahi mitayega!

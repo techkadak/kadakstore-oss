@@ -16,6 +16,10 @@ const downloadLogSchema = z.object({
 const preferencesSchema = z.object({
   theme: z.record(z.any()).optional(),
   settings: z.record(z.any()).optional(),
+  // Client ka theme-change time (epoch ms). Bina iske server receipt
+  // time hi "updatedAt" banta tha aur dheere land hua purana sync
+  // naya lagkar dusre device ki nayi pasand kuchal deta tha.
+  updatedAtMs: z.number().int().nonnegative().optional(),
 });
 
 export function createUserRouter({ db, authMiddleware }) {

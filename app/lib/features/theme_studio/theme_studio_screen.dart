@@ -316,7 +316,7 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 22),
           Text(
-            'Anime Themes — Background (9)',
+            'Anime Themes — Background (${AnimeTheme.values.length})',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -327,6 +327,13 @@ class ThemeStudioScreen extends ConsumerWidget {
             'font aur andaaz mein badal jayega.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (config.characterTheme != null) ...[
+            const SizedBox(height: 8),
+            _CharacterMaskNote(
+              onTurnOff: () =>
+                  _apply(ref, (c) => c.copyWith(characterTheme: () => null)),
+            ),
+          ],
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,

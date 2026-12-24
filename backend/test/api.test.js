@@ -198,6 +198,22 @@ test('full auth, catalog, reviews, favorites, collections, preferences & admin A
     });
     assert.equal(prefRes.status, 200);
 
+    // Persist fix: client updatedAtMs round-trip + stale sync cloud
+    // theme ko purana nahi kar sakta, settings-only PUT theme na mitaye.
+    const putPref = (body) => fetch(`${baseUrl}/api/user/preferences`, {
+      method: 'PUT', headers: userHeaders, body: JSON.stringify(body),
+    });
+    let res = await putPref({ theme: { preset: 'neon' }, updatedAtMs: 2000 });
+    assert.equal((await res.json()).updatedAtMs, 2000);
+    res = await putPref({ theme: { preset: 'purana' }, updatedAtMs: 1000 });
+    assert.equal((await res.json()).theme.preset, 'neon');
+    res = await putPref({ settings: { wifiOnly: true } });
+    const afterSettings = await res.json();
+    assert.equal(afterSettings.theme.preset, 'neon');
+    assert.equal(afterSettings.settings.wifiOnly, true);
+    const getPref = await fetch(`${baseUrl}/api/user/preferences`, { headers: userHeaders });
+    assert.equal((await getPref.json()).updatedAtMs, 2000);
+
     // 4. Regular user blocked from admin endpoints
     const forbiddenRes = await fetch(`${baseUrl}/api/admin/overview`, { headers: userHeaders });
     assert.equal(forbiddenRes.status, 403);

@@ -693,29 +693,52 @@ export class PgRepository {
   }
 
   async getPreferences(userId) {
-    const { rows } = await this.pool.query('SELECT theme_json, settings_json, updated_at FROM user_preferences WHERE user_id = $1', [userId]);
-    if (rows.length === 0) return { theme: {}, settings: {}, updatedAt: null };
+    const { rows } = await this.pool.query('SELECT theme_json, settings_json, theme_updated_at_ms, updated_at FROM user_preferences WHERE user_id = $1', [userId]);
+    if (rows.length === 0) return { theme: {}, settings: {}, updatedAtMs: null, updatedAt: null };
     return {
       theme: rows[0].theme_json || {},
       settings: rows[0].settings_json || {},
+      updatedAtMs: rows[0].theme_updated_at_ms == null ? null : Number(rows[0].theme_updated_at_ms),
       updatedAt: new Date(rows[0].updated_at).toISOString(),
     };
   }
 
-  async savePreferences(userId, { theme, settings }) {
+  async savePreferences(userId, { theme, settings, updatedAtMs }) {
+    // Latest-wins: purana sync (chhota updatedAtMs) baad mein land
+    // hokar cloud theme ko purana nahi kar sakta. Jo field bheja hi
+    // nahi gaya woh NULL rehta hai — pehle '{}' bhejkar dusra field
+    // chup-chaap mit jaata tha.
     const { rows } = await this.pool.query(
-      `INSERT INTO user_preferences (user_id, theme_json, settings_json, updated_at)
-       VALUES ($1, $2::jsonb, $3::jsonb, NOW())
+      `INSERT INTO user_preferences (user_id, theme_json, settings_json, theme_updated_at_ms, updated_at)
+       VALUES ($1, COALESCE($2::jsonb, '{}'::jsonb), COALESCE($3::jsonb, '{}'::jsonb), $4, NOW())
        ON CONFLICT (user_id) DO UPDATE SET
-         theme_json = COALESCE(EXCLUDED.theme_json, user_preferences.theme_json),
-         settings_json = COALESCE(EXCLUDED.settings_json, user_preferences.settings_json),
+         theme_json = CASE
+           WHEN NOT $5 THEN user_preferences.theme_json
+           WHEN EXCLUDED.theme_updated_at_ms IS NOT NULL
+            AND user_preferences.theme_updated_at_ms IS NOT NULL
+            AND EXCLUDED.theme_updated_at_ms < user_preferences.theme_updated_at_ms
+           THEN user_preferences.theme_json
+           ELSE EXCLUDED.theme_json END,
+         theme_updated_at_ms = GREATEST(
+           COALESCE(EXCLUDED.theme_updated_at_ms, 0),
+           COALESCE(user_preferences.theme_updated_at_ms, 0)),
+         settings_json = CASE WHEN $6 THEN EXCLUDED.settings_json
+           ELSE user_preferences.settings_json END,
          updated_at = NOW()
-       RETURNING theme_json, settings_json, updated_at`,
-      [userId, JSON.stringify(theme || {}), JSON.stringify(settings || {})],
+       RETURNING theme_json, settings_json, theme_updated_at_ms, updated_at`,
+      [
+        userId,
+        theme ? JSON.stringify(theme) : null,
+        settings ? JSON.stringify(settings) : null,
+        updatedAtMs ?? null,
+        Boolean(theme),
+        Boolean(settings),
+      ],
     );
     return {
       theme: rows[0].theme_json,
       settings: rows[0].settings_json,
+      updatedAtMs: rows[0].theme_updated_at_ms == null ? null : Number(rows[0].theme_updated_at_ms),
       updatedAt: new Date(rows[0].updated_at).toISOString(),
     };
   }
@@ -1160,11 +1183,19 @@ export class InMemoryRepository {
   }
 
   async getPreferences(userId) {
-    return this.preferences.get(userId) || { theme: {}, settings: {}, updatedAt: null };
+    return this.preferences.get(userId) || { theme: {}, settings: {}, updatedAtMs: null, updatedAt: null };
   }
 
-  async savePreferences(userId, { theme, settings }) {
-    const saved = { theme: theme || {}, settings: settings || {}, updatedAt: new Date().toISOString() };
+  async savePreferences(userId, { theme, settings, updatedAtMs }) {
+    const prev = this.preferences.get(userId);
+    const staleTheme = theme && updatedAtMs != null
+      && prev?.updatedAtMs != null && updatedAtMs < prev.updatedAtMs;
+    const saved = {
+      theme: staleTheme ? prev.theme : (theme || prev?.theme || {}),
+      settings: settings || prev?.settings || {},
+      updatedAtMs: Math.max(updatedAtMs || 0, prev?.updatedAtMs || 0) || null,
+      updatedAt: new Date().toISOString(),
+    };
     this.preferences.set(userId, saved);
     return saved;
   }

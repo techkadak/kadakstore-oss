@@ -609,6 +609,10 @@ class ThemeStudioConfig {
   }
 
   factory ThemeStudioConfig.fromJson(Map<String, dynamic> json) {
+    // Type-mismatch wala purana/cloud JSON (string ki jagah number
+    // ulta) cast crash karke poori pasand default par gira deta tha.
+    num? numOf(Object? v) => v is num ? v : null;
+
     T byName<T extends Enum>(List<T> values, String? raw, T fallback) {
       if (raw == null) return fallback;
       return values.firstWhere((e) => e.name == raw, orElse: () => fallback);
@@ -626,10 +630,10 @@ class ThemeStudioConfig {
         json['themeMode']?.toString(),
         ThemeModeChoice.dark,
       ),
-      customPrimaryArgb: (json['customPrimaryArgb'] as num?)?.toInt(),
-      customSecondaryArgb: (json['customSecondaryArgb'] as num?)?.toInt(),
-      customBackgroundArgb: (json['customBackgroundArgb'] as num?)?.toInt(),
-      customAccentArgb: (json['customAccentArgb'] as num?)?.toInt(),
+      customPrimaryArgb: numOf(json['customPrimaryArgb'])?.toInt(),
+      customSecondaryArgb: numOf(json['customSecondaryArgb'])?.toInt(),
+      customBackgroundArgb: numOf(json['customBackgroundArgb'])?.toInt(),
+      customAccentArgb: numOf(json['customAccentArgb'])?.toInt(),
       cardAppearance: byName(
         CardAppearance.values,
         json['cardAppearance']?.toString(),
@@ -650,7 +654,7 @@ class ThemeStudioConfig {
         json['animationIntensity']?.toString(),
         const ThemeStudioConfig().animationIntensity,
       ),
-      cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 20.0).clamp(
+      cornerRadius: (numOf(json['cornerRadius'])?.toDouble() ?? 20.0).clamp(
         4.0,
         28.0,
       ),
@@ -676,15 +680,15 @@ class ThemeStudioConfig {
       ),
       showQuickInstallOnCard: json['showQuickInstallOnCard'] != false,
       showCardMetaPills: json['showCardMetaPills'] != false,
-      cardDescriptionLines:
-          ((json['cardDescriptionLines'] as num?)?.toInt() ?? 2).clamp(1, 3),
+      cardDescriptionLines: (numOf(json['cardDescriptionLines'])?.toInt() ?? 2)
+          .clamp(1, 3),
       pageTransition: byName(
         PageTransitionStyle.values,
         json['pageTransition']?.toString(),
         const ThemeStudioConfig().pageTransition,
       ),
       showNavLabels: json['showNavLabels'] != false,
-      startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(
+      startupTabIndex: (numOf(json['startupTabIndex'])?.toInt() ?? 0).clamp(
         0,
         7,
       ),
@@ -700,15 +704,17 @@ class ThemeStudioConfig {
         json['downloadAnimStyle']?.toString(),
         DownloadAnimStyle.liquidWave,
       ),
-      glassBlurSigma: ((json['glassBlurSigma'] as num?)?.toDouble() ?? 14.0)
-          .clamp(0.0, 28.0),
-      borderThickness: ((json['borderThickness'] as num?)?.toDouble() ?? 1.2)
+      glassBlurSigma: (numOf(json['glassBlurSigma'])?.toDouble() ?? 14.0).clamp(
+        0.0,
+        28.0,
+      ),
+      borderThickness: (numOf(json['borderThickness'])?.toDouble() ?? 1.2)
           .clamp(0.5, 3.5),
-      shadowDepth: ((json['shadowDepth'] as num?)?.toDouble() ?? 1.0).clamp(
+      shadowDepth: (numOf(json['shadowDepth'])?.toDouble() ?? 1.0).clamp(
         0.0,
         2.0,
       ),
-      uiFontScale: ((json['uiFontScale'] as num?)?.toDouble() ?? 1.0).clamp(
+      uiFontScale: (numOf(json['uiFontScale'])?.toDouble() ?? 1.0).clamp(
         0.85,
         1.20,
       ),
@@ -767,7 +773,9 @@ class ThemeStudioConfig {
       ),
       disabledAnimationStyles: {
         for (final raw
-            in (json['disabledAnimationStyles'] as List? ?? const []))
+            in (json['disabledAnimationStyles'] is List
+                ? json['disabledAnimationStyles'] as List
+                : const []))
           ...PremiumAnimationStyle.values.where(
             (e) => e.name == raw.toString(),
           ),
@@ -783,7 +791,7 @@ class ThemeStudioConfig {
                     ? (json['animationSelections'] as Map)
                     : const {})
                 .entries)
-          e.key.toString(): ((e.value as num?)?.toInt() ?? 0).clamp(0, 14),
+          e.key.toString(): ((numOf(e.value))?.toInt() ?? 0).clamp(0, 14),
       },
       effects: KadakEffectsConfig.fromJson(
         json['effects'] is Map

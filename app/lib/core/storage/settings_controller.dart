@@ -200,7 +200,10 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       try {
         prefsMap = jsonDecode(prefsRaw) as Map<String, dynamic>;
       } catch (e) {
-        debugPrint('KadakStore: saved prefs parse fail: $e');
+        // Prefs kharab ho toh themeUpdatedAtMs kho jaata tha aur stale
+        // cloud local pasand kuchal sakta tha — raw backup rakho.
+        debugPrint('KadakStore: saved prefs parse fail, backup rakha: $e');
+        await _sp?.setString('${_prefsKey}_backup', prefsRaw);
       }
     }
 
@@ -305,9 +308,22 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     int? updatedAtMs,
     bool fromRemote = false,
   }) async {
-    final ts = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    // Monotonic timestamp: dusre device ki ghadi aage ho (future ts)
+    // ya ek hi ms mein do change hon, toh bhi naya change purane se
+    // bada ts lega — warna restart par purana remote jeet jaata tha.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final ts =
+        updatedAtMs ??
+        (now > state.themeUpdatedAtMs ? now : state.themeUpdatedAtMs + 1);
     state = state.copyWith(theme: next, themeUpdatedAtMs: ts);
-    await _persistPrefs();
+    try {
+      await _persistPrefs();
+    } catch (e) {
+      // Persist fail ho toh bhi cloud sync hook chale; state laagu hai
+      // aur agla change dobara persist kar dega. Pehle exception
+      // unawaited callers mein unhandled error banta tha.
+      debugPrint('KadakStore: theme persist fail: $e');
+    }
     if (!fromRemote) onThemeChanged?.call(next, ts);
   }
 

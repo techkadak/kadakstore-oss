@@ -159,5 +159,45 @@ void main() {
       expect(cfg.fontFamily, d.fontFamily);
       expect(cfg.pageTransition, d.pageTransition);
     });
+
+    test('khaali JSON poora constructor default deta hai (48/48 fields)', () {
+      final cfg = ThemeStudioConfig.fromJson({});
+      expect(cfg.toJson(), const ThemeStudioConfig().toJson());
+    });
+
+    test('garbage values par bhi defaults, crash nahi', () {
+      final cfg = ThemeStudioConfig.fromJson({
+        'navDesign': 'nope',
+        'cornerRadius': 'big',
+        'animationSelections': {'card': 999, 'nav': -5},
+      });
+      expect(cfg.navDesign, const ThemeStudioConfig().navDesign);
+      expect(cfg.animationSelections['card'], lessThanOrEqualTo(14));
+      expect(cfg.animationSelections['nav'], greaterThanOrEqualTo(0));
+    });
+  });
+
+  group('QA v3.6.1', () {
+    test(
+      'timestamp monotonic — future remote ke baad bhi naya change jeete',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final c = SettingsController();
+        final future = DateTime.now().millisecondsSinceEpoch + 100000000;
+        await c.applyRemoteThemeIfNewer(const ThemeStudioConfig(), future);
+        expect(c.current.themeUpdatedAtMs, future);
+        await c.updateThemeTransform(
+          (t) => t.copyWith(navDesign: NavDesign.neonDock),
+        );
+        expect(c.current.themeUpdatedAtMs, greaterThan(future));
+        // Aur wahi purana remote dobara laagu nahi hoga.
+        final reapplied = await c.applyRemoteThemeIfNewer(
+          const ThemeStudioConfig(),
+          future,
+        );
+        expect(reapplied, isFalse);
+        expect(c.current.theme.navDesign, NavDesign.neonDock);
+      },
+    );
   });
 }
