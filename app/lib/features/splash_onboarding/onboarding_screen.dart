@@ -40,8 +40,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _finishing = true;
     await ref.read(settingsProvider.notifier).completeOnboarding();
     if (!mounted) return;
-    final setupDone = ref.read(settingsProvider).permissionSetupCompleted;
-    context.go(setupDone ? '/discover' : '/permission-setup');
+    final prefs = ref.read(settingsProvider);
+    // CODEX QA: naya user onboarding ke baad seedha home jaata tha,
+    // character selection agle cold-start par aata tha. Spec §5.3:
+    // onboarding/permission ke baad, home se pehle, ek baar.
+    if (prefs.permissionSetupCompleted && !prefs.theme.characterThemeChosen) {
+      context.go('/character-themes');
+    } else {
+      context.go(
+        prefs.permissionSetupCompleted ? '/discover' : '/permission-setup',
+      );
+    }
   }
 
   void _next(int total) {

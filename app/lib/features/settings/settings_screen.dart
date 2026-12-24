@@ -357,6 +357,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 ListTile(
                   leading: Icon(
+                    Icons.auto_awesome_rounded,
+                    color: tokens.glowColor,
+                  ),
+                  title: const Text('Character Themes — poora UI'),
+                  subtitle: Text(
+                    prefs.theme.characterTheme == null
+                        ? 'Purple • Red • Silver • Blue — character chuno'
+                        : '${prefs.theme.characterTheme!.displayName} on hai ✨',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/character-themes'),
+                ),
+                ListTile(
+                  leading: Icon(
                     Icons.palette_rounded,
                     color: tokens.textSecondary,
                   ),

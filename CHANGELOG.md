@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.0] - 2026-12-24
+### Kya Naya Hai 🔥
+- 🎭 CHARACTER THEMES: Purple Girl, Red Girl, White Silver aur Blue Purple — character chuno, pura app usi style mein badal jayega!
+- ✨ CHOOSE YOUR EXPERIENCE: Nayi selection screen, preview ke saath — jo pasand aaye wahi lagao, ya Default Kadak rakho!
+- 🌈 DARK + LIGHT: Har character theme dark aur light dono mein, Settings se badlo!
+- 💎 NEON BUTTONS: Character selection mein glowing gradient buttons!
+- 🏠 CHARACTER HERO: Home par tumhare character ki artwork aur greeting!
+
 ## [3.3.0] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 🎬 CINEMATIC SPLASH: 3 second ka gaming intro — logo, Rauba Bhai, neon energy ring aur metallic title!

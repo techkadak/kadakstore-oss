@@ -114,6 +114,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       context.go('/onboarding');
       return;
     }
+    // v3.4.0: character theme selection ek baar (skip = Default).
+    if (!prefs.theme.characterThemeChosen && _shortcutRoute == null) {
+      context.go('/character-themes');
+      return;
+    }
     // Purani saved startupTabIndex (0-6) wahi screen kholti hai jo
     // pehle kholti thi; 7 = Categories. Kharab value safe Apps par.
     context.go(

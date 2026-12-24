@@ -1,6 +1,9 @@
 import 'dart:convert';
 import '../effects/effects_config.dart';
+import 'character_themes.dart';
 import 'premium_design.dart';
+
+export 'character_themes.dart';
 
 export '../effects/effects_config.dart';
 
@@ -347,6 +350,9 @@ class ThemeStudioConfig {
   final KadakEffectsConfig effects;
   final KadakLanguage language;
   final Map<String, int> animationSelections;
+  // v3.4.0 character themes: null = Default Kadak.
+  final CharacterThemeId? characterTheme;
+  final bool characterThemeChosen;
 
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
@@ -395,6 +401,8 @@ class ThemeStudioConfig {
     this.effects = const KadakEffectsConfig(),
     this.language = KadakLanguage.hinglish,
     this.animationSelections = const {},
+    this.characterTheme,
+    this.characterThemeChosen = false,
   });
 
   ThemeStudioConfig copyWith({
@@ -444,6 +452,8 @@ class ThemeStudioConfig {
     KadakEffectsConfig? effects,
     KadakLanguage? language,
     Map<String, int>? animationSelections,
+    CharacterThemeId? Function()? characterTheme,
+    bool? characterThemeChosen,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -502,6 +512,10 @@ class ThemeStudioConfig {
       effects: effects ?? this.effects,
       language: language ?? this.language,
       animationSelections: animationSelections ?? this.animationSelections,
+      characterTheme: characterTheme != null
+          ? characterTheme()
+          : this.characterTheme,
+      characterThemeChosen: characterThemeChosen ?? this.characterThemeChosen,
     );
   }
 
@@ -554,6 +568,8 @@ class ThemeStudioConfig {
     'effects': effects.toJson(),
     'language': language.name,
     'animationSelections': animationSelections,
+    'characterTheme': characterTheme?.name,
+    'characterThemeChosen': characterThemeChosen,
   };
 
   String toShareCode() {
@@ -758,6 +774,12 @@ class ThemeStudioConfig {
             ? Map<String, dynamic>.from(json['effects'] as Map)
             : null,
       ),
+      characterTheme: json['characterTheme'] == null
+          ? null
+          : CharacterThemeId.values
+                .where((e) => e.name == json['characterTheme']?.toString())
+                .firstOrNull,
+      characterThemeChosen: json['characterThemeChosen'] == true,
     );
   }
 }

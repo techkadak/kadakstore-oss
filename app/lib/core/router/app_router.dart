@@ -20,6 +20,7 @@ import '../../features/streak/screens/streak_profile_settings_screens.dart';
 import '../../features/streak/screens/streak_sound_settings_screen.dart';
 import '../../features/streak/services/streak_sound_manager.dart';
 import '../../features/character_center/character_center_screen.dart';
+import '../../features/character_themes/character_selection_screen.dart';
 import '../../features/theme_studio/theme_studio_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/browser/miku_browser_screen.dart';
@@ -414,6 +415,11 @@ final appRouter = GoRouter(
           _kadakPage(ctx, state, const ThemeStudioScreen()),
     ),
     GoRoute(
+      path: '/character-themes',
+      pageBuilder: (ctx, state) =>
+          _kadakPage(ctx, state, const CharacterSelectionScreen()),
+    ),
+    GoRoute(
       path: '/character-center',
       pageBuilder: (ctx, state) =>
           _kadakPage(ctx, state, const CharacterCenterScreen()),
@@ -681,6 +687,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
         icon: Icons.palette_outlined,
         label: 'Themes',
         onTap: () => context.push('/theme-studio'),
+      ),
+      KadakDrawerAction(
+        icon: Icons.auto_awesome_rounded,
+        label: 'Character Themes',
+        onTap: () => context.push('/character-themes'),
       ),
       KadakDrawerAction(
         icon: Icons.face_retouching_natural_outlined,

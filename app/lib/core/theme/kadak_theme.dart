@@ -68,6 +68,14 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final PremiumAnimationStyle globalAnimationStyle;
   final AnimationEffectArea animationArea;
   final Set<PremiumAnimationStyle> disabledAnimationStyles;
+  // v3.4.0 character theme tokens (safe defaults).
+  final CharacterThemeId? characterTheme;
+  final Color gradientStart;
+  final Color gradientEnd;
+  final Color glassTint;
+  final Color glassBorder;
+  final Color glowColor;
+  final String? characterArtAsset;
 
   const KadakDesignTokens({
     required this.primary,
@@ -127,6 +135,13 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
     this.animationArea = AnimationEffectArea.everywhere,
     this.disabledAnimationStyles = const {},
+    this.characterTheme,
+    this.gradientStart = KadakColors.primaryAccent,
+    this.gradientEnd = KadakColors.accent,
+    this.glassTint = const Color(0x14FFFFFF),
+    this.glassBorder = const Color(0x33FFFFFF),
+    this.glowColor = KadakColors.accent,
+    this.characterArtAsset,
   });
 
   /// Phase 7: ye style is surface par chalega ya nahi (Settings ke
@@ -273,6 +288,13 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       globalAnimationStyle: globalAnimationStyle,
       animationArea: animationArea,
       disabledAnimationStyles: disabledAnimationStyles,
+      characterTheme: characterTheme,
+      gradientStart: gradientStart,
+      gradientEnd: gradientEnd,
+      glassTint: glassTint,
+      glassBorder: glassBorder,
+      glowColor: glowColor,
+      characterArtAsset: characterArtAsset,
     );
   }
 
@@ -352,6 +374,14 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       disabledAnimationStyles: t < 0.5
           ? disabledAnimationStyles
           : other.disabledAnimationStyles,
+      characterTheme: t < 0.5 ? characterTheme : other.characterTheme,
+      gradientStart:
+          Color.lerp(gradientStart, other.gradientStart, t) ?? gradientStart,
+      gradientEnd: Color.lerp(gradientEnd, other.gradientEnd, t) ?? gradientEnd,
+      glassTint: Color.lerp(glassTint, other.glassTint, t) ?? glassTint,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t) ?? glassBorder,
+      glowColor: Color.lerp(glowColor, other.glowColor, t) ?? glowColor,
+      characterArtAsset: t < 0.5 ? characterArtAsset : other.characterArtAsset,
     );
   }
 }
@@ -477,11 +507,25 @@ ThemeData buildKadakTheme(
   // Premium update: the 9 colour themes are the design system. Pure
   // Light is the only light theme; the other eight are dark designs, so
   // the chosen theme decides brightness (readability har theme mein).
-  final effectiveBrightness = config.premiumColorTheme.isLight
+  // v3.4.0: character active ho toh brightness themeMode/system se,
+  // warna legacy behaviour (premium theme hi brightness) bilkul same.
+  final character = config.characterTheme;
+  final effectiveBrightness = character != null
+      ? switch (config.themeMode) {
+          ThemeModeChoice.light => Brightness.light,
+          ThemeModeChoice.dark => Brightness.dark,
+          ThemeModeChoice.system => platformBrightness,
+        }
+      : config.premiumColorTheme.isLight
       ? Brightness.light
       : Brightness.dark;
 
-  final premium = paletteForPremiumTheme(config.premiumColorTheme);
+  final characterPalette = character == null
+      ? null
+      : paletteForCharacter(character, effectiveBrightness);
+  final premium =
+      characterPalette?.palette ??
+      paletteForPremiumTheme(config.premiumColorTheme);
   final preset = PresetPalette(
     defaultBrightness: effectiveBrightness,
     primary: premium.primary,
@@ -574,13 +618,24 @@ ThemeData buildKadakTheme(
     zenMinimalDetails: config.zenMinimalDetails,
     navBadgeStyle: config.navBadgeStyle,
     premiumColorTheme: config.premiumColorTheme,
-    animeTheme: config.animeTheme,
+    // CODEX QA precedence (spec §4.1): character active ho toh anime
+    // background inactive — saved value config mein rehti hai, sirf
+    // token view se hat ti hai taaki header/drawer par purani anime
+    // art character ke upar na dikhe.
+    animeTheme: character == null ? config.animeTheme : null,
     navDesign: config.navDesign,
     headlineDesign: config.headlineDesign,
     animationSpeed: config.animationSpeed,
     globalAnimationStyle: config.globalAnimationStyle,
     animationArea: config.animationArea,
     disabledAnimationStyles: config.disabledAnimationStyles,
+    characterTheme: character,
+    gradientStart: character?.gradient.first ?? primary,
+    gradientEnd: character?.gradient.last ?? accent,
+    glassTint: characterPalette?.glassTint ?? const Color(0x14FFFFFF),
+    glassBorder: characterPalette?.glassBorder ?? const Color(0x33FFFFFF),
+    glowColor: character?.glow ?? accent,
+    characterArtAsset: character?.artAsset,
   );
 
   final shapeRadius = switch (config.buttonChipShape) {

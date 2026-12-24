@@ -42,6 +42,12 @@ GoRouter testRouter(Widget start) {
         builder: (_, _) =>
             const Scaffold(body: Center(child: Text('DISCOVER-SCREEN'))),
       ),
+      // v3.4.0: permission ke baad character selection (ek baar).
+      GoRoute(
+        path: '/character-themes',
+        builder: (_, _) =>
+            const Scaffold(body: Center(child: Text('CHARACTER-SCREEN'))),
+      ),
     ],
   );
 }
@@ -388,7 +394,7 @@ mandatory: true
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('DISCOVER-SCREEN'), findsOneWidget);
+      expect(find.text('CHARACTER-SCREEN'), findsOneWidget);
     });
 
     testWidgets('update pop-up: asal version, size na ho toh chip nahi, '

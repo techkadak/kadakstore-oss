@@ -1,7 +1,7 @@
 name: kadakstore_oss
 description: "KadakStore OSS — Futuristic Android Open Source App Store powered by GitHub"
 publish_to: 'none'
-version: 3.3.0+28
+version: 3.4.0+29
 
 environment:
   sdk: ^3.10.0
@@ -62,6 +62,7 @@ flutter:
     - assets/audio/bgm/
     - assets/fonts/OFL-LICENSES.txt
     - assets/images/anime_themes/
+    - assets/images/character_themes/
 
   # Phase 8: bundled OFL fonts (offline). Sirf zaroori weight, Latin
   # subset. License: assets/fonts/OFL-LICENSES.txt

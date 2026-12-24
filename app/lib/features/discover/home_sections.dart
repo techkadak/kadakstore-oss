@@ -61,6 +61,29 @@ class HeroCharacterSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
+    final art = tokens.characterArtAsset;
+    if (art != null) {
+      return Container(
+        width: size * 0.72,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: tokens.glowColor, width: 1.6),
+          boxShadow: [
+            BoxShadow(
+              color: tokens.glowColor.withValues(alpha: 0.45),
+              blurRadius: 24,
+            ),
+          ],
+          image: DecorationImage(
+            image: ResizeImage(AssetImage(art), width: 360),
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+      );
+    }
     final variant = ref.watch(characterProvider).currentVariant();
     return AnimeCharacterHero(variant: variant, size: size);
   }
