@@ -117,10 +117,10 @@ class _FontPickerScreenState extends ConsumerState<FontPickerScreen> {
                     onTap: () async {
                       await ref
                           .read(settingsProvider.notifier)
-                          .updateTheme(
-                            _headingTarget
-                                ? prefs.theme.copyWith(headingFont: f)
-                                : prefs.theme.copyWith(fontFamily: f),
+                          .updateThemeTransform(
+                            (c) => _headingTarget
+                                ? c.copyWith(headingFont: f)
+                                : c.copyWith(fontFamily: f),
                           );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -140,10 +140,9 @@ class _FontPickerScreenState extends ConsumerState<FontPickerScreen> {
                             .withValues(alpha: 0.55),
                         border: Border.all(
                           color: selected
-                              ? Theme.of(context)
-                                    .colorScheme
-                                    .primary
-                                    .withValues(alpha: 0.65)
+                              ? Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: 0.65)
                               : Theme.of(context).dividerColor,
                           width: selected ? 1.6 : 1,
                         ),

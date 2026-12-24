@@ -25,8 +25,9 @@ class AnimationSettingsSection extends ConsumerWidget {
     final theme = prefs.theme;
     final tokens = context.tokens;
 
-    void apply(ThemeStudioConfig next) =>
-        ref.read(settingsProvider.notifier).updateTheme(next);
+    void apply(
+      ThemeStudioConfig Function(ThemeStudioConfig current) transform,
+    ) => ref.read(settingsProvider.notifier).updateThemeTransform(transform);
 
     Widget label(String text) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8),
@@ -125,7 +126,7 @@ class AnimationSettingsSection extends ConsumerWidget {
                   label: Text(intensity.label),
                   selected: theme.animationIntensity == intensity,
                   onSelected: (_) =>
-                      apply(theme.copyWith(animationIntensity: intensity)),
+                      apply((c) => c.copyWith(animationIntensity: intensity)),
                 );
               }).toList(),
             ),
@@ -138,7 +139,7 @@ class AnimationSettingsSection extends ConsumerWidget {
                   label: Text(speed.label),
                   selected: theme.animationSpeed == speed,
                   onSelected: (_) =>
-                      apply(theme.copyWith(animationSpeed: speed)),
+                      apply((c) => c.copyWith(animationSpeed: speed)),
                 );
               }).toList(),
             ),
@@ -151,7 +152,7 @@ class AnimationSettingsSection extends ConsumerWidget {
                   label: Text(transition.label),
                   selected: theme.pageTransition == transition,
                   onSelected: (_) =>
-                      apply(theme.copyWith(pageTransition: transition)),
+                      apply((c) => c.copyWith(pageTransition: transition)),
                 );
               }).toList(),
             ),
@@ -163,7 +164,8 @@ class AnimationSettingsSection extends ConsumerWidget {
                 return ChoiceChip(
                   label: Text(area.label),
                   selected: theme.animationArea == area,
-                  onSelected: (_) => apply(theme.copyWith(animationArea: area)),
+                  onSelected: (_) =>
+                      apply((c) => c.copyWith(animationArea: area)),
                 );
               }).toList(),
             ),
@@ -183,7 +185,7 @@ class AnimationSettingsSection extends ConsumerWidget {
                   label: Text(style.label),
                   selected: theme.globalAnimationStyle == style,
                   onSelected: (_) =>
-                      apply(theme.copyWith(globalAnimationStyle: style)),
+                      apply((c) => c.copyWith(globalAnimationStyle: style)),
                 );
               }).toList(),
             ),
@@ -199,13 +201,15 @@ class AnimationSettingsSection extends ConsumerWidget {
                 subtitle: Text('${style.description} — ${style.whereLabel}'),
                 value: !theme.disabledAnimationStyles.contains(style),
                 onChanged: (on) {
-                  final next = {...theme.disabledAnimationStyles};
-                  if (on) {
-                    next.remove(style);
-                  } else {
-                    next.add(style);
-                  }
-                  apply(theme.copyWith(disabledAnimationStyles: next));
+                  apply((c) {
+                    final next = {...c.disabledAnimationStyles};
+                    if (on) {
+                      next.remove(style);
+                    } else {
+                      next.add(style);
+                    }
+                    return c.copyWith(disabledAnimationStyles: next);
+                  });
                 },
               ),
           ],
@@ -235,8 +239,8 @@ class SoundSettingsSection extends ConsumerWidget {
       if (prefs.theme.enableSoundFx != next.masterEnabled) {
         await ref
             .read(settingsProvider.notifier)
-            .updateTheme(
-              prefs.theme.copyWith(enableSoundFx: next.masterEnabled),
+            .updateThemeTransform(
+              (c) => c.copyWith(enableSoundFx: next.masterEnabled),
             );
       }
       if (preview && next.masterEnabled) {

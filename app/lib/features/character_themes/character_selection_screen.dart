@@ -56,19 +56,17 @@ class _CharacterSelectionScreenState
     if (_busy) return;
     _busy = true;
     final settings = ref.read(settingsProvider.notifier);
-    final config = ref.read(settingsProvider).theme;
-    final next = config.copyWith(
-      characterTheme: () => id,
-      characterThemeChosen: true,
-      themeMode: id == null
-          ? config.themeMode
-          : id.defaultBrightness == Brightness.light
-          ? ThemeModeChoice.light
-          : ThemeModeChoice.dark,
-    );
-    await settings.updateTheme(next);
-    // Spec §5.2: persist ke saath cloud sync bhi (logged-out par no-op).
-    unawaited(ref.read(authProvider.notifier).syncThemeToCloud(next));
+    // User ki light/dark pasand character chunte hi zabardasti nahi
+    // badalti (pehle defaultBrightness se overwrite ho jaati thi).
+    // Cloud sync central hook se khud hota hai.
+    late final ThemeStudioConfig next;
+    await settings.updateThemeTransform((config) {
+      next = config.copyWith(
+        characterTheme: () => id,
+        characterThemeChosen: true,
+      );
+      return next;
+    });
     if (!mounted) return;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     if (id != null && !reduceMotion) {

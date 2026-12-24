@@ -35,7 +35,9 @@ class FirebaseService {
 
   StoreUser _mapFirebaseUser(User u) {
     final email = u.email;
-    final fallbackName = email != null && email.contains('@') ? email.split('@').first : 'kadak_user';
+    final fallbackName = email != null && email.contains('@')
+        ? email.split('@').first
+        : 'kadak_user';
     final display = (u.displayName != null && u.displayName!.trim().isNotEmpty)
         ? u.displayName!.trim()
         : fallbackName;
@@ -55,7 +57,10 @@ class FirebaseService {
     required String email,
     required String password,
   }) async {
-    final cred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
+    final cred = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
     final user = cred.user!;
     if (fullName.trim().isNotEmpty) {
       await user.updateDisplayName(fullName.trim());
@@ -71,14 +76,19 @@ class FirebaseService {
     required String email,
     required String password,
   }) async {
-    final cred = await _auth.signInWithEmailAndPassword(email: email, password: password);
+    final cred = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
     final mapped = _mapFirebaseUser(cred.user!);
     await _ensureUserDoc(mapped);
     return mapped;
   }
 
   Future<StoreUser> signInWithGoogle() async {
-    final provider = GoogleAuthProvider()..addScope('email')..addScope('profile');
+    final provider = GoogleAuthProvider()
+      ..addScope('email')
+      ..addScope('profile');
     final cred = await _auth.signInWithProvider(provider);
     final mapped = _mapFirebaseUser(cred.user!);
     await _ensureUserDoc(mapped);
@@ -86,7 +96,9 @@ class FirebaseService {
   }
 
   Future<StoreUser> signInWithGithub() async {
-    final provider = GithubAuthProvider()..addScope('read:user')..addScope('user:email');
+    final provider = GithubAuthProvider()
+      ..addScope('read:user')
+      ..addScope('user:email');
     final cred = await _auth.signInWithProvider(provider);
     final mapped = _mapFirebaseUser(cred.user!);
     await _ensureUserDoc(mapped);
@@ -116,15 +128,26 @@ class FirebaseService {
 
   Future<Set<String>> fetchFavoriteIds(String uid) async {
     if (!_ready) return {};
-    final snap = await _db.collection('users').doc(uid).collection('favorites').get();
+    final snap = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('favorites')
+        .get();
     return snap.docs.map((d) => d.id).toSet();
   }
 
   Future<void> setFavorite(String uid, String appId, bool isFavorite) async {
     if (!_ready) return;
-    final doc = _db.collection('users').doc(uid).collection('favorites').doc(appId);
+    final doc = _db
+        .collection('users')
+        .doc(uid)
+        .collection('favorites')
+        .doc(appId);
     if (isFavorite) {
-      await doc.set({'appId': appId, 'createdAt': FieldValue.serverTimestamp()});
+      await doc.set({
+        'appId': appId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     } else {
       await doc.delete();
     }
@@ -144,50 +167,105 @@ class FirebaseService {
         id: d.id,
         name: data['name']?.toString() ?? 'Collection',
         description: data['description']?.toString() ?? '',
-        appIds: (data['appIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        appIds:
+            (data['appIds'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
       );
     }).toList();
   }
 
-  Future<UserCollection> createCollection(String uid, String name, {String description = ''}) async {
-    final ref = await _db.collection('users').doc(uid).collection('collections').add({
-      'name': name,
-      'description': description,
-      'appIds': <String>[],
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    return UserCollection(id: ref.id, name: name, description: description, appIds: const []);
+  Future<UserCollection> createCollection(
+    String uid,
+    String name, {
+    String description = '',
+  }) async {
+    final ref = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('collections')
+        .add({
+          'name': name,
+          'description': description,
+          'appIds': <String>[],
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+    return UserCollection(
+      id: ref.id,
+      name: name,
+      description: description,
+      appIds: const [],
+    );
   }
 
-  Future<void> addAppToCollection(String uid, String collectionId, String appId) async {
+  Future<void> addAppToCollection(
+    String uid,
+    String collectionId,
+    String appId,
+  ) async {
     if (!_ready) return;
-    await _db.collection('users').doc(uid).collection('collections').doc(collectionId).update({
-      'appIds': FieldValue.arrayUnion([appId]),
-    });
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('collections')
+        .doc(collectionId)
+        .update({
+          'appIds': FieldValue.arrayUnion([appId]),
+        });
   }
 
   Future<void> deleteCollection(String uid, String collectionId) async {
     if (!_ready) return;
-    await _db.collection('users').doc(uid).collection('collections').doc(collectionId).delete();
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('collections')
+        .doc(collectionId)
+        .delete();
   }
 
-  Future<ThemeStudioConfig?> fetchThemePreferences(String uid) async {
+  /// Theme ke saath uska change-timestamp bhi laata hai taaki caller
+  /// stale cloud ko nayi local pasand par overwrite na kare.
+  Future<({ThemeStudioConfig theme, int? updatedAtMs})?> fetchThemePreferences(
+    String uid,
+  ) async {
     if (!_ready) return null;
-    final doc = await _db.collection('users').doc(uid).collection('meta').doc('preferences').get();
+    final doc = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('meta')
+        .doc('preferences')
+        .get();
     final data = doc.data();
     final themeMap = data?['theme'];
     if (themeMap is Map<String, dynamic> && themeMap.isNotEmpty) {
-      return ThemeStudioConfig.fromJson(themeMap);
+      final ms = (data?['updatedAtMs'] as num?)?.toInt();
+      final ts = data?['updatedAt'];
+      return (
+        theme: ThemeStudioConfig.fromJson(themeMap),
+        updatedAtMs: ms ?? (ts is Timestamp ? ts.millisecondsSinceEpoch : null),
+      );
     }
     return null;
   }
 
-  Future<void> saveThemePreferences(String uid, ThemeStudioConfig theme) async {
+  Future<void> saveThemePreferences(
+    String uid,
+    ThemeStudioConfig theme, {
+    int? updatedAtMs,
+  }) async {
     if (!_ready) return;
-    await _db.collection('users').doc(uid).collection('meta').doc('preferences').set({
-      'theme': theme.toJson(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('meta')
+        .doc('preferences')
+        .set({
+          'theme': theme.toJson(),
+          // Client change-time: server receipt time hota toh dheere
+          // land hua purana sync naya lag sakta tha.
+          'updatedAtMs': updatedAtMs ?? DateTime.now().millisecondsSinceEpoch,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
   }
 
   Future<List<AppReview>> fetchAppReviews(String appId) async {
@@ -226,25 +304,42 @@ class FirebaseService {
     required String appVersion,
   }) async {
     if (!_ready) return;
-    await _db.collection('apps').doc(appId).collection('reviews').doc(user.id).set({
-      'userId': user.id,
-      'username': user.username,
-      'displayName': user.displayName,
-      'avatarUrl': user.avatarUrl,
-      'rating': rating,
-      'title': title,
-      'body': body,
-      'appVersion': appVersion,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _db
+        .collection('apps')
+        .doc(appId)
+        .collection('reviews')
+        .doc(user.id)
+        .set({
+          'userId': user.id,
+          'username': user.username,
+          'displayName': user.displayName,
+          'avatarUrl': user.avatarUrl,
+          'rating': rating,
+          'title': title,
+          'body': body,
+          'appVersion': appVersion,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
   }
 
-  Future<void> recordDownload(String uid, String appId, String version, bool sha256Verified) async {
+  /// Download event hook (Owner Admin Panel analytics ke liye).
+  /// Sirf logged-in user ka event record hota hai — guest download ka
+  /// data exist nahi karta, panel mein label bhi waisa hi hai.
+  Future<void> recordDownload(
+    String uid,
+    String appId,
+    String version,
+    bool sha256Verified, {
+    String source = 'in_app_download',
+    String platform = 'android',
+  }) async {
     if (!_ready) return;
     await _db.collection('users').doc(uid).collection('downloads').add({
       'appId': appId,
       'version': version,
       'sha256Verified': sha256Verified,
+      'source': source,
+      'platform': platform,
       'downloadedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -278,8 +373,16 @@ class FirebaseService {
           .orderBy('completedAt', descending: true)
           .limit(366)
           .get();
-      final achSnap = await _db.collection('users').doc(uid).collection('achievements').get();
-      final rewardsSnap = await _db.collection('users').doc(uid).collection('rewards').get();
+      final achSnap = await _db
+          .collection('users')
+          .doc(uid)
+          .collection('achievements')
+          .get();
+      final rewardsSnap = await _db
+          .collection('users')
+          .doc(uid)
+          .collection('rewards')
+          .get();
 
       return {
         'user': userDoc.data() ?? <String, dynamic>{},
@@ -312,7 +415,8 @@ class FirebaseService {
     try {
       await _db.runTransaction((tx) async {
         final daySnap = await tx.get(dayRef);
-        final alreadyCompletedDay = daySnap.exists && (daySnap.data()?['completed'] == true);
+        final alreadyCompletedDay =
+            daySnap.exists && (daySnap.data()?['completed'] == true);
 
         final mergedUser = <String, dynamic>{
           ...updatedUserFields,
@@ -337,37 +441,25 @@ class FirebaseService {
 
         for (final entry in unlockedAchievements.entries) {
           final achRef = userRef.collection('achievements').doc(entry.key);
-          tx.set(
-            achRef,
-            {
-              ...entry.value,
-              'unlockedAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
+          tx.set(achRef, {
+            ...entry.value,
+            'unlockedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
         }
 
         for (final entry in newlyCreatedRewards.entries) {
           final rewardRef = userRef.collection('rewards').doc(entry.key);
-          tx.set(
-            rewardRef,
-            {
-              ...entry.value,
-              'createdAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
+          tx.set(rewardRef, {
+            ...entry.value,
+            'createdAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
         }
 
         if (publicProfileFields != null) {
-          tx.set(
-            _db.collection('publicProfiles').doc(uid),
-            {
-              ...publicProfileFields,
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
+          tx.set(_db.collection('publicProfiles').doc(uid), {
+            ...publicProfileFields,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
         }
       });
       return true;
@@ -394,32 +486,20 @@ class FirebaseService {
         if (snap.exists && snap.data()?['claimed'] == true) {
           return;
         }
-        tx.set(
-          rewardRef,
-          {
-            ...rewardPatch,
-            'claimed': true,
-            'claimedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
-        tx.set(
-          userRef,
-          {
-            ...userPatch,
-            'updatedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
+        tx.set(rewardRef, {
+          ...rewardPatch,
+          'claimed': true,
+          'claimedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        tx.set(userRef, {
+          ...userPatch,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
         if (publicProfileFields != null) {
-          tx.set(
-            _db.collection('publicProfiles').doc(uid),
-            {
-              ...publicProfileFields,
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
+          tx.set(_db.collection('publicProfiles').doc(uid), {
+            ...publicProfileFields,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
         }
       });
       return true;
@@ -448,7 +528,9 @@ class FirebaseService {
     } catch (_) {}
   }
 
-  Future<List<Map<String, dynamic>>> fetchPublicCommunityStreaks({int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> fetchPublicCommunityStreaks({
+    int limit = 20,
+  }) async {
     if (!_ready) return const [];
     try {
       final snap = await _db

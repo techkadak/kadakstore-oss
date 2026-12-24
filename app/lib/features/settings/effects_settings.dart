@@ -27,9 +27,11 @@ class EffectsSettingsSection extends ConsumerWidget {
     final fx = theme.effects;
     final tokens = context.tokens;
 
-    void apply(KadakEffectsConfig next) => ref
+    // Latest config par transform: fx bhi latest se banta hai, taaki
+    // beech mein hua dusra change clobber na ho.
+    void apply(KadakEffectsConfig Function(KadakEffectsConfig fx) fn) => ref
         .read(settingsProvider.notifier)
-        .updateTheme(theme.copyWith(effects: next));
+        .updateThemeTransform((c) => c.copyWith(effects: fn(c.effects)));
 
     Widget label(String text) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -120,73 +122,79 @@ class EffectsSettingsSection extends ConsumerWidget {
               'Liquid Glass',
               'Blur + saturation + kinare par lens chamak',
               fx.liquidGlass,
-              (v) => apply(fx.copyWith(liquidGlass: v)),
+              (v) => apply((fx) => fx.copyWith(liquidGlass: v)),
             ),
             switchRow(
               'Nav Lens',
               'Tab badalne par pill lens ban kar glide kare',
               fx.navLens,
-              (v) => apply(fx.copyWith(navLens: v)),
+              (v) => apply((fx) => fx.copyWith(navLens: v)),
             ),
             switchRow(
               'Jelly Controls',
               'Switch/slider/chip spring par jelly jaise',
               fx.jellyControls,
-              (v) => apply(fx.copyWith(jellyControls: v)),
+              (v) => apply((fx) => fx.copyWith(jellyControls: v)),
             ),
             switchRow(
               'Bounce Scroll',
               'List kinare par kheenchne se bounce kare',
               fx.bounceScroll,
-              (v) => apply(fx.copyWith(bounceScroll: v)),
+              (v) => apply((fx) => fx.copyWith(bounceScroll: v)),
             ),
             switchRow(
               'Search Glow',
               'Search khulte hi kinare rangon mein chamkein',
               fx.searchGlow,
-              (v) => apply(fx.copyWith(searchGlow: v)),
+              (v) => apply((fx) => fx.copyWith(searchGlow: v)),
             ),
             label('Background particles'),
             JellyChipTrack(
               labels: ParticleEffect.values.map((e) => e.label).toList(),
               selectedIndex: fx.particleEffect.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(particleEffect: ParticleEffect.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(particleEffect: ParticleEffect.values[i]),
+              ),
             ),
             label('Sheet style'),
             JellyChipTrack(
               labels: GlassSheetStyle.values.map((e) => e.label).toList(),
               selectedIndex: fx.sheetStyle.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(sheetStyle: GlassSheetStyle.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(sheetStyle: GlassSheetStyle.values[i]),
+              ),
             ),
             label('Accent palette'),
             JellyChipTrack(
               labels: AccentPalette.values.map((e) => e.label).toList(),
               selectedIndex: fx.accentPalette.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(accentPalette: AccentPalette.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(accentPalette: AccentPalette.values[i]),
+              ),
             ),
             label('Loader style'),
             JellyChipTrack(
               labels: LoaderStyle.values.map((e) => e.label).toList(),
               selectedIndex: fx.loaderStyle.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(loaderStyle: LoaderStyle.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(loaderStyle: LoaderStyle.values[i]),
+              ),
             ),
             label('Card FX style'),
             JellyChipTrack(
               labels: CardFxStyle.values.map((e) => e.label).toList(),
               selectedIndex: fx.cardFxStyle.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(cardFxStyle: CardFxStyle.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(cardFxStyle: CardFxStyle.values[i]),
+              ),
             ),
             label('Launch animation'),
             JellyChipTrack(
               labels: LaunchFxStyle.values.map((e) => e.label).toList(),
               selectedIndex: fx.launchFxStyle.index,
-              onSelected: (i) =>
-                  apply(fx.copyWith(launchFxStyle: LaunchFxStyle.values[i])),
+              onSelected: (i) => apply(
+                (fx) => fx.copyWith(launchFxStyle: LaunchFxStyle.values[i]),
+              ),
             ),
             label(KadakStrings(theme.language).languageLabel),
             JellyChipTrack(
@@ -194,8 +202,8 @@ class EffectsSettingsSection extends ConsumerWidget {
               selectedIndex: theme.language.index,
               onSelected: (i) => ref
                   .read(settingsProvider.notifier)
-                  .updateTheme(
-                    theme.copyWith(language: KadakLanguage.values[i]),
+                  .updateThemeTransform(
+                    (c) => c.copyWith(language: KadakLanguage.values[i]),
                   ),
             ),
             label(KadakStrings(theme.language).animationsLabel),
@@ -245,10 +253,10 @@ class EffectsSettingsSection extends ConsumerWidget {
                 ),
                 onSelected: (i) => ref
                     .read(settingsProvider.notifier)
-                    .updateTheme(
-                      theme.copyWith(
+                    .updateThemeTransform(
+                      (c) => c.copyWith(
                         animationSelections: {
-                          ...theme.animationSelections,
+                          ...c.animationSelections,
                           category.name: i,
                         },
                       ),

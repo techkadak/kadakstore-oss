@@ -15,6 +15,9 @@ class PresetPalette {
   final Color textPrimary;
   final Color textSecondary;
   final CardAppearance suggestedCard;
+
+  /// Deprecated (v3.6.0): asal nav `navDesign` se banta hai; ye sirf
+  /// purane preset data ke liye rakha hai, apply nahi hota.
   final NavBarStyle suggestedNav;
   final FontFamilyChoice suggestedFont;
   // Full-UI character applied when the preset is selected in Theme Studio,
@@ -76,7 +79,6 @@ class PresetPalette {
           ? ThemeModeChoice.light
           : ThemeModeChoice.dark,
       cardAppearance: suggestedCard,
-      navBarStyle: suggestedNav,
       fontFamily: suggestedFont,
       cornerRadius: suggestedCornerRadius,
       canvasEffect: suggestedCanvasEffect,
@@ -382,11 +384,21 @@ PresetPalette paletteForPreset(
       return isDark
           ? PresetPalette(
               defaultBrightness: Brightness.dark,
-              primary: daytime ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B),
-              secondary: daytime ? const Color(0xFF818CF8) : const Color(0xFFEC4899),
-              accent: daytime ? const Color(0xFF2DD4BF) : const Color(0xFFFB7185),
-              bgTop: daytime ? const Color(0xFF0A1428) : const Color(0xFF140B1F),
-              bgBottom: daytime ? const Color(0xFF12233E) : const Color(0xFF241226),
+              primary: daytime
+                  ? const Color(0xFF38BDF8)
+                  : const Color(0xFFF59E0B),
+              secondary: daytime
+                  ? const Color(0xFF818CF8)
+                  : const Color(0xFFEC4899),
+              accent: daytime
+                  ? const Color(0xFF2DD4BF)
+                  : const Color(0xFFFB7185),
+              bgTop: daytime
+                  ? const Color(0xFF0A1428)
+                  : const Color(0xFF140B1F),
+              bgBottom: daytime
+                  ? const Color(0xFF12233E)
+                  : const Color(0xFF241226),
               surface: const Color(0xCC181C30),
               surfaceAlt: const Color(0xE0212742),
               border: const Color(0x44FFFFFF),
@@ -396,8 +408,12 @@ PresetPalette paletteForPreset(
             )
           : PresetPalette(
               defaultBrightness: Brightness.light,
-              primary: daytime ? const Color(0xFF0284C7) : const Color(0xFFD97706),
-              secondary: daytime ? const Color(0xFF6366F1) : const Color(0xFFDB2777),
+              primary: daytime
+                  ? const Color(0xFF0284C7)
+                  : const Color(0xFFD97706),
+              secondary: daytime
+                  ? const Color(0xFF6366F1)
+                  : const Color(0xFFDB2777),
               accent: const Color(0xFF0D9488),
               bgTop: const Color(0xFFF8FAFC),
               bgBottom: const Color(0xFFEEF2FF),

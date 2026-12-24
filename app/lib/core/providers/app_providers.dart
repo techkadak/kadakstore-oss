@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
@@ -77,9 +78,87 @@ class AuthController extends StateNotifier<AuthState> {
   final FirebaseService _firebase;
   final SettingsController _settings;
   StreamSubscription<Uri>? _linkSub;
+  Timer? _syncDebounce;
+  int _syncSeq = 0;
+  Future<void> _syncChain = Future<void>.value();
 
   AuthController(this._backend, this._firebase, this._settings)
-    : super(const AuthState());
+    : super(const AuthState()) {
+    // Ek hi jagah se cloud sync: har local theme change (Settings,
+    // Effects, Theme Studio, font, kahin se bhi) yahin se debounced
+    // sync hota hai. Caller ko sync yaad rakhna nahi padta — pehle
+    // aadhe callers sync bhoolte the aur restart par stale cloud
+    // unki pasand kuchal deta tha.
+    _settings.onThemeChanged = _scheduleCloudSync;
+  }
+
+  void _scheduleCloudSync(ThemeStudioConfig theme, int updatedAtMs) {
+    if (state.user == null) return; // login par reconcile push karega
+    final seq = ++_syncSeq;
+    _syncDebounce?.cancel();
+    _syncDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (seq != _syncSeq) return; // latest-wins
+      _enqueueSync(theme, updatedAtMs);
+    });
+  }
+
+  /// Syncs ek ke baad ek chalte hain — purana sync baad mein land
+  /// karke cloud ko purana nahi kar sakta.
+  Future<void> _enqueueSync(ThemeStudioConfig theme, int? updatedAtMs) {
+    _syncChain = _syncChain.then((_) => _pushTheme(theme, updatedAtMs));
+    return _syncChain;
+  }
+
+  Future<void> _pushTheme(ThemeStudioConfig theme, int? updatedAtMs) async {
+    final user = state.user;
+    if (user == null) return;
+    if (_firebase.isReady) {
+      try {
+        await _firebase.saveThemePreferences(
+          user.id,
+          theme,
+          updatedAtMs: updatedAtMs,
+        );
+      } catch (e) {
+        // Chup nahi: local timestamp cloud se naya rahega, isliye
+        // agle launch ka reconcile ise dobara push kar dega.
+        debugPrint('KadakStore: theme cloud sync (Firebase) fail: $e');
+      }
+    }
+    if (_backend.isConfigured) {
+      try {
+        await _backend.syncThemePreferences(theme, updatedAtMs: updatedAtMs);
+      } catch (e) {
+        debugPrint('KadakStore: theme cloud sync (backend) fail: $e');
+      }
+    }
+  }
+
+  /// Startup/login merge: remote sirf tab laagu jab sach mein naya
+  /// ho; local naya ho (ya remote ho hi na) toh local cloud par push.
+  Future<void> _reconcileTheme({
+    required Future<({ThemeStudioConfig theme, int? updatedAtMs})?> Function()
+    fetchRemote,
+  }) async {
+    ({ThemeStudioConfig theme, int? updatedAtMs})? remote;
+    try {
+      remote = await fetchRemote();
+    } catch (e) {
+      debugPrint('KadakStore: remote theme fetch fail: $e');
+      return;
+    }
+    if (remote != null) {
+      final applied = await _settings.applyRemoteThemeIfNewer(
+        remote.theme,
+        remote.updatedAtMs,
+      );
+      if (applied) return;
+    }
+    final local = _settings.current;
+    if (local.themeUpdatedAtMs > 0) {
+      await _enqueueSync(local.theme, local.themeUpdatedAtMs);
+    }
+  }
 
   Future<void> init() async {
     _listenDeepLinks();
@@ -88,12 +167,9 @@ class AuthController extends StateNotifier<AuthState> {
       final fbUser = _firebase.currentStoreUser();
       if (fbUser != null) {
         state = state.copyWith(user: () => fbUser);
-        final remoteTheme = await _firebase
-            .fetchThemePreferences(fbUser.id)
-            .catchError((_) => null);
-        if (remoteTheme != null) {
-          await _settings.updateTheme(remoteTheme);
-        }
+        await _reconcileTheme(
+          fetchRemote: () => _firebase.fetchThemePreferences(fbUser.id),
+        );
         return;
       }
     }
@@ -104,12 +180,7 @@ class AuthController extends StateNotifier<AuthState> {
       final me = await _backend.fetchMe();
       if (me != null) {
         state = state.copyWith(user: () => me);
-        final remoteTheme = await _backend.fetchThemePreferences().catchError(
-          (_) => null,
-        );
-        if (remoteTheme != null) {
-          await _settings.updateTheme(remoteTheme);
-        }
+        await _reconcileTheme(fetchRemote: _backend.fetchThemePreferences);
       }
     } catch (_) {}
   }
@@ -175,6 +246,13 @@ class AuthController extends StateNotifier<AuthState> {
           password: password,
         );
         state = AuthState(user: user, loading: false);
+        unawaited(
+          _reconcileTheme(
+            fetchRemote: () => _firebase.isReady
+                ? _firebase.fetchThemePreferences(user.id)
+                : _backend.fetchThemePreferences(),
+          ),
+        );
         return true;
       }
       if (!_backend.isConfigured) {
@@ -186,6 +264,13 @@ class AuthController extends StateNotifier<AuthState> {
       }
       final user = await _backend.login(email: email, password: password);
       state = AuthState(user: user, loading: false);
+      unawaited(
+        _reconcileTheme(
+          fetchRemote: () => _firebase.isReady
+              ? _firebase.fetchThemePreferences(user.id)
+              : _backend.fetchThemePreferences(),
+        ),
+      );
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -212,6 +297,13 @@ class AuthController extends StateNotifier<AuthState> {
           password: password,
         );
         state = AuthState(user: user, loading: false);
+        unawaited(
+          _reconcileTheme(
+            fetchRemote: () => _firebase.isReady
+                ? _firebase.fetchThemePreferences(user.id)
+                : _backend.fetchThemePreferences(),
+          ),
+        );
         return true;
       }
       if (!_backend.isConfigured) {
@@ -228,6 +320,13 @@ class AuthController extends StateNotifier<AuthState> {
         displayName: displayName,
       );
       state = AuthState(user: user, loading: false);
+      unawaited(
+        _reconcileTheme(
+          fetchRemote: () => _firebase.isReady
+              ? _firebase.fetchThemePreferences(user.id)
+              : _backend.fetchThemePreferences(),
+        ),
+      );
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -251,6 +350,13 @@ class AuthController extends StateNotifier<AuthState> {
       }
       final user = await _firebase.signInWithGoogle();
       state = AuthState(user: user, loading: false);
+      unawaited(
+        _reconcileTheme(
+          fetchRemote: () => _firebase.isReady
+              ? _firebase.fetchThemePreferences(user.id)
+              : _backend.fetchThemePreferences(),
+        ),
+      );
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -268,6 +374,13 @@ class AuthController extends StateNotifier<AuthState> {
       if (fbReady) {
         final user = await _firebase.signInWithGithub();
         state = AuthState(user: user, loading: false);
+        unawaited(
+          _reconcileTheme(
+            fetchRemote: () => _firebase.isReady
+                ? _firebase.fetchThemePreferences(user.id)
+                : _backend.fetchThemePreferences(),
+          ),
+        );
         return true;
       }
       state = state.copyWith(
@@ -301,6 +414,13 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       final user = await _backend.exchangeGithubCode(exchangeCode);
       state = AuthState(user: user, loading: false);
+      unawaited(
+        _reconcileTheme(
+          fetchRemote: () => _firebase.isReady
+              ? _firebase.fetchThemePreferences(user.id)
+              : _backend.fetchThemePreferences(),
+        ),
+      );
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -311,19 +431,12 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
+  /// Manual/explicit sync (Auth screen button). Aam theme changes
+  /// ko ye bulana nahi padta — SettingsController hook khud karta hai.
   Future<void> syncThemeToCloud(ThemeStudioConfig theme) async {
-    final user = state.user;
-    if (user == null) return;
-    if (_firebase.isReady) {
-      try {
-        await _firebase.saveThemePreferences(user.id, theme);
-      } catch (_) {}
-    }
-    if (_backend.isConfigured) {
-      try {
-        await _backend.syncThemePreferences(theme);
-      } catch (_) {}
-    }
+    _syncDebounce?.cancel();
+    _syncSeq++;
+    await _enqueueSync(theme, _settings.current.themeUpdatedAtMs);
   }
 
   Future<void> logout() async {
@@ -335,6 +448,10 @@ class AuthController extends StateNotifier<AuthState> {
   @override
   void dispose() {
     _linkSub?.cancel();
+    _syncDebounce?.cancel();
+    if (_settings.onThemeChanged == _scheduleCloudSync) {
+      _settings.onThemeChanged = null;
+    }
     super.dispose();
   }
 }

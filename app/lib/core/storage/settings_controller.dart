@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,11 @@ import '../theme/theme_models.dart';
 
 class AppPreferencesState {
   final ThemeStudioConfig theme;
+
+  /// Theme aakhri baar kab badla (epoch ms, 0 = kabhi nahi / purana
+  /// install). Cloud merge isi se tay karta hai ki local pasand nayi
+  /// hai ya remote — bina iske stale cloud local ko kuchal deta tha.
+  final int themeUpdatedAtMs;
   final bool onboardingCompleted;
 
   /// Phase 6: pehli baar wala permission setup dekha/nipta liya gaya.
@@ -54,6 +60,7 @@ class AppPreferencesState {
 
   const AppPreferencesState({
     this.theme = const ThemeStudioConfig(),
+    this.themeUpdatedAtMs = 0,
     this.onboardingCompleted = false,
     this.permissionSetupCompleted = false,
     this.askedNotificationPermission = false,
@@ -81,6 +88,7 @@ class AppPreferencesState {
 
   AppPreferencesState copyWith({
     ThemeStudioConfig? theme,
+    int? themeUpdatedAtMs,
     bool? onboardingCompleted,
     bool? permissionSetupCompleted,
     bool? askedNotificationPermission,
@@ -107,6 +115,7 @@ class AppPreferencesState {
   }) {
     return AppPreferencesState(
       theme: theme ?? this.theme,
+      themeUpdatedAtMs: themeUpdatedAtMs ?? this.themeUpdatedAtMs,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       permissionSetupCompleted:
           permissionSetupCompleted ?? this.permissionSetupCompleted,
@@ -147,10 +156,17 @@ class AppPreferencesState {
 
 class SettingsController extends StateNotifier<AppPreferencesState> {
   static const _themeKey = 'kadak_theme_studio_v1';
+  static const _themeBackupKey = 'kadak_theme_studio_v1_backup';
   static const _prefsKey = 'kadak_app_prefs_v1';
   static const _patKey = 'kadak_github_pat';
   static const _jwtAccessKey = 'kadak_jwt_access';
   static const _jwtRefreshKey = 'kadak_jwt_refresh';
+
+  /// Har local theme change par chalta hai (cloud sync hook).
+  /// AuthController ise set karta hai; remote-apply par nahi chalta,
+  /// warna sync loop ban jata. Naye updateTheme caller ko cloud sync
+  /// alag se yaad rakhna nahi padta.
+  void Function(ThemeStudioConfig theme, int updatedAtMs)? onThemeChanged;
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
   SharedPreferences? _sp;
@@ -158,6 +174,8 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
   SettingsController() : super(const AppPreferencesState());
 
   String get currentBackendBaseUrl => state.backendBaseUrl;
+
+  AppPreferencesState get current => state;
 
   Future<void> init() async {
     _sp = await SharedPreferences.getInstance();
@@ -168,7 +186,12 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         theme = ThemeStudioConfig.fromJson(
           jsonDecode(themeRaw) as Map<String, dynamic>,
         );
-      } catch (_) {}
+      } catch (e) {
+        // Kharab JSON chup-chaap default se overwrite na ho: raw backup
+        // key mein rakho taaki pasand kabhi recover ho sake.
+        debugPrint('KadakStore: saved theme parse fail, backup rakha: $e');
+        await _sp?.setString(_themeBackupKey, themeRaw);
+      }
     }
 
     Map<String, dynamic> prefsMap = {};
@@ -176,12 +199,15 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     if (prefsRaw != null) {
       try {
         prefsMap = jsonDecode(prefsRaw) as Map<String, dynamic>;
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('KadakStore: saved prefs parse fail: $e');
+      }
     }
 
     final pat = await _secure.read(key: _patKey);
     state = AppPreferencesState(
       theme: theme,
+      themeUpdatedAtMs: (prefsMap['themeUpdatedAtMs'] as num?)?.toInt() ?? 0,
       onboardingCompleted: prefsMap['onboardingCompleted'] == true,
       permissionSetupCompleted: prefsMap['permissionSetupCompleted'] == true,
       askedNotificationPermission:
@@ -234,6 +260,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     await _sp?.setString(
       _prefsKey,
       jsonEncode({
+        'themeUpdatedAtMs': state.themeUpdatedAtMs,
         'onboardingCompleted': state.onboardingCompleted,
         'permissionSetupCompleted': state.permissionSetupCompleted,
         'askedNotificationPermission': state.askedNotificationPermission,
@@ -259,9 +286,58 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     );
   }
 
-  Future<void> updateTheme(ThemeStudioConfig next) async {
-    state = state.copyWith(theme: next);
+  /// Remote theme tabhi laagu ho jab woh sach mein local se naya ho.
+  /// Remote par timestamp na ho (purana cloud data) toh sirf tab
+  /// laagu karo jab local kabhi badla hi na ho — warna stale cloud
+  /// restart par nayi local pasand kuchal deta tha (asli persist bug).
+  static bool shouldApplyRemoteTheme({
+    required int localUpdatedAtMs,
+    required int? remoteUpdatedAtMs,
+  }) {
+    if (remoteUpdatedAtMs == null || remoteUpdatedAtMs <= 0) {
+      return localUpdatedAtMs <= 0;
+    }
+    return remoteUpdatedAtMs > localUpdatedAtMs;
+  }
+
+  Future<void> updateTheme(
+    ThemeStudioConfig next, {
+    int? updatedAtMs,
+    bool fromRemote = false,
+  }) async {
+    final ts = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    state = state.copyWith(theme: next, themeUpdatedAtMs: ts);
     await _persistPrefs();
+    if (!fromRemote) onThemeChanged?.call(next, ts);
+  }
+
+  /// Latest config par transform — build-time stale `config.copyWith`
+  /// dusri pasand clobber kar sakta tha (cloud fetch/slider ke beech
+  /// tap). Saare handlers isi se guzrein.
+  Future<void> updateThemeTransform(
+    ThemeStudioConfig Function(ThemeStudioConfig current) transform,
+  ) => updateTheme(transform(state.theme));
+
+  /// Startup/login merge: remote naya ho toh laagu, warna false
+  /// (caller local pasand cloud par push karega).
+  Future<bool> applyRemoteThemeIfNewer(
+    ThemeStudioConfig remote,
+    int? remoteUpdatedAtMs,
+  ) async {
+    if (!shouldApplyRemoteTheme(
+      localUpdatedAtMs: state.themeUpdatedAtMs,
+      remoteUpdatedAtMs: remoteUpdatedAtMs,
+    )) {
+      return false;
+    }
+    await updateTheme(
+      remote,
+      updatedAtMs: (remoteUpdatedAtMs != null && remoteUpdatedAtMs > 0)
+          ? remoteUpdatedAtMs
+          : state.themeUpdatedAtMs,
+      fromRemote: true,
+    );
+    return true;
   }
 
   Future<void> completeOnboarding() async {

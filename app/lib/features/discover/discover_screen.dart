@@ -431,7 +431,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             SliverToBoxAdapter(
               child: KadakAnimatedRefreshBanner(
                 refreshing: refreshing,
-                subtitle: 'Catalog sync ho raha hai…', // Phase 9 QA: nakli ginti hati
+                subtitle:
+                    'Catalog sync ho raha hai…', // Phase 9 QA: nakli ginti hati
               ),
             ),
 
@@ -744,7 +745,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       gradient: LinearGradient(
-                                        colors: [tokens.secondary, tokens.primary],
+                                        colors: [
+                                          tokens.secondary,
+                                          tokens.primary,
+                                        ],
                                       ),
                                     ),
                                     child: Container(
@@ -845,15 +849,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 final next =
                                     styles[(spotlightStyle.index + 1) %
                                         styles.length];
-                                final currentTheme = ref
-                                    .read(settingsProvider)
-                                    .theme;
                                 ref
                                     .read(settingsProvider.notifier)
-                                    .updateTheme(
-                                      currentTheme.copyWith(
-                                        spotlightStyle: next,
-                                      ),
+                                    .updateThemeTransform(
+                                      (c) => c.copyWith(spotlightStyle: next),
                                     );
                               },
                               child: Icon(
@@ -911,9 +910,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                           fontSize: 52,
                                           height: 0.9,
                                           fontWeight: FontWeight.w900,
-                                          color: tokens.textSecondary.withValues(
-                                            alpha: 0.16,
-                                          ),
+                                          color: tokens.textSecondary
+                                              .withValues(alpha: 0.16),
                                         ),
                                       ),
                                     ),

@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.6.0] - 2026-12-24
+### Kya Naya Hai 🔥
+- 💾 PASAND AB PAKKI SAVE: Navigation, Headline, Card FX, animation — jo chuno wahi restart ke baad bhi milega, purana cloud data nayi pasand nahi mitayega!
+- 🧭 THEME STUDIO NAV FIX: Wahan ke navigation chips ab asal bottom nav badalte hain, live preview ke saath — Settings aur Theme Studio ek hi pasand dikhate hain!
+- 🎭 CHARACTER THEME NOTE: Character on ho toh saaf note aayega ki colour pasand kab laagu hogi, ek tap mein band bhi kar sakte ho!
+- 🔁 RESET SAFE: Theme Studio Reset All ab character, language aur animation pasand nahi mitata!
+
+### Details
+- Cloud sync ab ek hi jagah se har theme change par hota hai (debounced, latest-wins), aur startup par sirf sach mein naya remote theme laagu hota hai.
+- Character chunte hi light/dark pasand zabardasti nahi badalti.
+
 ## [3.5.0] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 👑 OWNER ADMIN PANEL: Settings mein sirf owner ko dikhne wala Owner Control Center — users, downloads, reviews, sab asal data ke saath!

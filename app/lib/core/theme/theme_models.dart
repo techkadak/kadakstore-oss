@@ -302,6 +302,10 @@ class ThemeStudioConfig {
   final int? customBackgroundArgb;
   final int? customAccentArgb;
   final CardAppearance cardAppearance;
+
+  /// Deprecated (v3.6.0): asal bottom nav `navDesign` padhta hai.
+  /// Ye field sirf purani saved pasand/share-code migration ke liye
+  /// rakha hai — koi widget ise render nahi karta, UI mein mat dikhao.
   final NavBarStyle navBarStyle;
   final AppIconShape iconShape;
   final AnimationIntensity animationIntensity;
@@ -519,6 +523,18 @@ class ThemeStudioConfig {
     );
   }
 
+  /// Theme Studio "Reset All" (v3.6.0): sirf studio ke apne fields
+  /// default hote hain. Character pasand, language aur animation
+  /// selections user ki alag pasand hain — reset unhe nahi mitata,
+  /// warna agle launch par character-selection zabardasti khulta tha.
+  ThemeStudioConfig resetPreservingUserChoices() =>
+      const ThemeStudioConfig().copyWith(
+        characterTheme: () => characterTheme,
+        characterThemeChosen: characterThemeChosen,
+        language: language,
+        animationSelections: animationSelections,
+      );
+
   Map<String, dynamic> toJson() => {
     'preset': preset.name,
     'themeMode': themeMode.name,
@@ -617,12 +633,12 @@ class ThemeStudioConfig {
       cardAppearance: byName(
         CardAppearance.values,
         json['cardAppearance']?.toString(),
-        CardAppearance.glass,
+        const ThemeStudioConfig().cardAppearance,
       ),
       navBarStyle: byName(
         NavBarStyle.values,
         json['navBarStyle']?.toString(),
-        NavBarStyle.floatingGlass,
+        const ThemeStudioConfig().navBarStyle,
       ),
       iconShape: byName(
         AppIconShape.values,
@@ -632,7 +648,7 @@ class ThemeStudioConfig {
       animationIntensity: byName(
         AnimationIntensity.values,
         json['animationIntensity']?.toString(),
-        AnimationIntensity.balanced,
+        const ThemeStudioConfig().animationIntensity,
       ),
       cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 20.0).clamp(
         4.0,
@@ -641,7 +657,7 @@ class ThemeStudioConfig {
       fontFamily: byName(
         FontFamilyChoice.values,
         json['fontFamily']?.toString(),
-        FontFamilyChoice.spaceGrotesk,
+        const ThemeStudioConfig().fontFamily,
       ),
       spotlightStyle: byName(
         SpotlightMotionStyle.values,
@@ -665,7 +681,7 @@ class ThemeStudioConfig {
       pageTransition: byName(
         PageTransitionStyle.values,
         json['pageTransition']?.toString(),
-        PageTransitionStyle.slideMotion,
+        const ThemeStudioConfig().pageTransition,
       ),
       showNavLabels: json['showNavLabels'] != false,
       startupTabIndex: ((json['startupTabIndex'] as num?)?.toInt() ?? 0).clamp(

@@ -11,6 +11,7 @@ import '../../core/theme/premium_design.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_bottom_nav.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../streak/services/streak_sound_manager.dart';
 
@@ -35,20 +36,20 @@ class ThemeStudioScreen extends ConsumerWidget {
     0xFF090D1A,
   ];
 
-  void _apply(WidgetRef ref, ThemeStudioConfig next) {
-    ref.read(settingsProvider.notifier).updateTheme(next);
-    ref.read(authProvider.notifier).syncThemeToCloud(next);
-  }
-
-  /// Applies a slider transform against the *latest* config, so a
-  /// debounced slider write cannot clobber other theme changes made
-  /// while the slider was being dragged.
-  void _applyLatest(
+  /// Har change latest config par transform hota hai (stale build-time
+  /// copy dusri pasand clobber nahi karti) aur cloud sync
+  /// SettingsController ke central hook se khud hota hai.
+  void _apply(
     WidgetRef ref,
     ThemeStudioConfig Function(ThemeStudioConfig current) transform,
   ) {
-    _apply(ref, transform(ref.read(settingsProvider).theme));
+    ref.read(settingsProvider.notifier).updateThemeTransform(transform);
   }
+
+  void _applyLatest(
+    WidgetRef ref,
+    ThemeStudioConfig Function(ThemeStudioConfig current) transform,
+  ) => _apply(ref, transform);
 
   Future<void> _pickColor(
     BuildContext context,
@@ -116,12 +117,12 @@ class ThemeStudioScreen extends ConsumerWidget {
                   PremiumColorTheme.values[math.Random().nextInt(
                     PremiumColorTheme.values.length,
                   )];
-              _apply(ref, config.copyWith(premiumColorTheme: t));
+              _apply(ref, (c) => c.copyWith(premiumColorTheme: t));
             },
             icon: const Icon(Icons.shuffle_rounded),
           ),
           TextButton(
-            onPressed: () => _apply(ref, const ThemeStudioConfig()),
+            onPressed: () => _apply(ref, (c) => c.resetPreservingUserChoices()),
             child: const Text('Reset All'),
           ),
         ],
@@ -208,6 +209,13 @@ class ThemeStudioScreen extends ConsumerWidget {
             'Ek theme chuno — poora app usi rang mein badal jayega.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (config.characterTheme != null) ...[
+            const SizedBox(height: 8),
+            _CharacterMaskNote(
+              onTurnOff: () =>
+                  _apply(ref, (c) => c.copyWith(characterTheme: () => null)),
+            ),
+          ],
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -228,7 +236,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 borderColor: selected ? pal.primary : null,
                 onTap: () =>
-                    _apply(ref, config.copyWith(premiumColorTheme: theme)),
+                    _apply(ref, (c) => c.copyWith(premiumColorTheme: theme)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -336,7 +344,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                 final selected = config.animeTheme == null;
                 return GestureDetector(
                   onTap: () =>
-                      _apply(ref, config.copyWith(animeTheme: () => null)),
+                      _apply(ref, (c) => c.copyWith(animeTheme: () => null)),
                   child: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -375,7 +383,7 @@ class ThemeStudioScreen extends ConsumerWidget {
               return GestureDetector(
                 onTap: () => _apply(
                   ref,
-                  config.copyWith(
+                  (cfg) => cfg.copyWith(
                     animeTheme: () => anime,
                     premiumColorTheme: anime.pairedColorTheme,
                     headingFont: anime.headingFont,
@@ -452,7 +460,10 @@ class ThemeStudioScreen extends ConsumerWidget {
                     'Primary Color',
                     config.customPrimaryArgb,
                     (c) {
-                      _apply(ref, config.copyWith(customPrimaryArgb: () => c));
+                      _apply(
+                        ref,
+                        (cfg) => cfg.copyWith(customPrimaryArgb: () => c),
+                      );
                     },
                   ),
                 ),
@@ -467,7 +478,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     (c) {
                       _apply(
                         ref,
-                        config.copyWith(customSecondaryArgb: () => c),
+                        (cfg) => cfg.copyWith(customSecondaryArgb: () => c),
                       );
                     },
                   ),
@@ -481,7 +492,10 @@ class ThemeStudioScreen extends ConsumerWidget {
                     'Accent Color',
                     config.customAccentArgb,
                     (c) {
-                      _apply(ref, config.copyWith(customAccentArgb: () => c));
+                      _apply(
+                        ref,
+                        (cfg) => cfg.copyWith(customAccentArgb: () => c),
+                      );
                     },
                   ),
                 ),
@@ -496,7 +510,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     (c) {
                       _apply(
                         ref,
-                        config.copyWith(customBackgroundArgb: () => c),
+                        (cfg) => cfg.copyWith(customBackgroundArgb: () => c),
                       );
                     },
                   ),
@@ -521,7 +535,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(c.label),
                     selected: config.cardAppearance == c,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(cardAppearance: c)),
+                        _apply(ref, (cfg) => cfg.copyWith(cardAppearance: c)),
                   ),
                 )
                 .toList(),
@@ -529,21 +543,64 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 18),
           Text(
-            'Navigation Bar Appearance',
+            'Navigation Design (${NavDesign.values.length})',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
+          const SizedBox(height: 4),
+          Text(
+            '${config.navDesign.label} — ${config.navDesign.description}. '
+            'Chunte hi asal bottom nav badal jayega.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          // Live preview: asal bottom nav hi hai (Settings wala hi),
+          // isliye preview aur asal nav kabhi alag nahi dikhte.
+          IgnorePointer(
+            child: KadakBottomNav(
+              currentIndex: 0,
+              onSelect: (_) {},
+              destinations: const [
+                KadakNavDestination(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Apps',
+                ),
+                KadakNavDestination(
+                  icon: Icons.grid_view_outlined,
+                  activeIcon: Icons.grid_view_rounded,
+                  label: 'Categories',
+                ),
+                KadakNavDestination(
+                  icon: Icons.language_outlined,
+                  activeIcon: Icons.language_rounded,
+                  label: 'Browser',
+                ),
+                KadakNavDestination(
+                  icon: Icons.cleaning_services_outlined,
+                  activeIcon: Icons.cleaning_services_rounded,
+                  label: 'Cleaner',
+                ),
+                KadakNavDestination(
+                  icon: Icons.more_horiz_rounded,
+                  activeIcon: Icons.more_horiz_rounded,
+                  label: 'More',
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            children: NavBarStyle.values
+            runSpacing: 8,
+            children: NavDesign.values
                 .map(
                   (n) => ChoiceChip(
                     label: Text(n.label),
-                    selected: config.navBarStyle == n,
+                    selected: config.navDesign == n,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(navBarStyle: n)),
+                        _apply(ref, (c) => c.copyWith(navDesign: n)),
                   ),
                 )
                 .toList(),
@@ -565,7 +622,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(s.label),
                     selected: config.iconShape == s,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(iconShape: s)),
+                        _apply(ref, (c) => c.copyWith(iconShape: s)),
                   ),
                 )
                 .toList(),
@@ -587,7 +644,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(f.label),
                     selected: config.fontFamily == f,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(fontFamily: f)),
+                        _apply(ref, (c) => c.copyWith(fontFamily: f)),
                   ),
                 )
                 .toList(),
@@ -609,7 +666,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(h.label),
                     selected: config.homeLayout == h,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(homeLayout: h)),
+                        _apply(ref, (c) => c.copyWith(homeLayout: h)),
                   ),
                 )
                 .toList(),
@@ -631,7 +688,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(ce.label),
                     selected: config.canvasEffect == ce,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(canvasEffect: ce)),
+                        _apply(ref, (c) => c.copyWith(canvasEffect: ce)),
                   ),
                 )
                 .toList(),
@@ -653,7 +710,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(pt.label),
                     selected: config.pageTransition == pt,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(pageTransition: pt)),
+                        _apply(ref, (c) => c.copyWith(pageTransition: pt)),
                   ),
                 )
                 .toList(),
@@ -675,7 +732,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(bs.label),
                     selected: config.buttonChipShape == bs,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(buttonChipShape: bs)),
+                        _apply(ref, (c) => c.copyWith(buttonChipShape: bs)),
                   ),
                 )
                 .toList(),
@@ -698,28 +755,28 @@ class ThemeStudioScreen extends ConsumerWidget {
                   title: const Text('Quick Install Button on Cards'),
                   value: config.showQuickInstallOnCard,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(showQuickInstallOnCard: v)),
+                      _apply(ref, (c) => c.copyWith(showQuickInstallOnCard: v)),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Show Stars, License & Version Pills'),
                   value: config.showCardMetaPills,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(showCardMetaPills: v)),
+                      _apply(ref, (c) => c.copyWith(showCardMetaPills: v)),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Show Nav Bar Labels (Off = Icons Only)'),
                   value: config.showNavLabels,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(showNavLabels: v)),
+                      _apply(ref, (c) => c.copyWith(showNavLabels: v)),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Compact Home Header'),
                   value: config.compactHeader,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(compactHeader: v)),
+                      _apply(ref, (c) => c.copyWith(compactHeader: v)),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -738,7 +795,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     ],
                     onChanged: (v) {
                       if (v != null) {
-                        _apply(ref, config.copyWith(startupTabIndex: v));
+                        _apply(ref, (c) => c.copyWith(startupTabIndex: v));
                       }
                     },
                   ),
@@ -776,7 +833,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                               onPressed: () {
                                 _apply(
                                   ref,
-                                  config.copyWith(
+                                  (cfg) => cfg.copyWith(
                                     customGreetingName: ctrl.text.trim(),
                                   ),
                                 );
@@ -853,7 +910,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                                       ctrl.text,
                                     );
                                 if (parsed != null) {
-                                  _apply(ref, parsed);
+                                  _apply(ref, (_) => parsed);
                                   Navigator.pop(ctx);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
@@ -922,7 +979,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(d.label),
                     selected: config.downloadAnimStyle == d,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(downloadAnimStyle: d)),
+                        _apply(ref, (c) => c.copyWith(downloadAnimStyle: d)),
                   ),
                 )
                 .toList(),
@@ -944,7 +1001,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(b.label),
                     selected: config.navBadgeStyle == b,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(navBadgeStyle: b)),
+                        _apply(ref, (c) => c.copyWith(navBadgeStyle: b)),
                   ),
                 )
                 .toList(),
@@ -973,7 +1030,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     streakSoundProvider.select((s) => s.masterEnabled),
                   ),
                   onChanged: (v) {
-                    _apply(ref, config.copyWith(enableSoundFx: v));
+                    _apply(ref, (c) => c.copyWith(enableSoundFx: v));
                     final sound = ref.read(streakSoundProvider);
                     ref
                         .read(streakSoundProvider.notifier)
@@ -985,7 +1042,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                   title: const Text('Adaptive Card Border Tint (C13)'),
                   value: config.adaptiveCardTint,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(adaptiveCardTint: v)),
+                      _apply(ref, (c) => c.copyWith(adaptiveCardTint: v)),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -994,14 +1051,14 @@ class ThemeStudioScreen extends ConsumerWidget {
                   ),
                   value: config.enableCardSwipes,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(enableCardSwipes: v)),
+                      _apply(ref, (c) => c.copyWith(enableCardSwipes: v)),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Zen Minimal Details View (C15)'),
                   value: config.zenMinimalDetails,
                   onChanged: (v) =>
-                      _apply(ref, config.copyWith(zenMinimalDetails: v)),
+                      _apply(ref, (c) => c.copyWith(zenMinimalDetails: v)),
                 ),
               ],
             ),
@@ -1067,7 +1124,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(m.label),
                     selected: config.spotlightStyle == m,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(spotlightStyle: m)),
+                        _apply(ref, (c) => c.copyWith(spotlightStyle: m)),
                   ),
                 )
                 .toList(),
@@ -1089,7 +1146,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                     label: Text(a.label),
                     selected: config.animationIntensity == a,
                     onSelected: (_) =>
-                        _apply(ref, config.copyWith(animationIntensity: a)),
+                        _apply(ref, (c) => c.copyWith(animationIntensity: a)),
                   ),
                 )
                 .toList(),
@@ -1200,6 +1257,42 @@ class _DebouncedThemeSliderState extends State<_DebouncedThemeSlider> {
         _debounce?.cancel();
         widget.onApply(v);
       },
+    );
+  }
+}
+
+/// Character theme on ho toh colour/anime pasand save hoti hai lekin
+/// rang character se aata hai — ye note wahi saaf batata hai, aur
+/// ek tap mein character band karke saved pasand turant dikha deta hai.
+class _CharacterMaskNote extends StatelessWidget {
+  final VoidCallback onTurnOff;
+  const _CharacterMaskNote({required this.onTurnOff});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: tokens.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 18, color: tokens.primary),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Character theme on hai — colour/anime pasand save ho '
+              'jayegi, lekin rang tab laagu honge jab character theme '
+              'band karoge.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+          ),
+          TextButton(onPressed: onTurnOff, child: const Text('Band Karo')),
+        ],
+      ),
     );
   }
 }

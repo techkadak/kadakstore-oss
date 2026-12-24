@@ -271,7 +271,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       styles.length];
               ref
                   .read(settingsProvider.notifier)
-                  .updateTheme(prefs.theme.copyWith(downloadAnimStyle: next));
+                  .updateThemeTransform(
+                    (c) => c.copyWith(downloadAnimStyle: next),
+                  );
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Download Animation: ${next.label}')),
               );
@@ -367,7 +369,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.sort_rounded, size: 18, color: tokens.textSecondary),
+                  Icon(
+                    Icons.sort_rounded,
+                    size: 18,
+                    color: tokens.textSecondary,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     _sort.label,
@@ -1261,7 +1267,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               tooltip: 'Wi-Fi P2P APK Beam',
               onPressed: () =>
                   showLanShareApkSheet(context, task.localPath!, task.appName),
-              icon: Icon(Icons.wifi_tethering_rounded, color: tokens.textSecondary),
+              icon: Icon(
+                Icons.wifi_tethering_rounded,
+                color: tokens.textSecondary,
+              ),
             ),
           IconButton(
             tooltip: 'APK delete karo',
@@ -1458,7 +1467,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Icon(Icons.inventory_2_outlined, color: tokens.textSecondary, size: 30),
+          Icon(
+            Icons.inventory_2_outlined,
+            color: tokens.textSecondary,
+            size: 30,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1482,7 +1495,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           IconButton(
             tooltip: 'Wi-Fi P2P Beam',
             onPressed: () => showLanShareApkSheet(context, path, appId),
-            icon: Icon(Icons.wifi_tethering_rounded, color: tokens.textSecondary),
+            icon: Icon(
+              Icons.wifi_tethering_rounded,
+              color: tokens.textSecondary,
+            ),
           ),
           IconButton(
             tooltip: 'Backup delete karo',

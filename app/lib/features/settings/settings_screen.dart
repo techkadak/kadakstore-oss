@@ -433,8 +433,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onChanged: (v) {
                     ref
                         .read(settingsProvider.notifier)
-                        .updateTheme(
-                          prefs.theme.copyWith(
+                        .updateThemeTransform(
+                          (c) => c.copyWith(
                             animationIntensity: v
                                 ? AnimationIntensity.reduced
                                 : AnimationIntensity.expressive,
@@ -511,9 +511,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Navigation Design (6)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                Text(
+                  'Navigation Design (${NavDesign.values.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -526,7 +526,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 // Theme badalte hi Particle Burst yahin phootta hai.
                 ParticleBurst(
                   trigger:
-                      '${prefs.theme.premiumColorTheme.name}-${prefs.theme.animeTheme?.name}',
+                      '${prefs.theme.premiumColorTheme.name}-${prefs.theme.animeTheme?.name}-${prefs.theme.navDesign.name}',
                   child: IgnorePointer(
                     child: KadakBottomNav(
                       currentIndex: 0,
@@ -571,14 +571,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       selected: prefs.theme.navDesign == design,
                       onSelected: (_) => ref
                           .read(settingsProvider.notifier)
-                          .updateTheme(prefs.theme.copyWith(navDesign: design)),
+                          .updateThemeTransform(
+                            (c) => c.copyWith(navDesign: design),
+                          ),
                     );
                   }).toList(),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Headline Design (6)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                Text(
+                  'Headline Design (${HeadlineDesign.values.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 HeadlineTicker(
@@ -598,8 +600,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       selected: prefs.theme.headlineDesign == design,
                       onSelected: (_) => ref
                           .read(settingsProvider.notifier)
-                          .updateTheme(
-                            prefs.theme.copyWith(headlineDesign: design),
+                          .updateThemeTransform(
+                            (c) => c.copyWith(headlineDesign: design),
                           ),
                     );
                   }).toList(),
