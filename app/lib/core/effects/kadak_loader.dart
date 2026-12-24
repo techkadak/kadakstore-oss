@@ -340,7 +340,9 @@ class _LaunchFxOverlayState extends State<LaunchFxOverlay>
     if (!_played) {
       _played = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        // Route beech mein /splash ho gaya ho toh overlay ab bhi
+        // nahi chalna chahiye (v3.7.1 QA hardening).
+        if (!mounted || widget.suppressLaunch || _done) return;
         final fx = KadakEffectsScope.of(context);
         if (fx.launchFxStyle == LaunchFxStyle.off || fxReducedMotion(context)) {
           setState(() => _done = true);

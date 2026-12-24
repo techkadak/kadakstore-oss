@@ -41,6 +41,13 @@ class SplashScreen extends ConsumerStatefulWidget {
   /// Static (reduced-motion / intro-off) frame ka minimum display.
   static const staticMinDisplay = Duration(milliseconds: 250);
 
+  /// Settings itne mein bhi load na ho toh auth/cloud-sync phir bhi
+  /// background mein shuru kar do (v3.7.1 QA fix) — warna settings
+  /// hang = poori launch guest mode, sync band. Normal case mein
+  /// auth settings ke turant baad shuru hota hai (reconcile ko
+  /// local pasand pehle chahiye), ye sirf hang-rescue hai.
+  static const authGrace = Duration(seconds: 3);
+
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
@@ -58,12 +65,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   bool _exiting = false;
   bool _navigated = false;
   bool _soundHandled = false;
+  bool _authStarted = false;
   bool _depsChecked = false;
   String? _shortcutRoute;
 
   Timer? _hardCapTimer;
   Timer? _animStartTimer;
   Timer? _staticMinTimer;
+  // Dispose par cancel NAHI hota: splash ja chuka ho tab bhi auth
+  // shuru hona chahiye. Auth shuru hote hi khud cancel ho jata hai.
+  Timer? _authGraceTimer;
 
   bool get _reducedMotion => WidgetsBinding
       .instance
@@ -142,12 +153,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       'settings',
       () => ref.read(settingsProvider.notifier).init(),
     );
+    // Notifier abhi pakad lo: settings splash-exit ke baad complete
+    // ho toh disposed widget ke ref par nirbhar nahi rehna padega.
+    final auth = ref.read(authProvider.notifier);
     unawaited(
       settingsFuture.then((_) {
         _onSettingsLoaded();
-        _background('auth', () => ref.read(authProvider.notifier).init());
+        _startAuth(auth);
       }),
     );
+    // Settings hang ho jaye toh bhi auth/cloud-sync poori launch
+    // band na rahe — grace ke baad background mein shuru.
+    _authGraceTimer = Timer(SplashScreen.authGrace, () => _startAuth(auth));
 
     // Animation settings ke rang ke saath shuru ho — settings jaldi
     // aaye toh turant, warna 150ms par defaults ke saath (beech
@@ -240,6 +257,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _background(String name, Future<void> Function() run) {
     unawaited(_guarded(name, run));
+  }
+
+  /// Auth sirf ek baar shuru ho — settings-complete aur grace
+  /// timer, jo pehle aaye wahi jeete.
+  void _startAuth(AuthController auth) {
+    if (_authStarted) return;
+    _authStarted = true;
+    _authGraceTimer?.cancel();
+    _background('auth', auth.init);
   }
 
   void _skip() {

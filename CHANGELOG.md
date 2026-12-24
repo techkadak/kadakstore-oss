@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.7.1] - 2026-12-24
+### Kya Naya Hai 🔥
+- 🔐 LOGIN/SYNC AUR PAKKA: Phone ki settings kabhi dheere load ho toh bhi tumhara account aur cloud sync background mein pakka shuru hoga — guest mode mein atke rehne wala scene khatm!
+- ✍️ TEXT INTRO WAHI, AUR MAZBOOT: "KADAK STORE" text intro ab chhoti screen par bhi bina kate, saaf dikhega!
+
+### Details
+- QA audit fix: settings load hang ho jaye toh auth/cloud-sync grace ke baad khud shuru ho jata hai; pasand/cloud-sync ka purana logic bilkul nahi badla.
+- Social popup pehle jaisa hi aayega, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.7.0] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 🚀 STUCK WALA SCENE KHATM: App khulte hi atakna band — network slow ho ya band, home fatafat khulega, intro par kabhi nahi atkega!

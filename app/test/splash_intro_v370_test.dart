@@ -34,19 +34,24 @@ Future<void> behave(InitMode mode) => switch (mode) {
 
 class FakeSettings extends SettingsController {
   final InitMode mode;
-  FakeSettings(this.mode, AppPreferencesState preset) {
+  final Completer<void>? gate;
+  FakeSettings(this.mode, AppPreferencesState preset, {this.gate}) {
     state = preset;
   }
   @override
-  Future<void> init() => behave(mode);
+  Future<void> init() => gate?.future ?? behave(mode);
 }
 
 class FakeAuth extends AuthController {
   final InitMode mode;
-  FakeAuth(SettingsController settings, this.mode)
+  final void Function()? onInit;
+  FakeAuth(SettingsController settings, this.mode, {this.onInit})
     : super(BackendApiService(settings), FirebaseService(), settings);
   @override
-  Future<void> init() => behave(mode);
+  Future<void> init() {
+    onInit?.call();
+    return behave(mode);
+  }
 }
 
 class FakeDownloads extends DownloadManagerController {
@@ -117,8 +122,14 @@ Widget harness({
   AppPreferencesState? prefs,
   ThemeData? theme,
   bool tickerEnabled = true,
+  Completer<void>? settingsGate,
+  void Function()? onAuthInit,
 }) {
-  final settings = FakeSettings(settingsMode, prefs ?? preset());
+  final settings = FakeSettings(
+    settingsMode,
+    prefs ?? preset(),
+    gate: settingsGate,
+  );
   final router = GoRouter(
     initialLocation: '/splash',
     routes: [
@@ -144,7 +155,9 @@ Widget harness({
   return ProviderScope(
     overrides: [
       settingsProvider.overrideWith((ref) => settings),
-      authProvider.overrideWith((ref) => FakeAuth(settings, backgroundMode)),
+      authProvider.overrideWith(
+        (ref) => FakeAuth(settings, backgroundMode, onInit: onAuthInit),
+      ),
       downloadManagerProvider.overrideWith(
         (ref) => FakeDownloads(settings, ref, backgroundMode),
       ),
@@ -212,6 +225,8 @@ void main() {
     // pehle hi home, chahe koi init kabhi complete na ho.
     await pumpMs(tester, 700);
     expect(find.text('HOME'), findsOneWidget);
+    // Auth grace timer (3s) bhi nikal jaye, pending na bache.
+    await pumpMs(tester, 2200);
   });
 
   testWidgets('hard cap: animation atki ho tab bhi 2500ms par home', (
@@ -283,8 +298,8 @@ void main() {
     );
     expect(tagline.style?.color, tokens.textSecondary);
     expect(contrast(tokens.textPrimary, tokens.bgTop), greaterThan(4.5));
-    // Hard cap se saaf band karo, pending timer na bache.
-    await pumpMs(tester, 2600);
+    // Hard cap + auth grace se saaf band karo, pending timer na bache.
+    await pumpMs(tester, 3200);
     expect(find.text('HOME'), findsOneWidget);
   });
 
@@ -313,6 +328,67 @@ void main() {
         );
       }
     }
+  });
+
+  // QA regression (v3.7.1): settings splash-exit ke BAAD complete ho
+  // toh bhi auth/cloud-sync shuru hona chahiye — disposed splash ke
+  // ref se auth kabhi start hi nahi hota tha.
+  testWidgets('settings late complete: exit ke baad bhi auth shuru', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    var authCalls = 0;
+    await tester.pumpWidget(
+      harness(settingsGate: gate, onAuthInit: () => authCalls++),
+    );
+    await tester.pump();
+    await tester.tapAt(const Offset(400, 300)); // tap-skip
+    await pumpMs(tester, 900); // 800ms settings timeout par home
+    expect(find.text('HOME'), findsOneWidget);
+    expect(authCalls, 0);
+    gate.complete(); // settings ab load hui, splash dispose ho chuka
+    await tester.pump();
+    await tester.pump();
+    expect(authCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  // QA regression (v3.7.1): settings kabhi complete na ho toh auth
+  // poori launch ke liye band nahi rehna chahiye — grace ke baad
+  // background mein shuru ho jaye.
+  testWidgets('settings hang: grace ke baad auth phir bhi shuru', (
+    tester,
+  ) async {
+    var authCalls = 0;
+    await tester.pumpWidget(
+      harness(
+        settingsMode: InitMode.hang,
+        onAuthInit: () => authCalls++,
+      ),
+    );
+    await tester.pump();
+    await tester.tapAt(const Offset(400, 300));
+    await pumpMs(tester, 900);
+    expect(find.text('HOME'), findsOneWidget);
+    expect(authCalls, 0);
+    await pumpMs(tester, 2600); // auth grace (3s) paar
+    expect(authCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('360px chhoti screen: KADAK STORE overflow nahi', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(harness(settingsMode: InitMode.hang));
+    await tester.pump();
+    await pumpMs(tester, 600);
+    expect(find.bySemanticsLabel('Kadak Store'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await pumpMs(tester, 2700); // hard cap + auth grace se saaf band
+    expect(find.text('HOME'), findsOneWidget);
   });
 
   testWidgets('LaunchFxOverlay splash par suppress', (tester) async {
