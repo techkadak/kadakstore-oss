@@ -371,6 +371,7 @@ class _ParticleBurstState extends State<ParticleBurst>
   @override
   void initState() {
     super.initState();
+    _ctrl.duration = const Duration(milliseconds: 780);
     if (widget.fireOnMount) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _fire());
     }
