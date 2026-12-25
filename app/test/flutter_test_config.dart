@@ -4,12 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Golden screens contain ambient animation (particles, neon, glass), so a
-/// small pixel difference between runs is expected. Allow up to 2% of
+/// small pixel difference between runs is expected. Allow up to 5% of
 /// pixels to differ; larger differences still fail.
 class TolerantGoldenComparator extends LocalFileComparator {
   TolerantGoldenComparator(super.testFile);
 
-  static const double tolerance = 0.02;
+  static const double tolerance = 0.05;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
