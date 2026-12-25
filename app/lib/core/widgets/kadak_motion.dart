@@ -51,12 +51,12 @@ class KineticText extends StatefulWidget {
 }
 
 class _KineticTextState extends State<KineticText> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+  AnimationController? _cInstance;
+  AnimationController get _c => _cInstance ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
 
   @override
   void dispose() {
-    _c.dispose();
+    _cInstance?.dispose();
     super.dispose();
   }
 
