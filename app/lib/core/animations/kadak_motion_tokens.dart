@@ -12,6 +12,24 @@ class KadakMotion {
 
   static const Curve springOut = Curves.easeOutBack;
   static const Curve springSnappy = Curves.easeOutCubic;
+
+  /// v3.8.0 liquid-glass motion: ek hi spring parivar — nav lens,
+  /// button dabna, sheet/card tap sab yahi physics use karein.
+  /// Interruptible: AnimationController.animateWith(spring) beech
+  /// mein ulta karne par wahi position/velocity se palat-ta hai.
+  static const SpringDescription glassSpring = SpringDescription(
+    mass: 1,
+    stiffness: 380,
+    damping: 30,
+  );
+  static const SpringDescription glassSpringSoft = SpringDescription(
+    mass: 1,
+    stiffness: 220,
+    damping: 26,
+  );
+
+  /// Glass reveal curve: scale+blur+opacity ke liye naram overshoot.
+  static const Curve glassReveal = Curves.easeOutBack;
   static const Curve smooth = Curves.easeInOutCubic;
   static const Curve decelerate = Curves.decelerate;
 
@@ -50,7 +68,10 @@ class KadakMotion {
     bool active = true,
     bool reverse = false,
   }) {
-    final shouldRun = active && !isReducedMotion(context) && TickerMode.valuesOf(context).enabled;
+    final shouldRun =
+        active &&
+        !isReducedMotion(context) &&
+        TickerMode.valuesOf(context).enabled;
     if (shouldRun && !controller.isAnimating) {
       controller.repeat(reverse: reverse);
     } else if (!shouldRun && controller.isAnimating) {

@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/widgets/kadak_neon_button.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
@@ -113,11 +114,12 @@ class SelfUpdateScreen extends ConsumerWidget {
                     'Build ${state.playUpdate?.availableVersionCode} is ready via Google Play Store.',
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
+                  KadakNeonButton(
+                    label: 'Start Play In-App Update',
+                    icon: Icons.system_update_rounded,
                     onPressed: () => ref
                         .read(platformServiceProvider)
                         .startPlayUpdate(immediate: false),
-                    child: const Text('Start Play In-App Update'),
                   ),
                 ],
               ),
@@ -180,12 +182,13 @@ class SelfUpdateScreen extends ConsumerWidget {
                   ] else
                     SizedBox(
                       width: double.infinity,
-                      child: FilledButton.icon(
+                      child: KadakNeonButton(
+                        label: 'Download, Verify SHA-256 & Install',
+                        icon: Icons.download_for_offline_rounded,
+                        variant: KadakNeonButtonVariant.premiumCta,
                         onPressed: () => ref
                             .read(selfUpdaterProvider.notifier)
                             .downloadAndInstallGithubUpdate(),
-                        icon: const Icon(Icons.download_for_offline_rounded),
-                        label: const Text('Download, Verify SHA-256 & Install'),
                       ),
                     ),
                 ],

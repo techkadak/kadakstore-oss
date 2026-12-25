@@ -10,7 +10,7 @@ class AppConfig {
   static const String youtubeUrl = 'https://www.youtube.com/@techkadak';
   static const String instagramUrl = 'https://www.instagram.com/techkadak';
   static const String telegramUrl = 'https://t.me/techkadak';
-  static const String websiteUrl = 'https://techkadak.github.io/';
+  static const String websiteUrl = 'https://techkadak.co.in/';
   static const String founderName = 'Rohit Saini';
   static const String founderRole = 'Founder & Developer';
   static const String licenseName = 'MIT License';
@@ -18,7 +18,7 @@ class AppConfig {
       'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/daily-radar.json';
   static const String dailyRadarRawUrl =
       'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/daily-radar.json';
-  // Phase 2: website catalog (278 apps) — remote copy repo ke catalog/
+  // Phase 2: website catalog (304 apps, v3.8.0 sync) — remote copy repo ke catalog/
   // folder se aati hai jab push ho; tab tak bundled asset + cache fallback.
   static const String appCatalogCdnUrl =
       'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/app-catalog.json';

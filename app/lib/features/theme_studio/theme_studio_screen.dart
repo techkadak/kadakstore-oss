@@ -606,8 +606,10 @@ class ThemeStudioScreen extends ConsumerWidget {
                   (n) => ChoiceChip(
                     label: Text(n.label),
                     selected: config.navDesign == n,
-                    onSelected: (_) =>
-                        _apply(ref, (c) => c.copyWith(navDesign: n)),
+                    onSelected: (_) => _apply(
+                      ref,
+                      (c) => c.copyWith(navDesign: n, navDesignChosen: true),
+                    ),
                   ),
                 )
                 .toList(),

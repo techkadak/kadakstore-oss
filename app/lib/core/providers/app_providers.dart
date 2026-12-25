@@ -2173,7 +2173,9 @@ class SelfUpdaterController extends StateNotifier<SelfUpdateState> {
         state = state.copyWith(checking: false, playUpdate: () => playStatus);
         if (playStatus.updateAvailable) return;
       }
-      final rel = await _github.checkSelfRelease();
+      final rel = await _github.checkSelfRelease(
+        deviceAbis: _ref.read(catalogProvider).deviceAbis,
+      );
       // "Baad Mein" persist: wahi version 24 ghante tak pop-up nahi
       // dikhayega (manual/force check par hamesha dikhega).
       var dismissed = false;

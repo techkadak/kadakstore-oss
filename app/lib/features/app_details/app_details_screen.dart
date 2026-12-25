@@ -1,3 +1,4 @@
+import '../../core/widgets/kadak_neon_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/effects/kadak_loader.dart';
 import '../../core/widgets/kadak_image_cache.dart';
@@ -1647,17 +1648,15 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
         false,
       ),
     };
-    final button = tonal
-        ? FilledButton.tonalIcon(
-            onPressed: action,
-            icon: Icon(icon),
-            label: Text(label),
-          )
-        : FilledButton.icon(
-            onPressed: action,
-            icon: Icon(icon),
-            label: Text(label),
-          );
+    // v3.8.0: main Download/Install/Update CTA neon system se.
+    final button = KadakNeonButton(
+      label: label,
+      icon: icon,
+      onPressed: action,
+      variant: tonal
+          ? KadakNeonButtonVariant.softGradient
+          : KadakNeonButtonVariant.premiumCta,
+    );
     return Semantics(
       button: true,
       label: label,

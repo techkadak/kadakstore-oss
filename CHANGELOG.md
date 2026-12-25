@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.8.0] - 2026-12-25
+### Kya Naya Hai 🔥
+- 🍎 iOS LIQUID GLASS NAV: Neeche wala bar ab sheeshe jaisa floating capsule — peeche ka content glass se dikhega, chuna tab lens ki tarah spring se sarakega! Tumhari save ki hui nav pasand bilkul nahi badlegi.
+- 📚 304 APPS: Website ke saare 304 apps ab app mein bhi — 26 naye apps, latest reel wale 10 sabse upar!
+- 🔘 NEON BUTTONS HAR BADE BUTTON PAR: Download, Install, Update, Save — har bada button ab neon glow wala, har theme mein saaf padha jayega.
+- 👑 OWNER PANEL SABSE UPAR: Owner ke liye Settings khulte hi admin panel upar milega, scroll khatm!
+- 🎨 HAR THEME MEIN SAAF TEXT: Light themes mein halka text gehra kiya — ab har rang mein padhna aasan.
+- 🪶 SAAF-SUTHRA APP: Bina koi feature hataye andar ki safai aur tez, saaf motion.
+
+### Details
+- Social popup pehle jaisa hi aayega, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+- Website ab techkadak.co.in hai.
+
 ## [3.7.1] - 2026-12-24
 ### Kya Naya Hai 🔥
 - 🚀 STUCK WALA SCENE KHATM: App khulte hi atakna band — network slow ho ya band, home fatafat khulega, intro par kabhi nahi atkega!

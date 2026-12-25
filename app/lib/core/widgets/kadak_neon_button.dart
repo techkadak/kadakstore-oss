@@ -1,6 +1,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../animations/kadak_motion_tokens.dart';
+import '../theme/design_tokens.dart';
 import '../theme/kadak_theme.dart';
+
+/// v3.8.0 contrast suraksha: gradient end ko tab tak gehra (ya halka)
+/// karo jab tak onAccent text >= 4.5:1 na ho jaye — har theme mein
+/// neon button ka label padha jayega, andaz se nahi.
+Color kadakNeonShade(Color c, Color onAccent) =>
+    kadakReadableShade(c, onAccent);
 
 /// v3.4.0 neon button system (reference: glowing gradient pills).
 /// 7 variants, sab character tokens se rang lete hain.
@@ -12,6 +20,9 @@ enum KadakNeonButtonVariant {
   minimal,
   floating,
   premiumCta,
+
+  /// Destructive action (delete/clear) — neon-lime nahi, laal chetaavni.
+  danger,
 }
 
 class KadakNeonButton extends StatelessWidget {
@@ -38,9 +49,7 @@ class KadakNeonButton extends StatelessWidget {
     // fail tha (2.1–3.0:1). Safed text ho toh gradient ko gehra karo
     // taaki har character par ≥4.5:1 rahe; gehra text (lime/silver
     // dark) par original gradient hi sahi hai.
-    Color shade(Color c) => t.onAccent.computeLuminance() > 0.5
-        ? Color.lerp(c, Colors.black, 0.35)!
-        : c;
+    Color shade(Color c) => kadakNeonShade(c, t.onAccent);
     final gradient = LinearGradient(
       colors: [shade(t.gradientStart), shade(t.gradientEnd)],
     );
@@ -60,13 +69,16 @@ class KadakNeonButton extends StatelessWidget {
       ),
       KadakNeonButtonVariant.softGradient => (null, t.onAccent, null),
       KadakNeonButtonVariant.minimal => (Colors.transparent, t.primary, null),
+      KadakNeonButtonVariant.danger => (null, Colors.white, null),
     };
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       child: AnimatedOpacity(
         opacity: enabled ? 1 : 0.5,
-        duration: const Duration(milliseconds: 200),
+        duration: KadakMotion.duration(context, KadakMotion.msFast),
+        curve: KadakMotion.glassReveal,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -75,7 +87,17 @@ class KadakNeonButton extends StatelessWidget {
             child: Ink(
               decoration: BoxDecoration(
                 gradient: bg == null
-                    ? (variant == KadakNeonButtonVariant.softGradient
+                    ? (variant == KadakNeonButtonVariant.danger
+                          ? LinearGradient(
+                              colors: [
+                                kadakNeonShade(t.danger, Colors.white),
+                                kadakNeonShade(
+                                  Color.lerp(t.danger, Colors.black, 0.25)!,
+                                  Colors.white,
+                                ),
+                              ],
+                            )
+                          : variant == KadakNeonButtonVariant.softGradient
                           ? LinearGradient(
                               colors: [
                                 shade(t.gradientStart).withValues(alpha: 0.85),

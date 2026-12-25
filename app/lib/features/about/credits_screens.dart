@@ -36,8 +36,8 @@ class CreditsDeveloperScreen extends ConsumerWidget {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
-                  image: anime?.heroDecorationImage,
-                  gradient:
+              image: anime?.heroDecorationImage,
+              gradient:
                   anime?.sceneGradient ??
                   LinearGradient(
                     begin: Alignment.topLeft,
@@ -147,7 +147,7 @@ class CreditsDeveloperScreen extends ConsumerWidget {
                 _LinkTile(
                   icon: Icons.language_rounded,
                   title: 'Website',
-                  subtitle: 'techkadak.github.io',
+                  subtitle: 'techkadak.co.in',
                   onTap: () => _open(AppConfig.websiteUrl),
                 ),
                 _LinkTile(

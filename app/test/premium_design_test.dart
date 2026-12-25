@@ -18,10 +18,10 @@ void main() {
       expect(PremiumAnimationStyle.values.length, 10);
     });
 
-    test('defaults: Neon Dark, Floating Pill, Classic Marquee, zabardast', () {
+    test('defaults: Neon Dark, iOS Liquid Glass, Classic Marquee, zabardast', () {
       const config = ThemeStudioConfig();
       expect(config.premiumColorTheme, PremiumColorTheme.neonDark);
-      expect(config.navDesign, NavDesign.floatingPill);
+      expect(config.navDesign, NavDesign.iosDock);
       expect(config.headlineDesign, HeadlineDesign.classicMarquee);
       expect(config.animationIntensity, AnimationIntensity.expressive);
       expect(config.headingFont, FontFamilyChoice.sora);

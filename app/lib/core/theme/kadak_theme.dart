@@ -129,7 +129,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.animeTheme,
-    this.navDesign = NavDesign.floatingPill,
+    this.navDesign = NavDesign.iosDock,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
     this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
@@ -848,12 +848,18 @@ ThemeData buildKadakTheme(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? preset.surfaceAlt
-              : primary,
+              : kadakReadableShade(primary, effectiveOnAccent),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? preset.textSecondary
               : effectiveOnAccent,
+        ),
+        shadowColor: WidgetStatePropertyAll(
+          primary.withValues(alpha: preset.useGlow ? 0.45 : 0.18),
+        ),
+        elevation: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled) ? 0 : 6,
         ),
       ),
     ),
@@ -882,7 +888,9 @@ ThemeData buildKadakTheme(
     ),
     textButtonTheme: TextButtonThemeData(
       style: buttonStyle.copyWith(
-        foregroundColor: WidgetStatePropertyAll(primary),
+        foregroundColor: WidgetStatePropertyAll(
+          kadakReadableShade(primary, preset.surface),
+        ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: KadakSpacing.lg),
         ),

@@ -339,6 +339,11 @@ class ThemeStudioConfig {
   final PremiumColorTheme premiumColorTheme;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
+
+  /// v3.8.0: user ne nav design khud chuna hai ya nahi. Default ab
+  /// iOS Liquid Glass hai; saved pasand kabhi nahi badlegi — migration
+  /// sirf tab jab saved JSON mein navDesign hai hi nahi.
+  final bool navDesignChosen;
   final HeadlineDesign headlineDesign;
   final AnimationSpeed animationSpeed;
   final FontFamilyChoice headingFont;
@@ -395,7 +400,8 @@ class ThemeStudioConfig {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.animeTheme,
-    this.navDesign = NavDesign.floatingPill,
+    this.navDesign = NavDesign.iosDock,
+    this.navDesignChosen = false,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
     this.headingFont = FontFamilyChoice.sora,
@@ -447,6 +453,7 @@ class ThemeStudioConfig {
     PremiumColorTheme? premiumColorTheme,
     AnimeTheme? Function()? animeTheme,
     NavDesign? navDesign,
+    bool? navDesignChosen,
     HeadlineDesign? headlineDesign,
     AnimationSpeed? animationSpeed,
     FontFamilyChoice? headingFont,
@@ -506,6 +513,7 @@ class ThemeStudioConfig {
       premiumColorTheme: premiumColorTheme ?? this.premiumColorTheme,
       animeTheme: animeTheme != null ? animeTheme() : this.animeTheme,
       navDesign: navDesign ?? this.navDesign,
+      navDesignChosen: navDesignChosen ?? this.navDesignChosen,
       headlineDesign: headlineDesign ?? this.headlineDesign,
       animationSpeed: animationSpeed ?? this.animationSpeed,
       headingFont: headingFont ?? this.headingFont,
@@ -573,6 +581,7 @@ class ThemeStudioConfig {
     'premiumColorTheme': premiumColorTheme.name,
     'animeTheme': animeTheme?.name,
     'navDesign': navDesign.name,
+    'navDesignChosen': navDesignChosen,
     'headlineDesign': headlineDesign.name,
     'animationSpeed': animationSpeed.name,
     'headingFont': headingFont.name,
@@ -741,11 +750,15 @@ class ThemeStudioConfig {
               json['animeTheme']?.toString(),
               AnimeTheme.silverJersey,
             ),
+      // v3.8.0 default iOS Liquid Glass — sirf tab jab saved pasand
+      // hai hi nahi. Saved floatingPill (purana default) bhi preserve:
+      // pata nahi user ne khud chuna tha ya nahi, pasand kuchalna mana.
       navDesign: byName(
         NavDesign.values,
         json['navDesign']?.toString(),
-        NavDesign.floatingPill,
+        NavDesign.iosDock,
       ),
+      navDesignChosen: json['navDesignChosen'] == true,
       headlineDesign: byName(
         HeadlineDesign.values,
         json['headlineDesign']?.toString(),

@@ -1,3 +1,4 @@
+import '../../core/widgets/kadak_neon_button.dart';
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -149,7 +150,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             },
             child: const Text('Clear Token'),
           ),
-          FilledButton(
+          KadakNeonButton(
+            label: 'Save Token',
+            icon: Icons.key_rounded,
             onPressed: () async {
               await ref
                   .read(settingsProvider.notifier)
@@ -157,7 +160,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               ref.read(catalogProvider.notifier).refreshFeed();
             },
-            child: const Text('Save Token'),
           ),
         ],
       ),
@@ -191,6 +193,88 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
+
+          // v3.8.0 R5: OWNER ADMIN PANEL sabse upar — sirf verified
+          // owner ko dikhta hai; non-owner/guest ko koi nishaan nahi.
+          // Gate/auth logic bilkul nahi badla (_watchOwnerPanel wahi).
+          if (_showOwnerPanel || auth.user?.isAdmin == true) ...[
+            KadakSurface(
+              padding: const EdgeInsets.all(14),
+              borderColor: tokens.glowColor.withValues(alpha: 0.55),
+              child: Column(
+                children: [
+                  if (_showOwnerPanel)
+                    Semantics(
+                      button: true,
+                      label: 'OWNER ADMIN PANEL, Owner Control Center',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => context.push('/owner-admin'),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 52),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      tokens.gradientStart,
+                                      tokens.gradientEnd,
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(
+                                  Icons.workspace_premium_rounded,
+                                  color: tokens.onAccent,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'OWNER ADMIN PANEL',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                    ),
+                                    Text(
+                                      'Owner Control Center',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (auth.user?.isAdmin == true)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.admin_panel_settings_rounded,
+                        color: tokens.textSecondary,
+                      ),
+                      title: const Text('Developer / Admin Console'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/admin'),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
 
           // Account Card
           KadakSurface(
@@ -572,7 +656,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onSelected: (_) => ref
                           .read(settingsProvider.notifier)
                           .updateThemeTransform(
-                            (c) => c.copyWith(navDesign: design),
+                            (c) => c.copyWith(
+                              navDesign: design,
+                              navDesignChosen: true,
+                            ),
                           ),
                     );
                   }).toList(),
@@ -907,28 +994,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   onTap: () => _editBackendUrlDialog(prefs.backendBaseUrl),
                 ),
-                // OWNER ADMIN PANEL — sirf verified owner Gmail ko dikhta hai.
-                if (_showOwnerPanel)
-                  ListTile(
-                    leading: Icon(
-                      Icons.workspace_premium_rounded,
-                      color: tokens.glowColor,
-                    ),
-                    title: const Text('OWNER ADMIN PANEL'),
-                    subtitle: const Text('Owner Control Center'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('/owner-admin'),
-                  ),
-                if (auth.user?.isAdmin == true)
-                  ListTile(
-                    leading: Icon(
-                      Icons.admin_panel_settings_rounded,
-                      color: tokens.textSecondary,
-                    ),
-                    title: const Text('Developer / Admin Console'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('/admin'),
-                  ),
               ],
             ),
           ),

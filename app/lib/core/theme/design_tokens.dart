@@ -207,3 +207,25 @@ abstract final class KadakBorders {
   static Border all(Color color, {double width = KadakSizes.borderWidth}) =>
       Border.all(color: color, width: width);
 }
+
+/// WCAG contrast ratio (1..21) — theme/button gate ka asal number.
+double kadakContrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// [color] ko kaale/safed ki taraf tab tak sarakao jab tak [against]
+/// ke saath contrast >= 4.5:1 na ho — neon gradient end aur text
+/// button dono ki suraksha yahi hai (v3.8.0, andaz nahi).
+Color kadakReadableShade(Color color, Color against) {
+  final target = against.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+  var result = color;
+  for (var t = 0.0; t <= 0.9; t += 0.05) {
+    result = Color.lerp(color, target, t)!;
+    if (kadakContrastRatio(against, result) >= 4.5) break;
+  }
+  return result;
+}

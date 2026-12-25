@@ -1,3 +1,4 @@
+import '../../core/widgets/kadak_neon_button.dart';
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -747,9 +748,11 @@ class _OwnerAdminScreenState extends ConsumerState<OwnerAdminScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          KadakNeonButton(
+            label: 'Delete',
+            icon: Icons.delete_rounded,
+            variant: KadakNeonButtonVariant.danger,
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
           ),
         ],
       ),
@@ -806,10 +809,11 @@ class _OwnerAdminScreenState extends ConsumerState<OwnerAdminScreen> {
           decoration: const InputDecoration(labelText: 'Message'),
         ),
         const SizedBox(height: 10),
-        FilledButton.icon(
+        KadakNeonButton(
+          label: 'Queue notification',
+          icon: Icons.campaign_rounded,
+          loading: _sendingNotif,
           onPressed: _sendingNotif ? null : _queueNotification,
-          icon: const Icon(Icons.campaign_rounded),
-          label: const Text('Queue notification'),
         ),
         const SizedBox(height: 24),
         Text(
@@ -916,9 +920,9 @@ class _OwnerAdminScreenState extends ConsumerState<OwnerAdminScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          KadakNeonButton(
+            label: 'Queue karo',
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Queue karo'),
           ),
         ],
       ),
@@ -961,9 +965,9 @@ class _OwnerAdminScreenState extends ConsumerState<OwnerAdminScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          KadakNeonButton(
+            label: 'Share karo',
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Share karo'),
           ),
         ],
       ),

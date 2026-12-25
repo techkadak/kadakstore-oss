@@ -10,7 +10,7 @@ import 'package:kadakstore_oss/core/services/kadak_power_features.dart';
 
 /// Phase 2: website app-catalog parse/merge/feed tests.
 /// Fixture chhota hai; aakhri test asal bundled catalog par invariants
-/// check karta hai (278 apps, real icon, resolved APK sach wala).
+/// check karta hai (304 apps, real icon, resolved APK sach wala).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -373,8 +373,8 @@ void main() {
     test('assets/app-catalog.json invariants', () async {
       final raw = await rootBundle.loadString('assets/app-catalog.json');
       final data = parseAppCatalog(raw);
-      // Website catalog ke saare apps (2026-12-21 par 278)
-      expect(data.apps.length, greaterThanOrEqualTo(278));
+      // Website catalog ke saare apps (2026-12-25 par 304)
+      expect(data.apps.length, greaterThanOrEqualTo(304));
       final ids = data.apps.map((a) => a.id).toSet();
       expect(ids.length, data.apps.length, reason: 'duplicate slug');
 

@@ -49,7 +49,7 @@ const ENRICH = args.has('--enrich');
 const WEB_FALLBACK = !args.has('--no-web-fallback');
 const CONCURRENCY = Math.max(1, Math.min(8, Number(opt('concurrency', '4')) || 4));
 const CHANGELOG_CAP = 3000;
-const UA = 'KadakStore-CatalogResolver/1.0 (+https://techkadak.github.io/)';
+const UA = 'KadakStore-CatalogResolver/1.0 (+https://techkadak.co.in/)';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

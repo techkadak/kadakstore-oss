@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // KadakStore premium update — catalog pipeline v2 ka pehla hissa.
 //
-// Website (techkadak.github.io) ka data.js hi single source of truth hai:
+// Website (techkadak.co.in) ka data.js hi single source of truth hai:
 // wahan ke saare apps (real official icon, Hinglish tag/desc/limit/guide
 // ke saath) yahan app catalog mein badle jaate hain. Har app ka source
 // classify hota hai:
@@ -181,7 +181,7 @@ for (const app of apps) {
 
 const catalog = {
   generatedAt: new Date().toISOString(),
-  source: 'techkadak.github.io data.js (single source of truth)',
+  source: 'techkadak.co.in data.js (single source of truth)',
   totalApps: entries.length,
   withRealIcon: withIcon,
   counts,

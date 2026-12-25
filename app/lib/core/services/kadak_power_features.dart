@@ -191,22 +191,63 @@ int smartMatchScore(StoreApp app, String rawQuery) {
 // ---------------------------------------------------------------------------
 // #3: Smart Device Compatibility & Auto-ABI Picker
 // ---------------------------------------------------------------------------
-ReleaseAsset? pickBestAbiAsset(List<ReleaseAsset> assets, List<String> deviceAbis) {
+
+// CODEX QA v3.8.0: pickAbiSafeAsset wali hi suraksha — 'x86' ko
+// 'x86_64' nahi, 'aarch64'/'armeabi' marker wala galat-ABI APK
+// "universal" samajh kar kabhi nahi chuna jayega.
+bool _abiNameMatches(String name, String abi) {
+  final n = name.toLowerCase();
+  switch (abi.toLowerCase()) {
+    case 'arm64-v8a':
+      return n.contains('arm64') || n.contains('aarch64');
+    case 'armeabi-v7a':
+      return n.contains('armeabi-v7a') ||
+          n.contains('armeabi_v7a') ||
+          n.contains('arm-v7') ||
+          n.contains('armv7');
+    case 'armeabi':
+      return n.contains('armeabi') && !n.contains('v7a');
+    case 'x86_64':
+      return n.contains('x86_64') ||
+          n.contains('x86-64') ||
+          n.contains('amd64');
+    case 'x86':
+      return n.contains('x86') &&
+          !n.contains('x86_64') &&
+          !n.contains('x86-64');
+    default:
+      return n.contains(abi.toLowerCase());
+  }
+}
+
+bool _hasAbiMarker(String name) {
+  final n = name.toLowerCase();
+  return n.contains('arm64') ||
+      n.contains('aarch64') ||
+      n.contains('armeabi') ||
+      n.contains('arm-v7') ||
+      n.contains('armv7') ||
+      n.contains('x86') ||
+      n.contains('amd64');
+}
+
+ReleaseAsset? pickBestAbiAsset(
+  List<ReleaseAsset> assets,
+  List<String> deviceAbis,
+) {
   if (assets.isEmpty) return null;
   for (final abi in deviceAbis) {
-    final norm = abi.toLowerCase();
-    final matched = assets.where((a) => a.name.toLowerCase().contains(norm)).firstOrNull;
+    final matched = assets
+        .where((a) => _abiNameMatches(a.name, abi))
+        .firstOrNull;
     if (matched != null) return matched;
-    if (norm == 'arm64-v8a') {
-      final arm64 = assets.where((a) => a.name.toLowerCase().contains('arm64')).firstOrNull;
-      if (arm64 != null) return arm64;
-    }
   }
+  // Galat ABI kabhi nahi: sirf universal ya bina-ABI-marker wala.
   final universal = assets.where((a) {
     final n = a.name.toLowerCase();
-    return n.contains('universal') || n.contains('all') || (!n.contains('x86') && !n.contains('armeabi'));
+    return n.contains('universal') || !_hasAbiMarker(a.name);
   }).firstOrNull;
-  return universal ?? assets.first;
+  return universal;
 }
 
 // ---------------------------------------------------------------------------
@@ -241,12 +282,21 @@ String encodeSetupBackup({
   return const JsonEncoder.withIndent('  ').convert(payload);
 }
 
-({List<String> favoriteIds, List<String> watchedRepos, List<String> installedIds})? decodeSetupBackup(String raw) {
+({
+  List<String> favoriteIds,
+  List<String> watchedRepos,
+  List<String> installedIds,
+})?
+decodeSetupBackup(String raw) {
   try {
     final parsed = jsonDecode(raw.trim());
     if (parsed is! Map<String, dynamic>) return null;
     List<String> strList(String k) =>
-        (parsed[k] as List?)?.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() ?? const [];
+        (parsed[k] as List?)
+            ?.map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList() ??
+        const [];
     return (
       favoriteIds: strList('favoriteIds'),
       watchedRepos: strList('watchedRepos'),
@@ -281,7 +331,10 @@ const Map<String, List<String>> proprietaryAlternatives = {
   'weather': ['breezy', 'weathermaster', 'weather'],
 };
 
-List<StoreApp> findOpenSourceAlternatives(String query, List<StoreApp> catalog) {
+List<StoreApp> findOpenSourceAlternatives(
+  String query,
+  List<StoreApp> catalog,
+) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
   final mappedTerms = <String>[];
@@ -293,7 +346,9 @@ List<StoreApp> findOpenSourceAlternatives(String query, List<StoreApp> catalog) 
   if (mappedTerms.isEmpty) return const [];
   final scored = <({StoreApp app, int score})>[];
   for (final app in catalog) {
-    final hay = '${app.name} ${app.fullName} ${app.tagline} ${app.category} ${app.topics.join(' ')}'.toLowerCase();
+    final hay =
+        '${app.name} ${app.fullName} ${app.tagline} ${app.category} ${app.topics.join(' ')}'
+            .toLowerCase();
     var hits = 0;
     for (final term in mappedTerms) {
       if (hay.contains(term)) hits++;
@@ -335,12 +390,24 @@ List<String> extractSensitivePermissions(List<String> permissions) {
   }
   final days = DateTime.now().difference(refDate).inDays;
   if (days <= 30) {
-    return (label: 'Very Active ✓', detail: 'Updated $days day(s) ago', level: 2);
+    return (
+      label: 'Very Active ✓',
+      detail: 'Updated $days day(s) ago',
+      level: 2,
+    );
   }
   if (days <= 180) {
-    return (label: 'Maintained ✓', detail: 'Updated ${(days / 30).floor()} mo ago', level: 1);
+    return (
+      label: 'Maintained ✓',
+      detail: 'Updated ${(days / 30).floor()} mo ago',
+      level: 1,
+    );
   }
-  return (label: 'Low Activity', detail: 'Last update ${days ~/ 30} mo ago', level: 0);
+  return (
+    label: 'Low Activity',
+    detail: 'Last update ${days ~/ 30} mo ago',
+    level: 0,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -348,7 +415,8 @@ List<String> extractSensitivePermissions(List<String> permissions) {
 // ---------------------------------------------------------------------------
 bool matchesFormFactor(StoreApp app, String formFactor) {
   if (formFactor == 'all') return true;
-  final hay = '${app.name} ${app.tagline} ${app.topics.join(' ')}'.toLowerCase();
+  final hay = '${app.name} ${app.tagline} ${app.topics.join(' ')}'
+      .toLowerCase();
   if (formFactor == 'tv') {
     return hay.contains('tv') ||
         hay.contains('vlc') ||
@@ -383,7 +451,9 @@ String encodeCollectionShareCode(UserCollection col) {
 
 UserCollection? decodeCollectionShareCode(String raw) {
   final cleaned = raw.trim();
-  final payload = cleaned.startsWith('KADAKCOL:') ? cleaned.substring('KADAKCOL:'.length) : cleaned;
+  final payload = cleaned.startsWith('KADAKCOL:')
+      ? cleaned.substring('KADAKCOL:'.length)
+      : cleaned;
   try {
     final map = jsonDecode(utf8.decode(base64Url.decode(payload)));
     if (map is Map<String, dynamic>) {
@@ -391,7 +461,9 @@ UserCollection? decodeCollectionShareCode(String raw) {
         id: 'imported_${DateTime.now().millisecondsSinceEpoch}',
         name: map['name']?.toString() ?? 'Shared Collection',
         description: map['description']?.toString() ?? '',
-        appIds: (map['appIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        appIds:
+            (map['appIds'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
       );
     }
   } catch (_) {}

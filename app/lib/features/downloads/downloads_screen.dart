@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/widgets/kadak_neon_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/logic/download_logic.dart';
@@ -1291,18 +1292,18 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
             const SizedBox(width: 8),
           ],
-          FilledButton.icon(
+          KadakNeonButton(
+            label: installedInfo != null ? 'Reinstall' : 'Install',
+            icon: Icons.install_mobile_rounded,
             onPressed: () => _installTask(task),
-            icon: const Icon(Icons.install_mobile_rounded, size: 18),
-            label: Text(installedInfo != null ? 'Reinstall' : 'Install'),
           ),
         ];
       case DownloadStatus.failed:
         return [
-          FilledButton.icon(
+          KadakNeonButton(
+            label: 'Retry',
+            icon: Icons.refresh_rounded,
             onPressed: () => manager.resumeDownload(task.id),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Retry'),
           ),
           const SizedBox(width: 8),
           OutlinedButton(

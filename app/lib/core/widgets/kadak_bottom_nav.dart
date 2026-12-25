@@ -144,6 +144,8 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
         // Liquid glass: blur 8dp + saturation 1.5 (source number).
         final blurSigma = switch (design) {
           NavDesign.liquidGlass ||
+          NavDesign.iosDock ||
+          NavDesign.glassmorphism ||
           NavDesign.floatingPill ||
           NavDesign.animeCard => KadakPerformance.of(context).blurSigmaFor(8),
           _ => 0.0,
@@ -200,7 +202,7 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
     NavDesign.floatingPill => 999,
     NavDesign.roundedIcon => 24,
     NavDesign.glassmorphism => 999,
-    NavDesign.iosDock => 32,
+    NavDesign.iosDock => 999,
     NavDesign.expandingLabel => 999,
     NavDesign.pillHighlight => 999,
     NavDesign.tabIndicator => 0,
@@ -218,6 +220,9 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
     final isLight = tokens.premiumColorTheme.isLight;
     switch (design) {
       case NavDesign.liquidGlass:
+      case NavDesign.iosDock:
+        // iOS liquid glass capsule: translucent gradient, upar
+        // specular rim highlight, peeche ka content blur se dikhta hai.
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
@@ -230,12 +235,23 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
                 tokens.surface.withValues(alpha: isLight ? 0.88 : 0.62),
               ],
             ),
-            border: Border.all(color: tokens.border, width: 1.1),
+            border: Border.all(
+              color: isLight
+                  ? Colors.white.withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.28),
+              width: 1.1,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.28),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
+              ),
+              // Specular kinara: upar halki safed chamak.
+              BoxShadow(
+                color: Colors.white.withValues(alpha: isLight ? 0.35 : 0.10),
+                blurRadius: 6,
+                offset: const Offset(0, -2),
               ),
             ],
           ),
@@ -301,7 +317,6 @@ class _KadakBottomNavState extends State<KadakBottomNav> {
         // Har tab ka apna box hai; bar khud transparent.
         return const SizedBox.expand();
       case NavDesign.glassmorphism:
-      case NavDesign.iosDock:
       case NavDesign.expandingLabel:
       case NavDesign.pillHighlight:
       case NavDesign.morphingPill:
@@ -597,7 +612,9 @@ class KadakNavigationRail extends StatelessWidget {
       _ => 28.0,
     };
     final blurSigma =
-        design == NavDesign.liquidGlass || design == NavDesign.floatingPill
+        design == NavDesign.liquidGlass ||
+            design == NavDesign.iosDock ||
+            design == NavDesign.floatingPill
         ? KadakPerformance.of(context).blurSigmaFor(16)
         : 0.0;
 

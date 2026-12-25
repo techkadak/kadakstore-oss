@@ -1,30 +1,839 @@
 {
-  "generatedAt": "2026-12-21T16:10:14.082Z",
-  "source": "techkadak.github.io data.js (single source of truth)",
-  "totalApps": 278,
-  "withRealIcon": 273,
+  "generatedAt": "2026-12-25T08:52:52.635Z",
+  "source": "techkadak.co.in data.js (single source of truth)",
+  "totalApps": 304,
+  "withRealIcon": 299,
   "counts": {
-    "github": 106,
+    "github": 131,
     "fdroid": 88,
     "play": 17,
-    "web": 65,
+    "web": 66,
     "none": 2
   },
   "latestPost": {
-    "title": "6 TRENDING ANDROID APPS — ANDROID MEIN ASLI iPHONE?!",
+    "title": "10 OPEN-SOURCE ANDROID APPS",
     "type": "reel",
-    "date": "2026-12-21",
-    "url": "https://www.instagram.com/reel/DhLf_76snsU/",
+    "date": "2026-12-24",
+    "url": "https://www.instagram.com/reel/DhUc60uTD5l/",
     "apps": [
-      "idroid",
-      "meetube",
-      "kazumi",
-      "mochy-music",
-      "komi-store",
-      "smarttube"
+      "homedroid",
+      "maglev",
+      "openphoneuse",
+      "dd-remote",
+      "jiumi",
+      "emufii",
+      "mineapp",
+      "tiviate",
+      "litecast",
+      "omnishizuku"
     ]
   },
   "apps": [
+    {
+      "slug": "droiddeck",
+      "name": "DroidDeck",
+      "category": "Tools",
+      "tag": "Phone ko PC ka Stream Deck banao",
+      "description": "Purane ya spare Android phone ko Windows PC ka button deck bana deta hai — hotkeys, macros, per-app volume mixer, trackpad, OBS/Spotify/Discord control, sab local network par. Free aur open-source.",
+      "limit": "PC par iska Windows companion app bhi install karna padega aur dono ek hi Wi-Fi/local network par hone chahiye. Ye Steam games wala DroidDeck nahi hai — ye PC control deck hai.",
+      "guide": [
+        "Upar wale Download button se DroidDeck ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "Pehle PC par companion app chalao, phir phone app se QR pair karke apne buttons banao."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/ggfto/DroidDeck/main/app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "emoji": "🎛️",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/ggfto/DroidDeck/releases",
+      "source": "github",
+      "repo": "ggfto/DroidDeck",
+      "packageName": null,
+      "apkUrl": "https://github.com/ggfto/DroidDeck/releases/download/v1.21.0/DroidDeck.apk",
+      "apkSizeBytes": 81875004,
+      "latestVersion": "1.21.0",
+      "sha256": "1383673ba246d693cde7081b77a3be94c55699d5bb0b27c89c487d8b219d4a95",
+      "apkFileName": "DroidDeck.apk",
+      "releaseTag": "v1.21.0",
+      "releaseDate": "2026-12-24T13:30:35Z",
+      "changelog": "### Install\n\nDroidDeck has **two parts, and you need both**:\n\n1. **Windows** — `DroidDeck-Setup.exe` (installs to the tray and updates itself). Prefer no installer? Use `DroidDeck-win-x64.zip`.\n2. **Android** — `DroidDeck.apk`, then pair with the QR code from the tray menu.\n\nStep by step: [installation guide](https://me.gf2.in/DroidDeck/docs/getting-started/installation/) · [Português](https://me.gf2.in/DroidDeck/docs/pt/getting-started/installation/)\n\n> Looking for the app that runs Steam games on Android? That is a different project with the same name: [Droid-Deck/DroidDeck](https://github.com/Droid-Deck/DroidDeck).\n\n---\n# [1.21.0](https://github.com/ggfto/DroidDeck/compare/v1.20.0...v1.21.0) (2026-12-24)\n\n\n### Features\n\n* **i18n:** completar tradução em hindi (100% das chaves) ([fbecf59](https://github.com/ggfto/DroidDeck/commit/fbecf59691cd152d0478f1ffa6e1e791a79793bf))",
+      "apkAssets": [
+        {
+          "name": "DroidDeck.apk",
+          "url": "https://github.com/ggfto/DroidDeck/releases/download/v1.21.0/DroidDeck.apk",
+          "sizeBytes": 81875004,
+          "sha256": "1383673ba246d693cde7081b77a3be94c55699d5bb0b27c89c487d8b219d4a95"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:56.749Z"
+    },
+    {
+      "slug": "altvos",
+      "name": "altvOS",
+      "category": "Launcher",
+      "tag": "Android TV ko Apple TV jaisa home screen",
+      "description": "Android TV / Google TV ka home screen tvOS-style saaf-suthre launcher se badal deta hai — installed apps wahi rahte hain, remote se chalao, koi ad bhara recommendation feed nahi. Open-source (GPL-3.0).",
+      "limit": "Sirf Android TV 8.0+ ke liye hai, phone ke liye nahi. Naya project hai — har TV model par home-app switch ka behaviour alag ho sakta hai, pehle README ke recovery steps padh lo.",
+      "guide": [
+        "Upar wale Download button se altvOS ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "TV par APK install karke altvOS ko Home app set karo; pasand na aaye to settings se purana launcher wapas chuno."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/glukhsergey/altvOS/main/assets/branding/altvOS-square.png",
+      "emoji": "📺",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/glukhsergey/altvOS/releases",
+      "source": "github",
+      "repo": "glukhsergey/altvOS",
+      "packageName": null,
+      "apkUrl": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-arm64-v8a-0.4.3-release.apk",
+      "apkSizeBytes": 31881679,
+      "latestVersion": "0.4.3",
+      "sha256": "702209644807fb142fe18f959374faa27921884ac7a2858639041d3e247d2da8",
+      "apkFileName": "altvOS-arm64-v8a-0.4.3-release.apk",
+      "releaseTag": "v0.4.3",
+      "releaseDate": "2026-12-24T21:00:51Z",
+      "changelog": "## Что нового\r\n\r\n- Выбор языка в мастере настройки и в меню. Доступны русский, английский, арабский и два варианта китайского.\r\n- Переработана загрузка постеров рекомендаций и отрисовка Dock и сетки приложений.\r\n- Добавлена предварительная подготовка меню настроек для ускорения первого открытия.\r\n- Фото профиля Google можно включить отдельно и выбрать аккаунт через Android. После обновления локальное фото не даёт доступа к Google.\r\n\r\n## Установка\r\n\r\nВыберите APK для архитектуры устройства или универсальную сборку. При обновлении установите новую версию поверх предыдущей, чтобы сохранить настройки.\r\n\r\n## What's new\r\n\r\n- Choose Russian, English, Arabic, Simplified Chinese or Traditional Chinese in setup and settings.\r\n- Improved poster loading, Dock rendering and grid navigation.\r\n- Settings now prepare in advance to reduce the first opening delay.\r\n- Choose a Google profile photo through Android on supported devices. Local photo access stays separate.\r\n\r\n## Installation\r\n\r\nChoose the APK for your device or the universal build. Install over the previous version to keep your settings.",
+      "apkAssets": [
+        {
+          "name": "altvOS-arm64-v8a-0.4.3-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-arm64-v8a-0.4.3-release.apk",
+          "sizeBytes": 31881679,
+          "sha256": "702209644807fb142fe18f959374faa27921884ac7a2858639041d3e247d2da8"
+        },
+        {
+          "name": "altvOS-universal-0.4.3-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-universal-0.4.3-release.apk",
+          "sizeBytes": 123103904,
+          "sha256": "b26e396af3ebb2c26ff04639906112f033af97a76f564e303fc978669047b41d"
+        },
+        {
+          "name": "app-universal-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/app-universal-release.apk",
+          "sizeBytes": 123103904,
+          "sha256": "b26e396af3ebb2c26ff04639906112f033af97a76f564e303fc978669047b41d"
+        },
+        {
+          "name": "altvOS-armeabi-v7a-0.4.3-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-armeabi-v7a-0.4.3-release.apk",
+          "sizeBytes": 26683857,
+          "sha256": "771b3cf46dbf96964a59ccbdb023b0111ab447617e23fbab234c9e5054846010"
+        },
+        {
+          "name": "altvOS-x86-0.4.3-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-x86-0.4.3-release.apk",
+          "sizeBytes": 34195913,
+          "sha256": "2f07fa6ca647aae172df69f3cdab2580216e0f4db7f821c5856d649e5cdc7d43"
+        },
+        {
+          "name": "altvOS-x86_64-0.4.3-release.apk",
+          "url": "https://github.com/glukhsergey/altvOS/releases/download/v0.4.3/altvOS-x86_64-0.4.3-release.apk",
+          "sizeBytes": 32795084,
+          "sha256": "2e6cbd7c8e686f55b79ad55cc87f62709e4997cd9bbdbf9b68dd57077438ae45"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:56.638Z"
+    },
+    {
+      "slug": "alh-pro-mobile",
+      "name": "ALH Pro Mobile",
+      "category": "AI",
+      "tag": "Phone par AI video/photo upscale, bina upload",
+      "description": "Photo aur video ko phone par hi AI se upscale karta hai aur video frame interpolation (smooth motion) bhi deta hai — RIFE aur Real-ESRGAN models APK ke andar, files kahin upload nahi hoti. Free aur open-source (GPL-3.0).",
+      "limit": "On-device AI hai, isliye lambi video par time lagega aur phone garam ho sakta hai. Result har video par ek jaisa nahi hota — pehle chhoti clip par try karo.",
+      "guide": [
+        "Upar wale Download button se ALH Pro Mobile ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App mein photo ya chhoti video chuno, model select karke process karo — sab phone par hoga, internet nahi chahiye."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/AlLHHH/ALH-Pro-Mobile/main/ALHProMobile/Resources/AppIcon/appicon.svg",
+      "emoji": "✨",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/AlLHHH/ALH-Pro-Mobile/releases",
+      "source": "github",
+      "repo": "AlLHHH/ALH-Pro-Mobile",
+      "packageName": null,
+      "apkUrl": "https://github.com/AlLHHH/ALH-Pro-Mobile/releases/download/v1.1.1/ALH-Pro-Mobile.apk",
+      "apkSizeBytes": 156530695,
+      "latestVersion": "1.1.1",
+      "sha256": "3df6a3f946ae72e7a2fdd172f2a4abc7adebcfe2de392dfd2f2cfeb5ccb4d481",
+      "apkFileName": "ALH-Pro-Mobile.apk",
+      "releaseTag": "v1.1.1",
+      "releaseDate": "2026-12-24T04:52:24Z",
+      "changelog": "## 超分模型\n\n- 新增「动漫轻量」模型（ArtCNN C4F32_DS），图片放大和视频超分都可选。2× 直接使用原生 2× 模型，3× 和 4× 按档位继续放大。\n- 视频超分新增「细节」模型，可在通用、动漫、细节和动漫轻量之间选择；旧版本保存的模型会自动匹配可用选项。\n- 优化动漫视频的线条和色度处理，减少细线发虚和颜色偏移。\n- 视频超分导出在高画质档位会参考原片码率，改善高分辨率、高细节成片的清晰度。\n\n## 性能与探测\n\n- 自动比较更合适的 CPU 线程数，只有输出逐像素一致且实测明显更快才采用。\n- 推理设备自动选择改为 GPU 和 CPU 交替多轮实测，只有多次稳定更快且画面校验通过才切换，并缓存结果减少重复探测；上次 GPU 探测失败的缓存会在之后重新验证。\n- 大内存手机优先使用更大分块，减少中途换分块和重复加载模型；高分设备 2× 视频使用更接近真实负载的探测尺寸。\n- 优化 Adreno 830 / 840 设备的 GPU 分块与 CPU 回退，GPU 数值校验或运行异常时自动改用 CPU。\n- 硬件编码器无法处理当前尺寸或帧率时，自动改用内置 HEVC 软件编码完成导出，不再直接失败；软件编码速度会慢于硬件编码。\n\n## 修复与日志\n\n- 修复 ALH Frame 在部分画面上的暗斑与纯色过渡问题。\n- 改进运行日志：记录每帧耗时、推理选择和后台休眠状态；分享或导出的日志文件名及内容会显示软件版本。\n- 旧版本保存的画质档位和自定义码率设置会安全回落到当前可用档位。\n- 安装包校验：大小 156,530,695 字节，SHA-256 `3DF6A3F946AE72E7A2FDD172F2A4ABC7ADEBCFE2DE392DFD2F2CFEB5CCB4D481`。",
+      "apkAssets": [
+        {
+          "name": "ALH-Pro-Mobile.apk",
+          "url": "https://github.com/AlLHHH/ALH-Pro-Mobile/releases/download/v1.1.1/ALH-Pro-Mobile.apk",
+          "sizeBytes": 156530695,
+          "sha256": "3df6a3f946ae72e7a2fdd172f2a4abc7adebcfe2de392dfd2f2cfeb5ccb4d481"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:56.654Z"
+    },
+    {
+      "slug": "aare",
+      "name": "AARE",
+      "category": "Tools",
+      "tag": "Android Auto, bina Google ke",
+      "description": "Android Auto ka open-source replacement — phone car screen se USB ya wireless jodo aur navigation, music, messages apni pasand ke apps ke saath chalao, bina Google account aur bina tracking ke. GPL-3.0.",
+      "limit": "Abhi early-stage hai — har car mein kaam nahi karta (project ki tested list dekho) aur zyada tar factory head units ko Google certificate chahiye hota hai jo app download karta hai. Pehle parked car mein test karo, driving mein bharosa mat karo.",
+      "guide": [
+        "Upar wale Download button se AARE ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "README ki car compatibility list check karke APK install karo aur parked car mein pehle test karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/prototux/AARE/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "🚗",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/prototux/AARE/releases",
+      "source": "github",
+      "repo": "prototux/AARE",
+      "packageName": null,
+      "apkUrl": "https://github.com/prototux/AARE/releases/download/v1.6.0/aare-1.6.0.apk",
+      "apkSizeBytes": 18700995,
+      "latestVersion": "1.6.0",
+      "sha256": "75d5a6778980bdc34f3545f984396ad9b591cc22909a3e0e22e0cc8e9ec4f281",
+      "apkFileName": "aare-1.6.0.apk",
+      "releaseTag": "v1.6.0",
+      "releaseDate": "2026-11-23T07:47:17Z",
+      "changelog": "## Downloads\n\n| File | What |\n|---|---|\n| `aare-1.6.0.apk` | the Android app (signed with AARE's release key): `adb install -r aare-1.6.0.apk` or open it on the phone |\n| `aare-1.6.0-magisk.zip` | **deprecated**, removed in 2.0.0, but still needed in 1.6.0 (see below): installs AARE as a privileged app on rooted phones |\n| `aare-headunit-1.6.0.zip` | the desktop head unit, to try AARE without a car (needs Java 17+, ffmpeg and adb) |\n| `SHA256SUMS` | checksums |\n\nSee the [README](https://github.com/prototux/AARE#readme) for setup and compatibility.\n\n> **Correction: keep the Magisk module for now.** An earlier version of this notice said that root alone replaces it. It doesn't in 1.6.0: root car audio fails to start (fixed after the release, for 2.0.0). The module is deprecated and will be removed in 2.0.0, where root alone takes over.\n> If you already removed the module and lost car audio, reinstall `aare-1.6.0-magisk.zip` from your root manager and reboot, or use Shizuku.\n\n\n## What's Changed\n* README: users first, then developers, and an up-to-date picture of where it works by @prototux in https://github.com/prototux/AARE/pull/219\n* Bump actions/setup-java from 6.2.0 to 6.3.0 in the actions group by @dependabot[bot] in https://github.com/prototux/AARE/pull/340\n* Bump the gradle group across 1 directory with 2 updates by @dependabot[bot] in https://github.com/prototux/AARE/pull/341\n* About: wrap the project links when they don't fit by @l0rdg3x in https://github.com/prototux/AARE/pull/250\n* vehicles.json: say where it is malformed, without quoting it by @l0rdg3x in https://github.com/prototux/AARE/pull/258\n* Desktop head unit: identity, fault and discovery options for testing by @l0rdg3x in https://github.com/prototux/AARE/pull/257\n* Dashboard: a \"Map always big\" switch by @l0rdg3x in https://github.com/prototux/AARE/pull/299\n* Bluetooth: calls go through the car again on a VW Play (address in upper case, announce once running) by @filipeniquini in https://github.com/prototux/AARE/pull/268\n* Car audio: open an AAC-only music sink again, sending it PCM (#82) by @prototux in https://github.com/prototux/AARE/pull/282\n* Touch at a lower resolution, and the side rail on 480 dp screens (#269) by @prototux in https://github.com/prototux/AARE/pull/283\n* README: the Renault Zoe doesn't work (#76) by @prototux in https://github.com/prototux/AARE/pull/275\n* Protos: add the newer protocol fields and messages by @prototux in https://github.com/prototux/AARE/pull/225\n* Version: answer 6.2 to head units newer than 1.7 by @prototux in https://github.com/prototux/AARE/pull/224\n* Sensors: one request at a time, energy model; signal strength always by @prototux in https://github.com/prototux/AARE/pull/240\n* Media: drop-overflow streams, key frames, UI config updates and timestamps by @prototux in https://github.com/prototux/AARE/pull/235\n* Media: ack accounting and audio format choice by @prototux in https://github.com/prototux/AARE/pull/236\n* Nav status: maneuver t",
+      "apkAssets": [
+        {
+          "name": "aare-1.6.0.apk",
+          "url": "https://github.com/prototux/AARE/releases/download/v1.6.0/aare-1.6.0.apk",
+          "sizeBytes": 18700995,
+          "sha256": "75d5a6778980bdc34f3545f984396ad9b591cc22909a3e0e22e0cc8e9ec4f281"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:56.726Z"
+    },
+    {
+      "slug": "telemetrycleaner",
+      "name": "TelemetryCleaner",
+      "category": "Privacy",
+      "tag": "Chhupe carrier telemetry components hatao",
+      "description": "Chinese-market phones mein pehle se pade bina-icon wale carrier telemetry components (SystemHelper, RegService jaise) ko dhoondh kar unki permissions dikhata hai aur Shizuku se bina root freeze/uninstall/restore karne deta hai. Open-source (MIT).",
+      "limit": "Ye Chinese firmware ke components ke liye hai — global/Indian ROM mein list khaali mil sakti hai. System package hatane se call recording ya network features ruk sakte hain, isliye pehle freeze karke test karo; risk tumhara hai. Shizuku setup chahiye.",
+      "guide": [
+        "Upar wale Download button se TelemetryCleaner ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "Pehle Shizuku setup karke permission do, scan karo, aur kisi component ko hatane se pehle freeze karke kuch din test karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Eynnzerr/TelemetryCleaner/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+      "emoji": "🧹",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/Eynnzerr/TelemetryCleaner/releases",
+      "source": "github",
+      "repo": "Eynnzerr/TelemetryCleaner",
+      "packageName": null,
+      "apkUrl": "https://github.com/Eynnzerr/TelemetryCleaner/releases/download/v1.7/TelemetryCleaner-v1.7.apk",
+      "apkSizeBytes": 6668182,
+      "latestVersion": "1.7",
+      "sha256": "04eefc57c6c13f1d6bcbe93d3d0b7ab0131dab7cdede052682cdc02448e3c287",
+      "apkFileName": "TelemetryCleaner-v1.7.apk",
+      "releaseTag": "v1.7",
+      "releaseDate": "2026-12-16T10:30:57Z",
+      "changelog": "1. 新增交互式「权限配置指南」页面，引导、辅助新用户完成 Shizuku 和 Dhizuku 配置；\r\n2. 组件详情页新增对组件的隐私泄露风险介绍板块；\r\n3. 修复自动清理未覆盖新组件的问题；\r\n4. 正式纳入摩托罗拉 / 联想 `com.motorola.regservice`（拆包核实移动 DM + 电信自注册），并为华为 / 荣耀 `UEInfoCheck` 补齐中国联通归属；\r\n5. 自定义组件添加流程新增精确包名校验与应用图标/名称预览；\r\n6. 安装最低版本由 Android 10（API 29）下调至 Android 9（API 28）。\r\n\r\n**Full Changelog**: https://github.com/Eynnzerr/TelemetryCleaner/compare/v1.6...v1.7",
+      "apkAssets": [
+        {
+          "name": "TelemetryCleaner-v1.7.apk",
+          "url": "https://github.com/Eynnzerr/TelemetryCleaner/releases/download/v1.7/TelemetryCleaner-v1.7.apk",
+          "sizeBytes": 6668182,
+          "sha256": "04eefc57c6c13f1d6bcbe93d3d0b7ab0131dab7cdede052682cdc02448e3c287"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.122Z"
+    },
+    {
+      "slug": "v2rayng",
+      "name": "v2rayNG",
+      "category": "Network",
+      "tag": "Open-source V2Ray/Xray proxy client",
+      "description": "Android ke liye mashhoor free open-source V2Ray client — Xray aur v2fly core support, VMess/VLESS/Shadowsocks jaise protocols ke saath apne proxy server se connect karo. Koi server ya subscription app ke saath nahi aata.",
+      "limit": "Sirf client hai — chalne ke liye tumhara apna proxy server/config chahiye, app khud koi free VPN nahi deta. Sirf official GitHub Releases se lo, store par milte-julte nakli apps se bacho; zyada tar phones ke liye arm64-v8a APK hai.",
+      "guide": [
+        "Upar wale Download button se v2rayNG ka official GitHub Releases page kholo aur latest APK download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "Latest stable release se arm64-v8a APK lo, phir apna server config import karke connect karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/2dust/v2rayNG/master/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "🌐",
+      "dateAdded": "2026-12-25",
+      "trending": true,
+      "link": "https://github.com/2dust/v2rayNG/releases",
+      "source": "github",
+      "repo": "2dust/v2rayNG",
+      "packageName": null,
+      "apkUrl": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_arm64-v8a.apk",
+      "apkSizeBytes": 35417281,
+      "latestVersion": "2.4.9",
+      "sha256": "a8e9ca10d57928b3be11d12441a16d094457eeae96c5f68e4d2c996281349296",
+      "apkFileName": "v2rayNG_2.4.9-fdroid_arm64-v8a.apk",
+      "releaseTag": "2.4.9",
+      "releaseDate": "2026-12-25T02:24:05Z",
+      "changelog": "### 本次更新\r\n\r\n- 添加 MASQUE (+WARP) 协议支持 - #6402\r\n- 支持从 JSON 导入自定义出站配置 - #6401\r\n- 修复保留备注中包含逗号的代理链成员 #6438\r\n- Android TV 用户界面，主屏幕和设置界面优化 - #6441\r\n- 支持从剪贴板和二维码中的网络 URL 导入路由规则集\r\n- 添加 Hy2 全局端口跳转间隔设置\r\n- 添加 xdrive 传输支持 - #6464\r\n- 订阅信息从主界面移除， 订阅分组设置中添加流量信息并添加更新单个订阅\r\n- 修复一些已知的问题和改进 UI\r\n- 按测试结果排序后自动滚动到顶部\r\n- 添加巴西葡萄牙语 (pt-BR) 翻译 - #6548\r\n- Android TV 用户界面，主屏幕和设置界面重构 \r\n- 增加订阅更新（更多），用户可按需选择\r\n- Android TV 添加更多界面 \r\n- https://github.com/XTLS/Xray-core/releases/tag/v26.12.22\r\n- Mux 设置调整至每个配置中 - #6534\r\n\r\n\r\n### [发布文件介绍，不知道下载哪个文件的请看](https://github.com/2dust/v2rayNG/wiki/Release-files-introduction-for-Android)\r\n\r\n### [关于 跳过证书验证 allowInsecure 参数被移除的说明 ](https://github.com/2dust/v2rayN/discussions/9460)",
+      "apkAssets": [
+        {
+          "name": "v2rayNG_2.4.9-fdroid_arm64-v8a.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_arm64-v8a.apk",
+          "sizeBytes": 35417281,
+          "sha256": "a8e9ca10d57928b3be11d12441a16d094457eeae96c5f68e4d2c996281349296"
+        },
+        {
+          "name": "v2rayNG_2.4.9_arm64-v8a.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9_arm64-v8a.apk",
+          "sizeBytes": 35417205,
+          "sha256": "fac24424e7dbea9e9f4dfae3311d66e107ccd2186e5ea8c3fbce93f2be04b48b"
+        },
+        {
+          "name": "v2rayNG_2.4.9-fdroid_universal.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_universal.apk",
+          "sizeBytes": 77061486,
+          "sha256": "6636727eb200ad25f2e20282c119120d2215aaff81811d8d9c7ec5ff4dff6c1b"
+        },
+        {
+          "name": "v2rayNG_2.4.9_universal.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9_universal.apk",
+          "sizeBytes": 77061406,
+          "sha256": "9143efb0ad75d083abd625286eaadb9733759af322ce64a40772517c9b09e794"
+        },
+        {
+          "name": "v2rayNG_2.4.9-fdroid_armeabi-v7a.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_armeabi-v7a.apk",
+          "sizeBytes": 35992839,
+          "sha256": "1027a99b5dd1d4c405011e21d99ca4e3dc171d68737f48455325ba01f8c77ad8"
+        },
+        {
+          "name": "v2rayNG_2.4.9_armeabi-v7a.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9_armeabi-v7a.apk",
+          "sizeBytes": 35992759,
+          "sha256": "90cfcebe70cb941f973a99e5fc28c7186a7252b7555206a40ebee89a6d537496"
+        },
+        {
+          "name": "v2rayNG_2.4.9-fdroid_x86.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_x86.apk",
+          "sizeBytes": 37066415,
+          "sha256": "ea254b679d767342c003cb7b67663b1c8d2686a2fec9c367e0f6ebc90f62516f"
+        },
+        {
+          "name": "v2rayNG_2.4.9-fdroid_x86_64.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9-fdroid_x86_64.apk",
+          "sizeBytes": 36519408,
+          "sha256": "7febc921b7087d004f6198ed7871c5435f6a79cbf9a160d544d048f312539380"
+        },
+        {
+          "name": "v2rayNG_2.4.9_x86.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9_x86.apk",
+          "sizeBytes": 37066339,
+          "sha256": "41003c088930910601231a5dea4a17f4aca20c0768c8448af1e416d9d49a662a"
+        },
+        {
+          "name": "v2rayNG_2.4.9_x86_64.apk",
+          "url": "https://github.com/2dust/v2rayNG/releases/download/2.4.9/v2rayNG_2.4.9_x86_64.apk",
+          "sizeBytes": 36519328,
+          "sha256": "e872b3c580c1f19338f56e7d05f3fbb321b8bafc75635163cbe749c6d2602030"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.243Z"
+    },
+    {
+      "slug": "homedroid",
+      "name": "Homedroid",
+      "category": "Tools",
+      "tag": "Purane phone ko home server banao",
+      "description": "Purane Android phone ko bina root home server bana deta hai — Jellyfin media server, Home Assistant, file hosting sab phone se.",
+      "limit": "Server chalane ke liye phone charger par laga rahega aur ghar ke Wi-Fi par hona chahiye.",
+      "guide": [
+        "Upar wale Download button se Homedroid ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/sudiptacmd/homedroid/main/app/src/main/assets/favicon.svg",
+      "emoji": "🏠",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/sudiptacmd/homedroid/releases",
+      "source": "github",
+      "repo": "sudiptacmd/homedroid",
+      "packageName": null,
+      "apkUrl": "https://github.com/sudiptacmd/homedroid/releases/download/v2.1.0/homedroid-2.1.0-arm64-v8a.apk",
+      "apkSizeBytes": 53196242,
+      "latestVersion": "2.1.0",
+      "sha256": "86647b340f6cee8534cf45ef206d068c608777f3c09545a569a7f92ada0732ab",
+      "apkFileName": "homedroid-2.1.0-arm64-v8a.apk",
+      "releaseTag": "v2.1.0",
+      "releaseDate": "2026-12-25T08:01:44Z",
+      "changelog": "# Homedroid 2.1.0\n\nHomedroid 2.1.0 fixes services that kept restarting after the app was closed by Android, puts the Syncthing and AdGuard Home pages behind your dashboard password, runs your own containers, and adds Navidrome, HolyArrs and four languages. It installs over 2.0.x with the same signing certificate and keeps all module data.\n\n## New\n\n- **Your own containers.** Run an image from Docker Hub, GitHub or another registry, or import a `docker run` command or a Compose file. Thanks to @ParthibGupta (#354). Please note:\n  - Containers are **not isolated** from Homedroid's own files. Only run images you trust.\n  - They are not included in module backups or cluster moves, and Homedroid never updates them on its own.\n- **Login for Syncthing and AdGuard Home.** Their pages now ask for the Homedroid dashboard password first. Apps that use Syncthing's API key or an AdGuard Home login keep working. Each app has a switch in the dashboard to turn this off. It doesn't apply if you turned on HTTPS or changed the address inside the app itself. Thanks to @kireetrastogi (#286).\n- **API tokens.** Give a script its own token, read-only or full access, with an expiry date, and cancel it at any time. Using the dashboard password as a Bearer token still works but is deprecated. Thanks to @kireetrastogi (#273).\n- **New modules:**\n  - **Navidrome** streams your music library to any Subsonic app. Thanks to @noobs1100 (#377).\n  - **HolyArrs** handles movies, shows, music and requests in one app. It contacts api.holyarrs.com as soon as it starts and registers the install there; that server counts installs by country. Thanks to @juniormichieletto (#327).\n- **Module filter.** Running and installed modules come first, with a filter for All, Running or Installed (#322).\n- **Languages.** The phone app adds Ukrainian (@VoronUA1, #363), Korean (@kimjhjjang, #364), German (@Bender2403, #371) and Simplified Chinese (@hacker20181208, #306). German also covers the dashboard, Direct Share and the guides. Corrections from native speakers are welcome.\n- **Themed icon** on Android 13 and later. Thanks to @Idogun-Success-Omokhagbor (#355).\n\n## Fixes\n\n- **Services stuck restarting.** When Android closed Homedroid, some services could keep running and hold their ports, so the new copies failed over and over. Homedroid now stops the leftovers before it starts anything.\n- **Apps screen.** Opening it on a slow phone could freeze the app for several seconds. Your running and installed modules now appear first and the rest fill in.\n- **Battery guard** notices when the phone's kernel turns charging back on, and stops it again. Thanks to @Healyface (#378). It also warns when the phone isn't getting power. Thanks to @kireetrastogi (#264).\n- **Sonarr 5** no longer keeps its default first account; Homedroid sets its login as it does for the other media apps. Thanks to @anganevagg (#308).\n- **Cluster phones** keep their Tailscale address while it works. Thanks to @huytdps13400 (#375).\n- **Hom",
+      "apkAssets": [
+        {
+          "name": "homedroid-2.1.0-arm64-v8a.apk",
+          "url": "https://github.com/sudiptacmd/homedroid/releases/download/v2.1.0/homedroid-2.1.0-arm64-v8a.apk",
+          "sizeBytes": 53196242,
+          "sha256": "86647b340f6cee8534cf45ef206d068c608777f3c09545a569a7f92ada0732ab"
+        },
+        {
+          "name": "homedroid-2.1.0-universal.apk",
+          "url": "https://github.com/sudiptacmd/homedroid/releases/download/v2.1.0/homedroid-2.1.0-universal.apk",
+          "sizeBytes": 159912786,
+          "sha256": "5127e86352ebfbe1cb81b7447130440384df549c432504353850c7c4c12b200a"
+        },
+        {
+          "name": "homedroid-2.1.0-armeabi-v7a.apk",
+          "url": "https://github.com/sudiptacmd/homedroid/releases/download/v2.1.0/homedroid-2.1.0-armeabi-v7a.apk",
+          "sizeBytes": 54611044,
+          "sha256": "fb822e112b075aa513ca76eb8f90798a9a9d81e128b4516f94a9c8cfefba0631"
+        },
+        {
+          "name": "homedroid-2.1.0-x86_64.apk",
+          "url": "https://github.com/sudiptacmd/homedroid/releases/download/v2.1.0/homedroid-2.1.0-x86_64.apk",
+          "sizeBytes": 56836694,
+          "sha256": "dc1ed381b8a197b5bc4dea35f3d05e55c41cad35174beb7f87628b9a7cdee630"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.291Z"
+    },
+    {
+      "slug": "maglev",
+      "name": "Maglev",
+      "category": "Download",
+      "tag": "All-in-one download manager",
+      "description": "Torrent, video download aur download manager ek hi app mein — YouTube/Instagram video save, pause-resume, subtitles auto.",
+      "limit": "Sirf apna ya free content download karo, copyright wala content download karna galat hai.",
+      "guide": [
+        "Upar wale Download button se Maglev ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Kaos599/Maglev/main/assets/icon.png",
+      "emoji": "⬇️",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/Kaos599/Maglev/releases",
+      "source": "github",
+      "repo": "Kaos599/Maglev",
+      "packageName": null,
+      "apkUrl": "https://github.com/Kaos599/Maglev/releases/download/v1.7/Maglev-v1.7-arm64-v8a.apk",
+      "apkSizeBytes": 48140980,
+      "latestVersion": "1.7",
+      "sha256": "8d180584d3eba01fc739b301065ca17d88c27e0d4187ecacc94be546bec351c5",
+      "apkFileName": "Maglev-v1.7-arm64-v8a.apk",
+      "releaseTag": "v1.7",
+      "releaseDate": "2026-12-20T15:57:54Z",
+      "changelog": "# Maglev v1.7\n\nDownload almost any link on Android: video pages, files and torrents.\n\n## What's new\n- **Add to queue:** add links, torrents and videos now, then start them all at once later from Transfers.\n- **Saved folders:** keep the folders you use most and pick one whenever you add a download.\n- **Parts:** choose how many parts a download splits into, and see whether that's your default or just for this download.\n- **Copied link:** copy a link anywhere, open Transfers, and download it in one tap.\n- **Finished files:** tap a finished torrent to open its files; a file with a meaningless name is named after its page; you choose how many lines torrent names take up.\n- **Files button:** in the browser, a Files button you can move or hide shows the videos and files on a page.\n- **Stats:** see how much mobile data Boost used.\n- **Speed limit per download:** set a download's own limit with the same slider as Settings.\n\n## What's changed\n- **Faster, smoother, easier to use:** Maglev is quicker to search, sort and load Stats, stays smooth and uses less battery while things download, and works better with large text, TalkBack and a keyboard.\n- **Stop Maglev:** the download notification has a Stop Maglev button, and downloads you stopped stay stopped.\n- **Videos that play:** Maglev picks a video format your phone can play, and says when a taller size won't.\n- **More sites work:** some video sites that refused Maglev before now download, Bandcamp among them.\n- **Easier to read:** selected chips, green labels and icons are clearer in every theme.\n- **Tabs and tickets:** reorder tabs and change tickets without dragging.\n- **Shorter settings, and a guide:** Settings say the same in fewer, plainer words, and About → Help and guides opens the new user guide.\n- **Network:** the rule to download only on Wi-Fi networks you name is gone, because newer Android versions hide the network's name. Wi-Fi only still works.\n\n## What's fixed\n- **Downloads:** a download keeps its name and progress when your connection drops or changes, and picks up where it stopped even on servers that don't say whether the file changed, and a file copied to an SD card that can't hold it stays safe on your phone instead of being cut off.\n- **Debrid links:** a TorBox download link keeps working after you restart Maglev, and is stored safely on your phone.\n- **Videos:** a video you add again picks up where it stopped and shows the right size.\n- **Browser:** Go back really leaves a page that failed, private tabs block more ads, download cards stay above the keyboard, and videos from devices on your home network download.\n- **Instagram:** Try again with my account works, and story, highlight and share links open.\n- **Older phones:** updates, ad blocking and video sites work on Android 7, and Android 10 saves to the right folder.\n- **Safety:** links from feeds, pages and torrents can't reach the devices on your home network, and a broken ad-block list or video can't crash the app.\n- **Also:** au",
+      "apkAssets": [
+        {
+          "name": "Maglev-v1.7-arm64-v8a.apk",
+          "url": "https://github.com/Kaos599/Maglev/releases/download/v1.7/Maglev-v1.7-arm64-v8a.apk",
+          "sizeBytes": 48140980,
+          "sha256": "8d180584d3eba01fc739b301065ca17d88c27e0d4187ecacc94be546bec351c5"
+        },
+        {
+          "name": "Maglev-v1.7-universal.apk",
+          "url": "https://github.com/Kaos599/Maglev/releases/download/v1.7/Maglev-v1.7-universal.apk",
+          "sizeBytes": 115448347,
+          "sha256": "019c7143ee01ddd4158d885795ef5bbddfef7e4225cb34e0bca7fda97466b1ed"
+        },
+        {
+          "name": "Maglev-v1.7-armeabi-v7a.apk",
+          "url": "https://github.com/Kaos599/Maglev/releases/download/v1.7/Maglev-v1.7-armeabi-v7a.apk",
+          "sizeBytes": 45122288,
+          "sha256": "fe1370b5b861f2499fb20b032d11808e0ab2c88cc213e22b9849802c9ac973ae"
+        },
+        {
+          "name": "Maglev-v1.7-x86_64.apk",
+          "url": "https://github.com/Kaos599/Maglev/releases/download/v1.7/Maglev-v1.7-x86_64.apk",
+          "sizeBytes": 48710234,
+          "sha256": "7a306f9c62d15d52a08e476469d8ff970d5f8fb162c567a964a5496a9d5a1819"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.271Z"
+    },
+    {
+      "slug": "openphoneuse",
+      "name": "OpenPhoneUse",
+      "category": "AI",
+      "tag": "AI tumhara phone khud chalayega",
+      "description": "AI ko bolo 'dark mode on karo' aur ye khud screen padh ke tap/type karke kaam kar deta hai — bina PC, bina root.",
+      "limit": "AI model ki API key/account lagana padega, bina uske nahi chalega.",
+      "guide": [
+        "Upar wale Download button se OpenPhoneUse ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/joungminsung/OpenPhoneUse/main/docs/media/icon.png",
+      "emoji": "🤖",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/joungminsung/OpenPhoneUse",
+      "source": "github",
+      "repo": "joungminsung/OpenPhoneUse",
+      "packageName": null,
+      "apkUrl": "https://github.com/joungminsung/OpenPhoneUse/releases/download/v0.0.10/OpenPhoneUse.apk",
+      "apkSizeBytes": 6258974,
+      "latestVersion": "0.0.10",
+      "sha256": "50e5a3c70155b813f77a8442b89603bd4ea262280ab806897ce59a4fc19ad194",
+      "apkFileName": "OpenPhoneUse.apk",
+      "releaseTag": "v0.0.10",
+      "releaseDate": "2026-12-02T16:46:20Z",
+      "changelog": "- The in-app microphone waits 6 seconds for your first word and through a pause, instead of stopping after a second or two. What you say before and after a pause becomes one message. Choose 3, 6 or 10 seconds under **Settings → Display and voice → Dictation wait time**. **Done** and **Cancel** end the wait at once. Where your words are sent without a tap (the voice sheet for the assistant, the tabletop voice button), the wait covers only the time before your first word, and the request goes out as soon as it did before. One tap keeps the microphone open for a minute at most. (#25)\n- The microphone closes when the screen turns off while the voice sheet is listening, and when you leave the tabletop voice button while it is listening. Before, it stayed open until the speech service stopped by itself. (#25)\n\n**Install:** Android 11 or newer. Download `OpenPhoneUse.apk` below. It is signed with the same key as the earlier releases, so it installs over them. See the [changelog](https://github.com/joungminsung/OpenPhoneUse/blob/main/CHANGELOG.md).",
+      "apkAssets": [
+        {
+          "name": "OpenPhoneUse.apk",
+          "url": "https://github.com/joungminsung/OpenPhoneUse/releases/download/v0.0.10/OpenPhoneUse.apk",
+          "sizeBytes": 6258974,
+          "sha256": "50e5a3c70155b813f77a8442b89603bd4ea262280ab806897ce59a4fc19ad194"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.548Z"
+    },
+    {
+      "slug": "dd-remote",
+      "name": "DD-Remote",
+      "category": "Tools",
+      "tag": "Phone ko dusri screen se control",
+      "description": "Apne Android apps dusre phone/tablet/computer se chalao, phone lock rehte hue bhi — bina root, bina sign-up.",
+      "limit": "Dono device par setup karna padega, pehli baar thoda time lagega.",
+      "guide": [
+        "Upar wale Download button se DD-Remote ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/ybblab/DD-Remote/main/design/logo.svg",
+      "emoji": "📲",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/ybblab/DD-Remote",
+      "source": "github",
+      "repo": "ybblab/DD-Remote",
+      "packageName": null,
+      "apkUrl": "https://github.com/ybblab/DD-Remote/releases/download/v0.4.0/DD-Remote-Controller-0.4.0-android.apk",
+      "apkSizeBytes": 51398148,
+      "latestVersion": "0.4.0",
+      "sha256": "a84df5d0472e29c0afd6920c7e453839da74f94bb63f0d89d484e53358e48815",
+      "apkFileName": "DD-Remote-Controller-0.4.0-android.apk",
+      "releaseTag": "v0.4.0",
+      "releaseDate": "2026-12-23T14:34:54Z",
+      "changelog": "## 简体中文\n\n- 支持在控制端使用 Face ID、触控 ID、Windows Hello 或 Android 系统验证。首次输入访问密码并开启「本机验证」后，再次连接会自动发起验证，也可以切换到密码解锁。\n- 修复部分 Android 设备熄屏后无法点击、滑动的问题，改善长时间待机后的连接恢复。\n- 改进直连视频的乱序处理和解码恢复，减少网络波动或调整窗口大小时的画面停滞。\n- 切换网络线路时尽量保留当前会话，精简连接面板，隐藏乱序恢复和缺帧计数。\n\n从 0.3.3 升级时，请同时更新被控端和控制端。Linux 继续使用访问密码。iPhone 和 iPad 需要自行签名。Windows 和 macOS 自签安装包可能触发系统警告，macOS 安装包未经 Apple 公证。\n\n---\n\n## English\n\n- Use Face ID, Touch ID, Windows Hello or Android system authentication on supported controllers. Enter your access password once and enable Device authentication. Future connections prompt automatically, with the access password always available as a fallback.\n- Fixed taps and swipes failing on some Android devices with the screen off. Improved reconnection after extended standby.\n- Improved out-of-order video handling and decoder recovery to reduce freezes when the network fluctuates or the window is resized.\n- Preserve the active session when possible during route changes. Removed reordering and frame gap counters from the connection panel.\n\nWhen upgrading from 0.3.3, update both the host and controller. Linux continues to use the access password. The iPhone and iPad package requires self-signing. Self-signed Windows and macOS packages may trigger system warnings. The macOS package is not notarized by Apple.\n\n## SHA-256\n\n- Android APK 签名证书 / Android APK signing certificate `1ab3a52c5c5d7570a9b50b1dde78010e5607cc0435a62b2a1e3c517ee2162a9f`\n- ybblab 桌面签名证书 / ybblab desktop signing certificate `bd08d763dc78db875fa70b9daef2f027895c3d84c989e653e2c21eee950aee0a`\n\nUse `apksigner verify --print-certs <file>.apk` to check an APK certificate. 用 `apksigner verify --print-certs <file>.apk` 核对 APK 证书。",
+      "apkAssets": [
+        {
+          "name": "DD-Remote-Controller-0.4.0-android.apk",
+          "url": "https://github.com/ybblab/DD-Remote/releases/download/v0.4.0/DD-Remote-Controller-0.4.0-android.apk",
+          "sizeBytes": 51398148,
+          "sha256": "a84df5d0472e29c0afd6920c7e453839da74f94bb63f0d89d484e53358e48815"
+        },
+        {
+          "name": "DD-Remote-Host-0.4.0-android.apk",
+          "url": "https://github.com/ybblab/DD-Remote/releases/download/v0.4.0/DD-Remote-Host-0.4.0-android.apk",
+          "sizeBytes": 50901967,
+          "sha256": "34bb8e3bdfb42b68c3e43c0642df9f07be5ac98eff7761aa6819278bb437b19d"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.728Z"
+    },
+    {
+      "slug": "jiumi",
+      "name": "Jiumi",
+      "category": "Tools",
+      "tag": "App activity insights dekho",
+      "description": "Kaun sa app kitna data, battery aur time kha raha hai — saari activity insights ek jagah graph ke saath.",
+      "limit": "Sahi data ke liye usage-access permission deni padegi.",
+      "guide": [
+        "Upar wale Download button se Jiumi ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://jiumi.ybblab.com/assets/launcher-icon.png",
+      "emoji": "📊",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://jiumi.ybblab.com/en/download/",
+      "source": "web",
+      "repo": null,
+      "packageName": null,
+      "apkUrl": null,
+      "apkSizeBytes": null,
+      "latestVersion": null,
+      "sha256": null,
+      "resolveStatus": "not-applicable",
+      "resolveMethod": null,
+      "resolveError": "guide/link entry (store download nahi)"
+    },
+    {
+      "slug": "emufii",
+      "name": "Emufii",
+      "category": "Gaming",
+      "tag": "Emulator multiplayer gaming hub",
+      "description": "3DS, Switch, PSP, PS2 jaise emulators mein doston ke saath online multiplayer — ek room code aur sab ek hi room mein.",
+      "limit": "Emulator aur game files khud laane padenge, app mein games nahi milte.",
+      "guide": [
+        "Upar wale Download button se Emufii ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/app-android/app/src/main/res/drawable-nodpi/emufii_logo_v3.png",
+      "emoji": "🎮",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/jojodogm-ctrl/emufii",
+      "source": "github",
+      "repo": "jojodogm-ctrl/emufii",
+      "packageName": null,
+      "apkUrl": "https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.2/Emufii-3.0.2-170.apk",
+      "apkSizeBytes": 100245630,
+      "latestVersion": "3.0.2",
+      "sha256": "bd84e29fcc803903e8b8f5ce0d3c70cb7606cb96f7d464f824c0c7fc03224511",
+      "apkFileName": "Emufii-3.0.2-170.apk",
+      "releaseTag": "v3.0.2",
+      "releaseDate": "2026-12-19T15:54:54Z",
+      "changelog": "## What's new\n\n- Use your microphone in Leap DS games and move the on-screen controls in DS Standard.\n- Check your Spark+ status from your profile after linking Discord. You can try again after five minutes.\n- Choose whether to hide emulator startup screens. Launches on Android 12 now fall back to the normal transition when needed.\n\n## Install or update\n\nDownload **Emufii-3.0.2-170.apk** for ARM64 devices running Android 12 or later.\n\nFrom 3.0.1, open **Settings → About → Check for Emufii updates**, then confirm the installation in Android. From 3.0.0 or earlier, open the APK and choose **Update**. Keep the existing app installed to preserve your data.\n\n[Complete Android sources](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.2/Emufii-3.0.2-170-sources.zip) · [Checksums](https://github.com/jojodogm-ctrl/emufii/blob/main/releases/v3.0.2/SHA256SUMS.txt) · [Build instructions](https://github.com/jojodogm-ctrl/emufii/blob/main/android-3.0/README.md)",
+      "apkAssets": [
+        {
+          "name": "Emufii-3.0.2-170.apk",
+          "url": "https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.2/Emufii-3.0.2-170.apk",
+          "sizeBytes": 100245630,
+          "sha256": "bd84e29fcc803903e8b8f5ce0d3c70cb7606cb96f7d464f824c0c7fc03224511"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.786Z"
+    },
+    {
+      "slug": "mineapp",
+      "name": "MineApp",
+      "category": "Tools",
+      "tag": "Halka-phulka app manager, 1MB se kam",
+      "description": "Bina root/Shizuku app freeze, background restrict aur AOT compile — purane phone ko bhi smooth bana deta hai.",
+      "limit": "Galat app freeze karne se notification ruk sakte hain, soch ke freeze karo.",
+      "guide": [
+        "Upar wale Download button se MineApp ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/henry-97/MineApp/main/docs/app-icon.png",
+      "emoji": "🧊",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/henry-97/MineApp/releases",
+      "source": "github",
+      "repo": "henry-97/MineApp",
+      "packageName": null,
+      "apkUrl": "https://github.com/henry-97/MineApp/releases/download/v7.0.4/MineApp-7.0.4-multi.apk",
+      "apkSizeBytes": 275677,
+      "latestVersion": "7.0.4",
+      "sha256": "1ca20f9bf9f4e5f9696bef18050fac80d33fdcf9d98830ab9c032f2117e4fd72",
+      "apkFileName": "MineApp-7.0.4-multi.apk",
+      "releaseTag": "v7.0.4",
+      "releaseDate": "2026-12-24T17:20:30Z",
+      "changelog": "# MineApp 7.0.4\n\n版本：`7.0.4` / `versionCode 384`\n\n## 变更\n\n- **新增单应用当前实时功率估算（单位 `W`）并将「名称」排序升级为「功率」排序**：\n  - 列表刷新时在 `buildList` 首尾自动完成约 1–1.5 秒「夹心双采样」（零后台轮询、零额外常驻耗电）：优先读取 `/proc/uid_time_in_state`（按 CPU 集群与频点分桶）并结合本机 `dumpsys batterystats --power-profile` 实测各频点电流表加权计算瞬时功耗；\n  - 内置三项工程纠偏：双电芯串联电压（`> 5200 mV`）自动折半对齐单芯标定、共享 UID（含与 `system_server` 共用的 `uid 1000`）按同窗口 `/proc/<pid>/stat` CPU 增量二次拆摊、未插电放电态按 `BatteryManager` 真实整机功耗扣除屏幕/待机基底做有界闭环校准（充电态不受快充电流干扰）；\n  - 兼容部分移除 `/proc/uid_time_in_state` 的 GKI 6.1+ 内核与旧系统，自动降级为 `/proc/<pid>/stat` 差分 × 典型单核活跃功耗；\n  - 副行在非「唤醒」排序下直观展示运行中应用的估算实时功率（`<0.01W` 或如实显示两位小数如 `0.28W` / `1.25W`，高功耗 `>= 0.5W` 自动高亮），排序栏原「名称」按钮改为「功率」并按当前功率降序排列。\n- **精简唤醒次数展示与单位格式**：\n  - 仅在「唤醒」排序下展示唤醒次数，单位由 `/W` 改为小写 `/w`（例如 `22/w`），避免与功率单位 `W` 混淆。\n- **默认排序支持「已归档」与「已限制」独立折叠分组并持久记忆状态**：\n  - 默认排序下，所有已归档应用折叠于「已归档」分组栏、已限制应用单独折叠于「已限制」分组栏，默认收起让正常应用直达首屏；\n  - 手动展开或收起后自动持久化记录，刷新列表、执行操作或重启应用均保持用户当前的展开/折叠状态；搜索关键词时自动展开匹配项不干扰检索。\n\n## APK\n\n```text\nMineApp-7.0.4.apk\nsize: 263389\nsha256: 20ab80e21956a32ee19c1bc9b0aadcf2233b5781f50bfe61d58363a7eadad6ac\n\nMineApp-7.0.4-multi.apk\nsize: 275677\nsha256: 1ca20f9bf9f4e5f9696bef18050fac80d33fdcf9d98830ab9c032f2117e4fd72\n```\n\n## 验证\n\n- 经典版（`com.henry.appmanager`，`263,389 B` / `257.2 KB`）与多通道版（`com.henry.appmanager.multi`，`275,677 B` / `269.2 KB`）均通过 `aapt2 dump badging`（`versionCode 384 / 7.0.4`、`minSdkVersion='24'`、`targetSdkVersion='35'`）、`apksigner verify`、`node --check` 与 76 项 JS 接口检查（0 原生 `.so`，经典版 0 个 Shizuku 类）；\n- 44 项 Java 单元测试全部通过（含新增 15 项 `AppOpsPower` 单应用实时功率估算测试：小核 vs 大核 11.4× 频点加权、双电芯 8000 mV 折半、共享 `uid 1000` 拆摊防 `system_server` 污染、新出现 UID 跳防暴涨、放电闭环限幅、GKI 降级与无 `power_profile` 插值兜底，及 29 项 `AdbPty` / 限制回归测试）；\n- AOSP Android 17 真机（`4f8b02f3`）实测安装启动并截图核验：默认排序「已归档 / 已限制」独立折叠、手动展开后点击刷新保持展开/折叠记忆、非唤醒排序展示 `<0.01W` / `x.xxW`、「功率」排序与「唤醒」排序小写 `/w` 均正常，`logcat -b crash` 为 0 条；\n- 官网直链、公开词典 v2 meta 最低版本与反馈 Worker 版本门禁同步升级至 `7.0.4 / 384`。\n\n## English summary\n\nMineApp 7.0.4 introduces per-app live power estimation (`W`), replaces Name sort with Power sort, scopes wakeup counts (now formatted with lowercase `/w`, e.g. `22/w`) exclusively to Wakeups sort, and adds independent collapsible groups for Archived and Restricted apps in Default sort with persistent expand/collapse state across list refreshes. Live power estimation uses zero-background-polling sandwich snapshots across each list refresh via `/proc/uid_time_in_state` weighted by the device's `dumpsys batterystats --power-profile` per-cluster frequency currents, with dual-cell voltage halving, shared-UID proportional splitting (preventing `system_server` bleed on `uid 1000`), bounded discharge-state fuel-gauge calibration, and seamless `/proc/<pid>/stat` fallback for GKI 6.1+ kernels without `/proc/uid_time_in_state`.",
+      "apkAssets": [
+        {
+          "name": "MineApp-7.0.4-multi.apk",
+          "url": "https://github.com/henry-97/MineApp/releases/download/v7.0.4/MineApp-7.0.4-multi.apk",
+          "sizeBytes": 275677,
+          "sha256": "1ca20f9bf9f4e5f9696bef18050fac80d33fdcf9d98830ab9c032f2117e4fd72"
+        },
+        {
+          "name": "MineApp-7.0.4.apk",
+          "url": "https://github.com/henry-97/MineApp/releases/download/v7.0.4/MineApp-7.0.4.apk",
+          "sizeBytes": 263389,
+          "sha256": "20ab80e21956a32ee19c1bc9b0aadcf2233b5781f50bfe61d58363a7eadad6ac"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:57.799Z"
+    },
+    {
+      "slug": "tiviate",
+      "name": "Tiviate",
+      "category": "Video",
+      "tag": "Android TV IPTV player, sab free",
+      "description": "Android TV/Fire TV ke liye IPTV player — M3U playlist, Xtream Codes, TV guide aur remote support, har feature free.",
+      "limit": "Ye sirf player hai — channel/playlist khud laani padegi, app mein channels nahi milte.",
+      "guide": [
+        "Upar wale Download button se Tiviate ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Amitk2108/tiviate/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "emoji": "📺",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/Amitk2108/tiviate/releases",
+      "source": "github",
+      "repo": "Amitk2108/tiviate",
+      "packageName": null,
+      "apkUrl": "https://github.com/Amitk2108/tiviate/releases/download/v0.9.27/Tiviate-0.9.27.apk",
+      "apkSizeBytes": 13112810,
+      "latestVersion": "0.9.27",
+      "sha256": "4477fbd30bbbca07452d34e744166aaf6845d5ba3e62310513d909cb3207b18d",
+      "apkFileName": "Tiviate-0.9.27.apk",
+      "releaseTag": "v0.9.27",
+      "releaseDate": "2026-12-24T18:53:10Z",
+      "changelog": "## New\n- **Subtitle sync** (#207, thanks @rodvieirasilva): when subtitles come too early or too late, *Options → Subtitle sync* moves them later or earlier in 100 ms steps, up to a minute either way.\n  - Kept for that channel, film or series, or for everything with *Apply to all*.\n  - Also in *Settings → Playback*, and Ask Tiviate can do it for you (\"subtitles 2 seconds later\").\n  - After a seek with a delay set, a line from just before the new spot can be missed.\n\n**Download:** `Tiviate-0.9.27.apk` below (or `Tiviate.apk`, the same file). Downloader code: 5556077.",
+      "apkAssets": [
+        {
+          "name": "Tiviate-0.9.27.apk",
+          "url": "https://github.com/Amitk2108/tiviate/releases/download/v0.9.27/Tiviate-0.9.27.apk",
+          "sizeBytes": 13112810,
+          "sha256": "4477fbd30bbbca07452d34e744166aaf6845d5ba3e62310513d909cb3207b18d"
+        },
+        {
+          "name": "Tiviate.apk",
+          "url": "https://github.com/Amitk2108/tiviate/releases/download/v0.9.27/Tiviate.apk",
+          "sizeBytes": 13112810,
+          "sha256": "4477fbd30bbbca07452d34e744166aaf6845d5ba3e62310513d909cb3207b18d"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:58.009Z"
+    },
+    {
+      "slug": "litecast",
+      "name": "LiteCast",
+      "category": "Video",
+      "tag": "TV par AirPlay + DLNA casting",
+      "description": "Android TV ko AirPlay receiver bana deta hai — iPhone ki screen seedha TV par mirror karo, DLNA bhi chalta hai.",
+      "limit": "TV Android wala hona chahiye, Samsung Tizen/LG webOS par nahi chalega.",
+      "guide": [
+        "Upar wale Download button se LiteCast ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Jaqennn/LiteCast/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "📡",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/Jaqennn/LiteCast",
+      "source": "github",
+      "repo": "Jaqennn/LiteCast",
+      "packageName": null,
+      "apkUrl": "https://github.com/Jaqennn/LiteCast/releases/download/v0.3.7/LiteCast.apk",
+      "apkSizeBytes": 8538155,
+      "latestVersion": "0.3.7",
+      "sha256": "0c499fbf2b1e4194b4921d680c6f7932f29cd6f10358895fe0643799abc81b84",
+      "apkFileName": "LiteCast.apk",
+      "releaseTag": "v0.3.7",
+      "releaseDate": "2026-12-22T06:20:47Z",
+      "changelog": "# 轻投 0.3.7\n\n**[下载 LiteCast.apk](https://github.com/Jaqennn/LiteCast/releases/download/v0.3.7/LiteCast.apk)**\n\n沿用原正式签名，版本号 23，可直接覆盖此前正式版，保留所有设置。支持 Android 5.0 及以上，包含 ARM32 与 ARM64。\n\n### 1. 扫码先看最近一次投屏，精简日志可直接复制到私信\n\n- **问题现象** 以往日志常有 25–30 KB，私信发不下。上次运行记录和重复心跳占据首屏，DLNA 报错容易漏拍。\n- **涉及机型与系统** 全机型通用（Android 5.0+）。\n- **解决方式** 顶部用五行概括设备、镜像设置、网络、最近投屏及关键异常，按最近一次投屏自动置顶 AirPlay 或 DLNA 日志。默认展示和复制的精简日志最多 1,200 字，合并正常心跳，优先保留报错和结束原因。\n\n### 2. 局域网日志页支持下载完整日志\n\n- **问题现象** 排查复杂故障需要完整记录，微信、小红书等内置浏览器有时会拦截下载。\n- **涉及机型与系统** 全机型通用（Android 5.0+）。\n- **解决方式** 扫码后可一键复制精简日志，或下载完整脱敏的 `.txt` 附件。若浏览器拦截下载，可在页面上展开全文直接查看或复制。\n\n### 3. 统一反馈页与崩溃安全页的日志采集和脱敏\n\n- **问题现象** 打开反馈页后发生的新事件可能漏记，部分日志可能包含 DLNA 媒体主机名、IPv6 地址或媒体元数据。\n- **涉及机型与系统** 全机型通用（Android 5.0+）。\n- **解决方式** 两个入口都在打开二维码时刷新一次快照，页面、复制和下载共用同一份脱敏记录。补齐上述信息的脱敏，并将局域网分享令牌扩展至 16 个随机字节。\n\nSHA-256（LiteCast.apk）：`0c499fbf2b1e4194b4921d680c6f7932f29cd6f10358895fe0643799abc81b84`",
+      "apkAssets": [
+        {
+          "name": "LiteCast.apk",
+          "url": "https://github.com/Jaqennn/LiteCast/releases/download/v0.3.7/LiteCast.apk",
+          "sizeBytes": 8538155,
+          "sha256": "0c499fbf2b1e4194b4921d680c6f7932f29cd6f10358895fe0643799abc81b84"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:58.192Z"
+    },
+    {
+      "slug": "omnishizuku",
+      "name": "OmniShizuku",
+      "category": "Tools",
+      "tag": "Advanced Android system tools",
+      "description": "Shizuku/ADB ke advanced tools ek app mein — phone, Android TV aur Wear OS ke liye system-level features bina root.",
+      "limit": "Shizuku setup karna padega, bina uske advanced features nahi khulenge.",
+      "guide": [
+        "Upar wale Download button se OmniShizuku ka official page kholo aur latest version download karo.",
+        "Install karte time 'unknown apps' permission sirf is official link ke liye allow karo.",
+        "App kholo aur reel mein dikhaye steps follow karo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/krishna3163/OmniShizuku/main/manager/src/main/ic_launcher-playstore.png",
+      "emoji": "🔧",
+      "dateAdded": "2026-12-24",
+      "trending": false,
+      "link": "https://github.com/krishna3163/OmniShizuku/releases",
+      "source": "github",
+      "repo": "krishna3163/OmniShizuku",
+      "packageName": null,
+      "apkUrl": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/02-omnishizuku-v3.0.0-main.1740-arm64-v8a-release.apk",
+      "apkSizeBytes": 32987555,
+      "latestVersion": "3.0.0-main.1740",
+      "sha256": "f41f773fe7fe01699f29f26f49d2056bccb9e2d2fbe0e0a499d66c27d403f90e",
+      "apkFileName": "02-omnishizuku-v3.0.0-main.1740-arm64-v8a-release.apk",
+      "releaseTag": "v3.0.0-main.1740",
+      "releaseDate": "2026-12-25T08:18:58Z",
+      "changelog": "## OmniShizuku v3.0.0-main.1740\n\n- **Channel:** Main\n- **Commit:** `10f7354e6f6ed3fb01ba3172ff7e146c2415712c`\n- **Changes Since:** `v3.0.0-main.1738` ([Full Diff](https://github.com/krishna3163/OmniShizuku/compare/v3.0.0-main.1738...10f7354e6f6ed3fb01ba3172ff7e146c2415712c))\n\n### Downloads (Ordered)\n\n| # | Variant | Filename |\n| --- | --- | --- |\n| 1 | Universal Release APK (Recommended) | `01-omnishizuku-v3.0.0-main.1740-universal-release.apk` |\n| 2 | ARM64-v8a Release APK | `02-omnishizuku-v3.0.0-main.1740-arm64-v8a-release.apk` |\n| 3 | ARMeabi-v7a Release APK | `03-omnishizuku-v3.0.0-main.1740-armeabi-v7a-release.apk` |\n| 4 | Debug APK (Testing / Logs) | `04-omnishizuku-v3.0.0-main.1740-debug.apk` |\n| 5 | Android App Bundle (.aab) | `05-omnishizuku-v3.0.0-main.1740-release.aab` |\n| 6 | Source Code (zip / tar.gz) | Provided automatically at the bottom |\n\n### New Features & Improvements\n- perf(anr): cap MonospaceLog text length and hoist Regex in LocalShellScreen and LabsScreen (`10f7354e`)\n- perf(anr): hoist main-thread Regex compilation out of CatalogScreen markdown and HomeMetricsCalculator (`f1fa0622`)\n\n- **Hex Installer / Shizuku-compatible APK:** `06-omnishizuku-latest-shizukuCompat-release.apk` (package `moe.shizuku.privileged.api`; uninstall official Shizuku first)",
+      "apkAssets": [
+        {
+          "name": "02-omnishizuku-v3.0.0-main.1740-arm64-v8a-release.apk",
+          "url": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/02-omnishizuku-v3.0.0-main.1740-arm64-v8a-release.apk",
+          "sizeBytes": 32987555,
+          "sha256": "f41f773fe7fe01699f29f26f49d2056bccb9e2d2fbe0e0a499d66c27d403f90e"
+        },
+        {
+          "name": "01-omnishizuku-v3.0.0-main.1740-universal-release.apk",
+          "url": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/01-omnishizuku-v3.0.0-main.1740-universal-release.apk",
+          "sizeBytes": 44986537,
+          "sha256": "cba0b549f140a8d46b7eec9026c9bf94f48e178eeb9041415923e9ff02d1b86e"
+        },
+        {
+          "name": "03-omnishizuku-v3.0.0-main.1740-armeabi-v7a-release.apk",
+          "url": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/03-omnishizuku-v3.0.0-main.1740-armeabi-v7a-release.apk",
+          "sizeBytes": 23012459,
+          "sha256": "c771965dcfb1685b94a8ea54d7b37aa82ec623652008df60da4bde46a00e5077"
+        },
+        {
+          "name": "06-omnishizuku-v3.0.0-main.1740-shizukuCompat-release.apk",
+          "url": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/06-omnishizuku-v3.0.0-main.1740-shizukuCompat-release.apk",
+          "sizeBytes": 44986501,
+          "sha256": "8dbd4a2fff41da976944be4c386d50557e07381a7ad56758fa176cd784d31de0"
+        },
+        {
+          "name": "04-omnishizuku-v3.0.0-main.1740-debug.apk",
+          "url": "https://github.com/krishna3163/OmniShizuku/releases/download/v3.0.0-main.1740/04-omnishizuku-v3.0.0-main.1740-debug.apk",
+          "sizeBytes": 95733573,
+          "sha256": "f8fb9775bbf44bd9b7cea1fb68a359c4e134fb9551df85630c609b8ec04df6dd"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:58.292Z"
+    },
     {
       "slug": "idroid",
       "name": "iDroid",
@@ -890,11 +1699,11 @@
     },
     {
       "slug": "kadakstore",
-      "name": "KadakStore",
+      "name": "KadakStore OSS v3.3.0",
       "category": "Tech Kadak",
-      "tag": "Apna open-source app store",
-      "description": "37 themes, Miku Browser, member card — sab ek app mein, in-app update ke saath.",
-      "limit": "GitHub se APK milega, unknown-apps permission deni padegi.",
+      "tag": "Apna open-source app store — naya v3.3.0 update (24 Dec 2026)",
+      "description": "Cinematic 3-second splash, 15 themes, 15 navigation styles, 14 categories mein 15-15 selectable animations (210 effects), Hindi/English/Hinglish language switch, widget + shortcuts — sab ek app mein, in-app update ke saath.",
+      "limit": "GitHub se APK milega (95.6 MB), unknown-apps permission deni padegi. Purane users ko update app ke andar hi milega.",
       "guide": [
         "Upar wale Download button se KadakStore ka official page kholo — kahin aur jaane ki zaroorat nahi.",
         "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
@@ -903,9 +1712,9 @@
       ],
       "iconUrl": "https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
       "emoji": "👑",
-      "dateAdded": "2026-12-19",
+      "dateAdded": "2026-12-24",
       "trending": true,
-      "link": "https://github.com/techkadak/kadakstore-oss/releases/latest",
+      "link": "https://github.com/techkadak/kadakstore-oss/releases/tag/v3.3.0",
       "source": "github",
       "repo": "techkadak/kadakstore-oss",
       "packageName": null,
@@ -4496,7 +5305,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 1 releases mein APK asset nahi (tag 1.6)",
-      "resolvedAt": "2026-12-21T16:10:16.249Z"
+      "resolvedAt": "2026-12-25T08:52:58.240Z"
     },
     {
       "slug": "libchecker",
@@ -6784,7 +7593,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag v1.0.59)",
-      "resolvedAt": "2026-12-21T16:10:15.959Z"
+      "resolvedAt": "2026-12-25T08:52:58.408Z"
     },
     {
       "slug": "fossify-music-player",
@@ -7372,7 +8181,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag v0.6.7)",
-      "resolvedAt": "2026-12-21T16:10:15.995Z"
+      "resolvedAt": "2026-12-25T08:52:58.674Z"
     },
     {
       "slug": "marmalade-stt",
@@ -7574,7 +8383,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag v2.0.1)",
-      "resolvedAt": "2026-12-21T16:10:16.510Z"
+      "resolvedAt": "2026-12-25T08:52:59.042Z"
     },
     {
       "slug": "twig",
@@ -8127,7 +8936,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag 1.38.0)",
-      "resolvedAt": "2026-12-21T16:10:16.218Z"
+      "resolvedAt": "2026-12-25T08:52:58.782Z"
     },
     {
       "slug": "tusky",
@@ -8142,21 +8951,35 @@
         "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Mastodon ke liye halka Android app wala feature home screen par hi milega.",
         "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
       ],
-      "iconUrl": "https://tusky.app/favicon.ico",
+      "iconUrl": "https://f-droid.org/repo/com.keylesspalace.tusky/en-US/icon.png",
       "emoji": "🐘",
       "dateAdded": "2026-11-10",
       "trending": false,
-      "link": "https://tusky.app/",
-      "source": "web",
+      "link": "https://f-droid.org/en/packages/com.keylesspalace.tusky/",
+      "source": "fdroid",
       "repo": null,
-      "packageName": null,
-      "apkUrl": null,
-      "apkSizeBytes": null,
-      "latestVersion": null,
+      "packageName": "com.keylesspalace.tusky",
+      "apkUrl": "https://f-droid.org/repo/com.keylesspalace.tusky_145.apk",
+      "apkSizeBytes": 22491280,
+      "latestVersion": "33.1",
       "sha256": null,
-      "resolveStatus": "not-applicable",
-      "resolveMethod": null,
-      "resolveError": "guide/link entry (store download nahi)"
+      "apkFileName": "com.keylesspalace.tusky_145.apk",
+      "releaseTag": null,
+      "releaseDate": "2026-10-12T13:23:59.000Z",
+      "changelog": null,
+      "apkAssets": [
+        {
+          "name": "com.keylesspalace.tusky_145.apk",
+          "url": "https://f-droid.org/repo/com.keylesspalace.tusky_145.apk",
+          "sizeBytes": 22491280,
+          "sha256": null
+        }
+      ],
+      "versionCode": 145,
+      "resolveStatus": "resolved",
+      "resolveMethod": "fdroid-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.458Z"
     },
     {
       "slug": "osmand",
@@ -8347,23 +9170,17 @@
       "emoji": "🛡️",
       "dateAdded": "2026-11-08",
       "trending": false,
-      "link": "https://f-droid.org/en/packages/us.spotco.fennec_dos",
-      "source": "fdroid",
+      "link": "https://codeberg.org/divested-mobile/mull-fenix",
+      "source": "web",
       "repo": null,
-      "packageName": "us.spotco.fennec_dos",
+      "packageName": null,
       "apkUrl": null,
       "apkSizeBytes": null,
       "latestVersion": null,
       "sha256": null,
-      "apkFileName": null,
-      "releaseTag": null,
-      "releaseDate": null,
-      "changelog": null,
-      "apkAssets": [],
-      "resolveStatus": "unresolved",
-      "resolveMethod": "fdroid-api",
-      "resolveError": "f-droid par package nahi mila: us.spotco.fennec_dos",
-      "resolvedAt": "2026-12-21T16:10:17.815Z"
+      "resolveStatus": "not-applicable",
+      "resolveMethod": null,
+      "resolveError": "guide/link entry (store download nahi)"
     },
     {
       "slug": "immich",
@@ -11055,7 +11872,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag v1.4.5)",
-      "resolvedAt": "2026-12-21T16:10:16.682Z"
+      "resolvedAt": "2026-12-25T08:52:59.267Z"
     },
     {
       "slug": "ankidroid",
@@ -11206,7 +12023,7 @@
       "resolveStatus": "unresolved",
       "resolveMethod": "github-api",
       "resolveError": "latest 10 releases mein APK asset nahi (tag v1.7.7)",
-      "resolvedAt": "2026-12-21T16:10:16.483Z"
+      "resolvedAt": "2026-12-25T08:52:59.353Z"
     },
     {
       "slug": "google-ai-studio",
@@ -11497,17 +12314,586 @@
       "resolveStatus": "not-applicable",
       "resolveMethod": null,
       "resolveError": "guide/link entry (store download nahi)"
+    },
+    {
+      "slug": "mp-manager",
+      "name": "MP-Manager",
+      "category": "Tools",
+      "tag": "APK edit phone par hi, MT Manager ka free jawab",
+      "description": "MT Manager ka open-source jawab — dual-pane file manager jisme APK decompile, sign, DEX/resource edit sab phone par hi ho jata hai.",
+      "limit": "Power-user tool hai; root/Shizuku bina system folders nahi khulenge, APK edit se pehle backup zaroor. Android 6.0+.",
+      "guide": [
+        "Upar wale Download button se MP-Manager ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. APK edit phone par hi, MT Manager ka free jawab wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/AbdurazaaqMohammed/MP-Manager/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "emoji": "🛠️",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/AbdurazaaqMohammed/MP-Manager/releases",
+      "source": "github",
+      "repo": "AbdurazaaqMohammed/MP-Manager",
+      "packageName": null,
+      "apkUrl": "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/1.1.4/MP-Manager.1.1.4.apk",
+      "apkSizeBytes": 24528346,
+      "latestVersion": "1.1.4",
+      "sha256": "78a2ce3a74ec8830ec38103e4318f067b3aa612498a024ebc497c13fd96dd275",
+      "apkFileName": "MP-Manager.1.1.4.apk",
+      "releaseTag": "1.1.4",
+      "releaseDate": "2026-12-17T03:12:01Z",
+      "changelog": "[![Download](https://img.shields.io/github/v/release/AbdurazaaqMohammed/MP-Manager?style=for-the-badge&logo=github&label=Download&color=purple)](https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/1.1.4/MP-Manager.1.1.4.apk)\r\n\r\n### File manager\r\n\r\n- Optimized long press menu options\r\n- Added customizable bottom-bar buttons and long-press shortcuts, overflow modes, selection bars, and swipe-to-open sidebars.\r\n- Added batch rename with natural numeric sorting, batch search and replace, bulk AXML replace, and batch symlink and permission actions.\r\n- Added tap-on-icon selection, smart select and invert, an empty-folder indicator, recent-file highlighting, and saved pane history.\r\n- Added a Fast Environment bookmark with an explanation dialog for the app cache folder.\r\n- Added an Undo Snackbar for Recycle Bin deletes, root directory restore, and archive password management with autofill.\r\n- Added archive integrity checks, ZIP entry creation, deferred batch archive editing, and zero-extraction browsing.\r\n- Added content-based MIME detection for files with missing or generic extensions.\r\n\r\n### Network\r\n\r\n- Added SFTP client and server support, including private key files.\r\n- Added LAN transfer to pair two devices over Wi-Fi and move files or text.\r\n- Added an HTTP file server with optional uploads, replacements, deletions, and folder creation.\r\n- Added S3 and R2 bucket browsing with signed requests.\r\n\r\n### Media and readers\r\n\r\n- Added a unified reader for PDF, EPUB, TXT, FB2, DOCX, ODT, RTF, MOBI, KF8, CBZ, CBR, and DJVU.\r\n- Added a book library with collections, metadata, search, duplicate merging, and comic reading modes.\r\n- Added reader settings for brightness, contrast, and page fit, plus PDF zoom and eye comfort.\r\n- Added SVG and SVGZ rendering, native Lottie previews, and SVG export to PNG or vector drawable.\r\n- Added a Rive animation viewer, a font preview viewer, and a nine-patch editor.\r\n- Added video picture-in-picture and minimize to the right drawer.\r\n\r\n### Editors\r\n\r\n- Added a paged text editor for very large files with seamless scrolling, search, and page jumps.\r\n- Added an interactive status strip with line and column jump, line ending toggle, and charset picker.\r\n- Added a broad character encoding list and custom syntax import and export.\r\n- Added structured code formatting for brace languages, Python, and Lua.\r\n- Added JSON translation mode, saved dictionaries, resources.arsc translation mode, and Yandex, Baidu, and plugin translation engines.\r\n- Added hanging indent, indent guides, and auto-indentation improvements.\r\n- Added Smali symbol drawer import and export, modding presets, and MT Manager function bar import.\r\n- Added Compare AXML, Compare Hex, Compare ARSC, and a rebuilt Compare Text engine.\r\n- Added a hex data inspector, typed XML search with resource ID resolution, and shared search history.\r\n- Added a paged byte differ and Smali flowchart export to PNG.\r\n\r\n### APK tools\r\n\r\n- Added a privacy audit and sanitizati",
+      "apkAssets": [
+        {
+          "name": "MP-Manager.1.1.4.apk",
+          "url": "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/1.1.4/MP-Manager.1.1.4.apk",
+          "sizeBytes": 24528346,
+          "sha256": "78a2ce3a74ec8830ec38103e4318f067b3aa612498a024ebc497c13fd96dd275"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:59.534Z"
+    },
+    {
+      "slug": "anx-reader",
+      "name": "Anx Reader",
+      "category": "Books",
+      "tag": "Har e-book ek hi app mein",
+      "description": "EPUB, MOBI, AZW3, FB2, TXT, PDF padhne wala smart e-book reader, AI features aur WebDAV sync ke saath.",
+      "limit": "AI features ke liye apni API key lag sakti hai; sync ke liye apna WebDAV setup chahiye. Android 7.0+.",
+      "guide": [
+        "Upar wale Download button se Anx Reader ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Har e-book ek hi app mein wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Anxcye/anx-reader/main/assets/icon/Anx-logo.png",
+      "emoji": "📚",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/Anxcye/anx-reader/releases/",
+      "source": "github",
+      "repo": "Anxcye/anx-reader",
+      "packageName": null,
+      "apkUrl": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-android-1.14.0-arm64-v8a.apk",
+      "apkSizeBytes": 27520363,
+      "latestVersion": "1.14.0",
+      "sha256": "ac17738ddd11c2b1834494b1a31d494384fcabefa8501c9587ab63fef20b1eb4",
+      "apkFileName": "Anx-Reader-android-1.14.0-arm64-v8a.apk",
+      "releaseTag": "v1.14.0",
+      "releaseDate": "2026-03-19T07:40:40Z",
+      "changelog": "## 1.14.0\n- Fix(translate): Remove legacy Microsoft reverse-engineered translation service and migrate saved full-text translation preference to Microsoft Azure API\n- Fix(l10n): Remove legacy Microsoft translation localization entries\n- Feat(ai): Support separate AI reasoning content with lightweight collapsible thinking UI in chat and stream views (#787)\n- Feat(reader): Add background image fit mode setting with cover and stretch options\n- Feat(appearance): Add setting to toggle action button labels visibility in selection context menu\n- Feat(reader): Add background image blur and opacity controls in reading settings (#753)\n- Feat(tts): Add Narrator option to text selection toolbar to start TTS from selected text (#794) Thanks @deskangel\n- Feat(tts): Add click to pause/resume TTS playback on currently reading text (#794) Thanks @deskangel\n- Feat(tts): Add floating action button in reader for quick TTS controls (previous, pause/resume, next, stop) (#723)\n- Feat(reader): Add Ctrl+[ and Ctrl+] page turning shortcuts on macOS, support Logitech Options+ mouse button mapping (#794) Thanks @deskangel\n- Feat(ai): Add global AI RPM rate limiting in AI service layer\n- Feat(ai): Add AI Provider Configuration Center with support for OpenAI-compatible, Claude, and Gemini protocols\n- Feat(ai): Support multiple API keys per provider with round-robin rotation\n- Feat(ai): Add provider-level reasoning_effort configuration with auto mode and advanced settings entry\n- Feat(ai): Add provider test connection with streaming preview\n- Feat(ai): Add AI chat display mode settings with adaptive, split, and popup options\n- Feat(ai): Add resizable AI panel with drag to resize, sizes persisted\n- Feat(ai): Add AI panel position settings (bottom/right) for non-popup modes\n- Feat(ai): Add font size setting for AI chat via three-dot menu\n- Feat(ai): Add quick model switcher in AI chat input bar (tune icon button)\n- Feat(ai): Add model picker in provider detail page with showMenu dropdown after fetching\n- Fix(ui): Fix context menu action buttons layout and icon color issues when labels are hidden\n- Fix(reader): Fix background image effects not applying and switch reader background fill mode to cover (#753)\n- Fix(reader): Fix RangeError crash when read theme color is null/invalid (#759)\n- Fix(tts): Fix TTS type selection having no effect when changed in reading interface (#794) Thanks @deskangel\n- Fix(tts): Fix incorrect reading position after modifying pitch or rate (#794) Thanks @deskangel\n- Fix(tts): Fix crash when SystemTts speak() receives null text from WebView\n- Fix(ai): Fix unable to use AI for full-text translation\n- Fix(ai): Fix test connection using default provider instead of current provider\n- Fix(ai): Fix AI crash prevention by adding guards for null webViewEnvironment on Windows\n- Fix(ai): Fix type cast error when using Gemini AI with tools (#747)\n- Fix(reader): Desktop resource lifecycle, WebView stability, and scroll UX optimization (#790) Thanks @yi124773651\n- Fi",
+      "apkAssets": [
+        {
+          "name": "Anx-Reader-android-1.14.0-arm64-v8a.apk",
+          "url": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-android-1.14.0-arm64-v8a.apk",
+          "sizeBytes": 27520363,
+          "sha256": "ac17738ddd11c2b1834494b1a31d494384fcabefa8501c9587ab63fef20b1eb4"
+        },
+        {
+          "name": "Anx-Reader-android-1.14.0-universal.apk",
+          "url": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-android-1.14.0-universal.apk",
+          "sizeBytes": 54364453,
+          "sha256": "43ae699477f7805b17bab4dd0c3c115cae590a44e8a6d696c6d548fb6a23e2cf"
+        },
+        {
+          "name": "Anx-Reader-android-1.14.0-armeabi-v7a.apk",
+          "url": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-android-1.14.0-armeabi-v7a.apk",
+          "sizeBytes": 27737747,
+          "sha256": "21b8bac2356b8df6b58edd947811149e91301e9d4540bda36e9a078f708a983e"
+        },
+        {
+          "name": "Anx-Reader-android-1.14.0-x86_64.apk",
+          "url": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-android-1.14.0-x86_64.apk",
+          "sizeBytes": 27699135,
+          "sha256": "f64978c6ebfc63d671e4423b490ee64380749772c96d79f76ef4361a9e06f27b"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:59.762Z"
+    },
+    {
+      "slug": "installerx-revived",
+      "name": "InstallerX Revived",
+      "category": "Tools",
+      "tag": "Purana APK installer badal do",
+      "description": "Phone ka default APK installer badal deta hai — APK/APKS/APKM/XAPK, batch install, sundar Material 3 design.",
+      "limit": "Full support Android 14+ par hai; silent install ke liye Shizuku/root chahiye.",
+      "guide": [
+        "Upar wale Download button se InstallerX Revived ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Purana APK installer badal do wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAO5ElEQVR42u2daXBVVbaA93CGe2/GmwQlEyAQAhFNIAkBAiQQCUIgCgJB0EBht61go1YrYKNV2GVeS4D2OYA+30OKPJmaSSJQNgqCGG2aB0WLEAbpZgoEEEICucPZU/+IZZXdrS9CgHPPXV/xL0XqZp/v7r3WOnvtjfdcXo4A4HohMAQACASAQAAIBIBAAAACASAQAAIBIBAAgEAACASAQAAIBAAgEAACASAQAAIBAAgEgEAACASAQAAIBAAgEAACASAQAAIBAAgEgEAACASAQAAAAgEgEAACASAQAIBAAAgEgEAACASAQAAAAgEgEAACASAQAIBAAAgEgEAACAQAIBAAAgEgEAACAQAIBIBAAAgEOAINhqANwRgbho4xbv1/UUhZQUspEAjswVgI+fHmz32+QGsVUsgw9QGDcw1TV6EpEQjUZhiGvnXTrtm/foO0egKSAnnjjd5595huQwkQKJxDAV07X3/pzXlVpoGo9jMEMl3Gd9MVxohgJCQE0eGXiRBsBayKF948X3+FXt9XEmPlC4rT32KNgkBhh27oa97f8uVnBw3j+uMn5Qtemb1cfNsUWg6BQG1gT+2B48v+6wPduLFfpFF+8mJT5UZlMUQwCBQemRfBVtB6q7Kq6Yqf3PBYYpfu++AvVxd9hN0mCBQWmKbx+qtLd9ccMl1t9Dw8RvOqGt+G3djQQCCn2+Mydn3yl01rd5ptOF9gjCze+Ls17MhZbOogkHPzdo1eunhl8cLllsVx20YslCi/deXFleJMCCRlIND1Jk1KLV285khtnX4TpgmsU3bgZNP8jYhgmwfUINB1Ll6bN3y6culWt/umOeox/dsONC2oxgQjDAI5a/E6Vnti8YL3jZucKmGNXlu2I7DjEHYZ9h0N264RhNhObqWUlBJhfO2qT9yCV1cYY4KvvLTKG2maed1UkIFArR03n8/f1NhEqa0+ntI0LT4hjjOeldvj5YUznn9ivpISt53nignFOJI/CJzVhcamVzfEvfskiY1AUoJArRKIM77+j5vP1p3TNM0+0w+l5MGxJb1y7g0GrX6DsidMGV717mbTRDeehSmlcITpfW0KYuJfIh6sGEeMI6RgBmoVUkpvXOzE8jFvv/He1as+Su2ylgkh1q6qjo6OTEvvwhif/ny5kmr5e1sMow30xBo1c7v+6M+5QNKOAtk0iOacJ7SLH/ng/ZpGlVLYHhBCOOebNm69dKmBUiq4mDF7yoNlhb7mNprkLP5j/+xpj62zMMZ475zMsRNKKaX22a2naVrdmfqqJasaLl+hlAopH5telnFvh2AgTHNSW6fxlmXl9MkqKS1mzEYJiK5rdWfOVb23urGxSUnVrn185eKZ6Xd3CAZBIDs6xHLysrJzsyzLVg7pp0/VbfvTTkIIZzwx+Y75b89Kz0hlFghkv9ILpXRsWWl2bqatHDJNY/eXezdXbyWEMMaTUu+c8cJkXdeEAIHsl5QRSsZOKO2VfY+t1jJK6c7tNVuqP8YEBwNWn36ZL/7+CaqFl0Oh8SpDSkkpHT7yvrh4L+fcJp8KY6xp2o7tn2/7007D0INBa/jowjkVT2iaFrp9Xs4UqKUG442LLZ86wRsXazeHPv9s9+HabwxDD/iDI8cMHjm2wO8DgWxZHEpOSSyfWhYTEy1ss04QQoIBa8WyNUdqvzEM3R8Izpg1ZeRD/f1+EMh+MMZSOyQXDStQStmnOEQp8fsDy6vWHj18nBKq69pvK6aXjO5vWSCQ/QgGrbx+2SUPFEsp7eQQ9fv81Rs+8vn8CGGqkTkV03pmdQ4EQCBbxkMFg/NHlA5tyfNt8qk0TTtff2FF1Rq/348R1g195tzHk1PjnT0PhaRASinOeWHRgN45mZadno+maUdqv1mxbJ3f5xdCdu/ZpXLxzMTkBMFBIBs6xPjwUUXdM9JsVWA0DONw7bEP1m+hlAYDVveeXeZWPkWIDXfyhLdACCEppcfjmVg+Lr1HV/sk9gghw9AP7K/d+WmNruvBgJWZk/Hkc5OEQEqCQPYLhjwe9/iHH4iOibZVcQhjtKX6453bazRN45w/+ovRv545SSrivAJjyG+q55xHx0SPf/gBj8dtn+JQy+ahLdUf1+zaret6MGiV/2rM2ElD/c0gkC0dSu/RdeLkcR6PR9om1sAYY4K3bf3szOk6TaPBgPXY9PH9B2cE/CCQ/bAs1r1H2vBRRZxx+yT2hJDma81V762uO3OOUhoVG1nxn8/1HXi3k4pDzukLsyyrd05mYdEAzrmtCowNl69ULVldd+askioyylPx+m965aY5ZveZcwRqkWZE6dCCIfnCTjsqNE27fKlhw9otnAspVUxs1FPPPRoT6+EcBLKfQ1LKktLivH7ZwaCNCoy6oZ86cXrd6mopJWM8Kzej4vVnI6M8XIBA9nNIKVU0rCC1Q7Ktdp9pmrZ3z/61q6qllJbF+g7s9cprzxiGJqUCgeyFECImJrp8allySqLNCozG3j37162uVlIFA1bfQb3KyodZlqVCuTpEH5/1kPMcklJGRHjSu3c9+PVhv89vnzZ7Qkjdmfq4eG/HTimWxXLzMzFCXdM7eiLcIaqRMwVqcSgyMiIqKrL24FEpJca2OCIFY0wIPnr4WKw3JiU1WQiRlZthGkboTkKOFajFoZTURG9cbO0hezkkpaw9eNQbF5OUnCi4QDiEB9nh5wNZFsvOzRxbZq/2VkKIlHL9mk3nzp7XdT2kR9j5B0xZFsvOzcrJs1drIiGEWWzNyg8unL9ow5OQQKAfwBgrKS3O6ZNlq91nlNKTJ06f+NspQkP4KYTFZSvftbdOKEVI7fu/A7pui7+aWeyezIys7J4ilOuJ4XJGYktrYknpsIR2cXYoDkkpo2Ki7i8p0nU9pOtAYXTIphAiKjrykSnjvN7b35oopRwydGBSciIP8dcZ4XVKK+c8OSWp/LGyuLhYcftu5mKMpfdI69s/x1YvW0Cg1j68lNSk8RNHE4Jvy+4zKWVkVMSIUfcRSlTob3ENx3OiLYt16tzh/pFFt6W9VUpZVFyQlNxecCec4hGmB41LKQuG5I8YNfQWC2RZVrfuXfvl59qqKAUCXU9izxkvLMrvNyA3ELhFuwOFEHe2v2P0uBKMnTOS4XvVgVKKc1FUXNDj7m63YD5QShFCho0YkpAQL4QEgRyykHk87knlY7t173KzEyLOee+ce+/JyrCc1SsfvgJhjA1Tl1K63K5HJo+7q0tHxm5WcUgI0a5dQvGIIVI4rTs1TAXSNIow+nDt9mDAUkh5ItzDR97nibgprYktB6UPH1UUExMtJQgU+hiGfqH+UsULi+Y+9878l98VXHAu7urc8ZHJ49xuV5s/Y855dm5Wz8wMB5QNQSDkcpnn6i48/+S8D9fVeCLQpvVfbFq7ze1xMca6de/y8KMPtVyu0IaLV0K7+GEjBjtv8QpHgQxT/2pf7azplUcOnvJ4EELI7UJvzHt/07ptbrfLslh6j7T8QXlt1d6qlEIIl5QWR8dESYee7+LkLa0/+KIQ7Pa4t2zYMfuphRfON3x/2SDGiHNZs2NfYlJCekZnznlaty6Msb8fP0npjV54yyzWNz97UGF/zh17dHRYzECUEsbEsnfW/f6ldzjn/7SJlFLEuaiY887X+4+apiGlHFE6NH9g3g3m20KIOxPvKCoucPg3MxwSLsHlqy+9vfCV5YLxfzutUIosi1fO/e+60/W6rimpiooHpdxAa+L3ZcNYb4xw9Mn1DhdIN/SGy42v/HbRlg1fRESgn7ieUtfR4a9Pzpw2r/7sRUpJRGRE+dSy5JSk63Po+7IhsxjMQKGK2+M6Wvu3X5a9+FH1F65W3M9tutCRQ6efnzav4XITQsjrjS1/rCw5JennTiEOLhuGi0AYY03Xaj7dO3t6Zd3pi2ar7+c2TVT71amli9YQioUUcXHe0WNHaBptfQ7l7LJhWGRhhGDTZaxYsvHlWYt91/w/t+9K19Ff9x73+3z9BvYSQsR6Y71xsa1vb+Wc5+b1LrxvAGcchQFOE6jlht7lSza+VbmCUnR9mTilaP+eY4GAr09+ppQyJTXZGxdzpPab/9chznlCu7gJj47RNV2Fx409jhLIMPSrTc1znv7D+hWfaDq67n49jBGlaO+fj7k9Wt6ArIA/2KFTSnOz7/ixv//ENeRSStNllk0cnZjUXoTNnWHOiYEMU687Xf/is3/Yte2vunGjd7ljjEwTvf8/m2p27HW7TStoFd9fmNOn10/sHBJCDhiU1z0jjXOOwgaHzEAut7l71/5nf/Efx4/WuVxtFIkTFAiwmu17u2V06tQ5RSnUI6PblYbGs2fO/WsvKee8Y6eUMeNHqfC5a84ZMxDG2OUyv9y5b84zrzU2XDOMtvzlmoauXvXNefq1PV9+petay82bXbp1/qcitVLKMI2RDw4zQvmglnAUiFCiafSt+ctmTltw7apPuwkHXWgaamzwvTmvqrHxKqGEanTkA8XxCT9ob2WMFwzuf1fnDmG1eIW8QJpGmcXfnFe19O0PObe0m9bwbrrQoQMn5sxYcK2pGSOUnNK+fOoEb5y3JVLmnN/VucOgwf0ZCzt7Qlggw9Drz307vXzu8iWbTRPd7ANSTBP9edehOU8vbGq8JoRMTk2cVP6QputCCMMI08UrhAVyuYxzdRdnTZt3YN9xw0S3pkvG5UY1Ow4umv+/psvgjKd2TCkeXsgYLxiS37FTShguXt+tA6GXN1K68Y+fLFqwsr6uSTfRrbx6glC0fuXO9sntJj8+RggxsKBfZGREWnoXEQbvvBwiEMbYClq6of/qmTJdJ7d4zcAISYkwQT5fwO1xCSF652QKIcLhndePjsmey8tDLwAyDUIwuk0hh0LKCrLwjHicsIQhhKygBU8OgmgABAJAIBgCAAQCQCAABAJAIAAAgQAQCACBABAIAEAgAAQCQCAABAIAEAgAgQAQCACBAAAEAkAgAAQCQCAABAIAEAgAgQAQCACBAAAEAkAgAAQCQCAAAIEAEAgAgQAQCABAIAAEAkAgAAQCQCAAAIEAEAgAgQAQCABAIAAEAkAgAAQCABAIAIEAEAgAgQAABALakH8A91R5lnInCKoAAAAASUVORK5CYII=",
+      "emoji": "📦",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/wxxsfxyzm/InstallerX-Revived/releases/latest",
+      "source": "github",
+      "repo": "wxxsfxyzm/InstallerX-Revived",
+      "packageName": null,
+      "apkUrl": "https://github.com/wxxsfxyzm/InstallerX-Revived/releases/download/26.09/InstallerX-Revived-online-26.09.apk",
+      "apkSizeBytes": 6058248,
+      "latestVersion": "26.09",
+      "sha256": "fe7ac4737885a0426042222e27ed0a637e481e72c742ebe09142fd51448ae85b",
+      "apkFileName": "InstallerX-Revived-online-26.09.apk",
+      "releaseTag": "26.09",
+      "releaseDate": "2026-09-30T05:04:25Z",
+      "changelog": "[English](#english) | [中文](#chinese)\r\n\r\n<a id=\"english\"></a>\r\n\r\n<!-- English changelog begin -->\r\n\r\n## Highlights\r\n\r\n* One APK for online and offline use, with configurable network access and download modes\r\n* More control over signature analysis, profile authorization, and installation sources\r\n* Operation history, backup and restore, and installed-module version comparison\r\n* Better installation compatibility, archived-app handling in system package manager mode, and stability fixes\r\n* 26.09 is the last release supporting Android 8.0 and 8.1\r\n\r\n---\r\n\r\n## What's Changed\r\n\r\n### New Features\r\n\r\n* Added: network source modes: Full download (default), Smart, and Low storage. A single APK can be streamed when supported; package archives are still downloaded in full. Streaming cannot perform full APK signature verification; Android performs the final check. Choose Full download when full pre-install signature analysis is needed. @Shikochin\r\n* Added: configurable app signature analysis, a separate split-package analysis toggle, and details such as certificate summaries, signature schemes, and verification issues. App signature analysis is on by default; split-package analysis is off. On supported system SDKs, InstallerX can detect Android 17 v3.2 and ML-DSA signatures.\r\n* Added: Oplus OS SDK compatibility checks on OPPO and OnePlus devices when **Show OEM extra info** is enabled. If the device version is too low, InstallerX shows both versions and disables installation.\r\n* Added: an Unknown scope to handle abnormal installation behavior on certain OPPO and vivo systems.\r\n* Added: Smart authorization, which tries enabled fallback authorizers in the order chosen by the user. None is available only when system session installation is supported.\r\n* Added: Auto-approve session installs. It is disabled by default and should only be enabled for trusted sources. Install requester settings can also use no override, the initiating app, or a selected installed app.\r\n* Added: install pre-approval support and improved existing permission-confirmation flows. Apps that request an installation result now receive success, failure, or cancellation results, improving compatibility with third-party callers.\r\n* Added: operation history. You can enable or disable it, keep or clear existing records when disabling it, and control history indicators separately. Up to 100 records are retained.\r\n* Added: backup and restore for profiles, scopes, app settings, and history. Backups are validated before a confirmed restore replaces the current settings.\r\n* Added: detection of installed Magisk, KernelSU, and APatch modules, with version comparison while installing a new module.\r\n* Added: archived-app restoration and removal of archived entries when running as the system package manager on Android 15 and later. Low storage, offline operation, and an unavailable original installer now have actionable messages.\r\n* Added: install-dialog display options to show only differences or always ",
+      "apkAssets": [
+        {
+          "name": "InstallerX-Revived-online-26.09.apk",
+          "url": "https://github.com/wxxsfxyzm/InstallerX-Revived/releases/download/26.09/InstallerX-Revived-online-26.09.apk",
+          "sizeBytes": 6058248,
+          "sha256": "fe7ac4737885a0426042222e27ed0a637e481e72c742ebe09142fd51448ae85b"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:59.809Z"
+    },
+    {
+      "slug": "clean-your-tv",
+      "name": "Clean Your TV",
+      "category": "Tools",
+      "tag": "Phone se TV ke ads band",
+      "description": "Phone se hi Android TV/Google TV ke ads aur bloatware band karke saaf home screen laga deta hai, bina laptop ke.",
+      "limit": "Community-built app hai; phone Android 9+ aur TV same Wi-Fi par chahiye, TV par network debugging on karna padta hai.",
+      "guide": [
+        "Upar wale Download button se Clean Your TV ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Phone se TV ke ads band wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/udhaykumarbala/cleanyourtv-app/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "📺",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/udhaykumarbala/cleanyourtv-app",
+      "source": "github",
+      "repo": "udhaykumarbala/cleanyourtv-app",
+      "packageName": null,
+      "apkUrl": "https://github.com/udhaykumarbala/cleanyourtv-app/releases/download/v0.4.8/cleanyourtv-0.4.8.apk",
+      "apkSizeBytes": 7498823,
+      "latestVersion": "0.4.8",
+      "sha256": "ea1bfc8febc69205f8f75e2146481167a18065159d710ba4d69d4ecc95113053",
+      "apkFileName": "cleanyourtv-0.4.8.apk",
+      "releaseTag": "v0.4.8",
+      "releaseDate": "2026-11-03T10:18:35Z",
+      "changelog": "**Clean Your TV app 0.4.8** fixes the new home screen's install on Google TVs, brings the new home screen to four more TVs, and makes Check for updates work again.\n\nThank you to everyone who tested the 0.4.8 test builds, sent reports and told us what happened after a restart. Your answers decided which TVs get the new home screen in this release, and you're on our [testers page](https://udhaykumarbala.github.io/cleanyourtv-app/testers/). To see what the app does on your TV, search the [TV list](https://udhaykumarbala.github.io/cleanyourtv-app/tvs/).\n\n## What's new\n\n**The new home screen installs again on Google TVs.** On Google TVs with Android 11 and 12 (Sony BRAVIA, TCL, Xiaomi, Hisense, the TiVo Stream 4K and others), the switch could stop at \"Install com.gathin.tvhome\" with \"got no readable apk\", run after run. The new home screen was on the TV but not installed for the TV's main user. The app now installs it for that user (#2743, #1918, #1510 and many more). If the check still can't read the app, the report says why.\n\n**The new home screen on four more TVs, with the setup wizard left on:**\n- the Xiaomi MiTV-MOEU1 on Android 14\n- the MI MiProjM05 projector on Android 9\n- the Strong LEAP-S1 box on Android 14\n- the Toshiba Smart TV (hamamatsucho) on Android 11\n\nEach one was confirmed by two testers whose new home screen was still there after a restart, and nobody said it didn't hold. Only these models: other models of these brands keep their own home screen until their own testers confirm it.\n\n**Clearer stops.**\n- When the TV ends the install part way (\"the TV closed the stream\"), the app reads the TV's free storage and says when there isn't enough space (#2851, #3221).\n- When Android shows its \"which home screen?\" chooser, the card names the other home screen apps on the TV, so you know which to remove (#3301).\n- On Google TVs other than TCL, the app says before the switch that the remote's Settings button may stop opening the TV's own settings panel (#3059). **Use the TV's own home screen** in Manage brings it back.\n\n**Connecting.** **Enter the TV's address** on the waiting screen works. When the TV turns the connection away, the card says debugging is off on the TV instead of blaming the phone. Manage finds a TV again that it last saw with debugging off.\n\n**Smaller fixes:** \"Check for updates\" works again (#818, #2486); Undo everything plans from a fresh read of the TV (#2825); Live TV gets a dock tile on more TVs (#1902); Manage's dock list offers the apps the TV can open, Play Store included (#2742); a failed install no longer also reports \"look not sent\".\n\nThe Home button helper from the test builds isn't in this release yet. It stays in the test builds while we finish it.\n\n## Install\nDownload `cleanyourtv-0.4.8.apk` below and open it on your phone (Android 9 or newer, on the same Wi-Fi as the TV). It installs over 0.4.7 and the 0.4.8 test builds and keeps everything. On 0.4.7 or older, Check for updates can't find this version by itself ",
+      "apkAssets": [
+        {
+          "name": "cleanyourtv-0.4.8.apk",
+          "url": "https://github.com/udhaykumarbala/cleanyourtv-app/releases/download/v0.4.8/cleanyourtv-0.4.8.apk",
+          "sizeBytes": 7498823,
+          "sha256": "ea1bfc8febc69205f8f75e2146481167a18065159d710ba4d69d4ecc95113053"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:52:59.957Z"
+    },
+    {
+      "slug": "trove",
+      "name": "Trove",
+      "category": "Productivity",
+      "tag": "Screenshot ke andar ka text search karo",
+      "description": "Screenshots ke folder ko searchable library bana deta hai — screenshot ke andar ka text search karo, sab phone par hi, bina internet ke.",
+      "limit": "Abhi early development mein hai; pehla scan slow hota hai, OCR quality screenshot par depend karti hai.",
+      "guide": [
+        "Upar wale Download button se Trove ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Screenshot ke andar ka text search karo wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/arcbaseproject/Trove/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "🔍",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/arcbaseproject/Trove",
+      "source": "github",
+      "repo": "arcbaseproject/Trove",
+      "packageName": null,
+      "apkUrl": "https://github.com/arcbaseproject/Trove/releases/download/v0.2.0/Trove-0.2.0.apk",
+      "apkSizeBytes": 45386740,
+      "latestVersion": "0.2.0",
+      "sha256": "579abc1b9b0d04cbb2aaa4719fc71938f36920eba164bfe2b37c70a754135b5b",
+      "apkFileName": "Trove-0.2.0.apk",
+      "releaseTag": "v0.2.0",
+      "releaseDate": "2026-10-16T00:01:53Z",
+      "changelog": "- Check for updates from Settings, with a prompt when a new release is out\n- Search returns the newest matches and no longer counts deleted screenshots\n- Screenshots that fail text recognition are retried on the next scan\n- Background scans show progress and no longer overlap with manual scans\n- Multi-select can now remove favorites\n- Duplicate finder ignores screenshots with unknown size\n- Neutral color palette and a flatter navigation bar\n\nThis release is signed with a new key. If you have 0.1.0 installed, uninstall it before installing 0.2.0. Uninstalling removes your tags, notes and collections.",
+      "apkAssets": [
+        {
+          "name": "Trove-0.2.0.apk",
+          "url": "https://github.com/arcbaseproject/Trove/releases/download/v0.2.0/Trove-0.2.0.apk",
+          "sizeBytes": 45386740,
+          "sha256": "579abc1b9b0d04cbb2aaa4719fc71938f36920eba164bfe2b37c70a754135b5b"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.174Z"
+    },
+    {
+      "slug": "teledrive",
+      "name": "TeleDrive",
+      "category": "Cloud",
+      "tag": "Telegram = personal cloud drive",
+      "description": "Apne private Telegram channel ko personal cloud drive bana deta hai — auto backup, file manager aur player ke saath.",
+      "limit": "Apni Telegram API credentials khud banani padti hain (my.telegram.org se free), Android 8.0+ chahiye, aur storage Telegram ke bharose hai — account gaya toh files bhi gayi.",
+      "guide": [
+        "Upar wale Download button se TeleDrive ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Telegram = personal cloud drive wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/Mahmud0808/TeleDrive/master/desktop/icons/TeleDrive.png",
+      "emoji": "☁️",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/Mahmud0808/TeleDrive",
+      "source": "github",
+      "repo": "Mahmud0808/TeleDrive",
+      "packageName": null,
+      "apkUrl": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-arm64-v8a-release.apk",
+      "apkSizeBytes": 30872676,
+      "latestVersion": "1.8.1",
+      "sha256": "43c7391b27987e84ec07f233c88fcf160588e26f0870b9040637218341b8bd4d",
+      "apkFileName": "TeleDrive-1.8.1-arm64-v8a-release.apk",
+      "releaseTag": "v1.8.1",
+      "releaseDate": "2026-12-15T07:03:20Z",
+      "changelog": "## What's new\r\n\r\n**Export the app icon on desktop**\r\nHover an icon in Settings > App icon and click the download button to save it as `.ico` on Windows, `.icns` on macOS or `.png` on Linux. Use it to change the icon of your desktop or Start menu shortcut (#226).\r\n\r\n## Fixed\r\n\r\n- A new drive showed another drive's recovery passphrase instead of letting you set its own (#227)\r\n- Home was squeezed into a narrow column on wide windows\r\n\r\n**Full changelog:** [v1.8.0...v1.8.1](https://github.com/Mahmud0808/TeleDrive/compare/v1.8.0...v1.8.1)\r\n\r\n**Download:**\r\n- Windows: `TeleDrive-1.8.1.msi` or `TeleDrive-1.8.1.exe`\r\n- Linux: `TeleDrive-1.8.1-x86_64.AppImage` for most distros, `teledrive_1.8.1_amd64.deb` on Ubuntu 24.04 / Debian 13+, or `teledrive-1.8.1.x86_64.rpm` on Fedora\r\n- macOS (Apple Silicon): `TeleDrive-1.8.1.dmg`\r\n- Android: take `arm64-v8a` unless you know you need otherwise. Use `universal` if unsure.",
+      "apkAssets": [
+        {
+          "name": "TeleDrive-1.8.1-arm64-v8a-release.apk",
+          "url": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-arm64-v8a-release.apk",
+          "sizeBytes": 30872676,
+          "sha256": "43c7391b27987e84ec07f233c88fcf160588e26f0870b9040637218341b8bd4d"
+        },
+        {
+          "name": "TeleDrive-1.8.1-universal-release.apk",
+          "url": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-universal-release.apk",
+          "sizeBytes": 103503038,
+          "sha256": "d5c264429e9a75029184f5a5554137ea9af3aacf2316e06378c634d2db0a7405"
+        },
+        {
+          "name": "TeleDrive-1.8.1-armeabi-v7a-release.apk",
+          "url": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-armeabi-v7a-release.apk",
+          "sizeBytes": 24340454,
+          "sha256": "7bb0790c1f103ce5f5f44abdbb14d50cbcd092135a940f1a394177980d9e33ec"
+        },
+        {
+          "name": "TeleDrive-1.8.1-x86-release.apk",
+          "url": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-x86-release.apk",
+          "sizeBytes": 34924022,
+          "sha256": "c376601a7f1533aee18ed4d47995f4f0f04049759f2131a184014e9c2b744cec"
+        },
+        {
+          "name": "TeleDrive-1.8.1-x86_64-release.apk",
+          "url": "https://github.com/Mahmud0808/TeleDrive/releases/download/v1.8.1/TeleDrive-1.8.1-x86_64-release.apk",
+          "sizeBytes": 33345573,
+          "sha256": "2c011e4897ed9cad9b0c5147d1bc00c164f3ffc89ea5b01ba795c6402462890b"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.274Z"
+    },
+    {
+      "slug": "laya",
+      "name": "Laya",
+      "category": "Audio",
+      "tag": "Lossless music, synced lyrics",
+      "description": "Bina ads ke lossless (FLAC/ALAC 24-bit) music streaming + download, word-synced lyrics ke saath.",
+      "limit": "Unofficial hai — YouTube/Google se koi affiliation nahi; lossless quality source par depend karti hai, kabhi bhi band ho sakta hai.",
+      "guide": [
+        "Upar wale Download button se Laya ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Lossless music, synced lyrics wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/impin2rex/Laya/main/Logo.png",
+      "emoji": "🎵",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/impin2rex/Laya",
+      "source": "github",
+      "repo": "impin2rex/Laya",
+      "packageName": null,
+      "apkUrl": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-arm64-v8a.apk",
+      "apkSizeBytes": 64038311,
+      "latestVersion": "1.10.1",
+      "sha256": "fe12fcabd52b141fe03976ec0a195481431919e9a9a0b3a282b4df1e2e0416f7",
+      "apkFileName": "Laya-1.10.1-android-arm64-v8a.apk",
+      "releaseTag": "v1.10.1",
+      "releaseDate": "2026-12-19T09:49:34Z",
+      "changelog": "# What's Changed\r\n\r\n## 🌟 Highlights\r\n\r\n- **Local Music on iPhone (iOS):** Play audio files from Files > On My iPhone > Laya, bring songs in with the new Import music picker, or pick one folder (Downloads, say) in Settings. Local songs play from the phone and can go in playlists kept on the device.\r\n- **Playlists on your device (All platforms):** Make a playlist that lives on the phone or computer, with no account needed. Add local files or YouTube Music songs to it, and rename or delete it from its menu.\r\n- **YouTube Premium audio (All platforms):** A new Settings switch (off by default) asks YouTube for Premium's higher-quality formats: Opus at about 256 kbps or AAC 256. A free account with it on still plays the usual formats.\r\n- **Lyrics stay with your downloads (Android, iOS & desktop):** A download now carries the lyrics from the source you picked in the player, written into the file along with title, artist, album and cover. A downloaded song shows its own lyrics first. Pick another source and those replace them, offline too. Your picked source per song is now remembered across restarts.\r\n- **Song info for downloads and local files (Android, iOS & desktop):** Song info no longer says \"unavailable\" for downloaded or local songs. It shows the file's tags, format and size, with new Genre and File rows.\r\n- **A smarter Preview (Android & iOS):** The feed learns your taste from your playlists, liked songs and listening history. A surprise from the charts or a genre lands every 5–8 songs, and you can double-tap a video to like it..\r\n\r\n### 🤖 Android\r\n\r\n- Added **App volume for DACs without volume control** under Direct USB (off by default). A DAC with no volume control of its own stays on Direct USB, and Laya turns it down instead. At full volume the audio is untouched and stays bit-exact (#107).\r\n- New playlists can now be kept on **This device**, as on iOS. It's picked by default when you're signed out of YouTube Music.\r\n- Local files can be added to playlists on the device from their menu.\r\n- The lock screen's clock, lyrics and song details now have a soft shadow, so they stay readable over a white cover.\r\n- With Liquid Glass off in a light theme, the mini player and nav bar now have a visible edge against a white page.\r\n- The glass nav bar stands out from the page again in the dark theme.\r\n- A Tidal or Qobuz song whose session runs out mid-song now carries on from its YouTube copy instead of being skipped.\r\n- A lossless swap mid-song now waits for a server that can keep up, and drops a slow one early instead of after 25 seconds.\r\n\r\n### 📱 iOS\r\n\r\n- Added **Local Music**, an **Import music** picker and a music folder setting (see Highlights).\r\n- Added the **Export compatible downloads** switch. When on, new downloads are saved as \"Artist - Title\" in the Files app under On My iPhone > Laya.\r\n- Downloads now carry title, artist, album, cover and lyrics in the file, as on Android.\r\n- Local Music files are treated like downloads: no quality upgrade,",
+      "apkAssets": [
+        {
+          "name": "Laya-1.10.1-android-arm64-v8a.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-arm64-v8a.apk",
+          "sizeBytes": 64038311,
+          "sha256": "fe12fcabd52b141fe03976ec0a195481431919e9a9a0b3a282b4df1e2e0416f7"
+        },
+        {
+          "name": "Laya-1.10.1-android-tv-arm64-v8a.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-tv-arm64-v8a.apk",
+          "sizeBytes": 56676342,
+          "sha256": "8a5c5738fe86108a011d12c38d606984d2bd3a494b0efdf0f31749a69dc07aab"
+        },
+        {
+          "name": "Laya-1.10.1-android-tv-universal.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-tv-universal.apk",
+          "sizeBytes": 155728559,
+          "sha256": "f5744814ef1a783b72b187b0c24e1a2d4ef42024a7b02345d5e77f9bf1a6be07"
+        },
+        {
+          "name": "Laya-1.10.1-android-universal.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-universal.apk",
+          "sizeBytes": 169281959,
+          "sha256": "fd6767abeadcfaa5ebc3722e8e80b7cac85b39a7732cfa5571ac9f1ae357a5d2"
+        },
+        {
+          "name": "Laya-1.10.1-android-armeabi-v7a.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-armeabi-v7a.apk",
+          "sizeBytes": 53831799,
+          "sha256": "f1ee0c4d0fd398803aebd32b5fe931eaf85a13d224858b4f0b3c68405e6d4afc"
+        },
+        {
+          "name": "Laya-1.10.1-android-tv-armeabi-v7a.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-tv-armeabi-v7a.apk",
+          "sizeBytes": 47292242,
+          "sha256": "f9fd722a50d4b9f5bde19782c981be390d7f1f31d5668d7951a131ac24f6d686"
+        },
+        {
+          "name": "Laya-1.10.1-wear-os.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-wear-os.apk",
+          "sizeBytes": 4817102,
+          "sha256": "714f9f83c311224e2be03df73a2c83a850dc57787caf2ff9b2898b4b2dbdc3cd"
+        },
+        {
+          "name": "Laya-1.10.1-android-tv-x86_64.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-tv-x86_64.apk",
+          "sizeBytes": 62845792,
+          "sha256": "6ecdd5bcb1e36b72e8efaa5fa1040dc66ca509cb8766fbcf3fad6fb12dec2f89"
+        },
+        {
+          "name": "Laya-1.10.1-android-x86_64.apk",
+          "url": "https://github.com/impin2rex/Laya/releases/download/v1.10.1/Laya-1.10.1-android-x86_64.apk",
+          "sizeBytes": 70598811,
+          "sha256": "b9f8f5cfc815d8da6fbd9faff17371c776fd459e58cc4a405ff04a460e2d72fe"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.479Z"
+    },
+    {
+      "slug": "ytdlnis",
+      "name": "YTDLnis",
+      "category": "Downloader",
+      "tag": "1000+ sites se download manager",
+      "description": "yt-dlp ki power phone par — 1000+ sites se video/audio download, playlist, SponsorBlock, lyrics sab ke saath.",
+      "limit": "Kaunsi site chalegi ye yt-dlp par depend karta hai; kuch sites login/cookies maangti hain. Sirf apna ya free content hi download karo. Android 7.0+.",
+      "guide": [
+        "Upar wale Download button se YTDLnis ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. 1000+ sites se download manager wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/deniscerri/ytdlnis/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "⬇️",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/deniscerri/ytdlnis/releases/latest",
+      "source": "github",
+      "repo": "deniscerri/ytdlnis",
+      "packageName": null,
+      "apkUrl": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-arm64-v8a-release-github.apk",
+      "apkSizeBytes": 69952324,
+      "latestVersion": "1.9.1.1",
+      "sha256": "bed6c65b8a565f2301d488cf15a87ee87d6c4d3fe16a5eeaf0227dbfc1b1888e",
+      "apkFileName": "YTDLnis-1.9.1.1-arm64-v8a-release-github.apk",
+      "releaseTag": "v1.9.1.1",
+      "releaseDate": "2026-10-19T15:02:39Z",
+      "changelog": "# Hotfix\r\n\r\n- Fix bottom navigation bar hiding the More button, sorry\r\n- Register application in lrclib lyrics api so its not throttled, also added retry policy\r\n- Made restore settings only accept json files\r\n\r\n## Autogenerated changes\r\n* Translations update from Hosted Weblate by @weblate in https://github.com/deniscerri/ytdlnis/pull/1429\r\n\r\n\r\n**Full Changelog**: https://github.com/deniscerri/ytdlnis/compare/v1.9.1...v1.9.1.1",
+      "apkAssets": [
+        {
+          "name": "YTDLnis-1.9.1.1-arm64-v8a-release-github.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-arm64-v8a-release-github.apk",
+          "sizeBytes": 69952324,
+          "sha256": "bed6c65b8a565f2301d488cf15a87ee87d6c4d3fe16a5eeaf0227dbfc1b1888e"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-foss-arm64-v8a-release.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-foss-arm64-v8a-release.apk",
+          "sizeBytes": 69952104,
+          "sha256": "2b8cb1a7ca9a45df85d6de20611bbc5aa9137f66658e82bf79a7307cfe6ca58b"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-izzy-arm64-v8a-release.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-izzy-arm64-v8a-release.apk",
+          "sizeBytes": 50184658,
+          "sha256": "6758d147f4d29d3a56d354d8a6d71f98d0b0530d46b67af4a5b961c0424195a5"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-universal-release-github.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-universal-release-github.apk",
+          "sizeBytes": 218230559,
+          "sha256": "285982eae88fd180050e00dcb2bf3257d867238508fc991e88aa61c64c20da23"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-armeabi-v7a-release-github.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-armeabi-v7a-release-github.apk",
+          "sizeBytes": 58998606,
+          "sha256": "e3462754a4578bc33fbf2b5068bcf43618557449ff085c90691753020ad722a1"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-foss-armeabi-v7a-release.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-foss-armeabi-v7a-release.apk",
+          "sizeBytes": 58998390,
+          "sha256": "3923ab3ec094a3fa352fd1d714695eb25e2d1eff4aed1763160a0f15cf11650c"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-foss-x86-release.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-foss-x86-release.apk",
+          "sizeBytes": 64007234,
+          "sha256": "a4cc2179170cffbd6b8a48a14a48dd99f09c3a678c2a533697acf84ce8a608fa"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-foss-x86_64-release.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-foss-x86_64-release.apk",
+          "sizeBytes": 64793215,
+          "sha256": "04e815862ebfd9f3810dbc61a19edf2af3de0a16fa48f5929ab37d56254cc245"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-x86-release-github.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-x86-release-github.apk",
+          "sizeBytes": 64007454,
+          "sha256": "f7102c686942430d62e15008ef382faaf81ea38bdbec49061d02e7a16974d55e"
+        },
+        {
+          "name": "YTDLnis-1.9.1.1-x86_64-release-github.apk",
+          "url": "https://github.com/deniscerri/ytdlnis/releases/download/v1.9.1.1/YTDLnis-1.9.1.1-x86_64-release-github.apk",
+          "sizeBytes": 64793431,
+          "sha256": "b4a7646aa915ab0ee2cdef6f18a3e23ca904c93e4412082aefb5a22d3214e3ab"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.666Z"
+    },
+    {
+      "slug": "gamenative",
+      "name": "GameNative",
+      "category": "Gaming",
+      "tag": "PC games seedha Android par",
+      "description": "Steam/Epic/GOG par khareede hue PC games seedha Android phone par chalata hai, bina streaming ke, cloud saves ke saath.",
+      "limit": "Abhi early stage hai — har game nahi chalta, kuch ko settings tweak karni padti hai; powerful Snapdragon phone par best chalta hai, APK bhi bada hai (~570 MB). Games khareede hue hone chahiye.",
+      "guide": [
+        "Upar wale Download button se GameNative ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. PC games seedha Android par wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/utkarshdalal/GameNative/master/app/src/main/ic_launcher-playstore.png",
+      "emoji": "🎮",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/utkarshdalal/GameNative/releases/latest",
+      "source": "github",
+      "repo": "utkarshdalal/GameNative",
+      "packageName": null,
+      "apkUrl": "https://github.com/utkarshdalal/GameNative/releases/download/v1.4.2/gamenative-v1.4.2-legacy-xr.apk",
+      "apkSizeBytes": 577629203,
+      "latestVersion": "1.4.2",
+      "sha256": "053f38e473f4d027e46c8403aea97adf9cab5a814628c81efd6fd6145fd04a2d",
+      "apkFileName": "gamenative-v1.4.2-legacy-xr.apk",
+      "releaseTag": "v1.4.2",
+      "releaseDate": "2026-12-07T12:46:59Z",
+      "changelog": "## Downloads\r\n- **`gamenative-v1.4.2.apk`** — Standard build. Recommended for most users.\r\n- **`gamenative-v1.4.2-legacy-xr.apk`** — XR build for Quest headsets.\r\n\r\n\r\n## What's Changed\r\n\r\n### From prerelease\r\n* Anti-Cheat support in https://github.com/utkarshdalal/GameNative/pull/2548\r\n* In-Game Upscaling Support (FSR 4.1 Lite, SGSR 2, XeSS 3.0, FSR 3.1) using NPU by @joshuatam based off @michaelisomer-cyber's work in https://github.com/utkarshdalal/GameNative/pull/2554\r\n* EA and Ubisoft as standalone stores; Rockstar support for Epic in https://github.com/utkarshdalal/GameNative/pull/2509\r\n* New GNAudio option, run with pulseaudio equivalent features and lower cpu usage by @joshuatam in https://github.com/utkarshdalal/GameNative/pull/2476\r\n* Fixed Android 17 crashes in https://github.com/utkarshdalal/GameNative/pull/2520\r\n* Fixed playtime and in-game status in gamescope sessions in https://github.com/utkarshdalal/GameNative/pull/2524\r\n* Optimize: fixed Potato mode and other bugfixes in https://github.com/utkarshdalal/GameNative/pull/2510\r\n* Removed libredirect for better performance in https://github.com/utkarshdalal/GameNative/pull/2532\r\n* Cloud saves: fix *.* pattern (Loop Hero) in https://github.com/utkarshdalal/GameNative/pull/2534\r\n* HTML5: Electron apps whose main serves the page over https in https://github.com/utkarshdalal/GameNative/pull/2512\r\n* HTML5: RPG Maker MZ music starts right away on slow audio decoders by @jeremybernstein in https://github.com/utkarshdalal/GameNative/pull/2514\r\n* HTML5: Electron pages served over https on WebViews without profile support in https://github.com/utkarshdalal/GameNative/pull/2523\r\n* Fixed subscriptions not being correctly synced in https://github.com/utkarshdalal/GameNative/pull/2522\r\n* Cloud saves: sync the sibling files a Steam rule lists in https://github.com/utkarshdalal/GameNative/pull/2535\r\n* Fix lobby/invites in headless Steam online multiplayer (fixes Slay the Spire 2) in https://github.com/utkarshdalal/GameNative/pull/2536\r\n* Settings: offer USB drives that are mounted without a /storage view by @tetobot247 in https://github.com/utkarshdalal/GameNative/pull/2527\r\n* feat: Connectivity notification toggle to GameNative by @TreeNinjaPRO in https://github.com/utkarshdalal/GameNative/pull/2359\r\n* HTML5: CrossCode's A New Home DLC loads on Steam by @jeremybernstein in https://github.com/utkarshdalal/GameNative/pull/2543\r\n* HTML5: RPG Maker MV games wider than the screen fit instead of showing zoomed in by @jeremybernstein in https://github.com/utkarshdalal/GameNative/pull/2545\r\n* Fix: Soft keyboard can't type Cyrillic / CJK / accented letters by @rakkateichou in https://github.com/utkarshdalal/GameNative/pull/2547\r\n* Steam downloads: finish on USB drives mounted without a /storage view by @tetobot247 in https://github.com/utkarshdalal/GameNative/pull/2542\r\n* Fix Assetto Corsa - install .NET in https://github.com/utkarshdalal/GameNative/pull/2551\r\n* HTML5: Steam playtime and in-game status by @je",
+      "apkAssets": [
+        {
+          "name": "gamenative-v1.4.2-legacy-xr.apk",
+          "url": "https://github.com/utkarshdalal/GameNative/releases/download/v1.4.2/gamenative-v1.4.2-legacy-xr.apk",
+          "sizeBytes": 577629203,
+          "sha256": "053f38e473f4d027e46c8403aea97adf9cab5a814628c81efd6fd6145fd04a2d"
+        },
+        {
+          "name": "gamenative-v1.4.2.apk",
+          "url": "https://github.com/utkarshdalal/GameNative/releases/download/v1.4.2/gamenative-v1.4.2.apk",
+          "sizeBytes": 575330553,
+          "sha256": "f23baa74239ece5ff8cc728655ea7ef4167950f679986287b426f88da6d959c8"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.730Z"
+    },
+    {
+      "slug": "mohnish-island",
+      "name": "Mohnish Island",
+      "category": "Customization",
+      "tag": "Android mein Dynamic Island",
+      "description": "iPhone jaisi Dynamic Island pill Android par — music, call, charging watts, timer, OTP, navigation sab ek chhoti si pill mein; bina internet permission ke.",
+      "limit": "Play Store par nahi hai, APK GitHub se lagana padega; mainly OPPO/ColorOS par tested hai, dusre brands par battery settings adjust karni pad sakti hai. Android 9+.",
+      "guide": [
+        "Upar wale Download button se Mohnish Island ka official page kholo — kahin aur jaane ki zaroorat nahi.",
+        "Wahan se latest version download/install karo. APK hai to phone 'unknown apps' permission mangega, sirf official link ke liye allow karo.",
+        "App kholo aur pehli screen par jo permission mange, sirf wahi do jo kaam ke liye chahiye. Android mein Dynamic Island wala feature home screen par hi milega.",
+        "Settings mein jaakar apne hisaab se set karo, phir roz use karo. Update ke liye isi page par wapas aakar naya version check kar lo."
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/mohnish-ydv/mohnish-island/main/fastlane/metadata/android/en-US/images/icon.png",
+      "emoji": "🏝️",
+      "dateAdded": "2026-12-22",
+      "trending": false,
+      "link": "https://github.com/mohnish-ydv/mohnish-island/releases/latest",
+      "source": "github",
+      "repo": "mohnish-ydv/mohnish-island",
+      "packageName": null,
+      "apkUrl": "https://github.com/mohnish-ydv/mohnish-island/releases/download/v4.2.40/Mohnish-Island-v4.2.40.apk",
+      "apkSizeBytes": 9328218,
+      "latestVersion": "4.2.40",
+      "sha256": "2a07e2e466445b74524fa3d58ae5b6318d694930d69c4281e6456e1517a069bb",
+      "apkFileName": "Mohnish-Island-v4.2.40.apk",
+      "releaseTag": "v4.2.40",
+      "releaseDate": "2026-12-19T01:50:49Z",
+      "changelog": "Since v4.2.25 there have been 15 builds. This release packs them into one update.\r\n\r\nNew:\r\n- OTP pill opens directly: grouped digits, one-tap Copy, Delete with Undo, Compact option\r\n- Payment success animation (off by default, opt-in with disclaimer; depends on bank alerts)\r\n- Long-press toolbox: customisable control-centre style tiles\r\n- Built-in QR and document scanner, fully offline\r\n- Storage and Library: scans, photos, links, documents, saved pins, Bin\r\n- Pomodoro with presets, timer wheel with frequently used timers, countdown with date picker\r\n- Draw tool: pen, pencil, highlighter, eraser, shapes; save to Storage\r\n- Wider media support (Spotify, BitChord, YT Morphe and more), lower latency, tap pill opens the app\r\n- Download completion tick stays, tap opens the file\r\n- Assistant tile opens your default assistant directly\r\n- Redesigned volume and brightness sliders\r\n- Delivery and rides live progress, Maps navigation pill (improving)\r\n- Permission repair screen, per-app hide rules, cutout calibration\r\n- Settings backup and restore, animation presets (Smooth, Snappy, Bouncy)\r\n- Smoother animations, battery optimisation, compact cards\r\n\r\nNew permissions, honestly: CAMERA is used only by the built-in QR/document scanner while you scan. RECEIVE_SMS powers the optional 'Read SMS for OTP' toggle for the OTP pill; the app has no INTERNET permission, so codes never leave your phone. SET_ALARM is for timers. Everything else is unchanged: free, open source (MIT), no ads, no tracking, no INTERNET permission. Android 9 and above. Installs over v4.2.25; your settings stay.\r\n\r\nNote: the APK is about 9.3 MB now because the QR and document scanner is built in and works offline.\r\nUpdating: download the APK below, or use Obtainium, or add the F-Droid own repo (https://mohnish-ydv.github.io/mohnish-island-fdroid/repo). This is the project's own F-Droid repo, not the F-Droid main repo.",
+      "apkAssets": [
+        {
+          "name": "Mohnish-Island-v4.2.40.apk",
+          "url": "https://github.com/mohnish-ydv/mohnish-island/releases/download/v4.2.40/Mohnish-Island-v4.2.40.apk",
+          "sizeBytes": 9328218,
+          "sha256": "2a07e2e466445b74524fa3d58ae5b6318d694930d69c4281e6456e1517a069bb"
+        }
+      ],
+      "resolveStatus": "resolved",
+      "resolveMethod": "github-api",
+      "resolveError": null,
+      "resolvedAt": "2026-12-25T08:53:00.890Z"
     }
   ],
-  "resolvedAt": "2026-12-21T16:10:17.936Z",
+  "resolvedAt": "2026-12-25T08:53:01.010Z",
   "resolveSummary": {
-    "github:resolved": 99,
-    "web:not-applicable": 65,
-    "fdroid:resolved": 87,
+    "github:resolved": 124,
+    "web:not-applicable": 66,
+    "fdroid:resolved": 88,
     "play:not-applicable": 17,
     "none:not-applicable": 2,
-    "github:unresolved": 7,
-    "fdroid:unresolved": 1
+    "github:unresolved": 7
   },
   "resolveReasons": {
     "latest 1 releases mein APK asset nahi (tag 1.6)": 1,
@@ -11515,7 +12901,6 @@
     "latest 10 releases mein APK asset nahi (tag v0.6.7)": 1,
     "latest 10 releases mein APK asset nahi (tag v2.0.1)": 1,
     "latest 10 releases mein APK asset nahi (tag 1.38.0)": 1,
-    "f-droid par package nahi mila": 1,
     "latest 10 releases mein APK asset nahi (tag v1.4.5)": 1,
     "latest 10 releases mein APK asset nahi (tag v1.7.7)": 1
   }

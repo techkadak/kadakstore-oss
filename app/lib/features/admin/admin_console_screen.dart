@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/widgets/kadak_neon_button.dart';
 import '../../core/effects/kadak_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
@@ -274,10 +275,10 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                   value: _devPick,
                   onChanged: (v) => setState(() => _devPick = v ?? false),
                 ),
-                FilledButton.icon(
+                KadakNeonButton(
+                  label: 'Fetch & Publish Repo',
+                  icon: Icons.add_circle_outline_rounded,
                   onPressed: _submitRepo,
-                  icon: const Icon(Icons.add_circle_outline_rounded),
-                  label: const Text('Fetch & Publish Repo'),
                 ),
               ],
             ),
