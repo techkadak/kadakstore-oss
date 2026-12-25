@@ -22,24 +22,24 @@ void main() {
 
   group('R1 nav default', () {
     test('naya user: default iOS Liquid Glass', () {
-      expect(const ThemeStudioConfig().navDesign, NavDesign.iosDock);
+      expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
       expect(const ThemeStudioConfig().navDesignChosen, isFalse);
     });
 
     test('saved pasand preserve — floatingPill bhi nahi badlega', () {
       final saved = ThemeStudioConfig.fromJson(
         const ThemeStudioConfig(
-          navDesign: NavDesign.floatingPill,
+          navDesign: NavDesign.auroraPill,
           navDesignChosen: true,
         ).toJson(),
       );
-      expect(saved.navDesign, NavDesign.floatingPill);
+      expect(saved.navDesign, NavDesign.auroraPill);
       expect(saved.navDesignChosen, isTrue);
     });
 
     test('purana JSON bina navDesign ke: iOS Liquid Glass milega', () {
       final migrated = ThemeStudioConfig.fromJson(const {});
-      expect(migrated.navDesign, NavDesign.iosDock);
+      expect(migrated.navDesign, NavDesign.liquidCapsule);
     });
 
     test('har saved design round-trip mein wahi rahe', () {

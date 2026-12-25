@@ -400,7 +400,7 @@ class ThemeStudioConfig {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.animeTheme,
-    this.navDesign = NavDesign.iosDock,
+    this.navDesign = NavDesign.liquidCapsule,
     this.navDesignChosen = false,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
@@ -753,11 +753,8 @@ class ThemeStudioConfig {
       // v3.8.0 default iOS Liquid Glass — sirf tab jab saved pasand
       // hai hi nahi. Saved floatingPill (purana default) bhi preserve:
       // pata nahi user ne khud chuna tha ya nahi, pasand kuchalna mana.
-      navDesign: byName(
-        NavDesign.values,
-        json['navDesign']?.toString(),
-        NavDesign.iosDock,
-      ),
+      // v3.9.0: purane 15 naam naye 8 mein migrate — pasand reset nahi.
+      navDesign: NavDesign.fromSavedName(json['navDesign']?.toString()),
       navDesignChosen: json['navDesignChosen'] == true,
       headlineDesign: byName(
         HeadlineDesign.values,

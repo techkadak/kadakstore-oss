@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.9.0] - 2026-12-25
+### Kya Naya Hai 🔥
+- 🧭 8 NAYE NAVIGATION: Purane 15 navigation hata diye — ab sirf 8 naye liquid-glass bouncing design: Homebar Circle, Expanding Pill, Blue Glass Glow, Liquid Capsule, Neon Bubble, Frosted Dock, Aurora Pill aur Glass Dot!
+- 🏀 BOUNCING EFFECT: Chuna tab spring bounce se sarakega, icon bhi uchhal kar select hoga — bilkul perfect fit, saare icon bar ke andar, kuch bahar nahi!
+- 🎨 SETTINGS SE BADLO: Settings ya Theme Studio se kabhi bhi apna navigation design badal sakte ho, pasand save rahegi.
+
+### Details
+- Tumhari purani nav pasand sabse paas wale naye design mein khud badal jayegi, reset nahi hogi.
+- Social popup pehle jaisa hi aayega, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.8.0] - 2026-12-25
 ### Kya Naya Hai 🔥
 - 🍎 iOS LIQUID GLASS NAV: Neeche wala bar ab sheeshe jaisa floating capsule — peeche ka content glass se dikhega, chuna tab lens ki tarah spring se sarakega! Tumhari save ki hui nav pasand bilkul nahi badlegi.

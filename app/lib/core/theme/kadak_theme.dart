@@ -129,7 +129,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.animeTheme,
-    this.navDesign = NavDesign.iosDock,
+    this.navDesign = NavDesign.liquidCapsule,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
     this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,

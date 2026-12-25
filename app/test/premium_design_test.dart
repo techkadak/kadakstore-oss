@@ -13,7 +13,7 @@ void main() {
     test('15 colour themes, 9 anime themes, 15+15 designs, 10 animations', () {
       expect(PremiumColorTheme.values.length, 15);
       expect(AnimeTheme.values.length, 9);
-      expect(NavDesign.values.length, 15);
+      expect(NavDesign.values.length, 8);
       expect(HeadlineDesign.values.length, 15);
       expect(PremiumAnimationStyle.values.length, 10);
     });
@@ -21,7 +21,7 @@ void main() {
     test('defaults: Neon Dark, iOS Liquid Glass, Classic Marquee, zabardast', () {
       const config = ThemeStudioConfig();
       expect(config.premiumColorTheme, PremiumColorTheme.neonDark);
-      expect(config.navDesign, NavDesign.iosDock);
+      expect(config.navDesign, NavDesign.liquidCapsule);
       expect(config.headlineDesign, HeadlineDesign.classicMarquee);
       expect(config.animationIntensity, AnimationIntensity.expressive);
       expect(config.headingFont, FontFamilyChoice.sora);
@@ -58,14 +58,14 @@ void main() {
       const config = ThemeStudioConfig(
         premiumColorTheme: PremiumColorTheme.cyberPurple,
         animeTheme: AnimeTheme.redLibrary,
-        navDesign: NavDesign.neonDock,
+        navDesign: NavDesign.blueGlassGlow,
         headlineDesign: HeadlineDesign.typewriterReveal,
         animationSpeed: AnimationSpeed.fast,
       );
       final restored = ThemeStudioConfig.fromJson(config.toJson());
       expect(restored.premiumColorTheme, PremiumColorTheme.cyberPurple);
       expect(restored.animeTheme, AnimeTheme.redLibrary);
-      expect(restored.navDesign, NavDesign.neonDock);
+      expect(restored.navDesign, NavDesign.blueGlassGlow);
       expect(restored.headlineDesign, HeadlineDesign.typewriterReveal);
       expect(restored.animationSpeed, AnimationSpeed.fast);
     });

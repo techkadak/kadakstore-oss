@@ -171,15 +171,15 @@ void main() {
         ),
       );
 
-      // Phase 4: 5-tab nav mein saare label dikhte hain.
-      expect(find.text('Discover'), findsOneWidget);
-      expect(find.text('Search'), findsOneWidget);
-      expect(find.text('Streak'), findsOneWidget);
+      // v3.9.0: icon-only nav, naam semantics mein.
+      expect(find.bySemanticsLabel('Discover'), findsOneWidget);
+      expect(find.bySemanticsLabel('Search'), findsOneWidget);
+      expect(find.bySemanticsLabel('Streak'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.search));
       await tester.pumpAndSettle();
       expect(selected, 1);
-      expect(find.text('Search'), findsOneWidget);
+      expect(find.bySemanticsLabel('Search'), findsOneWidget);
     },
   );
 }

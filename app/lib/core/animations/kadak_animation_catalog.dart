@@ -112,22 +112,23 @@ const Map<KadakAnimCategory, List<String>> kadakAnimationCatalog = {
     'Pulse Ring',
     'Rocket Pull',
   ],
+  // v3.9.0: pehle 8 naam naye nav designs se match, baaki animation naam.
   KadakAnimCategory.navigation: [
-    'Floating Pill',
-    'Glassmorphism',
-    'iOS Dock',
-    'Expanding Label',
-    'Pill Highlight',
-    'Tab Indicator',
-    'Center Action',
-    'Minimal Clean',
-    'Morphing Pill',
-    'Liquid Notch',
+    'Homebar Circle',
+    'Expanding Pill',
+    'Blue Glass Glow',
+    'Liquid Capsule',
+    'Neon Bubble',
+    'Frosted Dock',
+    'Aurora Pill',
+    'Glass Dot',
     'Glass Lens',
     'Hop Indicator',
     'Name Pill',
     'Rising Bump',
     'Fan Menu',
+    'Bounce Slide',
+    'Spring Glide',
   ],
   KadakAnimCategory.homeUi: [
     'Stagger Rise',
@@ -288,8 +289,7 @@ class KadakCategoryAnimation extends StatefulWidget {
 
 class _KadakCategoryAnimationState extends State<KadakCategoryAnimation>
     with SingleTickerProviderStateMixin {
-  AnimationController? _ctrlInstance;
-  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
+  late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   );
@@ -307,7 +307,7 @@ class _KadakCategoryAnimationState extends State<KadakCategoryAnimation>
 
   @override
   void dispose() {
-    _ctrlInstance?.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 

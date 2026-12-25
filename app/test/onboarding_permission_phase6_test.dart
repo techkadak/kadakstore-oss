@@ -85,7 +85,7 @@ void main() {
       expect(slides[1].chips.join(' '), contains('186 direct download'));
       expect(slides[4].subtitle, contains('15 colour theme'));
       expect(slides[4].subtitle, contains('9 anime theme'));
-      expect(slides[4].subtitle, contains('15 bottom-nav'));
+      expect(slides[4].subtitle, contains('8 bottom-nav'));
       final allText = slides
           .map(
             (s) => '${s.titleLead} ${s.titleAccent} ${s.subtitle} ${s.chips}',

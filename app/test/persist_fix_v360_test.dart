@@ -56,23 +56,23 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final c = SettingsController();
       await c.updateTheme(
-        const ThemeStudioConfig(navDesign: NavDesign.neonDock),
+        const ThemeStudioConfig(navDesign: NavDesign.blueGlassGlow),
         updatedAtMs: 1000,
       );
       final applied = await c.applyRemoteThemeIfNewer(
-        const ThemeStudioConfig(navDesign: NavDesign.minimalLine),
+        const ThemeStudioConfig(navDesign: NavDesign.glassDot),
         500,
       );
       expect(applied, isFalse);
-      expect(c.current.theme.navDesign, NavDesign.neonDock);
+      expect(c.current.theme.navDesign, NavDesign.blueGlassGlow);
       expect(c.current.themeUpdatedAtMs, 1000);
 
       final appliedNewer = await c.applyRemoteThemeIfNewer(
-        const ThemeStudioConfig(navDesign: NavDesign.minimalLine),
+        const ThemeStudioConfig(navDesign: NavDesign.glassDot),
         2000,
       );
       expect(appliedNewer, isTrue);
-      expect(c.current.theme.navDesign, NavDesign.minimalLine);
+      expect(c.current.theme.navDesign, NavDesign.glassDot);
       expect(c.current.themeUpdatedAtMs, 2000);
     });
   });
@@ -85,14 +85,14 @@ void main() {
       c.onThemeChanged = (theme, ts) => seen.add(ts);
 
       await c.updateThemeTransform(
-        (t) => t.copyWith(navDesign: NavDesign.iosDock),
+        (t) => t.copyWith(navDesign: NavDesign.liquidCapsule),
       );
       await c.updateThemeTransform(
         (t) => t.copyWith(headlineDesign: HeadlineDesign.typewriterReveal),
       );
       expect(seen.length, 2);
       // Transform latest par: pehla change dusre se clobber nahi hua.
-      expect(c.current.theme.navDesign, NavDesign.iosDock);
+      expect(c.current.theme.navDesign, NavDesign.liquidCapsule);
       expect(c.current.theme.headlineDesign, HeadlineDesign.typewriterReveal);
       expect(c.current.themeUpdatedAtMs, greaterThan(0));
 
@@ -107,12 +107,12 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final c = SettingsController();
       await c.updateTheme(
-        const ThemeStudioConfig(navDesign: NavDesign.liquidNotch),
+        const ThemeStudioConfig(navDesign: NavDesign.neonBubble),
         updatedAtMs: 424242,
       );
       final sp = await SharedPreferences.getInstance();
       expect(sp.getString('kadak_app_prefs_v1'), contains('424242'));
-      expect(sp.getString('kadak_theme_studio_v1'), contains('liquidNotch'));
+      expect(sp.getString('kadak_theme_studio_v1'), contains('neonBubble'));
     });
   });
 
@@ -125,7 +125,7 @@ void main() {
           final back = ThemeStudioConfig.fromJson(cfg.toJson());
           expect(back.navDesign, d);
         }
-        expect(NavDesign.values.length, 15);
+        expect(NavDesign.values.length, 8);
       },
     );
   });
@@ -137,7 +137,7 @@ void main() {
         characterThemeChosen: true,
         language: KadakLanguage.english,
         animationSelections: {'card': 7},
-        navDesign: NavDesign.neonDock,
+        navDesign: NavDesign.blueGlassGlow,
       );
       final reset = cfg.resetPreservingUserChoices();
       expect(reset.characterTheme, CharacterThemeId.purpleGirl);
@@ -187,7 +187,7 @@ void main() {
         await c.applyRemoteThemeIfNewer(const ThemeStudioConfig(), future);
         expect(c.current.themeUpdatedAtMs, future);
         await c.updateThemeTransform(
-          (t) => t.copyWith(navDesign: NavDesign.neonDock),
+          (t) => t.copyWith(navDesign: NavDesign.blueGlassGlow),
         );
         expect(c.current.themeUpdatedAtMs, greaterThan(future));
         // Aur wahi purana remote dobara laagu nahi hoga.
@@ -196,7 +196,7 @@ void main() {
           future,
         );
         expect(reapplied, isFalse);
-        expect(c.current.theme.navDesign, NavDesign.neonDock);
+        expect(c.current.theme.navDesign, NavDesign.blueGlassGlow);
       },
     );
   });

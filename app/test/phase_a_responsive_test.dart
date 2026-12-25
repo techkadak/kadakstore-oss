@@ -84,7 +84,7 @@ void main() {
     expect(kadakAdaptiveGridColumns(700, minItemWidth: 160, spacing: 12), 4);
   });
 
-  testWidgets('7-tab pill fits 320dp, active label not truncated', (
+  testWidgets('7-tab pill fits 320dp, icon-only overflow nahi', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -103,11 +103,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final label = tester.widget<Text>(find.text('Downloads'));
-    expect(label.data, 'Downloads');
-    // Rendered label width should fit its box (no ellipsis overflow):
-    final size = tester.getSize(find.text('Downloads'));
-    expect(size.width, greaterThan(40));
+    expect(find.bySemanticsLabel('Downloads, 3 active'), findsOneWidget);
+    expect(find.byType(Icon), findsWidgets);
   });
 
   testWidgets('rail renders in landscape with all destinations', (
@@ -136,7 +133,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Discover'), findsOneWidget);
+    expect(find.bySemanticsLabel('Discover'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

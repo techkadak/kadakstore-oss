@@ -153,6 +153,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: KadakBottomNav(
             currentIndex: 0,
+            designOverride: NavDesign.expandingPill,
             onSelect: (i) => selected = i,
             destinations: const [
               KadakNavDestination(
@@ -259,6 +260,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: KadakBottomNav(
             currentIndex: 0,
+            designOverride: NavDesign.expandingPill,
             onSelect: (i) => selected = i,
             destinations: const [
               KadakNavDestination(

@@ -191,9 +191,9 @@ void main() {
     });
   });
 
-  group('Bottom nav 6 design', () {
+  group('Bottom nav 8 design', () {
     for (final design in NavDesign.values) {
-      testWidgets('${design.label}: 320dp par 5 label, overflow nahi', (
+      testWidgets('${design.label}: 320dp par 5 tab, overflow nahi', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(320, 640);
@@ -227,13 +227,17 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.takeException(), isNull, reason: design.label);
         for (final label in KadakNavTabs.labels) {
-          expect(find.text(label), findsOneWidget, reason: '$design $label');
+          expect(
+            find.bySemanticsLabel(label == 'More' ? 'More, 2 active' : label),
+            findsOneWidget,
+            reason: '$design $label',
+          );
         }
         // More badge asal count dikhata hai.
         expect(find.text('2'), findsOneWidget);
-        await tester.tap(find.text('More'));
+        await tester.tap(find.byIcon(Icons.more_horiz_rounded));
         expect(selected, KadakNavTabs.more);
-        await tester.tap(find.text('Browser'));
+        await tester.tap(find.byIcon(Icons.language_outlined));
         expect(selected, KadakNavTabs.browser);
       });
     }
@@ -254,12 +258,12 @@ void main() {
           ),
         ),
       );
-      await tester.pumpWidget(app(NavDesign.floatingPill));
+      await tester.pumpWidget(app(NavDesign.auroraPill));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Browser'), findsOneWidget);
-      await tester.pumpWidget(app(NavDesign.minimalLine));
+      expect(find.bySemanticsLabel('Browser'), findsOneWidget);
+      await tester.pumpWidget(app(NavDesign.glassDot));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Browser'), findsOneWidget);
+      expect(find.bySemanticsLabel('Browser'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

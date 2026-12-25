@@ -537,28 +537,41 @@ enum AnimeTheme {
   );
 }
 
-/// Bottom navigation designs — all 6 live in Settings (Rohit, 2026-12-21:
-/// "Ye saare rakhne hain setting mein jaakar hum change kar sakein").
+/// Bottom navigation designs — v3.9.0: Rohit ke reference par sirf
+/// 8 naye liquid-glass bouncing design, purane 15 hata diye.
+/// Saare icon bar ke andar, indicator spring bounce se slide karta hai.
 enum NavDesign {
-  liquidGlass('Liquid Glass', 'Sheeshe jaisi gol pill bar'),
-  neonDock('Neon Dock', 'Kate-kone techy bar, neon kinara'),
-  animeCard('Anime Card', 'Leher-daar bar, beech wala tab ubhra'),
-  minimalLine('Minimal Line', 'Saada bar, chuna tab accent line se'),
-  floatingPill('Floating Pill', 'Tairti gol pill, beech wala glow ghara'),
-  roundedIcon('Rounded Icon', 'Har tab alag box, chuna box bhara'),
-  glassmorphism('Glassmorphism', 'Frosted floating bar'),
-  iosDock('iOS Liquid Glass', 'Floating sheeshe wala capsule, lens indicator'),
-  expandingLabel('Expanding Label', 'Chuna tab naam ke saath phaila'),
-  pillHighlight('Pill Highlight', 'Chuna tab pill mein'),
-  tabIndicator('Tab Indicator', 'Upar patli line indicator'),
-  centerAction('Center Action', 'Beech mein bada action button'),
-  minimalClean('Minimal Clean', 'Saada kinare wala bar'),
-  morphingPill('Morphing Pill', 'Chhoti pill, tap par menu'),
-  liquidNotch('Liquid Notch', 'Liquid notch bubble slide');
+  homebarCircle('Homebar Circle', 'Kaali pill, safed gola bounce'),
+  expandingPill('Expanding Pill', 'Chuna tab naam ke saath phaila'),
+  blueGlassGlow('Blue Glass Glow', 'Neela sheesha, chamakta indicator'),
+  liquidCapsule('Liquid Capsule', 'iOS liquid glass lens capsule'),
+  neonBubble('Neon Bubble', 'Neon gradient bubble bounce'),
+  frostedDock('Frosted Dock', 'Frosted sheesha, squircle indicator'),
+  auroraPill('Aurora Pill', 'Aurora gradient pill bounce'),
+  glassDot('Glass Dot', 'Sheesha bar, neeche bounce dot');
 
   final String label;
   final String description;
   const NavDesign(this.label, this.description);
+
+  /// v3.9.0 migration: purane 15 saved naam -> sabse paas naya design,
+  /// taaki existing user ki pasand reset na ho.
+  static NavDesign fromSavedName(String? name) {
+    for (final d in values) {
+      if (d.name == name) return d;
+    }
+    return switch (name) {
+      'iosDock' || 'liquidGlass' => NavDesign.liquidCapsule,
+      'glassmorphism' || 'minimalClean' => NavDesign.frostedDock,
+      'neonDock' => NavDesign.blueGlassGlow,
+      'animeCard' || 'morphingPill' || 'liquidNotch' => NavDesign.neonBubble,
+      'expandingLabel' => NavDesign.expandingPill,
+      'pillHighlight' || 'floatingPill' => NavDesign.auroraPill,
+      'centerAction' => NavDesign.homebarCircle,
+      'roundedIcon' || 'minimalLine' || 'tabIndicator' => NavDesign.glassDot,
+      _ => NavDesign.liquidCapsule,
+    };
+  }
 }
 
 /// Top-bar headline/marquee designs — all 6 live in Settings.

@@ -57,7 +57,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
       // Rail bhi hai aur content bhi (search bar / greeting area).
-      expect(find.text('Home'), findsWidgets);
+      expect(find.bySemanticsLabel('Home'), findsWidgets);
       final contentTexts = find
           .byType(Text)
           .evaluate()
