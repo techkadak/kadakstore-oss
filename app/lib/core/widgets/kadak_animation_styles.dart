@@ -80,7 +80,8 @@ class LiquidMorph extends StatefulWidget {
 
 class _LiquidMorphState extends State<LiquidMorph>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 520),
   );
@@ -97,7 +98,7 @@ class _LiquidMorphState extends State<LiquidMorph>
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -147,7 +148,8 @@ class NeonPulse extends StatefulWidget {
 
 class _NeonPulseState extends State<NeonPulse>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver, _AmbientGate {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
   );
@@ -180,7 +182,7 @@ class _NeonPulseState extends State<NeonPulse>
   @override
   void dispose() {
     disposeAmbientGate();
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -247,7 +249,8 @@ class GlassReveal extends StatefulWidget {
 
 class _GlassRevealState extends State<GlassReveal>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 560),
   );
@@ -276,7 +279,7 @@ class _GlassRevealState extends State<GlassReveal>
   @override
   void dispose() {
     _delayTimer?.cancel();
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -356,7 +359,8 @@ class ParticleBurst extends StatefulWidget {
 
 class _ParticleBurstState extends State<ParticleBurst>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 780),
   );
@@ -387,7 +391,7 @@ class _ParticleBurstState extends State<ParticleBurst>
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -653,7 +657,8 @@ class SmoothSlide extends StatefulWidget {
 
 class _SmoothSlideState extends State<SmoothSlide>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 460),
   );
@@ -682,7 +687,7 @@ class _SmoothSlideState extends State<SmoothSlide>
   @override
   void dispose() {
     _delayTimer?.cancel();
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -867,7 +872,8 @@ class ShimmerSweep extends StatefulWidget {
 
 class _ShimmerSweepState extends State<ShimmerSweep>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver, _AmbientGate {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 950),
   );
@@ -921,7 +927,7 @@ class _ShimmerSweepState extends State<ShimmerSweep>
   void dispose() {
     _timer?.cancel();
     disposeAmbientGate();
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
@@ -1005,7 +1011,8 @@ class AuroraFlow extends StatefulWidget {
 
 class _AuroraFlowState extends State<AuroraFlow>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver, _AmbientGate {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(seconds: 14),
   );
@@ -1037,7 +1044,7 @@ class _AuroraFlowState extends State<AuroraFlow>
   @override
   void dispose() {
     disposeAmbientGate();
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 

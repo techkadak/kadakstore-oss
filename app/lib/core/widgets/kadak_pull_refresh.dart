@@ -26,14 +26,14 @@ class _KadakPullRefreshState extends State<KadakPullRefresh>
   double _pull = 0;
   bool _refreshing = false;
   bool _armed = false;
-  late final AnimationController _spin =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  AnimationController? _spinInstance;
+  AnimationController get _spin => _spinInstance ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
 
   static const _threshold = 84.0;
 
   @override
   void dispose() {
-    _spin.dispose();
+    _spinInstance?.dispose();
     super.dispose();
   }
 

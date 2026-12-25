@@ -149,7 +149,8 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
     with SingleTickerProviderStateMixin {
   double _rotX = 0;
   double _rotY = 0;
-  late final AnimationController _settle = AnimationController(
+  AnimationController? _settleInstance;
+  AnimationController get _settle => _settleInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
   );
@@ -158,7 +159,7 @@ class _KadakMemberCard3DState extends State<KadakMemberCard3D>
 
   @override
   void dispose() {
-    _settle.dispose();
+    _settleInstance?.dispose();
     super.dispose();
   }
 

@@ -130,8 +130,8 @@ class _KadakCardDeckState extends State<KadakCardDeck> with SingleTickerProvider
   bool _touching = false;
   Timer? _timer;
   Timer? _resumeTimer;
-  late final AnimationController _fly =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+  AnimationController? _flyInstance;
+  AnimationController get _fly => _flyInstance ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   double _flyFrom = 0;
   int _flyDir = 1;
 
@@ -145,7 +145,7 @@ class _KadakCardDeckState extends State<KadakCardDeck> with SingleTickerProvider
   void dispose() {
     _timer?.cancel();
     _resumeTimer?.cancel();
-    _fly.dispose();
+    _flyInstance?.dispose();
     super.dispose();
   }
 

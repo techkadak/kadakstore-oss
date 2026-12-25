@@ -696,7 +696,8 @@ class _UpdateCharacterPointer extends ConsumerStatefulWidget {
 class _UpdateCharacterPointerState
     extends ConsumerState<_UpdateCharacterPointer>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
+  AnimationController? _cInstance;
+  AnimationController get _c => _cInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   );
@@ -714,7 +715,7 @@ class _UpdateCharacterPointerState
 
   @override
   void dispose() {
-    _c.dispose();
+    _cInstance?.dispose();
     super.dispose();
   }
 
