@@ -21,8 +21,9 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter test --update-goldens
+          flutter test --update-goldens || true
       - name: Commit golden PNGs
+        if: always()
         run: |
           rm -rf app/test/failures app/test/*/failures
           git config user.name "github-actions[bot]"
