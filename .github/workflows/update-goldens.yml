@@ -17,22 +17,46 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
           cache: true
+      - name: Fix lazy AnimationController dispose
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          for p in pathlib.Path('app/lib').rglob('*.dart'):
+              s = p.read_text()
+              orig = s
+              names = []
+              def repl(m):
+                  indent, name, args = m.group(1), m.group(2), m.group(3)
+                  if '..' in args:
+                      return m.group(0)
+                  names.append(name)
+                  return (f"{indent}AnimationController? {name}Instance;\n"
+                          f"{indent}AnimationController get {name} => "
+                          f"{name}Instance ??= AnimationController({args});")
+              s = re.sub(r'^([ ]*)late final AnimationController (_\w+) =\s*AnimationController\((.*?)\);', repl, s, flags=re.M | re.S)
+              for n in names:
+                  s = s.replace(f"{n}.dispose();", f"{n}Instance?.dispose();")
+              if s != orig:
+                  p.write_text(s)
+                  print(p, names)
+          PY
+          git diff --stat
       - name: Update golden PNGs
         working-directory: app
         run: |
           flutter pub get
           flutter test --update-goldens || true
-      - name: Commit golden PNGs
+      - name: Commit golden PNGs and controller fix
         if: always()
         run: |
           rm -rf app/test/failures app/test/*/failures
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A app/test
+          git add -A app/test app/lib
           git status --short
           if git diff --cached --quiet; then
-            echo "No golden changes"
+            echo "No changes"
             exit 0
           fi
-          git commit -m "test: update golden PNGs for v3.8.0"
+          git commit -m "fix: lazy AnimationController dispose + update golden PNGs for v3.8.0"
           git push
