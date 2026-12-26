@@ -289,7 +289,8 @@ class KadakCategoryAnimation extends StatefulWidget {
 
 class _KadakCategoryAnimationState extends State<KadakCategoryAnimation>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  AnimationController? _ctrlInstance;
+  AnimationController get _ctrl => _ctrlInstance ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   );
@@ -307,7 +308,7 @@ class _KadakCategoryAnimationState extends State<KadakCategoryAnimation>
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _ctrlInstance?.dispose();
     super.dispose();
   }
 
