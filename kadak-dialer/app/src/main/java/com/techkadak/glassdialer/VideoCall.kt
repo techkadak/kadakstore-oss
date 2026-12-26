@@ -113,7 +113,6 @@ import java.io.File
    if(status.isNotEmpty()){Spacer(Modifier.height(8.dp));Text(status,color=accent)}
   }}
  }}
-}
 
 /** 12 answer/reject styles. Preview + real call dono me use hota hai. */
 @Composable fun CallControls(style:Int,accent:Color,preview:Boolean=false,onAnswer:()->Unit,onReject:()->Unit){
