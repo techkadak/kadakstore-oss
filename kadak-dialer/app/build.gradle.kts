@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.techkadak.glassdialer"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.techkadak.glassdialer"
         minSdk = 26
