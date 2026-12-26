@@ -13,12 +13,13 @@ void main() {
   ];
 
   group('v2.7 streaming themes', () {
-    test('preset count is 37 with streaming presets appended last', () {
-      expect(ThemePresetId.values.length, 37);
+    test('preset count is 38, streaming then winter appended last', () {
+      expect(ThemePresetId.values.length, 38);
       // Appended after emerald; existing order must never shift because
       // presets persist by name for saved choices.
       expect(ThemePresetId.values[33], ThemePresetId.emerald);
-      expect(ThemePresetId.values.sublist(34), streamingPresets);
+      expect(ThemePresetId.values.sublist(34, 37), streamingPresets);
+      expect(ThemePresetId.values.last, ThemePresetId.winterWonderland);
     });
 
     test('labels and descriptions match the streaming experiences', () {

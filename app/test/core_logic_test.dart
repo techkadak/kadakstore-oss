@@ -54,8 +54,8 @@ Demo video: https://github.com/user-attachments/assets/preview.mp4
     expect(media.videoUrl, 'https://github.com/user-attachments/assets/preview.mp4');
   });
 
-  test('All 37 Theme Studio presets build cleanly and round-trip JSON', () {
-    expect(ThemePresetId.values.length, 37);
+  test('All 38 Theme Studio presets build cleanly and round-trip JSON', () {
+    expect(ThemePresetId.values.length, 38);
     expect(DownloadAnimStyle.values.length, 15);
     for (final preset in ThemePresetId.values) {
       final cfg = ThemeStudioConfig(

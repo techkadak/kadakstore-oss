@@ -406,5 +406,12 @@ CharacterThemeStyle characterStyleForTheme(ThemePresetId preset) {
         companion: Color(0xFF48484A),
         styleLabel: 'KadakTV Shadow',
       );
+    case ThemePresetId.winterWonderland:
+      return const CharacterThemeStyle(
+        variant: CharacterVariantId.satHeadphones,
+        accent: Color(0xFF65D9FF),
+        companion: Color(0xFFA7F000),
+        styleLabel: 'Winter Wonderland Frost',
+      );
   }
 }

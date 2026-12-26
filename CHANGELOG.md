@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.10.0] - 2026-12-26
+### Kya Naya Hai ❄️
+- ❄️ WINTER WONDERLAND THEME: Naya snowy blue glass theme — gehri neeli raat, frosted glass card, ice-blue glow aur Tech Kadak lime accent! Theme Studio se select karo.
+- 🌨️ GIRTI BARF: Winter theme on karte hi poori screen par asal snowfall — 3 depth layer, har flake ka apna size/speed/ghoomna, scroll karne par hawa se behte hain!
+- ⛄ SNOW CAPS: Search bar, category tile, app card aur neeche wale navigation par jami hui barf aur chhoti icicles — barf dheere-dheere jamti hui dikhegi.
+- 📢 WINTER ANNOUNCEMENT: Home ticker par "Winter Update is Here! ❄️ New UI, Snow Effects & Exclusive Apps".
+- 🏆 TODAY'S TOP APPS AWARD ARENA: Home par winter gaming arena — #1 gold podium crown ke saath, #2 silver, #3 bronze, neeche #4-#10 frosted list aur Today/Week/Month/All-Time tabs! Ranking asal signals (GitHub stars, trending, naye apps, tumhare bookmarks) se roz khud update hoti hai, koi nakli download count nahi. Winner app ke page par "Today's #1 App" badge bhi lagega.
+- 🪶 HALKA-PHULKA: Ek hi animation engine, zyada se zyada 90 flakes, background mein pause, aur system reduce-motion on ho toh barf static — battery ki tension nahi.
+
+### Details
+- Tumhari purani theme pasand bilkul nahi badlegi — Winter Wonderland sirf tab lagega jab tum khud select karoge.
+- Social popup, download, login sab pehle jaisa hi, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.9.0] - 2026-12-25
 ### Kya Naya Hai 🔥
 - 🧭 8 NAYE NAVIGATION: Purane 15 navigation hata diye — ab sirf 8 naye liquid-glass bouncing design: Homebar Circle, Expanding Pill, Blue Glass Glow, Liquid Capsule, Neon Bubble, Frosted Dock, Aurora Pill aur Glass Dot!

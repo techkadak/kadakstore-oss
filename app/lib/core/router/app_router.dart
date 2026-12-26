@@ -57,6 +57,7 @@ import '../widgets/kadak_bottom_nav.dart';
 import '../widgets/orbital_bookmarks_sheet.dart';
 import '../widgets/social_promo_popup.dart';
 import '../effects/kadak_motion_fx.dart';
+import '../winter/winter_snow.dart';
 
 CustomTransitionPage<T> _kadakPage<T>(
   BuildContext context,
@@ -901,11 +902,16 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
           : content,
       bottomNavigationBar: useRail
           ? null
-          : KadakBottomNav(
-              currentIndex: navTab,
-              enableHaptics: hapticFeedback,
-              onSelect: _selectNavTab,
-              destinations: destinations,
+          : SnowCap(
+              enabled: tokens.isWinter,
+              seed: 7,
+              height: 13,
+              child: KadakBottomNav(
+                currentIndex: navTab,
+                enableHaptics: hapticFeedback,
+                onSelect: _selectNavTab,
+                destinations: destinations,
+              ),
             ),
     );
   }

@@ -12,6 +12,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
+import '../../core/winter/winter_snow.dart';
 
 /// v2.6 Phase B home building blocks (reference: TECH KADAK App Store —
 /// black + neon lime, Daily New Apps hero, horizontal app rails,
@@ -360,37 +361,42 @@ class CategoriesGrid extends StatelessWidget {
               return SpringPress(
                 onTap: () => onCategoryTap(cat),
                 child: IgnorePointer(
-                  child: KadakSurface(
-                    padding: const EdgeInsets.all(12),
-                    onTap: () => onCategoryTap(cat),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Icon(
-                          kadakCategoryIcon(cat.iconKey),
-                          size: 24,
-                          color: tokens.secondary,
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              cat.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            Text(
-                              count == 1 ? '1 app' : '$count apps',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: tokens.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ],
+                  child: SnowCap(
+                    enabled: tokens.isWinter,
+                    seed: cat.slug.hashCode,
+                    height: 12,
+                    child: KadakSurface(
+                      padding: const EdgeInsets.all(12),
+                      onTap: () => onCategoryTap(cat),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Icon(
+                            kadakCategoryIcon(cat.iconKey),
+                            size: 24,
+                            color: tokens.secondary,
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                cat.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                count == 1 ? '1 app' : '$count apps',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: tokens.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

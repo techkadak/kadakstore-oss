@@ -1246,5 +1246,35 @@ PresetPalette paletteForPreset(
               suggestedBorderThickness: 0.8,
               suggestedShadowDepth: 0.6,
             );
+
+    case ThemePresetId.winterWonderland:
+      // Winter Wonderland (v3.10.0): gehri neeli raat par frosted
+      // glass, ice-blue glow, safed barf aur Tech Kadak lime accent.
+      // Snowfall/snow-cap effects winter_snow.dart se aate hain.
+      return const PresetPalette(
+        defaultBrightness: Brightness.dark,
+        primary: Color(0xFF65D9FF),
+        secondary: Color(0xFF8BE6FF),
+        accent: Color(0xFFA7F000),
+        bgTop: Color(0xFF07182B),
+        bgBottom: Color(0xFF0B2542),
+        surface: Color(0xB81A3A5C),
+        surfaceAlt: Color(0xE6224A73),
+        border: Color(0x668BE6FF),
+        textPrimary: Color(0xFFF5FAFF),
+        textSecondary: Color(0xFFBBD0E5),
+        suggestedCard: CardAppearance.glass,
+        suggestedNav: NavBarStyle.floatingGlass,
+        suggestedFont: FontFamilyChoice.inter,
+        suggestedCornerRadius: 24.0,
+        suggestedCanvasEffect: CanvasEffectStyle.auroraMesh,
+        suggestedButtonShape: ButtonChipShape.pill,
+        suggestedHomeLayout: HomeLayoutStyle.detailedList,
+        suggestedIconShape: AppIconShape.squircle,
+        suggestedGlassBlur: 18.0,
+        suggestedBorderThickness: 1.1,
+        suggestedShadowDepth: 1.2,
+        useGlow: true,
+      );
   }
 }

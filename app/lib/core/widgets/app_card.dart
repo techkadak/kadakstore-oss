@@ -11,6 +11,7 @@ import '../theme/premium_design.dart';
 import 'app_icon_avatar.dart';
 import 'crown_badge.dart';
 import 'glass_surface.dart';
+import '../winter/winter_snow.dart';
 
 class AppCard extends StatefulWidget {
   final StoreApp app;
@@ -78,16 +79,21 @@ class _AppCardState extends State<AppCard> {
         curve: _pressed ? Curves.easeOutCubic : Curves.elasticOut,
         child: _wrapSwipeIfEnabled(
           tokens,
-          KadakSurface(
-            padding: EdgeInsets.all(
-              widget.compact || widget.gridTile ? 12 : 14,
+          SnowCap(
+            enabled: tokens.isWinter,
+            seed: app.id.hashCode,
+            height: 13,
+            child: KadakSurface(
+              padding: EdgeInsets.all(
+                widget.compact || widget.gridTile ? 12 : 14,
+              ),
+              borderColor: tokens.adaptiveCardTint
+                  ? tokens.primary.withValues(alpha: 0.22)
+                  : null,
+              child: widget.gridTile
+                  ? _buildGridTile(context, tokens, app)
+                  : _buildListRow(context, tokens, app),
             ),
-            borderColor: tokens.adaptiveCardTint
-                ? tokens.primary.withValues(alpha: 0.22)
-                : null,
-            child: widget.gridTile
-                ? _buildGridTile(context, tokens, app)
-                : _buildListRow(context, tokens, app),
           ),
         ),
       ),

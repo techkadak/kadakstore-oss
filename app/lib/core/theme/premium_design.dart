@@ -29,7 +29,12 @@ enum PremiumColorTheme {
   neumorphism('Neumorphism', 'Soft 3D ubhre hue button'),
   claymorphism('Claymorphism', 'Mitti jaise gol 3D card'),
   neoBrutalism('Neo-Brutalism', 'Moti ink border, hard shadow'),
-  bentoGrid('Bento Grid', 'Apple-style modular card grid');
+  bentoGrid('Bento Grid', 'Apple-style modular card grid'),
+  // v3.10.0 — appended at the END only (persist by name).
+  winterWonderland(
+    'Winter Wonderland',
+    'Snowy blue glass, girti barf aur lime accent ❄️',
+  );
 
   final String label;
   final String description;
@@ -352,6 +357,25 @@ PremiumPalette paletteForPremiumTheme(PremiumColorTheme theme) {
         onAccent: Color(0xFFFFFFFF),
         useGlow: false,
       );
+    case PremiumColorTheme.winterWonderland:
+      // Winter Wonderland: #07182B -> #0B2542 snowy blue canvas,
+      // frosted glass surface, ice #65D9FF, snow #F5FBFF, lime accent.
+      return const PremiumPalette(
+        primary: Color(0xFF65D9FF),
+        secondary: Color(0xFF8BE6FF),
+        accent: Color(0xFFA7F000),
+        bgTop: Color(0xFF07182B),
+        bgBottom: Color(0xFF0B2542),
+        bgSecondary: Color(0xFF0B2542),
+        surface: Color(0xB81A3A5C),
+        surfaceAlt: Color(0xE6224A73),
+        elevated: Color(0xFF224A73),
+        border: Color(0x668BE6FF),
+        textPrimary: Color(0xFFF5FAFF),
+        textSecondary: Color(0xFFBBD0E5),
+        onAccent: Color(0xFF07182B),
+        useGlow: true,
+      );
   }
 }
 
@@ -405,6 +429,8 @@ PremiumColorTheme premiumThemeForLegacyPreset(ThemePresetId preset) {
       return PremiumColorTheme.aquaBlue;
     case ThemePresetId.crimson:
       return PremiumColorTheme.crimsonRed;
+    case ThemePresetId.winterWonderland:
+      return PremiumColorTheme.winterWonderland;
   }
 }
 

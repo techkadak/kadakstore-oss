@@ -12,6 +12,7 @@ import 'core/responsive/kadak_performance_mode.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/kadak_theme.dart';
 import 'core/theme/theme_models.dart';
+import 'core/winter/winter_snow.dart';
 
 class KadakStoreApp extends ConsumerWidget {
   const KadakStoreApp({super.key});
@@ -83,7 +84,12 @@ class KadakStoreApp extends ConsumerWidget {
                         valueListenable: appRouter.routeInformationProvider,
                         builder: (context, info, _) => LaunchFxOverlay(
                           suppressLaunch: info.uri.path == '/splash',
-                          child: child ?? const SizedBox.shrink(),
+                          // Winter Wonderland: poore shell par snowfall,
+                          // sirf winter theme active ho tab (IgnorePointer).
+                          child: WinterOverlay(
+                            active: isWinterConfig(themeCfg),
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),

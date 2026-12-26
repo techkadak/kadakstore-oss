@@ -20,6 +20,7 @@ import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/download_state_visual.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/logic/phase6_logic.dart';
+import '../../core/logic/top_apps_logic.dart';
 import '../../core/widgets/kadak_empty_state.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
@@ -793,6 +794,35 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
         installed != null &&
         app.latestVersion != null &&
         compareSemVer(app.latestVersion!, installed.versionName) > 0;
+    // Award Arena winner badge: aaj ke top-3 mein ho toh dikhao —
+    // wahi automatic ranking jo home par hai, koi manual badge nahi.
+    final catalogForRank = ref.watch(
+      catalogProvider.select(
+        (c) => (
+          apps: c.allKnownApps,
+          trending: c.feed.trending,
+          radar: c.feed.dailyRadar,
+          favorites: c.favoriteIds,
+        ),
+      ),
+    );
+    final winnerRank = catalogForRank.apps.isEmpty
+        ? null
+        : todaysWinnerRank(
+            app.id,
+            apps: catalogForRank.apps,
+            trendingIds: catalogForRank.trending.map((x) => x.id).toList(),
+            dailyRadarIds: catalogForRank.radar.map((x) => x.id).toList(),
+            favoriteIds: catalogForRank.favorites,
+            // Home arena jaisa hi installed signal, warna badge rank
+            // podium se alag ho sakta tha (CODEX QA v3.10.0).
+            installedIds: {
+              for (final a in catalogForRank.apps)
+                if (a.packageName != null &&
+                    installedPackages.containsKey(a.packageName))
+                  a.id,
+            },
+          );
     final inspectedPermissions =
         (activeTask?.detectedPermissions.isNotEmpty == true)
         ? activeTask!.detectedPermissions
@@ -853,6 +883,44 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (winnerRank != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: switch (winnerRank) {
+                            1 => const [Color(0xFFFFE08A), Color(0xFFF5B921)],
+                            2 => const [Color(0xFFF2F6FA), Color(0xFFB9C7D6)],
+                            _ => const [Color(0xFFF0B27A), Color(0xFFC97B3D)],
+                          },
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            size: 17,
+                            color: Color(0xFF07182B),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "Today's #$winnerRank App",
+                            style: const TextStyle(
+                              color: Color(0xFF07182B),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Hero + screenshots: two-pane on wide/landscape,
                   // stacked on phones.
                   LayoutBuilder(

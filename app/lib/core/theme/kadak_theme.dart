@@ -61,6 +61,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final bool zenMinimalDetails;
   final NavBadgeStyle navBadgeStyle;
   final PremiumColorTheme premiumColorTheme;
+
+  /// Winter Wonderland active hai — snowfall/snow-cap isi se chalte hain.
+  bool get isWinter => premiumColorTheme == PremiumColorTheme.winterWonderland;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
   final HeadlineDesign headlineDesign;
@@ -523,9 +526,15 @@ ThemeData buildKadakTheme(
   final characterPalette = character == null
       ? null
       : paletteForCharacter(character, effectiveBrightness);
+  // Winter Wonderland preset (share-code/saved) bhi asal winter
+  // palette laaye, sirf premium picker se nahi.
+  final effectivePremiumTheme =
+      config.preset == ThemePresetId.winterWonderland && character == null
+      ? PremiumColorTheme.winterWonderland
+      : config.premiumColorTheme;
   final premium =
       characterPalette?.palette ??
-      paletteForPremiumTheme(config.premiumColorTheme);
+      paletteForPremiumTheme(effectivePremiumTheme);
   final preset = PresetPalette(
     defaultBrightness: effectiveBrightness,
     primary: premium.primary,
@@ -617,7 +626,7 @@ ThemeData buildKadakTheme(
     enableCardSwipes: config.enableCardSwipes,
     zenMinimalDetails: config.zenMinimalDetails,
     navBadgeStyle: config.navBadgeStyle,
-    premiumColorTheme: config.premiumColorTheme,
+    premiumColorTheme: effectivePremiumTheme,
     // CODEX QA precedence (spec §4.1): character active ho toh anime
     // background inactive — saved value config mein rehti hai, sirf
     // token view se hat ti hai taaki header/drawer par purani anime

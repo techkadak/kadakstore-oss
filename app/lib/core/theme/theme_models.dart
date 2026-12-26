@@ -111,7 +111,13 @@ enum ThemePresetId {
     'KadakCinema',
     'Cinematic black, bada hero banner aur poster rails',
   ),
-  kadakTvPremium('KadakTV', 'Minimal TV — spacious hero, elegant type');
+  kadakTvPremium('KadakTV', 'Minimal TV — spacious hero, elegant type'),
+  // v3.10.0 Winter Wonderland — appended at the END only: presets
+  // persist by name, existing indices/order must never shift.
+  winterWonderland(
+    'Winter Wonderland',
+    'Snowy blue glass, girti barf, snow caps aur lime accent',
+  );
 
   final String label;
   final String description;
