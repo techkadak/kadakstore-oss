@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
@@ -118,9 +119,10 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
 }
 
 @Composable fun RecentsScreen(p:Prefs,accent:Color,refresh:Int){
- val ctx=LocalContext.current
- var filter by remember{mutableIntStateOf(0)}
- val recents=remember(refresh){loadRecents(ctx)}
+ val ctx=LocalContext.current; val clip=LocalClipboardManager.current
+ var filter by remember{mutableIntStateOf(0)}; var localRefresh by remember{mutableIntStateOf(0)}
+ var selected by remember{mutableStateOf<RecentItem?>(null)}
+ val recents=remember(refresh,localRefresh){loadRecents(ctx)}
  val contacts=remember(refresh){loadContacts(ctx)}
  val favNums=contacts.filter{it.starred}.map{it.number.filter{c->c.isDigit()}.takeLast(10)}.toSet()
  val shown=recents.filter{when(filter){1->it.type==CallLog.Calls.MISSED_TYPE;2->it.type==CallLog.Calls.INCOMING_TYPE;3->it.type==CallLog.Calls.OUTGOING_TYPE;4->it.number.filter{c->c.isDigit()}.takeLast(10) in favNums;else->true}}
@@ -134,7 +136,7 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
   if(shown.isEmpty())GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth()){Text("Koi call history nahi hai. Permission di hai toh calls yahan dikhengi.",color=Color.White)}
   LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)){
    items(shown,key={it.id}){r->
-    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem()){
+    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem().clickable{selected=r}){
      Row(verticalAlignment=Alignment.CenterVertically){
       Avatar(r.name.ifEmpty{r.number},accent)
       Spacer(Modifier.width(12.dp))
@@ -149,6 +151,19 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
    }
   }
  }
+
+ selected?.let{r->
+  AlertDialog(onDismissRequest={selected=null},title={Text(r.name.ifEmpty{r.number})},text={Text(r.number)},
+   confirmButton={TextButton(onClick={placeCall(ctx,r.number);selected=null}){Text("Call")}},
+   dismissButton={Column{
+    Row{TextButton(onClick={ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:${r.number}")));selected=null}){Text("Message")}
+     TextButton(onClick={clip.setText(androidx.compose.ui.text.AnnotatedString(r.number));toast(ctx,"Number copy ho gaya");selected=null}){Text("Copy")}}
+    Row{TextButton(onClick={ctx.startActivity(Intent(Intent.ACTION_INSERT,ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE,r.number));selected=null}){Text("Add Contact")}
+     TextButton(onClick={try{val v=ContentValues().apply{put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER,r.number)}
+       ctx.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI,v);toast(ctx,"Block ho gaya")}catch(e:Exception){toast(ctx,"Block ke liye default dialer banao")};selected=null}){Text("Block")}}
+    TextButton(onClick={try{ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI,"${CallLog.Calls._ID}=?",arrayOf(r.id.toString()));localRefresh++;toast(ctx,"History se hata diya")}catch(e:Exception){toast(ctx,"Delete nahi hua — permission check karo")};selected=null}){Text("Delete from history",color=Color(0xFFFF7A7A))}
+   }})
+ }
 }
 
 @Composable fun ContactsScreen(p:Prefs,accent:Color,refresh:Int,favOnly:Boolean){
@@ -157,7 +172,12 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
  val contacts=remember(refresh,localRefresh){loadContacts(ctx)}.filter{(!favOnly||it.starred)&&(q.isEmpty()||it.name.contains(q,true)||it.number.contains(q))}
  var selected by remember{mutableStateOf<ContactItem?>(null)}
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
-  OutlinedTextField(q,{q=it},Modifier.fillMaxWidth(),placeholder={Text(if(favOnly)"Search favourites" else "Search contacts")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true,shape=RoundedCornerShape(28.dp))
+  Row(verticalAlignment=Alignment.CenterVertically){
+   OutlinedTextField(q,{q=it},Modifier.weight(1f),placeholder={Text(if(favOnly)"Search favourites" else "Search contacts")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true,shape=RoundedCornerShape(28.dp))
+   Spacer(Modifier.width(8.dp))
+   Box(Modifier.size(52.dp).clip(CircleShape).background(accent).clickable{ctx.startActivity(Intent(Intent.ACTION_INSERT,ContactsContract.Contacts.CONTENT_URI))},contentAlignment=Alignment.Center){
+    Icon(Icons.Default.PersonAdd,"New Contact",tint=Color.Black)}
+  }
   Spacer(Modifier.height(10.dp))
   if(contacts.isEmpty())GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth()){Text(if(favOnly)"Koi favourite nahi. Contacts me star dabao." else "Contacts nahi mile. Permission check karo.",color=Color.White)}
   LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)){
@@ -193,53 +213,86 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
  }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable fun KeypadScreen(p:Prefs,accent:Color,refresh:Int){
  val ctx=LocalContext.current; val view=LocalView.current; val clip=LocalClipboardManager.current
- var number by remember{mutableStateOf("")}
+ var number by rememberSaveable{mutableStateOf("")}
  var simDialog by remember{mutableStateOf(false)}
  val contacts=remember(refresh){loadContacts(ctx)}
- val suggestions=if(number.length>=2)contacts.filter{t9(it.name).contains(number)||it.number.filter{c->c.isDigit()}.contains(number)}.take(3)else emptyList()
+ val suggestions=if(number.length>=2)contacts.filter{t9(it.name).contains(number)||it.number.filter{c->c.isDigit()}.contains(number)}.take(2)else emptyList()
  fun callWithSim(){
+  if(number.isEmpty()){toast(ctx,"Pehle number dial karo");return}
   val tm=ctx.getSystemService(TelecomManager::class.java)
   val accounts=try{tm.callCapablePhoneAccounts}catch(_:Exception){emptyList()}
   if(accounts.size>1)simDialog=true else placeCall(ctx,number)
  }
  Column(Modifier.fillMaxSize().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally){
-  Spacer(Modifier.height(6.dp))
-  Text(number.ifEmpty{"Number dial karo"},color=Color.White,fontSize=if(number.length>12)26.sp else 34.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
-   modifier=Modifier.pointerInput(number){detectTapGestures(onLongPress={clip.setText(androidx.compose.ui.text.AnnotatedString(number));toast(ctx,"Copy ho gaya")})})
-  suggestions.forEach{c->
-   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(.14f)).clickable{number=c.number}.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
-    Avatar(c.name,accent,36);Spacer(Modifier.width(10.dp));Column{Text(c.name,color=Color.White,fontWeight=FontWeight.Bold);Text(c.number,color=Color.White.copy(.7f),fontSize=12.sp)}
-   };Spacer(Modifier.height(6.dp))
+  // Fixed-height number area: layout kabhi hilta nahi, number hamesha yahi dikhta hai
+  Box(Modifier.fillMaxWidth().height(64.dp),contentAlignment=Alignment.Center){
+   Text(number.ifEmpty{"Number dial karo"},color=if(number.isEmpty())Color.White.copy(.55f) else Color.White,
+    fontSize=when{number.length>15->22.sp;number.length>11->28.sp;else->36.sp},
+    fontWeight=FontWeight.ExtraBold,maxLines=1,
+    modifier=Modifier.combinedClickable(onClick={},onLongClick={if(number.isNotEmpty()){clip.setText(androidx.compose.ui.text.AnnotatedString(number));toast(ctx,"Copy ho gaya")}}))
   }
-  Spacer(Modifier.weight(1f))
+  // Fixed-height suggestions area (2 rows reserve) taaki keypad upar-neeche na ho
+  Box(Modifier.fillMaxWidth().height(118.dp)){
+   Column{
+    suggestions.forEach{c->
+     Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(.14f)).clickable{number=c.number.filter{ch->ch.isDigit()||ch=='+'}}.padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){
+      Avatar(c.name,accent,36);Spacer(Modifier.width(10.dp))
+      Column{Text(c.name,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1);Text(c.number,color=Color.White.copy(.7f),fontSize=12.sp,maxLines=1)}
+     };Spacer(Modifier.height(6.dp))
+    }
+   }
+  }
   val keys=listOf(listOf("1" to "","2" to "ABC","3" to "DEF"),listOf("4" to "GHI","5" to "JKL","6" to "MNO"),listOf("7" to "PQRS","8" to "TUV","9" to "WXYZ"),listOf("*" to "","0" to "+","#" to ""))
   keys.forEach{row->
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
     row.forEach{(k,sub)->
-     var pressed by remember(k){mutableStateOf(false)}
-     val sc by animateFloatAsState(if(pressed).88f else 1f,spring(Spring.DampingRatioMediumBouncy,Spring.StiffnessMedium),label="key")
-     Box(Modifier.size(76.dp).scale(sc).clip(CircleShape)
+     Box(Modifier.size(74.dp).clip(CircleShape)
       .background(Brush.linearGradient(listOf(Color.White.copy(p.glassAlpha+.10f),Color.White.copy(p.glassAlpha*.4f))))
       .border(1.dp,Color.White.copy(.4f),CircleShape)
-      .pointerInput(k){detectTapGestures(onTap={pressed=true;if(p.haptics)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);number+=k},
-       onLongPress={if(k=="0")number+="+"})},
+      .combinedClickable(onClick={
+        if(p.haptics)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if(number.length<20)number+=k
+       },onLongClick={if(k=="0"&&number.length<20)number+="+"}),
       contentAlignment=Alignment.Center){
       Column(horizontalAlignment=Alignment.CenterHorizontally){Text(k,color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold);if(sub.isNotEmpty())Text(sub,color=accent,fontSize=10.sp)}
      }
-     LaunchedEffect(pressed){if(pressed){delay(130);pressed=false}}
     }
-   };Spacer(Modifier.height(12.dp))
+   };Spacer(Modifier.height(10.dp))
   }
-  Row(Modifier.fillMaxWidth().padding(bottom=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-   IconButton(onClick={clip.getText()?.text?.let{number=it.filter{c->c.isDigit()||c=='+'||c=='*'||c=='#'}};toast(ctx,"Paste ho gaya")}){Icon(Icons.Default.ContentPaste,"Paste",tint=Color.White)}
-   Box(Modifier.size(72.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF2BFF7A),Color(0xFF00B84F)))).clickable{if(number.isNotEmpty())callWithSim()},contentAlignment=Alignment.Center){
-    Icon(Icons.Default.Call,"Call",tint=Color.White,modifier=Modifier.size(34.dp))
+  // Bottom row: Paste | Call | bada saaf Backspace (long-press = pura saaf)
+  Row(Modifier.fillMaxWidth().padding(bottom=6.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+   Column(horizontalAlignment=Alignment.CenterHorizontally){
+    Box(Modifier.size(58.dp).clip(CircleShape).background(Color.White.copy(.16f)).border(1.dp,Color.White.copy(.4f),CircleShape)
+     .clickable{val t=clip.getText()?.text;if(t.isNullOrEmpty())toast(ctx,"Clipboard khaali hai")else{number=t.filter{c->c.isDigit()||c=='+'||c=='*'||c=='#'};toast(ctx,"Paste ho gaya")}},
+     contentAlignment=Alignment.Center){Icon(Icons.Default.ContentPaste,"Paste",tint=Color.White)}
+    Text("Paste",color=Color.White.copy(.8f),fontSize=11.sp)
    }
-   Box(Modifier.pointerInput(number){detectTapGestures(onTap={number=number.dropLast(1)},onLongPress={number=""})}.padding(12.dp)){
-    Icon(Icons.Default.Backspace,"Delete",tint=Color.White)
+   Column(horizontalAlignment=Alignment.CenterHorizontally){
+    Box(Modifier.size(72.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF2BFF7A),Color(0xFF00B84F)))).clickable{callWithSim()},contentAlignment=Alignment.Center){
+     Icon(Icons.Default.Call,"Call",tint=Color.White,modifier=Modifier.size(34.dp))
+    }
+    Text("Call",color=Color.White.copy(.8f),fontSize=11.sp)
    }
+   Column(horizontalAlignment=Alignment.CenterHorizontally){
+    Box(Modifier.size(58.dp).clip(CircleShape)
+     .background(if(number.isEmpty())Color.White.copy(.06f) else Color(0xFFFF5252).copy(.85f))
+     .border(1.dp,Color.White.copy(.4f),CircleShape)
+     .combinedClickable(onClick={
+       if(p.haptics)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+       number=number.dropLast(1)
+      },onLongClick={number="";toast(ctx,"Pura number saaf ho gaya")}),
+     contentAlignment=Alignment.Center){Icon(Icons.Default.Backspace,"Number kaato",tint=Color.White,modifier=Modifier.size(28.dp))}
+    Text("Kaato",color=Color.White.copy(.8f),fontSize=11.sp)
+   }
+  }
+  // Extra options row: Add Contact / Message / Clear
+  Row(Modifier.fillMaxWidth().padding(bottom=4.dp),horizontalArrangement=Arrangement.SpaceEvenly){
+   TextButton(onClick={if(number.isEmpty())toast(ctx,"Pehle number dial karo")else ctx.startActivity(Intent(Intent.ACTION_INSERT,ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE,number))}){Text("➕ Add Contact",color=accent)}
+   TextButton(onClick={if(number.isEmpty())toast(ctx,"Pehle number dial karo")else ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:$number")))}){Text("💬 Message",color=accent)}
+   TextButton(onClick={number=""}){Text("✕ Clear",color=Color(0xFFFF7A7A))}
   }
  }
  if(simDialog){
@@ -247,7 +300,7 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
   val accounts=try{tm.callCapablePhoneAccounts}catch(_:Exception){emptyList<PhoneAccountHandle>()}
   AlertDialog(onDismissRequest={simDialog=false},title={Text("SIM chuno")},text={Column{
    accounts.forEachIndexed{i,a->TextButton(onClick={simDialog=false;placeCall(ctx,number,a)}){Text("SIM ${i+1} — ${tm.getPhoneAccount(a)?.label?:""}")}}
-  }},confirmButton={})
+  }},confirmButton={TextButton(onClick={simDialog=false}){Text("Cancel")}})
  }
 }
 
