@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../responsive/kadak_performance_mode.dart';
+import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
 
 class AppPreferencesState {
@@ -56,6 +57,10 @@ class AppPreferencesState {
   /// Wahi version 24 ghante tak dobara nahi dikhta (download_logic).
   final String? dismissedSelfUpdateTag;
   final int dismissedSelfUpdateAtMs;
+
+  /// v3.11.0 Frozen Winter one-time migration lag chuki hai ya nahi.
+  /// Ek baar true ho jaaye toh user ki pasand kabhi force nahi hoti.
+  final bool frozenWinterV311Applied;
   final bool hasGithubPat;
   final String? githubPatMasked;
 
@@ -83,6 +88,7 @@ class AppPreferencesState {
     this.rememberedEmail = '',
     this.dismissedSelfUpdateTag,
     this.dismissedSelfUpdateAtMs = 0,
+    this.frozenWinterV311Applied = false,
     this.hasGithubPat = false,
     this.githubPatMasked,
   });
@@ -111,6 +117,7 @@ class AppPreferencesState {
     String? rememberedEmail,
     String? Function()? dismissedSelfUpdateTag,
     int? dismissedSelfUpdateAtMs,
+    bool? frozenWinterV311Applied,
     bool? hasGithubPat,
     String? Function()? githubPatMasked,
   }) {
@@ -147,6 +154,8 @@ class AppPreferencesState {
           : this.dismissedSelfUpdateTag,
       dismissedSelfUpdateAtMs:
           dismissedSelfUpdateAtMs ?? this.dismissedSelfUpdateAtMs,
+      frozenWinterV311Applied:
+          frozenWinterV311Applied ?? this.frozenWinterV311Applied,
       hasGithubPat: hasGithubPat ?? this.hasGithubPat,
       githubPatMasked: githubPatMasked != null
           ? githubPatMasked()
@@ -272,11 +281,36 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
       dismissedSelfUpdateTag: prefsMap['dismissedSelfUpdateTag']?.toString(),
       dismissedSelfUpdateAtMs:
           (prefsMap['dismissedSelfUpdateAtMs'] as num?)?.toInt() ?? 0,
+      frozenWinterV311Applied: prefsMap['frozenWinterV311Applied'] == true,
       hasGithubPat: pat != null && pat.isNotEmpty,
       githubPatMasked: (pat != null && pat.length > 8)
           ? '${pat.substring(0, 4)}••••${pat.substring(pat.length - 4)}'
           : null,
     );
+
+    // v3.11.0 Frozen Winter: update/fresh-install par EK BAAR default
+    // winter ON (Heavy Frost + Frozen Pill). Uske baad user jo chune
+    // wahi rahega — flag set hone ke baad migration kabhi nahi chalti.
+    if (!state.frozenWinterV311Applied) {
+      final migrated = frozenWinterV311Theme(state.theme);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final ts = now > state.themeUpdatedAtMs
+          ? now
+          : state.themeUpdatedAtMs + 1;
+      state = state.copyWith(
+        theme: migrated,
+        themeUpdatedAtMs: ts,
+        frozenWinterV311Applied: true,
+      );
+      try {
+        await _persistPrefs();
+      } catch (e) {
+        debugPrint('KadakStore: frozen winter migration persist fail: $e');
+      }
+      // Cloud sync hook (agar set ho) — stale cloud purani pasand
+      // wapas na laaye, isliye timestamp bhi naya hai.
+      onThemeChanged?.call(migrated, ts);
+    }
   }
 
   Future<void> _persistPrefs() async {
@@ -307,6 +341,7 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
         'rememberedEmail': state.rememberedEmail,
         'dismissedSelfUpdateTag': state.dismissedSelfUpdateTag,
         'dismissedSelfUpdateAtMs': state.dismissedSelfUpdateAtMs,
+        'frozenWinterV311Applied': state.frozenWinterV311Applied,
       }),
     );
   }
@@ -474,3 +509,17 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
     await _secure.delete(key: _jwtRefreshKey);
   }
 }
+
+/// v3.11.0 one-time migration ka theme transform (shudh function,
+/// test hota hai). Character theme clear hota hai warna character
+/// palette winter ko dhak deti aur look aadha frozen lagta — user
+/// Settings se character kabhi bhi wapas chun sakta hai. Baaki saari
+/// pasand (language, greeting, downloads, animation...) untouched.
+ThemeStudioConfig frozenWinterV311Theme(ThemeStudioConfig current) =>
+    current.copyWith(
+      premiumColorTheme: PremiumColorTheme.winterWonderland,
+      winterVariant: WinterVariant.heavyFrost,
+      navDesign: NavDesign.frozenPill,
+      navDesignChosen: true,
+      characterTheme: () => null,
+    );

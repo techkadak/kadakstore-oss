@@ -1,4 +1,4 @@
-// v3.9.0: 8 naye liquid-glass bouncing nav, purane 15 migration.
+// v3.9.0: 8 liquid-glass bouncing nav + v3.11.0 ke 3 frozen winter.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,8 +8,8 @@ import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 void main() {
-  test('sirf 8 naye design, default Liquid Capsule', () {
-    expect(NavDesign.values.length, 8);
+  test('8 liquid-glass + 3 frozen winter design, default Liquid Capsule', () {
+    expect(NavDesign.values.length, 11);
     expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
   });
 

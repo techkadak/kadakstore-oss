@@ -13,7 +13,7 @@ void main() {
     test('16 colour themes, 9 anime themes, 15+15 designs, 10 animations', () {
       expect(PremiumColorTheme.values.length, 16);
       expect(AnimeTheme.values.length, 9);
-      expect(NavDesign.values.length, 8);
+      expect(NavDesign.values.length, 11);
       expect(HeadlineDesign.values.length, 15);
       expect(PremiumAnimationStyle.values.length, 10);
     });

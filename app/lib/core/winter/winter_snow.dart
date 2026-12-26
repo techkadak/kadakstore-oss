@@ -14,9 +14,12 @@
 //    kuch flakes "detach" hokar zyada drift + spin lete hain.
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../responsive/kadak_performance_mode.dart';
 import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
 
@@ -27,29 +30,74 @@ final ValueNotifier<double> winterScrollWind = ValueNotifier<double>(0);
 
 /// Winter announcement — home headline ticker mein sabse pehle.
 const String winterAnnouncement =
-    'Winter Update is Here! ❄️ New UI, Snow Effects & Exclusive Apps';
+    'Frozen Winter Update is Here! ❄️ 4 Frozen Looks, Ice Nav & Snow Everywhere';
 
 /// Winter theme active hai ya nahi — preset ya premium colour theme,
-/// dono mein se koi bhi winter ho toh barf giregi.
+/// dono mein se koi bhi winter ho toh barf giregi. Character theme
+/// active ho toh character palette jeet ti hai (anime background
+/// wala hi precedence niyam) — warna frozen layer character rangon
+/// ke upar aadha-adhura lagta tha (CODEX QA v3.11.0). Character
+/// band karte hi saved winter pasand wapas aa jaati hai.
 bool isWinterConfig(ThemeStudioConfig config) =>
-    config.preset == ThemePresetId.winterWonderland ||
-    config.premiumColorTheme == PremiumColorTheme.winterWonderland;
+    config.characterTheme == null &&
+    (config.preset == ThemePresetId.winterWonderland ||
+        config.premiumColorTheme == PremiumColorTheme.winterWonderland);
+
+bool _winterAssetsPrecached = false;
+
+/// Winter art ek baar pehle se decode kar lo taaki pehle frame par
+/// card bina frost ke flash na kare (migration ke baad pehli launch
+/// hi winter hai). cacheWidth wahi jo widgets use karte hain, taaki
+/// image cache hit ho. Fail ho toh chup-chaap — painter fallback hai.
+void precacheWinterAssets(BuildContext context) {
+  if (_winterAssetsPrecached) return;
+  _winterAssetsPrecached = true;
+  const specs = <(String, int)>[
+    (WinterAssets.frostTexture, 512),
+    (WinterAssets.iceCracks, 512),
+    (WinterAssets.winterBg, 720),
+    (WinterAssets.icicleStrip, 640),
+  ];
+  for (final (path, width) in specs) {
+    precacheImage(
+      ResizeImage(AssetImage(path), width: width),
+      context,
+      onError: (_, _) {},
+    );
+  }
+}
 
 /// Poori screen ke upar snowfall — sirf winter preset active ho tab.
 /// [IgnorePointer] hai: tap/scroll kabhi nahi rukta.
 class WinterOverlay extends StatelessWidget {
   final bool active;
+  final WinterVariant variant;
   final Widget child;
 
-  const WinterOverlay({super.key, required this.active, required this.child});
+  const WinterOverlay({
+    super.key,
+    required this.active,
+    this.variant = WinterVariant.heavyFrost,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (!active) return child;
+    // Maximum Performance: snowfall bilkul band (battery) — frozen
+    // palette/cap phir bhi rehte hain, sirf girti barf nahi.
+    final perf = KadakPerformance.of(context).resolvedMode;
+    if (perf == KadakPerformanceMode.maximumPerformance) return child;
+    precacheWinterAssets(context);
+    final perfFactor = perf == KadakPerformanceMode.balanced ? 0.5 : 1.0;
     return Stack(
       children: [
         child,
-        const Positioned.fill(child: IgnorePointer(child: SnowfallEngine())),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: SnowfallEngine(variant: variant, perfFactor: perfFactor),
+          ),
+        ),
       ],
     );
   }
@@ -103,15 +151,43 @@ List<_Flake> _makeFlakes(int count) {
   });
 }
 
-/// Size-based particle count, hard cap 90 (low-end friendly).
-int winterFlakeCountForSize(Size size) {
-  if (size.isEmpty) return 0;
-  final byWidth = (size.width / 4.6).round();
-  return byWidth.clamp(24, 90);
+/// Variant + size + performance based particle count (v3.11.0).
+/// Hard cap: High 130, Balanced 70 (perfFactor 0.5 par).
+int winterFlakeCountForSize(
+  Size size, {
+  WinterVariant variant = WinterVariant.heavyFrost,
+  double perfFactor = 1.0,
+}) {
+  if (size.isEmpty || perfFactor <= 0) return 0;
+  final scaled = variant.spec.snowfallBase * (size.width / 400);
+  final cap = perfFactor < 1 ? 70 : 130;
+  return (scaled * perfFactor).round().clamp(0, cap);
 }
 
+/// Variant speed ko seamless rakho (CODEX QA v3.11.0): samay ko
+/// speed se guna karne par 100s loop wrap par saare flakes ek saath
+/// teleport karte the (speed 1.0 ke alawa har variant). Isliye speed
+/// per-flake integer cycles par lagti hai — wrap par position wahi.
+int winterSeamlessCycles(double baseCycles, double speed) =>
+    math.max(1, (baseCycles * speed).round());
+
+/// Sway frequency bhi 0.01 ke multiple mein quantize — 100s mein
+/// integer chakkar, wrap par jump nahi.
+double winterSeamlessSwayFreq(double baseFreq, double speed) =>
+    math.max(1, (baseFreq * speed * 100).round()) / 100;
+
+/// Snowstorm gust: 100s mein integer chakkar (7) taaki loop wrap par
+/// hawa achanak na badle. [t] loop samay seconds mein (0..100).
+double winterGustAt(double t) => math.sin(t / 100 * math.pi * 2 * 7) * 0.38;
+
 class SnowfallEngine extends StatefulWidget {
-  const SnowfallEngine({super.key});
+  final WinterVariant variant;
+  final double perfFactor;
+  const SnowfallEngine({
+    super.key,
+    this.variant = WinterVariant.heavyFrost,
+    this.perfFactor = 1.0,
+  });
 
   @override
   State<SnowfallEngine> createState() => _SnowfallEngineState();
@@ -150,7 +226,7 @@ class _SnowfallEngineState extends State<SnowfallEngine>
   // 100 second ka loop; flake speeds iske integer cycles mein hain,
   // isliye wrap par koi jump nahi dikhta.
   late final AnimationController _controller;
-  final List<_Flake> _flakes = _makeFlakes(90);
+  final List<_Flake> _flakes = _makeFlakes(130);
   final WinterWindSmoother _wind = WinterWindSmoother();
   bool _appResumed = true;
 
@@ -200,7 +276,11 @@ class _SnowfallEngineState extends State<SnowfallEngine>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final count = winterFlakeCountForSize(size);
+          final count = winterFlakeCountForSize(
+            size,
+            variant: widget.variant,
+            perfFactor: widget.perfFactor,
+          );
           // Research pattern: painter ko controller `repaint:` listenable
           // ki tarah do — har frame widget rebuild nahi, sirf repaint.
           // Wind notifier painter seedha padhta hai (smoothing ke saath),
@@ -210,6 +290,7 @@ class _SnowfallEngineState extends State<SnowfallEngine>
             painter: _SnowfallPainter(
               flakes: _flakes,
               count: count,
+              variant: widget.variant,
               animation: _controller,
               // Reduced-motion: static frame (t=0), hawa bhi band.
               staticFrame: reduceMotion,
@@ -225,6 +306,7 @@ class _SnowfallEngineState extends State<SnowfallEngine>
 class _SnowfallPainter extends CustomPainter {
   final List<_Flake> flakes;
   final int count;
+  final WinterVariant variant;
   final Animation<double> animation;
   final bool staticFrame;
   final WinterWindSmoother wind;
@@ -239,6 +321,7 @@ class _SnowfallPainter extends CustomPainter {
   _SnowfallPainter({
     required this.flakes,
     required this.count,
+    this.variant = WinterVariant.heavyFrost,
     required this.animation,
     required this.staticFrame,
     required this.wind,
@@ -248,22 +331,45 @@ class _SnowfallPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || count == 0) return;
     final paint = _fill;
+    final spec = variant.spec;
+    // Samay hamesha asal loop samay hai (frame-based nahi, 120Hz par
+    // barf tez nahi girti); variant speed per-flake integer cycles
+    // par lagti hai taaki 100s wrap seamless rahe (CODEX QA v3.11.0).
     final t = staticFrame ? 0.0 : animation.value * 100;
     // Tez scroll = tez hawa; kuch flakes kinare se "detach" hokar
     // zyada behte hain (simple detach: extra drift + spin boost).
     // Wind smoothed hai: scroll rukne par flakes teleport nahi karte.
-    final windNow = staticFrame ? 0.0 : wind.advance(t, winterScrollWind.value);
+    var windNow = staticFrame
+        ? 0.0
+        : wind.advance(
+            animation.value * 100,
+            winterScrollWind.value * spec.snowfallWind,
+          );
+    // Snowstorm gust: hawa khud sine se badhti-ghatti hai
+    // (integer chakkar — loop wrap par discontinuity nahi).
+    if (!staticFrame && variant == WinterVariant.snowstorm) {
+      windNow += winterGustAt(t);
+    }
     final gust = windNow.abs();
     for (var depth = 0; depth < 3; depth++) {
       for (var i = 0; i < count && i < flakes.length; i++) {
         final f = flakes[i];
         if (f.depth != depth) continue;
-        final yFrac = (f.y + t * f.fallCycles / 100.0) % 1.0;
+        final cycles = winterSeamlessCycles(f.fallCycles, spec.snowfallSpeed);
+        final yFrac = (f.y + t * cycles / 100.0) % 1.0;
         final sway =
-            math.sin(f.phase + t * f.swayFreq * math.pi * 2) * f.swayAmp;
+            math.sin(
+              f.phase +
+                  t *
+                      winterSeamlessSwayFreq(f.swayFreq, spec.snowfallSpeed) *
+                      math.pi *
+                      2,
+            ) *
+            f.swayAmp;
         final detached = gust > 0.35 && i % 5 == 0;
         final windDrift = windNow * (18 + depth * 14) * (detached ? 2.6 : 1.0);
-        final x = (f.x * size.width + sway + windDrift) % size.width;
+        var x = (f.x * size.width + sway + windDrift) % size.width;
+        if (x < 0) x += size.width;
         final y = yFrac * (size.height + 24) - 12;
         final alpha = (f.opacity * (detached ? 0.85 : 1.0)).clamp(0.0, 1.0);
         paint.color = const Color(0xFFF5FBFF).withValues(alpha: alpha);
@@ -291,7 +397,8 @@ class _SnowfallPainter extends CustomPainter {
           }
           canvas.restore();
         } else {
-          canvas.drawCircle(Offset(x, y), f.radius, paint);
+          final rScale = variant == WinterVariant.snowstorm ? 1.3 : 1.0;
+          canvas.drawCircle(Offset(x, y), f.radius * rScale, paint);
         }
       }
     }
@@ -299,7 +406,10 @@ class _SnowfallPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SnowfallPainter old) =>
-      old.wind != wind || old.count != count || old.staticFrame != staticFrame;
+      old.wind != wind ||
+      old.count != count ||
+      old.variant != variant ||
+      old.staticFrame != staticFrame;
 }
 
 /// Child ke top edge par jami hui barf: uneven snow path + chhoti
@@ -331,61 +441,129 @@ class SnowCap extends StatefulWidget {
   State<SnowCap> createState() => _SnowCapState();
 }
 
-class _SnowCapState extends State<SnowCap> with SingleTickerProviderStateMixin {
-  late final AnimationController _accumulate;
+/// Shared snow accumulation (v3.11.0): pehle har card ka apna
+/// AnimationController tha (list mein darjanon) — ab ek hi shared
+/// ticker poori app ki barf jamata hai. Theme ON hone par ek baar
+/// 0->1, phir static full; scroll par naye card par barf pehle se
+/// jami hui milti hai (jump nahi).
+class _SharedSnowAccumulation extends ChangeNotifier {
+  static final _SharedSnowAccumulation instance = _SharedSnowAccumulation._();
+  _SharedSnowAccumulation._();
 
-  @override
-  void initState() {
-    super.initState();
-    // Accumulation: barf dheere-dheere jamti hai (0 -> 1).
-    _accumulate = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    );
+  double progress = 0;
+  Ticker? _ticker;
+  double _base = 0;
+  int _refs = 0;
+  bool _restartScheduled = false;
+
+  /// SnowCap mount/enable par pakdo, dispose/disable par chhodo —
+  /// aakhri cap jaate hi ticker ruk jaata hai (leak nahi).
+  void acquire() => _refs++;
+  void release() {
+    _refs = (_refs - 1).clamp(0, 1 << 30);
+    if (_refs == 0) _ticker?.stop();
   }
 
-  void _syncAccumulation({bool restart = false}) {
-    // MediaQuery hamesha padho (disabled par bhi) taaki reduced-motion
-    // toggle par didChangeDependencies fire ho.
+  void ensureStarted() {
+    if (progress >= 1 || (_ticker?.isActive ?? false)) return;
+    _base = progress;
+    _startTicker();
+  }
+
+  void restart() {
+    progress = 0;
+    _base = 0;
+    _ticker?.stop();
+    // Ticker turant start (build phase mein scheduleFrameCallback
+    // theek hai) — post-frame start karne se pehla tick ek frame
+    // late hota aur accumulation atak sakta tha.
+    _startTicker();
+    // CODEX QA v3.11.0: restart didUpdateWidget (build phase) se
+    // aata hai aur theme flip par darjanon cap ek saath bulate hain.
+    // Build ke beech notifyListeners = "markNeedsBuild during
+    // build" exception storm. Isliye sirf notify post-frame mein,
+    // aur ek frame mein kitne bhi restart aayein, ek hi baar.
+    if (_restartScheduled) return;
+    _restartScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _restartScheduled = false;
+      notifyListeners();
+    });
+  }
+
+  void _startTicker() {
+    _ticker ??= Ticker(_onTick);
+    if (!_ticker!.isActive) _ticker!.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    // Ticker ka elapsed start se samay hai — seedha progress banta hai.
+    progress = (_base + elapsed.inMilliseconds / 1100).clamp(0.0, 1.0);
+    if (progress >= 1) _ticker?.stop();
+    notifyListeners();
+  }
+}
+
+class _SnowCapState extends State<SnowCap> {
+  bool _holding = false;
+
+  void _sync({bool restart = false}) {
+    // MediaQuery hamesha padho taaki reduced-motion toggle par
+    // didChangeDependencies fire ho.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (!widget.enabled) return;
-    if (reduceMotion) {
-      _accumulate.value = 1;
-    } else if (restart) {
-      // CODEX QA v3.10.0: theme badal kar winter ON karne par purane
-      // (state-bache) cards par barf jamni chahiye — pehle
-      // didUpdateWidget hi nahi tha, progress 0 par atka rehta tha
-      // aur snow caps dikhte hi nahi the.
-      _accumulate.forward(from: 0);
-    } else if (_accumulate.value == 0 && !_accumulate.isAnimating) {
-      _accumulate.forward();
+    if (widget.enabled && !_holding) {
+      _holding = true;
+      _SharedSnowAccumulation.instance.acquire();
+    } else if (!widget.enabled && _holding) {
+      _holding = false;
+      _SharedSnowAccumulation.instance.release();
+    }
+    // Maximum Performance par cap static full hai — shared ticker
+    // chalana bekaar hai (CODEX QA v3.11.0).
+    final maxPerf =
+        KadakPerformance.of(context).resolvedMode ==
+        KadakPerformanceMode.maximumPerformance;
+    if (!widget.enabled || reduceMotion || maxPerf) return;
+    if (restart) {
+      // Theme badal kar winter ON: pehle se bane cards par bhi barf
+      // dobara jamti dikhe (CODEX QA v3.10.0 regression ka ilaaj).
+      _SharedSnowAccumulation.instance.restart();
+    } else {
+      _SharedSnowAccumulation.instance.ensureStarted();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncAccumulation();
+    _sync();
   }
 
   @override
   void didUpdateWidget(SnowCap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.enabled && !oldWidget.enabled) {
-      _syncAccumulation(restart: true);
+      _sync(restart: true);
+    } else if (!widget.enabled && oldWidget.enabled) {
+      _sync();
     }
   }
 
   @override
   void dispose() {
-    _accumulate.dispose();
+    if (_holding) _SharedSnowAccumulation.instance.release();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    final h = widget.height;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final maxPerf =
+        KadakPerformance.of(context).resolvedMode ==
+        KadakPerformanceMode.maximumPerformance;
+    // Maximum Performance: patli static cap, koi animation nahi.
+    final h = maxPerf ? widget.height * 0.6 : widget.height;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -399,10 +577,14 @@ class _SnowCapState extends State<SnowCap> with SingleTickerProviderStateMixin {
           child: IgnorePointer(
             child: RepaintBoundary(
               child: AnimatedBuilder(
-                animation: _accumulate,
+                animation: _SharedSnowAccumulation.instance,
                 builder: (context, _) => CustomPaint(
                   painter: _SnowCapPainter(
-                    progress: Curves.easeOutCubic.transform(_accumulate.value),
+                    progress: (reduceMotion || maxPerf)
+                        ? 1.0
+                        : Curves.easeOutCubic.transform(
+                            _SharedSnowAccumulation.instance.progress,
+                          ),
                     seed: widget.seed,
                     icicles: widget.icicles,
                   ),

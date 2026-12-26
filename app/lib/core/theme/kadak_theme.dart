@@ -62,8 +62,18 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final NavBadgeStyle navBadgeStyle;
   final PremiumColorTheme premiumColorTheme;
 
-  /// Winter Wonderland active hai — snowfall/snow-cap isi se chalte hain.
-  bool get isWinter => premiumColorTheme == PremiumColorTheme.winterWonderland;
+  /// Winter Wonderland active hai — snowfall/snow-cap isi se chalte
+  /// hain. Character theme active ho toh character palette jeet ti
+  /// hai, frozen layer band (CODEX QA v3.11.0 — warna halke
+  /// character theme par gehra frost texture text kharab karta tha).
+  /// Saved winter pasand config mein rehti hai, character band
+  /// karte hi wapas.
+  bool get isWinter =>
+      premiumColorTheme == PremiumColorTheme.winterWonderland &&
+      characterTheme == null;
+
+  /// Frozen Winter look (v3.11.0) — sirf [isWinter] par asar.
+  final WinterVariant winterVariant;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
   final HeadlineDesign headlineDesign;
@@ -131,6 +141,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.winterVariant = WinterVariant.heavyFrost,
     this.animeTheme,
     this.navDesign = NavDesign.liquidCapsule,
     this.headlineDesign = HeadlineDesign.classicMarquee,
@@ -232,6 +243,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     Color? elevated,
     Color? onAccent,
     double? cardRadius,
+    WinterVariant? winterVariant,
   }) {
     return KadakDesignTokens(
       primary: primary ?? this.primary,
@@ -284,6 +296,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       zenMinimalDetails: zenMinimalDetails,
       navBadgeStyle: navBadgeStyle,
       premiumColorTheme: premiumColorTheme,
+      winterVariant: winterVariant ?? this.winterVariant,
       animeTheme: animeTheme,
       navDesign: navDesign,
       headlineDesign: headlineDesign,
@@ -366,6 +379,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       zenMinimalDetails: t < 0.5 ? zenMinimalDetails : other.zenMinimalDetails,
       navBadgeStyle: t < 0.5 ? navBadgeStyle : other.navBadgeStyle,
       premiumColorTheme: t < 0.5 ? premiumColorTheme : other.premiumColorTheme,
+      winterVariant: t < 0.5 ? winterVariant : other.winterVariant,
       animeTheme: t < 0.5 ? animeTheme : other.animeTheme,
       navDesign: t < 0.5 ? navDesign : other.navDesign,
       headlineDesign: t < 0.5 ? headlineDesign : other.headlineDesign,
@@ -534,7 +548,9 @@ ThemeData buildKadakTheme(
       : config.premiumColorTheme;
   final premium =
       characterPalette?.palette ??
-      paletteForPremiumTheme(effectivePremiumTheme);
+      (effectivePremiumTheme == PremiumColorTheme.winterWonderland
+          ? paletteForWinterVariant(config.winterVariant)
+          : paletteForPremiumTheme(effectivePremiumTheme));
   final preset = PresetPalette(
     defaultBrightness: effectiveBrightness,
     primary: premium.primary,
@@ -627,6 +643,7 @@ ThemeData buildKadakTheme(
     zenMinimalDetails: config.zenMinimalDetails,
     navBadgeStyle: config.navBadgeStyle,
     premiumColorTheme: effectivePremiumTheme,
+    winterVariant: config.winterVariant,
     // CODEX QA precedence (spec §4.1): character active ho toh anime
     // background inactive — saved value config mein rehti hai, sirf
     // token view se hat ti hai taaki header/drawer par purani anime

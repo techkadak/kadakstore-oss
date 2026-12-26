@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../theme/kadak_theme.dart';
+import '../theme/premium_design.dart';
 import 'kadak_breakpoints.dart';
 
 /// Spacing / sizing tokens that adapt to the window class.
@@ -60,6 +62,28 @@ abstract final class KadakNavMetrics {
     return width < compactNavMaxWidth ? 68 : 74;
   }
 
+  /// Asli nav chrome ki unchai design ke hisaab se (CODEX QA
+  /// v3.11.0): winter design label ke saath unche hain aur snow-cap /
+  /// ubhre gole ke liye upar jagah reserve hoti hai. Pehle content
+  /// padding purani 68/74 unchai par thi, isliye Ice Raised mein
+  /// aakhri item gole ke neeche ~10px dab jaata tha. Nav widget aur
+  /// [KadakInsets] dono yahi use karte hain taaki hisaab na bhatke.
+  static ({double barHeight, double topReserve}) bottomNavChromeFor(
+    double width, {
+    required NavDesign design,
+    required bool showLabels,
+  }) {
+    final compact = width < compactNavMaxWidth;
+    final winter = design.isWinter;
+    final barHeight = winter && showLabels
+        ? (compact ? 72.0 : 78.0)
+        : (compact ? 66.0 : 72.0);
+    final topReserve = !winter
+        ? 0.0
+        : (design == NavDesign.iceRaised ? 22.0 : 11.0);
+    return (barHeight: barHeight, topReserve: topReserve);
+  }
+
   /// Margin between the bottom pill and the screen edge / safe area.
   static double bottomNavMarginFor(double width) {
     return width < compactNavMaxWidth ? 8 : 12;
@@ -105,9 +129,21 @@ abstract final class KadakInsets {
     if (navType == KadakNavType.navigationRail) {
       return media.viewPadding.bottom;
     }
+    // Design-aware chrome height (winter nav uncha + top reserve).
+    // Theme extension na mile toh purana hisaab.
+    final tokens = Theme.of(context).extension<KadakDesignTokens>();
+    final chrome = tokens == null
+        ? null
+        : KadakNavMetrics.bottomNavChromeFor(
+            media.size.width,
+            design: tokens.navDesign,
+            showLabels: tokens.navDesign.isWinter && tokens.showNavLabels,
+          );
     return media.viewPadding.bottom +
         KadakNavMetrics.bottomNavMarginFor(media.size.width) +
-        KadakNavMetrics.bottomNavHeightFor(media.size.width);
+        (chrome == null
+            ? KadakNavMetrics.bottomNavHeightFor(media.size.width)
+            : chrome.barHeight + chrome.topReserve);
   }
 
   /// Bottom padding scrollable content needs so its last item clears the

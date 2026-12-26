@@ -490,7 +490,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   title: const Text('Theme Studio'),
                   subtitle: Text(
-                    '16 colour theme + anime background • ${prefs.theme.premiumColorTheme.label}',
+                    '${PremiumColorTheme.values.length} colour theme + 4 frozen winter look • ${prefs.theme.premiumColorTheme.label}',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/theme-studio'),
@@ -596,6 +596,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  'Winter Frozen ❄️',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${prefs.theme.winterVariant.label} — ${prefs.theme.winterVariant.description}. '
+                  'Chunte hi winter theme on ho jayega.',
+                  style: TextStyle(color: tokens.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: WinterVariant.values.map((variant) {
+                    return ChoiceChip(
+                      label: Text('❄️ ${variant.label}'),
+                      selected:
+                          prefs.theme.premiumColorTheme ==
+                              PremiumColorTheme.winterWonderland &&
+                          prefs.theme.winterVariant == variant,
+                      onSelected: (_) => ref
+                          .read(settingsProvider.notifier)
+                          .updateThemeTransform(
+                            (c) => c.copyWith(
+                              premiumColorTheme:
+                                  PremiumColorTheme.winterWonderland,
+                              winterVariant: variant,
+                              characterTheme: () => null,
+                            ),
+                          ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Text(
                   'Navigation Design (${NavDesign.values.length})',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
@@ -651,7 +686,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   runSpacing: 8,
                   children: NavDesign.values.map((design) {
                     return ChoiceChip(
-                      label: Text(design.label),
+                      label: Text(
+                        design.isWinter ? '❄️ ${design.label}' : design.label,
+                      ),
                       selected: prefs.theme.navDesign == design,
                       onSelected: (_) => ref
                           .read(settingsProvider.notifier)

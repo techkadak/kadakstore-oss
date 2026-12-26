@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.11.0] - 2026-12-26
+### Kya Naya Hai ❄️
+- 🧊 FROZEN WINTER UPDATE: Update ke baad app khud asal frozen winter look mein khulega — har card par jami barf, frost texture, ice cracks aur neeche latakti icicles! Settings se kabhi bhi badal sakte ho.
+- 🎨 4 FROZEN LOOKS: Heavy Frost (moti barf + cracks), Ice Block (saaf barf ka block + bubbles), Snowstorm (toofani barf, sabse zyada frozen) aur Soft Frost (halki, naram aur saaf) — Theme Studio ya Settings se chuno.
+- 🧭 3 ICE NAVIGATION: Frozen Pill (barf jami pill + icicles), Ice Raised (beech mein ubhra frozen gola) aur Soft Dock (naram frosted dock) — kul 11 navigation design!
+- 👆 TAP PAR BARF GIREGI: Winter navigation par tap karte hi bar halka shake hoga, upar jami barf poof karke giregi, icicles hilengi aur icon neon-lime bounce karega!
+- 🌌 AURORA BACKGROUND: Peeche aurora aur barfeele pedon wala winter scene, variant ke hisaab se girti barf — Snowstorm mein tez toofani, Soft Frost mein halki shaant.
+- 🪶 HALKA-PHULKA: Maximum Performance mode par snowfall/texture band, Balanced par aadhi barf — kamzor phone par bhi smooth.
+
+### Details
+- Ye ek-baari default hai: update ke baad winter look lagega, uske baad tum jo theme/nav chuno ge wahi rahega, kabhi zabardasti nahi badlega.
+- Download, login, social popup sab pehle jaisa hi, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.10.0] - 2026-12-26
 ### Kya Naya Hai ❄️
 - ❄️ WINTER WONDERLAND THEME: Naya snowy blue glass theme — gehri neeli raat, frosted glass card, ice-blue glow aur Tech Kadak lime accent! Theme Studio se select karo.

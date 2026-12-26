@@ -355,8 +355,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         child: SnowCap(
                           enabled: winter,
                           seed: 1,
+                          height: tokens.winterVariant.spec.snowCapHeight,
                           child: IgnorePointer(
                             child: KadakSurface(
+                              frozenSeed: 1,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 13,
@@ -1767,7 +1769,7 @@ class _QuickTile extends StatelessWidget {
           child: SnowCap(
             enabled: tokens.isWinter,
             seed: label.hashCode,
-            height: 12,
+            height: tokens.winterVariant.spec.snowCapHeight * 0.85,
             child: Container(
               width: 82,
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),

@@ -343,6 +343,10 @@ class ThemeStudioConfig {
   // Premium update (2026-12-21): 9 colour themes + 9 anime themes,
   // nav/headline designs and animation speed — all in Settings.
   final PremiumColorTheme premiumColorTheme;
+
+  /// v3.11.0 Frozen Winter look (sirf winter theme active ho tab
+  /// asar karta hai; baaki theme par stored rehta hai).
+  final WinterVariant winterVariant;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
 
@@ -405,6 +409,7 @@ class ThemeStudioConfig {
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.winterVariant = WinterVariant.heavyFrost,
     this.animeTheme,
     this.navDesign = NavDesign.liquidCapsule,
     this.navDesignChosen = false,
@@ -457,6 +462,7 @@ class ThemeStudioConfig {
     bool? zenMinimalDetails,
     NavBadgeStyle? navBadgeStyle,
     PremiumColorTheme? premiumColorTheme,
+    WinterVariant? winterVariant,
     AnimeTheme? Function()? animeTheme,
     NavDesign? navDesign,
     bool? navDesignChosen,
@@ -517,6 +523,7 @@ class ThemeStudioConfig {
       zenMinimalDetails: zenMinimalDetails ?? this.zenMinimalDetails,
       navBadgeStyle: navBadgeStyle ?? this.navBadgeStyle,
       premiumColorTheme: premiumColorTheme ?? this.premiumColorTheme,
+      winterVariant: winterVariant ?? this.winterVariant,
       animeTheme: animeTheme != null ? animeTheme() : this.animeTheme,
       navDesign: navDesign ?? this.navDesign,
       navDesignChosen: navDesignChosen ?? this.navDesignChosen,
@@ -585,6 +592,7 @@ class ThemeStudioConfig {
     'zenMinimalDetails': zenMinimalDetails,
     'navBadgeStyle': navBadgeStyle.name,
     'premiumColorTheme': premiumColorTheme.name,
+    'winterVariant': winterVariant.name,
     'animeTheme': animeTheme?.name,
     'navDesign': navDesign.name,
     'navDesignChosen': navDesignChosen,
@@ -748,6 +756,10 @@ class ThemeStudioConfig {
         PremiumColorTheme.values,
         json['premiumColorTheme']?.toString(),
         premiumThemeForLegacyPreset(legacyPreset),
+      ),
+      // Purana JSON/share-code (field nahi) -> Heavy Frost default.
+      winterVariant: WinterVariant.fromSavedName(
+        json['winterVariant']?.toString(),
       ),
       animeTheme: json['animeTheme'] == null
           ? null

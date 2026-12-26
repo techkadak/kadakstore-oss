@@ -82,8 +82,9 @@ class _AppCardState extends State<AppCard> {
           SnowCap(
             enabled: tokens.isWinter,
             seed: app.id.hashCode,
-            height: 13,
+            height: tokens.winterVariant.spec.snowCapHeight,
             child: KadakSurface(
+              frozenSeed: app.id.hashCode,
               padding: EdgeInsets.all(
                 widget.compact || widget.gridTile ? 12 : 14,
               ),

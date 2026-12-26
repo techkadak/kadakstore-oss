@@ -13,6 +13,8 @@ import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_bottom_nav.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../../core/winter/frozen_surface.dart';
+import '../../core/winter/winter_snow.dart';
 import '../streak/services/streak_sound_manager.dart';
 
 class ThemeStudioScreen extends ConsumerWidget {
@@ -301,7 +303,9 @@ class ThemeStudioScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          theme.description,
+                          theme == PremiumColorTheme.winterWonderland
+                              ? '${config.winterVariant.label} • ${theme.description}'
+                              : theme.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
@@ -309,6 +313,128 @@ class ThemeStudioScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+          Text(
+            'Winter Frozen ❄️ (${WinterVariant.values.length} look)',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ek frozen look chuno — winter theme khud on ho jayega, '
+            'har card par barf, cracks aur icicles aayenge.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: kadakResponsiveGridDelegate(
+              maxCrossAxisExtent: 230,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.35,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+            ),
+            itemCount: WinterVariant.values.length,
+            itemBuilder: (context, idx) {
+              final variant = WinterVariant.values[idx];
+              final selected =
+                  config.premiumColorTheme ==
+                      PremiumColorTheme.winterWonderland &&
+                  config.winterVariant == variant;
+              final spec = variant.spec;
+              return GestureDetector(
+                onTap: () => _apply(
+                  ref,
+                  (c) => c.copyWith(
+                    premiumColorTheme: PremiumColorTheme.winterWonderland,
+                    winterVariant: variant,
+                    // Character palette winter ko dhakti hai — frozen
+                    // look asal dikhe isliye character band.
+                    characterTheme: () => null,
+                  ),
+                ),
+                child: SnowCap(
+                  enabled: true,
+                  seed: idx * 13 + 5,
+                  height: spec.snowCapHeight,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [spec.bgBottom, spec.bgTop],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFFA7F000)
+                            : spec.borderColor,
+                        width: selected ? 2.2 : 1.1,
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: FrozenOverlay(
+                            variant: variant,
+                            seed: idx * 31 + 7,
+                            radius: 20,
+                            maskColor: spec.bgBottom,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      variant.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFF5FAFF),
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                  if (selected)
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Color(0xFFA7F000),
+                                      size: 19,
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                variant.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: const Color(
+                                    0xFFBBD0E5,
+                                  ).withValues(alpha: 0.92),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -604,7 +730,7 @@ class ThemeStudioScreen extends ConsumerWidget {
             children: NavDesign.values
                 .map(
                   (n) => ChoiceChip(
-                    label: Text(n.label),
+                    label: Text(n.isWinter ? '❄️ ${n.label}' : n.label),
                     selected: config.navDesign == n,
                     onSelected: (_) => _apply(
                       ref,

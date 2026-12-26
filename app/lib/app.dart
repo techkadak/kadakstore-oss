@@ -88,6 +88,7 @@ class KadakStoreApp extends ConsumerWidget {
                           // sirf winter theme active ho tab (IgnorePointer).
                           child: WinterOverlay(
                             active: isWinterConfig(themeCfg),
+                            variant: themeCfg.winterVariant,
                             child: child ?? const SizedBox.shrink(),
                           ),
                         ),

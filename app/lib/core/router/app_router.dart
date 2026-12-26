@@ -903,7 +903,8 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
       bottomNavigationBar: useRail
           ? null
           : SnowCap(
-              enabled: tokens.isWinter,
+              // Winter nav design ki apni snow-cap hai — double nahi.
+              enabled: tokens.isWinter && !tokens.navDesign.isWinter,
               seed: 7,
               height: 13,
               child: KadakBottomNav(

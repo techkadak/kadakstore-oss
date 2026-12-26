@@ -7,7 +7,10 @@ import '../effects/fx_widgets.dart';
 import '../effects/particle_field.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
+import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
+import '../winter/frozen_surface.dart';
+import '../winter/winter_variant.dart';
 import 'kadak_animation_styles.dart';
 
 class KadakGradientScaffold extends StatefulWidget {
@@ -90,9 +93,16 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final perfMode = KadakPerformance.of(context).resolvedMode;
+    final winterScene =
+        tokens.isWinter && perfMode != KadakPerformanceMode.maximumPerformance;
+    // Winter mein scene hi background hai — ambient orbs/aurora band
+    // (double effect nahi), ParticleField bhi band (do snowfall kabhi
+    // ek saath nahi; asal snowfall WinterOverlay chalata hai).
     final showAmbient =
         KadakPerformance.of(context).showAmbientLayer &&
-        tokens.canvasEffect != CanvasEffectStyle.cleanMatte;
+        tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
+        !tokens.isWinter;
 
     return Scaffold(
       key: widget.scaffoldKey,
@@ -109,12 +119,14 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
               decoration: BoxDecoration(gradient: tokens.backgroundGradient),
             ),
           ),
+          if (winterScene) Positioned.fill(child: _WinterSceneLayer(tokens)),
           // Snow/Sakura/Stars particle layer (Settings se).
-          Positioned.fill(
-            child: ParticleField(
-              effect: KadakEffectsScope.of(context).particleEffect,
+          if (!tokens.isWinter)
+            Positioned.fill(
+              child: ParticleField(
+                effect: KadakEffectsScope.of(context).particleEffect,
+              ),
             ),
-          ),
           if (tokens.dotMatrix ||
               tokens.canvasEffect == CanvasEffectStyle.cyberGrid)
             Positioned.fill(
@@ -248,6 +260,18 @@ class KadakSurface extends StatelessWidget {
   /// Ignored when the performance mode disallows blur.
   final bool blur;
 
+  /// Frozen Winter layer (texture+cracks+fern+icicles). Null = auto
+  /// (winter theme active + card appearance brutalist na ho + nested
+  /// surface na ho). True = zabardasti (preview), false = kabhi nahi.
+  final bool? frozen;
+
+  /// Frozen pattern ka seed (app id hash) — har card thoda alag,
+  /// scroll par stable.
+  final int frozenSeed;
+
+  /// Preview ke liye variant override; null = tokens ka variant.
+  final WinterVariant? frozenVariant;
+
   /// Requested blur sigma when [blur] is true (defaults to the theme's
   /// glassBlurSigma, capped by the performance profile).
   final double? blurSigma;
@@ -262,6 +286,9 @@ class KadakSurface extends StatelessWidget {
     this.borderColor,
     this.blur = false,
     this.blurSigma,
+    this.frozen,
+    this.frozenSeed = 0,
+    this.frozenVariant,
   });
 
   @override
@@ -382,13 +409,76 @@ class KadakSurface extends StatelessWidget {
       ).copyWith(boxShadow: decoration.boxShadow);
     }
 
+    // Frozen Winter (v3.11.0): texture/cracks child ke NEECHE,
+    // icicles neeche latakti hain. Maximum Performance par band.
+    final perfMode = KadakPerformance.of(context).resolvedMode;
+    final frozenVariant = this.frozenVariant ?? tokens.winterVariant;
+    final frozenActive =
+        (frozen ??
+            (tokens.isWinter &&
+                tokens.cardAppearance != CardAppearance.brutalist &&
+                !tokens.neoBrutalist &&
+                FrozenDepth.of(context) == 0)) &&
+        perfMode != KadakPerformanceMode.maximumPerformance;
+    if (frozenActive && frozenVariant == WinterVariant.iceBlock) {
+      // Ice Block ka chamakta kinara: halki ice glow shadow.
+      decoration = decoration.copyWith(
+        boxShadow: [
+          ...?decoration.boxShadow,
+          BoxShadow(
+            color: const Color(0xFF5ED6FF).withValues(alpha: 0.28),
+            blurRadius: 18,
+            spreadRadius: -2,
+          ),
+        ],
+      );
+    }
+
+    Widget inner = Material(type: MaterialType.transparency, child: child);
+    if (frozenActive) {
+      // Andar wali surface double-frost na kare.
+      inner = FrozenDepth(depth: FrozenDepth.of(context) + 1, child: inner);
+    }
+    if (padding != null) inner = Padding(padding: padding!, child: inner);
     Widget content = Container(
-      padding: padding,
       decoration: decoration,
-      // ListTile ink/background assertion na aaye — card ke andar
-      // apna transparent Material.
-      child: Material(type: MaterialType.transparency, child: child),
+      child: frozenActive
+          ? Stack(
+              children: [
+                Positioned.fill(
+                  child: FrozenOverlay(
+                    variant: frozenVariant,
+                    seed: frozenSeed,
+                    radius: radius,
+                    reducedDetail: perfMode == KadakPerformanceMode.balanced,
+                    maskColor: tokens.bgBottom,
+                  ),
+                ),
+                inner,
+              ],
+            )
+          : inner,
     );
+    if (frozenActive && frozenVariant.spec.icicleMax > 0) {
+      final icicleH = frozenVariant.spec.icicleLenMax;
+      content = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          content,
+          Positioned(
+            left: radius * 0.7,
+            right: radius * 0.7,
+            bottom: -(icicleH - 2),
+            height: icicleH,
+            child: IcicleStrip(
+              variant: frozenVariant,
+              seed: frozenSeed,
+              height: icicleH,
+            ),
+          ),
+        ],
+      );
+    }
 
     // Liquid-glass finish: specular top sheen + refractive edge glow
     // painted as a cheap overlay (no per-card BackdropFilter, so the
@@ -399,7 +489,11 @@ class KadakSurface extends StatelessWidget {
         KadakPerformance.of(context).resolvedMode !=
             KadakPerformanceMode.maximumPerformance;
     if (liquidGlass) {
+      // Clip.none zaroori hai: default hardEdge frozen card ki
+      // neeche latakti icicles ko kaat deta tha (CODEX QA v3.11.0).
+      // Overlay painter khud rrect clip karta hai, isliye safe hai.
       content = Stack(
+        clipBehavior: Clip.none,
         children: [
           content,
           Positioned.fill(
@@ -669,4 +763,90 @@ class _LiveBackgroundPainter extends CustomPainter {
       oldDelegate.primary != primary ||
       oldDelegate.secondary != secondary ||
       oldDelegate.style != style;
+}
+
+/// Frozen Winter background scene (v3.11.0): aurora + pine wali
+/// generated art gradient ke upar, neeche ki taraf fade taaki
+/// content padhne mein dikkat na ho. Asset fail -> sirf gradient.
+class _WinterSceneLayer extends StatelessWidget {
+  final KadakDesignTokens tokens;
+  const _WinterSceneLayer(this.tokens);
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = tokens.winterVariant.spec;
+    // RepaintBoundary: scene static hai, scroll par dobara paint na
+    // ho. Alpha Image color se (Opacity = full-screen saveLayer).
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Scene thoda zoom + upar: aurora header ke peeche dikhe,
+            // cardon ke peeche hara bleed kam ho.
+            Transform.scale(
+              scale: 1.35,
+              alignment: Alignment.topCenter,
+              child: Image.asset(
+                WinterAssets.winterBg,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                cacheWidth: 720,
+                filterQuality: FilterQuality.low,
+                color: Colors.white.withValues(alpha: spec.bgSceneAlpha),
+                colorBlendMode: BlendMode.modulate,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            // Upar halka, neeche gehra fade (readability).
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    tokens.bgTop.withValues(alpha: 0.12),
+                    tokens.bgBottom.withValues(alpha: 0.62),
+                    tokens.bgBottom.withValues(alpha: 0.90),
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+            // Soft Frost / Ice Block: cozy garam cabin glow.
+            if (spec.warmGlowAlpha > 0)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0.65, 0.55),
+                    radius: 0.85,
+                    colors: [
+                      const Color(
+                        0xFFFFB35C,
+                      ).withValues(alpha: spec.warmGlowAlpha),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            // Snowstorm: kinaron par frost vignette.
+            if (spec.frostVignette)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.center,
+                    radius: 1.05,
+                    colors: [
+                      Colors.transparent,
+                      const Color(0xFFDFF6FF).withValues(alpha: 0.13),
+                    ],
+                    stops: const [0.62, 1.0],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

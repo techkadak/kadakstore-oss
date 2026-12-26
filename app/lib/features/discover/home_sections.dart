@@ -364,8 +364,9 @@ class CategoriesGrid extends StatelessWidget {
                   child: SnowCap(
                     enabled: tokens.isWinter,
                     seed: cat.slug.hashCode,
-                    height: 12,
+                    height: tokens.winterVariant.spec.snowCapHeight * 0.85,
                     child: KadakSurface(
+                      frozenSeed: cat.slug.hashCode,
                       padding: const EdgeInsets.all(12),
                       onTap: () => onCategoryTap(cat),
                       child: Column(

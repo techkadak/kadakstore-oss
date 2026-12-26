@@ -1,7 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
+import '../winter/winter_variant.dart';
 import 'theme_models.dart';
+
+export '../winter/winter_variant.dart';
 
 /// KadakStore premium update (2026-12-21) design system.
 ///
@@ -379,6 +382,31 @@ PremiumPalette paletteForPremiumTheme(PremiumColorTheme theme) {
   }
 }
 
+/// Frozen Winter variant palette (v3.11.0): ek hi winter theme,
+/// 4 look. Accent hamesha Tech Kadak lime, primary ice-blue,
+/// text snow-white — sirf bg/surface/border variant se badalte hain.
+PremiumPalette paletteForWinterVariant(WinterVariant variant) {
+  final spec = variant.spec;
+  return PremiumPalette(
+    primary: const Color(0xFF65D9FF),
+    secondary: const Color(0xFF8BE6FF),
+    accent: const Color(0xFFA7F000),
+    bgTop: spec.bgTop,
+    bgBottom: spec.bgBottom,
+    bgSecondary: spec.bgBottom,
+    surface: const Color(0xFF1A3A5C).withValues(alpha: spec.surfaceAlpha),
+    surfaceAlt: const Color(
+      0xFF224A73,
+    ).withValues(alpha: (spec.surfaceAlpha + 0.18).clamp(0.0, 1.0)),
+    elevated: const Color(0xFF224A73),
+    border: spec.borderColor,
+    textPrimary: const Color(0xFFF5FAFF),
+    textSecondary: const Color(0xFFBBD0E5),
+    onAccent: const Color(0xFF07182B),
+    useGlow: true,
+  );
+}
+
 /// Old 37 presets -> nearest premium colour theme, so a saved choice from
 /// v2.8.0 or earlier lands on a sensible new look instead of crashing or
 /// resetting to default.
@@ -563,8 +591,8 @@ enum AnimeTheme {
   );
 }
 
-/// Bottom navigation designs — v3.9.0: Rohit ke reference par sirf
-/// 8 naye liquid-glass bouncing design, purane 15 hata diye.
+/// Bottom navigation designs — v3.9.0 ke 8 liquid-glass bouncing
+/// design + v3.11.0 ke 3 Frozen Winter design (kul 11).
 /// Saare icon bar ke andar, indicator spring bounce se slide karta hai.
 enum NavDesign {
   homebarCircle('Homebar Circle', 'Kaali pill, safed gola bounce'),
@@ -574,11 +602,21 @@ enum NavDesign {
   neonBubble('Neon Bubble', 'Neon gradient bubble bounce'),
   frostedDock('Frosted Dock', 'Frosted sheesha, squircle indicator'),
   auroraPill('Aurora Pill', 'Aurora gradient pill bounce'),
-  glassDot('Glass Dot', 'Sheesha bar, neeche bounce dot');
+  glassDot('Glass Dot', 'Sheesha bar, neeche bounce dot'),
+  // v3.11.0 Frozen Winter — appended at the END only (persist by name).
+  frozenPill('Frozen Pill', 'Barf jami pill, icicles aur lime glow ❄️'),
+  iceRaised('Ice Raised', 'Beech mein ubhra frozen gola, crack ice ❄️'),
+  softDock('Soft Dock', 'Naram frosted dock, solid lime pill ❄️');
 
   final String label;
   final String description;
   const NavDesign(this.label, this.description);
+
+  /// Frozen Winter nav designs (snow cap + icicles + tap-poof).
+  bool get isWinter => switch (this) {
+    NavDesign.frozenPill || NavDesign.iceRaised || NavDesign.softDock => true,
+    _ => false,
+  };
 
   /// v3.9.0 migration: purane 15 saved naam -> sabse paas naya design,
   /// taaki existing user ki pasand reset na ho.

@@ -64,21 +64,43 @@ void main() {
         ),
         isTrue,
       );
-      // Winter preset se asal theme tokens bhi winter bante hain.
+      // Winter preset se asal theme tokens bhi winter bante hain
+      // (v3.11.0: default variant Heavy Frost ka bg).
       final theme = buildKadakTheme(cfg, platformBrightness: Brightness.dark);
       final tokens = theme.extension<KadakDesignTokens>()!;
       expect(tokens.isWinter, isTrue);
-      expect(tokens.bgTop, const Color(0xFF07182B));
+      expect(tokens.winterVariant, WinterVariant.heavyFrost);
+      expect(tokens.bgTop, const Color(0xFF061426));
     });
 
-    test('flake count size-based hai, cap 90', () {
+    test('flake count variant+size based hai, cap 130/70', () {
       expect(winterFlakeCountForSize(const Size(0, 0)), 0);
-      expect(winterFlakeCountForSize(const Size(320, 640)), lessThan(90));
+      // Heavy Frost 400px par 75, Snowstorm sabse zyada, Soft sabse kam.
+      expect(winterFlakeCountForSize(const Size(400, 800)), 75);
       expect(
-        winterFlakeCountForSize(const Size(400, 800)),
-        lessThanOrEqualTo(90),
+        winterFlakeCountForSize(
+          const Size(400, 800),
+          variant: WinterVariant.snowstorm,
+        ),
+        125,
       );
-      expect(winterFlakeCountForSize(const Size(2000, 1200)), 90);
+      expect(
+        winterFlakeCountForSize(
+          const Size(400, 800),
+          variant: WinterVariant.softFrost,
+        ),
+        40,
+      );
+      expect(winterFlakeCountForSize(const Size(2000, 1200)), 130);
+      // Balanced (perfFactor 0.5) cap 70.
+      expect(
+        winterFlakeCountForSize(
+          const Size(2000, 1200),
+          variant: WinterVariant.snowstorm,
+          perfFactor: 0.5,
+        ),
+        70,
+      );
     });
   });
 
