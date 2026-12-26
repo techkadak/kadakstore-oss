@@ -1,0 +1,1 @@
+<resources><style name="Theme.GlassDialer" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#05070F</item><item name="android:statusBarColor">#00000000</item><item name="android:navigationBarColor">#00000000</item></style></resources>
