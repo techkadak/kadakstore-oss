@@ -1,6 +1,14 @@
 package com.techkadak.glassdialer
 
 import android.content.*
+import android.graphics.BitmapFactory
+import android.hardware.*
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.provider.ContactsContract
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -119,7 +127,8 @@ import java.io.File
  val pulse=rememberInfiniteTransition(label="pulse")
  val s by pulse.animateFloat(1f,1.18f,infiniteRepeatable(tween(700),RepeatMode.Reverse),label="s")
  Column(Modifier.fillMaxWidth().padding(vertical=14.dp),horizontalAlignment=Alignment.CenterHorizontally){
-  when(style%4){
+  val family=when(style){1->2;2,4,9->1;6,7,10->3;8->4;else->0}
+  when(family){
    1->{ // pill slider
     var drag by remember{mutableFloatStateOf(0f)}
     Box(Modifier.fillMaxWidth(.9f).height(68.dp).clip(RoundedCornerShape(40.dp)).background(Color.White.copy(.22f)).border(1.dp,Color.White.copy(.5f),RoundedCornerShape(40.dp))){
@@ -142,7 +151,11 @@ import java.io.File
       Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFFFF3B30)).clickable{onReject()},contentAlignment=Alignment.Center){Icon(Icons.Default.CallEnd,"Reject",tint=Color.White)}
       Box(Modifier.size(64.dp).scale(s).clip(CircleShape).background(Color(0xFF2BFF7A)).clickable{onAnswer()},contentAlignment=Alignment.Center){Icon(Icons.Default.Call,"Answer",tint=Color.White)}
      }}}
-   else->{ // split / classic
+   4->{ // Simple You minimal
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+     TextButton(onClick=onReject){Text("✕ Reject",color=Color(0xFFFF7A7A),fontSize=18.sp)}
+     TextButton(onClick=onAnswer){Text("✓ Answer",color=Color(0xFF2BFF7A),fontSize=18.sp)}}}
+   else->{ // split / classic (Two Button / Samsung / Huawei / Kadak Split)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
      Column(horizontalAlignment=Alignment.CenterHorizontally){
       Box(Modifier.size(70.dp).clip(CircleShape).background(Color(0xFFFF3B30)).clickable{onReject()},contentAlignment=Alignment.Center){Icon(Icons.Default.CallEnd,"Reject",tint=Color.White,modifier=Modifier.size(32.dp))}
@@ -151,8 +164,8 @@ import java.io.File
       Box(Modifier.size(70.dp).scale(s).clip(CircleShape).background(Color(0xFF2BFF7A)).clickable{onAnswer()},contentAlignment=Alignment.Center){Icon(Icons.Default.Call,"Answer",tint=Color.White,modifier=Modifier.size(32.dp))}
       Text("Answer",color=Color.White)}}}
   }
-  if(style==9)Text("❄ ❄ ❄",color=Color.White)
-  if(style==10){Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){repeat(18){i->
+  if(style==7)Text("✨ Glow ✨",color=accent)
+  if(style==6||style==10){Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){repeat(18){i->
    val h by pulse.animateFloat(6f,26f,infiniteRepeatable(tween(350+i*40),RepeatMode.Reverse),label="wave")
    Box(Modifier.width(4.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(accent))}}}
  }
@@ -173,28 +186,69 @@ class InCallActivity:ComponentActivity(){
  var seconds by remember{mutableIntStateOf(0)}
  var muted by remember{mutableStateOf(false)};var speaker by remember{mutableStateOf(false)}
  var hold by remember{mutableStateOf(false)};var showKeypad by remember{mutableStateOf(false)}
- LaunchedEffect(state){if(state==Call.STATE_ACTIVE){while(true){delay(1000);seconds++}}}
+ LaunchedEffect(state){if(state==Call.STATE_ACTIVE){
+   CallManager.service?.stopRingingEffects()
+   if(p.vibrateAnswer){try{ctx.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createOneShot(180,VibrationEffect.DEFAULT_AMPLITUDE))}catch(_:Exception){}}
+   while(true){delay(1000);seconds++;CallManager.lastDuration=seconds}}}
  LaunchedEffect(state){if(state==Call.STATE_DISCONNECTED){delay(600);close()}}
- val contactVideo=p.contactVideo.lines().firstOrNull{number.isNotEmpty()&&it.substringBefore("|").filter{c->c.isDigit()}.takeLast(10)==number.filter{c->c.isDigit()}.takeLast(10)}?.substringAfter("|")
- val video=contactVideo?:p.videoUri
- val name=remember(number){loadContacts(ctx).firstOrNull{it.number.filter{c->c.isDigit()}.takeLast(10)==number.filter{c->c.isDigit()}.takeLast(10)}?.name?:number}
+ val contactVideo=p.contactVideo.lines().firstOrNull{number.isNotEmpty()&&normNum(it.substringBefore("|"))==normNum(number)}?.substringAfter("|")
+ val groupBg=parseGroups(p.groups).firstOrNull{g->g.members.split(",").any{normNum(it)==normNum(number)&&normNum(number).isNotEmpty()}}?.bg
+ val video=contactVideo?:groupBg?.ifEmpty{null}?:p.videoUri
+ val contact=remember(number){loadContacts(ctx).firstOrNull{normNum(it.number)==normNum(number)&&normNum(number).isNotEmpty()}}
+ val name=contact?.name?:number
+ val bgImageUri=if(p.contactImageBg&&!contact?.photo.isNullOrEmpty())contact!!.photo!! else p.bgImage
+ val bgBitmap=remember(bgImageUri){if(bgImageUri.isEmpty())null else try{
+   ctx.contentResolver.openInputStream(Uri.parse(bgImageUri))?.use{BitmapFactory.decodeStream(it)}}catch(_:Exception){null}}
+ // Proximity speaker control
+ DisposableEffect(p.proximitySpeaker,state){
+  var listener:SensorEventListener?=null;var sm:SensorManager?=null
+  if(p.proximitySpeaker&&state==Call.STATE_ACTIVE){
+   sm=ctx.getSystemService(SensorManager::class.java)
+   val sensor=sm?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+   listener=object:SensorEventListener{
+    override fun onSensorChanged(e:SensorEvent){
+     val far=e.values[0]>=(sensor?.maximumRange?:5f)
+     speaker=far
+     CallManager.service?.setAudioRoute(if(far)CallAudioState.ROUTE_SPEAKER else CallAudioState.ROUTE_EARPIECE)}
+    override fun onAccuracyChanged(s2:Sensor?,a:Int){}
+   }
+   sm?.registerListener(listener,sensor,SensorManager.SENSOR_DELAY_NORMAL)
+  }
+  onDispose{try{listener?.let{sm?.unregisterListener(it)}}catch(_:Exception){}}
+ }
  MaterialTheme(colorScheme=darkColorScheme(primary=accent)){
  Box(Modifier.fillMaxSize()){
-  if(video.isNotEmpty()){
-   VideoPlayer(video,true,p.videoSpeed,Modifier.fillMaxSize())
-   Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=(1f-p.videoBright)*.75f+p.videoBlur*.25f)))
-  }else Background(p,t){}
+  when{
+   video.isNotEmpty()->{
+    VideoPlayer(video,true,p.videoSpeed,Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=(1f-p.videoBright)*.75f+p.videoBlur*.25f+p.bgTint*.3f)))}
+   bgBitmap!=null->{
+    Image(bgBitmap.asImageBitmap(),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.25f+p.bgTint*.6f+p.videoBlur*.2f)))}
+   p.bgCategory in BG_CATEGORIES.indices->{
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(BG_CATEGORIES[p.bgCategory].second)))
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=p.bgTint*.5f)))}
+   else->Background(p,t){}
+  }
   if(p.snow)Snowfall(p)
   Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally){
    Spacer(Modifier.height(40.dp));Avatar(name,accent,110);Spacer(Modifier.height(16.dp))
    Text(name.ifEmpty{"Unknown"},color=Color.White,fontSize=30.sp,fontWeight=FontWeight.ExtraBold)
    Text(number,color=Color.White.copy(.85f),fontSize=17.sp)
+   if(p.callStatus.isNotEmpty())Text("Status: ${p.callStatus}",color=Color.White.copy(.75f),fontSize=13.sp)
    Text(when(state){Call.STATE_RINGING->"Incoming call…";Call.STATE_DIALING,Call.STATE_CONNECTING->"Calling…";
     Call.STATE_ACTIVE->"%02d:%02d".format(seconds/60,seconds%60);Call.STATE_HOLDING->"On hold";else->"Call"},color=accent,fontSize=16.sp)
    Spacer(Modifier.weight(1f))
    if(state==Call.STATE_RINGING){
-    CallControls(p.anim,accent,onAnswer={CallManager.call?.answer(android.telecom.VideoProfile.STATE_AUDIO_ONLY)},
+    CallControls(p.answerStyle,accent,onAnswer={CallManager.call?.answer(android.telecom.VideoProfile.STATE_AUDIO_ONLY)},
      onReject={CallManager.call?.reject(false,null)})
+    Text("Message ke saath reject:",color=Color.White.copy(.85f),fontSize=13.sp)
+    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+     listOf("Busy hoon, baad me call karta hoon","Abhi baat nahi kar sakta","Thodi der me call back karunga").forEach{msg->
+      TextButton(onClick={
+       val sent=sendSms(ctx,number,msg)
+       if(!sent)toast(ctx,"SMS permission chahiye — Call Settings me message save karo")
+       CallManager.call?.reject(false,null)}){Text(msg.take(18)+"…",fontSize=11.sp,color=accent)}}}
    }else{
     if(showKeypad){
      listOf("123","456","789","*0#").forEach{row->Row(horizontalArrangement=Arrangement.spacedBy(18.dp)){
@@ -214,6 +268,34 @@ class InCallActivity:ComponentActivity(){
      Btn(Icons.Default.Pause,"Hold",hold){hold=!hold;if(hold)CallManager.call?.hold()else CallManager.call?.unhold()}
      Btn(Icons.Default.Dialpad,"Keypad",showKeypad){showKeypad=!showKeypad}
     }
+    val allCalls by CallManager.calls.collectAsState()
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     GlassButton("➕ Add Call",accent){
+      ctx.startActivity(Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
+     if(allCalls.size>1)GlassButton("Conference (${allCalls.size})",accent){
+      val parent=CallManager.call
+      try{parent?.conference(allCalls.firstOrNull{it!=parent})}catch(_:Exception){toast(ctx,"Conference merge nahi hua")}}
+     if(allCalls.size>1)GlassButton("Swap",accent){
+      val other=allCalls.firstOrNull{it!=CallManager.call}
+      if(other!=null){CallManager.attach(other);try{other.unhold()}catch(_:Exception){}}}}
+    }
+    if(allCalls.size>1){
+     allCalls.forEach{c->
+      val n=c.details.handle?.schemeSpecificPart?:""
+      Row(verticalAlignment=Alignment.CenterVertically){
+       Text(n,color=Color.White,modifier=Modifier.weight(1f))
+       TextButton(onClick={try{c.disconnect()}catch(_:Exception){}}){Text("Kaato",color=Color(0xFFFF7A7A))}}
+     }
+    }
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     TextButton(onClick={
+      val scope=kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+      val item=NoteItem(System.currentTimeMillis(),"Call note: "+name.ifEmpty{number},"Number: $number",0,System.currentTimeMillis())
+      scope.launch{ctx.save{this[Keys.notes]=notesJson(listOf(item)+parseNotes(p.notes))}}
+      toast(ctx,"Note ban gaya")}){Text("📝 Add Note",color=accent)}
+     TextButton(onClick={toast(ctx,"Remind: Notes screen se reminder lagao")}){Text("⏰ Remind Me",color=accent)}
+    }
     Spacer(Modifier.height(26.dp))
     Box(Modifier.size(74.dp).clip(CircleShape).background(Color(0xFFFF3B30)).clickable{CallManager.call?.disconnect()},contentAlignment=Alignment.Center){
      Icon(Icons.Default.CallEnd,"End",tint=Color.White,modifier=Modifier.size(34.dp))}
@@ -221,6 +303,69 @@ class InCallActivity:ComponentActivity(){
    }
    Spacer(Modifier.height(30.dp))
   }
+ }
+ }
+}
+
+class AfterCallActivity:ComponentActivity(){
+ override fun onCreate(b:Bundle?){super.onCreate(b)
+  val number=intent.getStringExtra("number")?:""
+  val duration=intent.getIntExtra("duration",0)
+  setContent{AfterCallScreen(number,duration){finish()}}}
+}
+@Composable fun AfterCallScreen(number:String,duration:Int,close:()->Unit){
+ val ctx=LocalContext.current
+ val p by ctx.prefsFlow().collectAsState(Prefs())
+ val t=THEMES[p.theme.coerceIn(0,11)];val accent=if(p.accent>=0)Color(p.accent)else t.accent
+ val contact=remember(number){loadContacts(ctx).firstOrNull{normNum(it.number)==normNum(number)&&normNum(number).isNotEmpty()}}
+ val name=contact?.name?:number
+ MaterialTheme(colorScheme=darkColorScheme(primary=accent)){
+ Background(p,t){
+ Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Spacer(Modifier.height(50.dp));Avatar(name,accent,100);Spacer(Modifier.height(14.dp))
+  Text(name.ifEmpty{"Unknown"},color=Color.White,fontSize=28.sp,fontWeight=FontWeight.ExtraBold)
+  Text(number,color=Color.White.copy(.85f))
+  Text("Call duration: %02d:%02d".format(duration/60,duration%60),color=accent,fontWeight=FontWeight.Bold)
+  Spacer(Modifier.height(24.dp))
+  GlassCard(p,t,Modifier.fillMaxWidth()){
+   SectionTitle("After Call Options")
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+    Column(horizontalAlignment=Alignment.CenterHorizontally){
+     IconButton(onClick={placeCall(ctx,number);close()}){Icon(Icons.Default.Call,"Call again",tint=accent,modifier=Modifier.size(32.dp))}
+     Text("Call Again",color=Color.White,fontSize=11.sp)}
+    Column(horizontalAlignment=Alignment.CenterHorizontally){
+     IconButton(onClick={ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:$number")));close()}){Icon(Icons.Default.Message,"Message",tint=accent,modifier=Modifier.size(32.dp))}
+     Text("Message",color=Color.White,fontSize=11.sp)}
+    if(contact==null)Column(horizontalAlignment=Alignment.CenterHorizontally){
+     IconButton(onClick={ctx.startActivity(Intent(Intent.ACTION_INSERT,ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE,number));close()}){Icon(Icons.Default.PersonAdd,"Add contact",tint=accent,modifier=Modifier.size(32.dp))}
+     Text("Add Contact",color=Color.White,fontSize=11.sp)}
+    Column(horizontalAlignment=Alignment.CenterHorizontally){
+     IconButton(onClick={
+      try{val v=android.content.ContentValues().apply{put(android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER,number)}
+       ctx.contentResolver.insert(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI,v);toast(ctx,"Block ho gaya")}
+      catch(_:Exception){toast(ctx,"Block ke liye default dialer banao")}
+      close()}){Icon(Icons.Default.Block,"Block",tint=Color(0xFFFF7A7A),modifier=Modifier.size(32.dp))}
+     Text("Block",color=Color.White,fontSize=11.sp)}
+   }
+   Spacer(Modifier.height(10.dp))
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    GlassButton("📝 Note Banao",accent){
+     val scope=kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+     val item=NoteItem(System.currentTimeMillis(),"Call note: "+name.ifEmpty{number},"Number: $number • Duration ${duration}s",0,System.currentTimeMillis())
+     scope.launch{ctx.save{this[Keys.notes]=notesJson(listOf(item)+parseNotes(p.notes))}}
+     toast(ctx,"Note ban gaya — Notes me dekho")}
+    GlassButton("⏰ Remind Me",accent){
+     val at=System.currentTimeMillis()+3600000L
+     val item=NoteItem(System.currentTimeMillis(),"Call back: "+name.ifEmpty{number},"Number: $number",at,System.currentTimeMillis())
+     val scope=kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+     scope.launch{ctx.save{this[Keys.notes]=notesJson(listOf(item)+parseNotes(p.notes))}}
+     scheduleReminder(ctx,item.id,item.title,item.body,at);toast(ctx,"1 ghante baad reminder lagega")}
+   }
+  }
+  Spacer(Modifier.height(20.dp))
+  GlassButton("Back to Home",accent,Modifier.fillMaxWidth()){
+   ctx.startActivity(Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));close()}
+ }
  }
  }
 }

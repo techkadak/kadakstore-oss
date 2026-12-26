@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlin.math.*
@@ -22,7 +23,7 @@ import kotlin.random.Random
  Column(modifier.clip(RoundedCornerShape(24.dp))
   .background(Brush.linearGradient(listOf(Color.White.copy(alpha=p.glassAlpha+.06f),Color.White.copy(alpha=p.glassAlpha*.45f))))
   .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.55f),accent.copy(.25f),Color.White.copy(.12f))),RoundedCornerShape(24.dp))
-  .padding(16.dp),content=content)
+  .padding(when(p.layout){1->10.dp;2->12.dp;3->14.dp;else->16.dp}),content=content)
 }
 @Composable fun GlassButton(text:String,accent:Color,modifier:Modifier=Modifier,onClick:()->Unit){
  var pressed by remember{mutableStateOf(false)}
@@ -66,8 +67,10 @@ import kotlin.random.Random
   Slider(value=value,onValueChange=onChange,colors=SliderDefaults.colors(thumbColor=accent,activeTrackColor=accent,inactiveTrackColor=Color.White.copy(.25f)))
  }
 }
+object AvatarPrefs{var style:Int=0}
 @Composable fun Avatar(name:String,accent:Color,size:Int=52){
- Box(Modifier.size(size.dp).clip(CircleShape).background(Brush.linearGradient(listOf(accent,accent.copy(.45f)))).border(1.dp,Color.White.copy(.5f),CircleShape),contentAlignment=Alignment.Center){
+ val shape=when(AvatarPrefs.style){1->RoundedCornerShape(16.dp);2->RoundedCornerShape(4.dp);else->CircleShape}
+ Box(Modifier.size(size.dp).clip(shape).background(Brush.linearGradient(listOf(accent,accent.copy(.45f)))).border(1.dp,Color.White.copy(.5f),shape),contentAlignment=Alignment.Center){
   Text(name.trim().take(1).uppercase().ifEmpty{"?"},color=Color.Black,fontWeight=FontWeight.ExtraBold,fontSize=(size/2.4).sp)
  }
 }
@@ -120,3 +123,13 @@ import kotlin.random.Random
   }
  }
 }
+
+/** Swipe right = call, swipe left = message (Jolt style). */
+fun Modifier.swipeCallText(enabled:Boolean,onCall:()->Unit,onMessage:()->Unit):Modifier=
+ if(!enabled)this else this.pointerInput(Unit){
+  var total=0f
+  androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+   onDragStart={total=0f},
+   onDragEnd={when{total>140f->onCall();total<-140f->onMessage()};total=0f},
+   onHorizontalDrag={_,d->total+=d})
+ }

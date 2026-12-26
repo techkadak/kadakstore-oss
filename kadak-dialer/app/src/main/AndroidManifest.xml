@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <uses-permission android:name="android.permission.CALL_PHONE"/>
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
@@ -13,12 +14,17 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.SEND_SMS"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application android:label="Kadak Dialer" android:icon="@mipmap/ic_launcher" android:theme="@style/Theme.GlassDialer" android:allowBackup="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.DIAL"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -35,14 +41,55 @@
                 <data android:scheme="tel"/>
             </intent-filter>
         </activity>
+        <activity-alias android:name=".IconDefault" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@drawable/ic_icon_default" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNeon" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@drawable/ic_icon_neon" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGold" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@drawable/ic_icon_gold" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlue" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@drawable/ic_icon_blue" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPink" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@drawable/ic_icon_pink" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlack" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@drawable/ic_icon_black" android:label="Kadak Dialer">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
         <activity android:name=".InCallActivity" android:exported="false" android:excludeFromRecents="true"
             android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop"/>
+        <activity android:name=".AfterCallActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop"/>
         <service android:name=".GlassInCallService" android:exported="true"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_RINGING" android:value="true"/>
             <intent-filter>
                 <action android:name="android.telecom.InCallService"/>
             </intent-filter>
         </service>
+        <service android:name=".CallBubbleService" android:exported="false"/>
+        <receiver android:name=".CallActionReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.techkadak.ANSWER"/>
+                <action android:name="com.techkadak.REJECT"/>
+                <action android:name="com.techkadak.HANGUP"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".MissedCallReceiver" android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".ReminderReceiver" android:exported="false"/>
+        <receiver android:name=".KadakWidgetProvider" android:exported="true" android:label="Kadak Contact">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+        </receiver>
     </application>
 </manifest>

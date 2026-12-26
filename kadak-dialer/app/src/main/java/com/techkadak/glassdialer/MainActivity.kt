@@ -5,7 +5,7 @@ import android.app.Activity
 import android.app.role.RoleManager
 import android.content.*
 import android.content.pm.PackageManager
-import android.media.MediaPlayer
+import android.media.*
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -58,7 +58,7 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
  val p by ctx.prefsFlow().collectAsState(Prefs())
  val t=THEMES[p.theme.coerceIn(0,11)]
  val accent=if(p.accent>=0)Color(p.accent)else t.accent
- var tab by remember{mutableIntStateOf(2)}
+ var tab by remember{mutableIntStateOf(-1)}
  var plus by remember{mutableStateOf(false)}
  var screen by remember{mutableStateOf("")} // themes, anims, video, profile, about, blocked
  var refresh by remember{mutableIntStateOf(0)}
@@ -69,7 +69,15 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
    .filter{ContextCompat.checkSelfPermission(ctx,it)!=PackageManager.PERMISSION_GRANTED}
   if(need.isNotEmpty())permLauncher.launch(need.toTypedArray())
  }
- val tabs=listOf("Recent" to Icons.Default.History,"Contacts" to Icons.Default.Person,"Keypad" to Icons.Default.Dialpad,"Favourites" to Icons.Default.Star,"Settings" to Icons.Default.Settings)
+ if(tab<0)tab=p.defaultTab
+ AvatarPrefs.style=p.avatarStyle
+ val allTabs=listOf("Recent" to Icons.Default.History,"Contacts" to Icons.Default.Person,"Keypad" to Icons.Default.Dialpad,"Favourites" to Icons.Default.Star,"Settings" to Icons.Default.Settings)
+ val order=p.tabOrder.split(",").mapNotNull{it.toIntOrNull()}.ifEmpty{listOf(0,1,2,3,4)}
+ val visible=p.tabVisible.split(",").mapNotNull{it.toIntOrNull()}.toSet()
+ val tabIds=order.filter{it in visible}.ifEmpty{listOf(2)}
+ val tabs=tabIds.map{allTabs[it]}
+ val density=LocalDensity.current
+ CompositionLocalProvider(LocalDensity provides Density(density.density,density.fontScale*p.fontScale)){
  MaterialTheme(colorScheme=darkColorScheme(primary=accent,background=t.bg[0],surface=Color.Transparent,onSurface=Color.White)){
  Background(p,t){
   Column(Modifier.fillMaxSize().statusBarsPadding()){
@@ -97,6 +105,16 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
       key=="profile"->ProfileEditor(p,accent){screen=""}
       key=="about"->AboutScreen(p,t,accent){screen=""}
       key=="blocked"->BlockedScreen(accent){screen=""}
+      key=="speed"->SpeedDialScreen(p,accent){screen=""}
+      key=="notes"->NotesScreen(p,accent){screen=""}
+      key=="deleted"->DeletedScreen(p,accent){screen=""}
+      key=="groups"->GroupsScreen(p,accent){screen=""}
+      key=="backgrounds"->BackgroundsScreen(p,accent,{screen=""},{screen=it})
+      key=="personalize"->PersonalizeScreen(p,accent){screen=""}
+      key=="callsettings"->CallSettingsScreen(p,accent){screen=""}
+      key=="backup"->BackupScreen(p,accent){screen=""}
+      key=="recorder"->RecorderScreen(p,accent){screen=""}
+      key=="widget"->WidgetScreen(p,accent){screen=""}
       tab==0->RecentsScreen(p,accent,refresh)
       tab==1->ContactsScreen(p,accent,refresh,false)
       tab==2->KeypadScreen(p,accent,refresh)
@@ -110,10 +128,15 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
      "Video Wallpaper" to {plus=false;screen="video"},
      "Call Animations" to {plus=false;screen="anims"},
      "My Profile" to {plus=false;screen="profile"},
+     "Speed Dial" to {plus=false;screen="speed"},
+     "Notes & Reminder" to {plus=false;screen="notes"},
+     "Call Backgrounds" to {plus=false;screen="backgrounds"},
+     "Groups" to {plus=false;screen="groups"},
     ),accent)}
    }
-   FloatingNav(tab,tabs,accent,plus,{tab=it;screen="";plus=false},{plus=!plus})
+   FloatingNav(tabIds.indexOf(tab).coerceAtLeast(0),tabs,accent,plus,{tab=tabIds[it];screen="";plus=false},{plus=!plus})
   }
+ }
  }
  }
 }
@@ -121,12 +144,24 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
 @Composable fun RecentsScreen(p:Prefs,accent:Color,refresh:Int){
  val ctx=LocalContext.current; val clip=LocalClipboardManager.current
  var filter by remember{mutableIntStateOf(0)}; var localRefresh by remember{mutableIntStateOf(0)}
+ var q by remember{mutableStateOf("")}; var clearConfirm by remember{mutableStateOf(false)}
+ val scope2=rememberCoroutineScope()
  var selected by remember{mutableStateOf<RecentItem?>(null)}
  val recents=remember(refresh,localRefresh){loadRecents(ctx)}
  val contacts=remember(refresh){loadContacts(ctx)}
  val favNums=contacts.filter{it.starred}.map{it.number.filter{c->c.isDigit()}.takeLast(10)}.toSet()
- val shown=recents.filter{when(filter){1->it.type==CallLog.Calls.MISSED_TYPE;2->it.type==CallLog.Calls.INCOMING_TYPE;3->it.type==CallLog.Calls.OUTGOING_TYPE;4->it.number.filter{c->c.isDigit()}.takeLast(10) in favNums;else->true}}
+ val blockedNums=remember(refresh){val set=mutableSetOf<String>();try{ctx.contentResolver.query(BlockedNumberContract.BlockedNumbers.CONTENT_URI,arrayOf(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER),null,null,null)?.use{c->while(c.moveToNext())set+=normNum(c.getString(0)?:"")}}catch(_:Exception){};set}
+ val filtered=recents.filter{(q.isEmpty()||it.name.contains(q,true)||it.number.contains(q))&&(!p.hideBlocked||normNum(it.number) !in blockedNums)&&when(filter){1->it.type==CallLog.Calls.MISSED_TYPE;2->it.type==CallLog.Calls.INCOMING_TYPE;3->it.type==CallLog.Calls.OUTGOING_TYPE;4->normNum(it.number) in favNums;else->true}}
+ val shown=if(p.groupCalls){val seen=mutableMapOf<String,RecentItem>();val counts=mutableMapOf<String,Int>()
+   filtered.forEach{r->val k=normNum(r.number)+if(p.groupMissed||r.type!=CallLog.Calls.MISSED_TYPE)"" else "-m"+r.id
+    counts[k]=(counts[k]?:0)+1;if(k !in seen)seen[k]=r}
+   seen.entries.map{(k,r)->r.copy(count=counts[k]?:1)} }else filtered
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically){
+   OutlinedTextField(q,{q=it},Modifier.weight(1f),placeholder={Text("Recent search karo")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true,shape=RoundedCornerShape(28.dp))
+   IconButton(onClick={clearConfirm=true}){Icon(Icons.Default.DeleteSweep,"Clear all",tint=Color(0xFFFF7A7A))}
+  }
+  Spacer(Modifier.height(8.dp))
   LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
    items(listOf("All","Missed","Incoming","Outgoing","Favourites").withIndex().toList()){(i,l)->
     FilterChip(filter==i,{filter=i},label={Text(l)})
@@ -136,12 +171,12 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
   if(shown.isEmpty())GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth()){Text("Koi call history nahi hai. Permission di hai toh calls yahan dikhengi.",color=Color.White)}
   LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)){
    items(shown,key={it.id}){r->
-    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem().clickable{selected=r}){
+    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem().swipeCallText(p.swipeCall,{placeCall(ctx,r.number)},{ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:${r.number}")))}).clickable{selected=r}){
      Row(verticalAlignment=Alignment.CenterVertically){
       Avatar(r.name.ifEmpty{r.number},accent)
       Spacer(Modifier.width(12.dp))
       Column(Modifier.weight(1f)){
-       Text(r.name.ifEmpty{r.number},color=if(r.type==CallLog.Calls.MISSED_TYPE)Color(0xFFFF7A7A)else Color.White,fontWeight=FontWeight.Bold)
+       Text(r.name.ifEmpty{r.number}+if(r.count>1)" (${r.count})" else "",color=if(r.type==CallLog.Calls.MISSED_TYPE)Color(0xFFFF7A7A)else Color.White,fontWeight=FontWeight.Bold)
        Text("${when(r.type){1->"Incoming";2->"Outgoing";3->"Missed";5->"Rejected";else->"Call"}} • ${SimpleDateFormat("dd MMM, hh:mm a",Locale.ENGLISH).format(Date(r.date))} • ${r.duration}s",color=Color.White.copy(.75f),fontSize=12.sp)
       }
       IconButton(onClick={placeCall(ctx,r.number)}){Icon(Icons.Default.Call,"Call",tint=accent)}
@@ -161,15 +196,36 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
     Row{TextButton(onClick={ctx.startActivity(Intent(Intent.ACTION_INSERT,ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE,r.number));selected=null}){Text("Add Contact")}
      TextButton(onClick={try{val v=ContentValues().apply{put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER,r.number)}
        ctx.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI,v);toast(ctx,"Block ho gaya")}catch(e:Exception){toast(ctx,"Block ke liye default dialer banao")};selected=null}){Text("Block")}}
-    TextButton(onClick={try{ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI,"${CallLog.Calls._ID}=?",arrayOf(r.id.toString()));localRefresh++;toast(ctx,"History se hata diya")}catch(e:Exception){toast(ctx,"Delete nahi hua — permission check karo")};selected=null}){Text("Delete from history",color=Color(0xFFFF7A7A))}
+    Row{TextButton(onClick={
+      val item=NoteItem(System.currentTimeMillis(),"Call note: "+r.name.ifEmpty{r.number},"Number: ${r.number}",0,System.currentTimeMillis())
+      scope2.launch{ctx.save{this[Keys.notes]=notesJson(listOf(item)+parseNotes(p.notes))}};toast(ctx,"Note ban gaya — Notes me dekho");selected=null}){Text("Add Note")}
+     TextButton(onClick={ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:${r.number}")).putExtra("sms_body","Hey, just wanted to discuss something. No problem if you are busy."));selected=null}){Text("Call Reason SMS")}}
+    TextButton(onClick={try{ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI,"${CallLog.Calls._ID}=?",arrayOf(r.id.toString()))
+      val del=DeletedItem(r.name,r.number,r.type,r.date,r.duration,System.currentTimeMillis())
+      scope2.launch{ctx.save{this[Keys.deletedLogs]=deletedJson(listOf(del)+parseDeleted(p.deletedLogs))}}
+      localRefresh++;toast(ctx,"Recently Deleted me gaya")}catch(e:Exception){toast(ctx,"Delete nahi hua — permission check karo")};selected=null}){Text("Delete from history",color=Color(0xFFFF7A7A))}
    }})
+ }
+ if(clearConfirm){
+  AlertDialog(onDismissRequest={clearConfirm=false},title={Text("Saari call history saaf karein?")},
+   text={Text("Saari calls Recently Deleted me chali jayengi, wahan se restore ho sakti hain.")},
+   confirmButton={TextButton(onClick={
+    try{val dels=recents.map{DeletedItem(it.name,it.number,it.type,it.date,it.duration,System.currentTimeMillis())}
+     scope2.launch{ctx.save{this[Keys.deletedLogs]=deletedJson(dels+parseDeleted(p.deletedLogs))}}
+     ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI,null,null);localRefresh++;toast(ctx,"History saaf — Recently Deleted me hai")}
+    catch(e:Exception){toast(ctx,"Clear nahi hua — default dialer + permission chahiye")}
+    clearConfirm=false}){Text("Haan, saaf karo",color=Color(0xFFFF7A7A))}},
+   dismissButton={TextButton(onClick={clearConfirm=false}){Text("Cancel")}})
  }
 }
 
 @Composable fun ContactsScreen(p:Prefs,accent:Color,refresh:Int,favOnly:Boolean){
  val ctx=LocalContext.current; val scope=rememberCoroutineScope()
  var q by remember{mutableStateOf("")}; var localRefresh by remember{mutableIntStateOf(0)}
- val contacts=remember(refresh,localRefresh){loadContacts(ctx)}.filter{(!favOnly||it.starred)&&(q.isEmpty()||it.name.contains(q,true)||it.number.contains(q))}
+ val favOrderList=p.favOrder.split(",").filter{it.isNotEmpty()}
+ val contacts=remember(refresh,localRefresh,p.sortAsc,p.favOrder){loadContacts(ctx)}.filter{(!favOnly||it.starred)&&(q.isEmpty()||it.name.contains(q,true)||it.number.contains(q))}
+  .let{list->if(favOnly&&favOrderList.isNotEmpty())list.sortedBy{val i=favOrderList.indexOf(normNum(it.number));if(i<0)999 else i}
+   else if(p.sortAsc)list.sortedBy{it.name.lowercase()} else list.sortedByDescending{it.name.lowercase()}}
  var selected by remember{mutableStateOf<ContactItem?>(null)}
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){
@@ -182,10 +238,17 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
   if(contacts.isEmpty())GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth()){Text(if(favOnly)"Koi favourite nahi. Contacts me star dabao." else "Contacts nahi mile. Permission check karo.",color=Color.White)}
   LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)){
    items(contacts,key={it.id}){c->
-    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem().clickable{selected=c}){
+    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth().animateItem().swipeCallText(p.swipeCall,{placeCall(ctx,c.number)},{ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:${c.number}")))}).clickable{
+     if(p.systemContactPage)ctx.startActivity(Intent(Intent.ACTION_VIEW,ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,c.contactId))) else selected=c}){
      Row(verticalAlignment=Alignment.CenterVertically){
       Avatar(c.name,accent); Spacer(Modifier.width(12.dp))
       Column(Modifier.weight(1f)){Text(c.name,color=Color.White,fontWeight=FontWeight.Bold);Text(c.number,color=Color.White.copy(.75f),fontSize=13.sp)}
+      if(favOnly){Column{
+       IconButton(onClick={val cur=contacts.map{normNum(it.number)}.toMutableList();val i=cur.indexOf(normNum(c.number))
+        if(i>0){val t=cur[i-1];cur[i-1]=cur[i];cur[i]=t;scope.launch{ctx.save{this[Keys.favOrder]=cur.joinToString(",")}}}}){Icon(Icons.Default.KeyboardArrowUp,"Upar",tint=accent,modifier=Modifier.size(20.dp))}
+       IconButton(onClick={val cur=contacts.map{normNum(it.number)}.toMutableList();val i=cur.indexOf(normNum(c.number))
+        if(i>=0&&i<cur.size-1){val t=cur[i+1];cur[i+1]=cur[i];cur[i]=t;scope.launch{ctx.save{this[Keys.favOrder]=cur.joinToString(",")}}}}){Icon(Icons.Default.KeyboardArrowDown,"Neeche",tint=accent,modifier=Modifier.size(20.dp))}
+      }}
       IconButton(onClick={
        try{val v=ContentValues().apply{put(ContactsContract.Contacts.STARRED,if(c.starred)0 else 1)}
         ctx.contentResolver.update(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,c.contactId),v,null,null);localRefresh++
@@ -220,11 +283,18 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
  var simDialog by remember{mutableStateOf(false)}
  val contacts=remember(refresh){loadContacts(ctx)}
  val suggestions=if(number.length>=2)contacts.filter{t9(it.name).contains(number)||it.number.filter{c->c.isDigit()}.contains(number)}.take(2)else emptyList()
+ val scopeK=rememberCoroutineScope()
  fun callWithSim(){
   if(number.isEmpty()){toast(ctx,"Pehle number dial karo");return}
   val tm=ctx.getSystemService(TelecomManager::class.java)
   val accounts=try{tm.callCapablePhoneAccounts}catch(_:Exception){emptyList()}
-  if(accounts.size>1)simDialog=true else placeCall(ctx,number)
+  val always=p.alwaysSim.lines().firstOrNull{normNum(it.substringBefore("|"))==normNum(number)}?.substringAfter("|")
+  val alwaysAccount=accounts.firstOrNull{it.id==always}
+  when{
+   alwaysAccount!=null->placeCall(ctx,number,alwaysAccount)
+   accounts.size>1->simDialog=true
+   else->placeCall(ctx,number)
+  }
  }
  Column(Modifier.fillMaxSize().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally){
   // Fixed-height number area: layout kabhi hilta nahi, number hamesha yahi dikhta hai
@@ -254,8 +324,18 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
       .border(1.dp,Color.White.copy(.4f),CircleShape)
       .combinedClickable(onClick={
         if(p.haptics)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if(p.dialTone){try{ToneGenerator(AudioManager.STREAM_DTMF,60).startTone(when(k){"*"->ToneGenerator.TONE_DTMF_S;"#"->ToneGenerator.TONE_DTMF_P;else->k.toIntOrNull()?:0},120)}catch(_:Exception){}}
         if(number.length<20)number+=k
-       },onLongClick={if(k=="0"&&number.length<20)number+="+"}),
+       },onLongClick={
+        when{
+         k=="0"&&number.length<20->number+="+"
+         k=="1"->{
+          if(p.voicemailNumber.isNotEmpty())placeCall(ctx,p.voicemailNumber)
+          else try{ctx.startActivity(Intent(Intent.ACTION_CALL,Uri.parse("voicemail:")))}catch(_:Exception){toast(ctx,"Voicemail number Call Settings me daalo")}}
+         number.isEmpty()&&speedMap(p.speedDial).containsKey(k)->{
+          val e=speedMap(p.speedDial)[k]!!;toast(ctx,"Speed dial: ${e.first}");placeCall(ctx,e.second)}
+        }
+       }),
       contentAlignment=Alignment.Center){
       Column(horizontalAlignment=Alignment.CenterHorizontally){Text(k,color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold);if(sub.isNotEmpty())Text(sub,color=accent,fontSize=10.sp)}
      }
@@ -275,6 +355,9 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
      Icon(Icons.Default.Call,"Call",tint=Color.White,modifier=Modifier.size(34.dp))
     }
     Text("Call",color=Color.White.copy(.8f),fontSize=11.sp)
+    if(p.showOperator){val tm2=ctx.getSystemService(TelecomManager::class.java)
+     val labels=try{tm2.callCapablePhoneAccounts.mapIndexed{i,a->"SIM${i+1}: ${tm2.getPhoneAccount(a)?.label?:""}"}}catch(_:Exception){emptyList()}
+     if(labels.size>1)Text(labels.joinToString("  •  "),color=accent,fontSize=10.sp,maxLines=1)}
    }
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Box(Modifier.size(58.dp).clip(CircleShape)
@@ -300,6 +383,12 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
   val accounts=try{tm.callCapablePhoneAccounts}catch(_:Exception){emptyList<PhoneAccountHandle>()}
   AlertDialog(onDismissRequest={simDialog=false},title={Text("SIM chuno")},text={Column{
    accounts.forEachIndexed{i,a->TextButton(onClick={simDialog=false;placeCall(ctx,number,a)}){Text("SIM ${i+1} — ${tm.getPhoneAccount(a)?.label?:""}")}}
+   Spacer(Modifier.height(6.dp))
+   Text("Hamesha is number ke liye SIM yaad rakho:",fontSize=12.sp)
+   accounts.forEachIndexed{i,a->TextButton(onClick={simDialog=false
+     scopeK.launch{ctx.save{val old=this[Keys.alwaysSim]?:""
+      this[Keys.alwaysSim]=(old.lines().filter{normNum(it.substringBefore("|"))!=normNum(number)}+("$number|${a.id}")).joinToString("\n")}}
+     toast(ctx,"SIM ${i+1} yaad ho gaya");placeCall(ctx,number,a)}){Text("Hamesha SIM ${i+1}")}}
   }},confirmButton={TextButton(onClick={simDialog=false}){Text("Cancel")}})
  }
 }
@@ -332,6 +421,16 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
    LiquidSlider("Snow intensity",p.snowLevel,accent){v->scope.launch{ctx.save{this[Keys.snowLevel]=v}}}
    LiquidSlider("Snow speed",p.snowSpeed,accent){v->scope.launch{ctx.save{this[Keys.snowSpeed]=v}}}
    LiquidSlider("Snow size",p.snowSize,accent){v->scope.launch{ctx.save{this[Keys.snowSize]=v}}}
+  }}
+  item{GlassCard(p,t,Modifier.fillMaxWidth()){
+   Text("Kadak Features",color=Color.White,fontWeight=FontWeight.ExtraBold,fontSize=18.sp);Spacer(Modifier.height(8.dp))
+   listOf("⚡ Speed Dial" to "speed","📝 Notes & Reminders" to "notes","🗑 Recently Deleted" to "deleted",
+    "👥 Groups" to "groups","🖼 Call Backgrounds" to "backgrounds","🎨 Personalize (Layout/Tabs/Icon)" to "personalize",
+    "📞 Call Settings (Flash/Flip/Auto-Reject)" to "callsettings","🎙 Audio Recorder & Trimmer" to "recorder",
+    "🧩 Contact Widget" to "widget","💾 Backup & Troubleshoot" to "backup").forEach{(label,key)->
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable{open(key)}.padding(vertical=11.dp,horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+     Text(label,color=Color.White,modifier=Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+     Icon(Icons.Default.KeyboardArrowRight,"Open",tint=accent)}}
   }}
   item{GlassCard(p,t,Modifier.fillMaxWidth()){
    Text("General",color=Color.White,fontWeight=FontWeight.ExtraBold,fontSize=18.sp)
@@ -374,15 +473,15 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
 }
 @Composable fun AnimStudio(p:Prefs,accent:Color,back:()->Unit){
  val ctx=LocalContext.current;val scope=rememberCoroutineScope();var test by remember{mutableIntStateOf(-1)}
- Column(Modifier.fillMaxSize()){BackHeader("Call Animation Studio",accent,back)
+ Column(Modifier.fillMaxSize()){BackHeader("Answering Style Studio",accent,back)
  LazyColumn(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)){
-  itemsIndexed(CALL_ANIMS){i,name->
+  itemsIndexed(ANSWER_STYLES){i,name->
    GlassCard(p,THEMES[p.theme],Modifier.fillMaxWidth()){
     Row(verticalAlignment=Alignment.CenterVertically){
      Column(Modifier.weight(1f)){Text(name,color=Color.White,fontWeight=FontWeight.Bold)
-      Text(if(p.anim==i)"Abhi ye chal raha hai" else "Answer / reject style ${i+1}",color=Color.White.copy(.7f),fontSize=12.sp)}
+      Text(if(p.answerStyle==i)"Abhi ye chal raha hai" else "Answer / reject style ${i+1}",color=Color.White.copy(.7f),fontSize=12.sp)}
      TextButton(onClick={test=i}){Text("Test")}
-     GlassButton(if(p.anim==i)"Applied" else "Apply",accent){scope.launch{ctx.save{this[Keys.anim]=i}};toast(ctx,"Animation lag gaya")}
+     GlassButton(if(p.answerStyle==i)"Applied" else "Apply",accent){scope.launch{ctx.save{this[Keys.answerStyle]=i;this[Keys.anim]=i}};toast(ctx,"Answering style lag gaya")}
     }
     AnimatedVisibility(test==i){CallControls(i,accent,preview=true,onAnswer={toast(ctx,"Answer test ✓")},onReject={toast(ctx,"Reject test ✓")})}
    }
@@ -424,7 +523,7 @@ fun toast(ctx:Context,s:String){Toast.makeText(ctx,s,Toast.LENGTH_SHORT).show()}
     Avatar("R",accent,90);Spacer(Modifier.height(10.dp))
     Text("Kadak Dialer",color=Color.White,fontSize=26.sp,fontWeight=FontWeight.ExtraBold)
     Text("Created by: Rohit",color=accent,fontSize=18.sp,fontWeight=FontWeight.Bold)
-    Text("Version 1.0.0 (Build 1)",color=Color.White.copy(.8f))
+    Text("Version 1.1.0 (Build 3)",color=Color.White.copy(.8f))
     Spacer(Modifier.height(10.dp))
     Text("Premium Liquid Glass dialer — 12 themes, snowfall, video caller wallpaper, ringtone extraction aur 12 call animations. Tumhara data phone par hi rehta hai, koi server par nahi jata.",color=Color.White)
     Spacer(Modifier.height(8.dp));Text("© Rohit — Tech Kadak",color=Color.White.copy(.7f),fontSize=12.sp)
