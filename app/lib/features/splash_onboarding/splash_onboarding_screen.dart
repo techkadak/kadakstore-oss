@@ -8,14 +8,19 @@ import '../../core/effects/kadak_motion_fx.dart';
 import '../../core/i18n/kadak_language.dart';
 import '../../core/logic/nav_logic.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/responsive/kadak_performance_mode.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/winter/winter_snow.dart';
+import '../../core/winter/winter_variant.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/services/streak_sound_manager.dart';
 import 'intro_sound.dart';
+import 'winter_opening.dart';
 
-/// Text-only intro (v3.7.0): sirf "KADAK STORE" text + tagline +
-/// patli accent bar, theme ke rang mein. Koi logo/mascot/particles
-/// nahi. ~1200ms ka letter-stagger + gradient sweep, phir home.
+/// Intro: winter theme active ho toh Frost Fern Reveal opening
+/// (v3.12.0, 2400ms — fern growth, snowfall, logo reveal), baaki
+/// themes par purana text-only intro (v3.7.0, 1200ms letter-stagger
+/// + gradient sweep, theme ke rang mein).
 ///
 /// Stuck-fix ka asal niyam: splash se nikalna sirf (settings ready,
 /// 800ms timeout) AND (animation khatm/skip) par nirbhar hai, aur
@@ -37,6 +42,17 @@ class SplashScreen extends ConsumerStatefulWidget {
 
   /// Kuch bhi ho jaye, itne mein splash se nikalna hi hai.
   static const hardCap = Duration(milliseconds: 2500);
+
+  /// Winter opening ki kul lambai (Option A: pura 2.4s ceremony,
+  /// exit fade aakhri 200ms mein overlap).
+  static const winterIntroDuration = Duration(milliseconds: 2400);
+
+  /// Winter hard cap — sirf winter path par, non-winter 2500 hi.
+  static const winterHardCap = Duration(milliseconds: 3000);
+
+  /// Sound prefs animation start ke itne ms ke andar ready na hon
+  /// toh is launch par chup (out-of-sync chime nahi bajegi).
+  static const soundSyncWindow = Duration(milliseconds: 400);
 
   /// Static (reduced-motion / intro-off) frame ka minimum display.
   static const staticMinDisplay = Duration(milliseconds: 250);
@@ -66,6 +82,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   bool _navigated = false;
   bool _soundHandled = false;
   bool _authStarted = false;
+  // v3.12.0 winter opening: animation start par lock hota hai (settings
+  // load ya 150ms fallback — beech mein theme snap nahi hoga).
+  bool? _winterLocked;
+  WinterVariant _winterVariant = WinterVariant.heavyFrost;
+  bool _hardCapExtended = false;
+  bool _winterSoundPlayed = false;
+  int? _animStartElapsedMs;
+  KadakPerformanceProfile _perfProfile = KadakPerformanceProfile.fallback;
+  final Stopwatch _elapsed = Stopwatch();
   bool _depsChecked = false;
   String? _shortcutRoute;
 
@@ -85,8 +110,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   void initState() {
     super.initState();
+    _elapsed.start();
     _ctrl =
         AnimationController(vsync: this, duration: SplashScreen.introDuration)
+          ..addListener(_onAnimTick)
           ..addStatusListener((status) {
             // Static mode mein exit static-min timer se hoga, controller
             // ko 1 par jump karne se nahi.
@@ -109,21 +136,54 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       }
     });
     // Hard cap: koi init hang/throw kare, tab bhi home khulega.
-    _hardCapTimer = Timer(SplashScreen.hardCap, () {
-      debugPrint('KadakStore: splash hard cap — seedha home');
-      _finish();
-    });
+    // Winter lock hote hi cap 3000ms tak badh jata hai (initState se).
+    _armHardCap(SplashScreen.hardCap);
 
     _boot();
+  }
+
+  void _armHardCap(Duration cap) {
+    _hardCapTimer?.cancel();
+    final remaining = cap.inMilliseconds - _elapsed.elapsedMilliseconds;
+    _hardCapTimer = Timer(
+      Duration(milliseconds: remaining < 0 ? 0 : remaining),
+      () {
+        debugPrint('KadakStore: splash hard cap — seedha home');
+        _finish();
+      },
+    );
+  }
+
+  /// Winter path pakka hote hi hard cap 3000ms (ek hi baar).
+  void _extendHardCapForWinter() {
+    if (_hardCapExtended || _navigated) return;
+    _hardCapExtended = true;
+    _armHardCap(SplashScreen.winterHardCap);
+  }
+
+  /// Winter exit fade aakhri 200ms (2200-2400) mein overlap kare —
+  /// kul mehsoos samay 2400ms, 2600 nahi. Ready na ho toh animation
+  /// 2400 par ruk kar hold karegi, exit ready hote hi.
+  void _onAnimTick() {
+    if (_winterLocked != true || _static || _skipped || _exiting) return;
+    if (!_ready || _animDone) return;
+    if (_ctrl.value * SplashScreen.winterIntroDuration.inMilliseconds >= 2200) {
+      _animDone = true;
+      _maybeExit();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _perfProfile = KadakPerformance.of(context);
     if (!_depsChecked) {
       _depsChecked = true;
       if (fxReducedMotion(context)) _setStatic();
     }
+    // Maximum Performance: decorative animation band — static final
+    // frame, intro ON ho tab bhi (REQUIREMENTS §6.5).
+    if (!_perfProfile.allowDecorativeAnimation) _setStatic();
   }
 
   void _setStatic() {
@@ -200,23 +260,51 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _onSettingsLoaded() {
     if (!mounted || _navigated || _soundHandled) return;
     _soundHandled = true;
+    final prefs = ref.read(settingsProvider);
+    // Lock ho chuka path hi asal opening hai: settings 150ms fallback
+    // ke baad aayi hon toh text intro chal raha hoga — us par winter
+    // sound aur 3000ms cap nahi lagna chahiye (CODEX QA v3.12.0).
+    // Lock abhi na hua ho toh _maybeStartAnimation turant baad wahi
+    // prefs padh kar lock + cap extension kar dega.
+    final winter = _winterLocked ?? isWinterConfig(prefs.theme);
+    if (winter) {
+      _winterVariant = prefs.theme.winterVariant;
+      if (_winterLocked == true) _extendHardCapForWinter();
+    }
     final showIntro =
-        ref.read(settingsProvider).showIntroAnimation && !_reducedMotion;
+        prefs.showIntroAnimation &&
+        !_reducedMotion &&
+        _perfProfile.allowDecorativeAnimation;
     if (!showIntro) {
       _setStatic();
       return;
     }
     // Sound prefs load hone tak intro nahi rukega; agar tab tak
-    // home khul gaya ho toh is launch par chup rahenge.
+    // home khul gaya ho, ya animation start se 400ms se zyada der
+    // ho gayi ho (sync window), toh is launch par chup rahenge.
     unawaited(() async {
       try {
         await ref.read(streakSoundProvider.notifier).init();
-        if (!mounted || _navigated) return;
+        if (!mounted || _navigated || _skipped || _static) return;
+        // Sync window animation samay se naapo (controller value) —
+        // file ke andar crackle/chime beats bake hain, der se shuru
+        // karne par logo reveal se sync bigad jayega.
+        if (_animStartElapsedMs != null) {
+          final durationMs = winter
+              ? SplashScreen.winterIntroDuration.inMilliseconds
+              : SplashScreen.introDuration.inMilliseconds;
+          if (_ctrl.value * durationMs >
+              SplashScreen.soundSyncWindow.inMilliseconds) {
+            return;
+          }
+        }
         final sound = ref.read(streakSoundProvider);
         if (sound.introSoundAllowed) {
+          if (winter) _winterSoundPlayed = true;
           await IntroSound.play(
             volume: sound.masterVolume,
             respectSilentMode: sound.respectSilentMode,
+            winter: winter,
           );
         }
       } catch (e) {
@@ -227,7 +315,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _maybeStartAnimation() {
     if (!mounted || _navigated || _static || _skipped) return;
-    if (_ctrl.status == AnimationStatus.dismissed) _ctrl.forward();
+    if (_ctrl.status != AnimationStatus.dismissed) return;
+    // Winter ya text intro — yahin lock. Settings load hui ho toh
+    // asal pasand, warna 150ms fallback par defaults (non-winter).
+    final theme = ref.read(settingsProvider).theme;
+    _winterLocked = isWinterConfig(theme);
+    if (_winterLocked!) {
+      _winterVariant = theme.winterVariant;
+      _ctrl.duration = SplashScreen.winterIntroDuration;
+      _extendHardCapForWinter();
+    }
+    _animStartElapsedMs = _elapsed.elapsedMilliseconds;
+    if (mounted) setState(() {});
+    _ctrl.forward();
   }
 
   Future<void> _readShortcut() async {
@@ -274,6 +374,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     // aur ready hote hi exit. Ready na ho toh final frame + patli
     // loading bar dikhegi, frozen screen nahi.
     _skipped = true;
+    // Skip ki gayi ceremony home ke upar na baje.
+    unawaited(IntroSound.stop());
     _ctrl.value = 1;
     _animDone = true;
     if (mounted) setState(() {});
@@ -294,6 +396,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _finish() {
     if (_navigated || !mounted) return;
     _navigated = true;
+    if (_winterSoundPlayed) unawaited(IntroSound.stop());
     _hardCapTimer?.cancel();
     _background('catalog', () => ref.read(catalogProvider.notifier).init());
     if (ref.read(settingsProvider).autoCheckSelfUpdates) {
@@ -342,15 +445,50 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final showIntro = ref.watch(
       settingsProvider.select((p) => p.showIntroAnimation),
     );
-    final staticFrame = _static || !showIntro || fxReducedMotion(context);
+    final themeCfg = ref.watch(settingsProvider.select((p) => p.theme));
+    final perf = KadakPerformance.of(context);
+    _perfProfile = perf;
+    final staticFrame =
+        _static ||
+        !showIntro ||
+        fxReducedMotion(context) ||
+        !perf.allowDecorativeAnimation;
+    // Lock ho chuka ho toh wahi path; lock se pehle asal config dikhao
+    // (winter preset par pehla frame hi navy void, text flash nahi).
+    final showWinter = _winterLocked ?? isWinterConfig(themeCfg);
+    final winterVariant = _winterLocked != null
+        ? _winterVariant
+        : themeCfg.winterVariant;
     return Scaffold(
-      backgroundColor: tokens.bgTop,
+      backgroundColor: showWinter ? winterVariant.spec.bgTop : tokens.bgTop,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _skip,
         child: AnimatedBuilder(
           animation: Listenable.merge([_ctrl, _exitCtrl]),
           builder: (context, _) {
+            final waitingWinter = _animDone && !_ready && !_exiting;
+            if (showWinter) {
+              final tMs = staticFrame || _skipped
+                  ? SplashScreen.winterIntroDuration.inMilliseconds.toDouble()
+                  : _ctrl.value *
+                        SplashScreen.winterIntroDuration.inMilliseconds;
+              return Opacity(
+                opacity: 1 - _exitCtrl.value,
+                child: Transform.scale(
+                  scale: 1 + _exitCtrl.value * 0.02,
+                  child: WinterOpeningView(
+                    tMs: tMs,
+                    variant: winterVariant,
+                    balanced:
+                        perf.resolvedMode == KadakPerformanceMode.balanced,
+                    staticFrame: staticFrame,
+                    tagline: KadakStrings(language).splashTagline,
+                    waiting: waitingWinter,
+                  ),
+                ),
+              );
+            }
             final t = staticFrame || _skipped ? 1.0 : _ctrl.value;
             final tMs = t * SplashScreen.introDuration.inMilliseconds;
             double seg(double fromMs, double toMs) => Curves.easeOutCubic

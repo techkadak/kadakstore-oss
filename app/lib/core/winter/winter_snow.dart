@@ -30,7 +30,7 @@ final ValueNotifier<double> winterScrollWind = ValueNotifier<double>(0);
 
 /// Winter announcement — home headline ticker mein sabse pehle.
 const String winterAnnouncement =
-    'Frozen Winter Update is Here! ❄️ 4 Frozen Looks, Ice Nav & Snow Everywhere';
+    'Frozen Winter Opening is Here! ❄️ Frost Fern Reveal, Ice Chime & 4 Frozen Looks';
 
 /// Winter theme active hai ya nahi — preset ya premium colour theme,
 /// dono mein se koi bhi winter ho toh barf giregi. Character theme

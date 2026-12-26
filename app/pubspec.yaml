@@ -1,7 +1,7 @@
 name: kadakstore_oss
 description: "KadakStore OSS — Futuristic Android Open Source App Store powered by GitHub"
 publish_to: 'none'
-version: 3.11.0+38
+version: 3.12.0+39
 
 environment:
   sdk: ^3.10.0

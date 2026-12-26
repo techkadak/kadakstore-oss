@@ -17,3 +17,19 @@ kiya gaya hai:
 Reference UI images (design mood ke liye) app mein asset ki tarah
 nahi lagi hain — sirf in chaar generated texture/background files ka
 istemal hua hai.
+
+## Winter opening sound (v3.12.0)
+
+Intro winter sound (`intro_winter_frost.ogg`, base64-embedded in
+`app/lib/features/splash_onboarding/intro_sound.dart`) **fully
+procedural** hai — koi sample, sample library ya AI music nahi.
+Offline generator script `tools/generate_winter_intro_sound.py`
+(Python + numpy, seed `20261226`, 2026-12-26) frost crackle
+(granular band-passed noise bursts), ice chime (inharmonic sine
+partials 1 / 2.76 / 5.4 / 8.93) aur resolve tail synthesise karke
+2.4s OGG Vorbis mono 44.1kHz render karta hai (18,145 bytes, peak
+-6.0 dBFS, ffmpeg volumedetect se measured). Script dobara chalane
+par wahi sound banti hai. Frost-fern/crystal/sparkle opening art
+painter-drawn hai (seeded Dart code, `winter_opening.dart`) aur
+logo app ka asal `kadakstore_logo.webp` hai — reference preview
+image asset ki tarah istemal nahi hui.

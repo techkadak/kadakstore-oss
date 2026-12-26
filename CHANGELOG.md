@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.12.0] - 2026-12-26
+### Kya Naya Hai ❄️
+- 🌿 FROST FERN OPENING: Winter theme mein app ab ek nayi barfeeli shuruaat ke saath khulega — gehri neeli raat mein konon se frost fern ugegi, barf giregi, aur aakhir mein ice crystals ke saath KadakStore logo chamkega! Kul 2.4 second ka premium winter ceremony.
+- 🎨 HAR LOOK KI APNI OPENING: Heavy Frost, Ice Block (cracks ke saath), Snowstorm (chaaron konon se toofani fern) aur Soft Frost (halki, naram) — jo winter look chuna hai, opening bhi waisi hi hogi.
+- 🔔 ICE CHIME SOUND: Sound ON rakha hai toh fern ugte waqt halki frost crackle aur logo aate hi ek saaf ice chime bajegi — bilkul opening ke saath sync. Sound band hai toh bilkul chup, koi zabardasti nahi.
+- 👆 TAP KARO, SKIP KARO: Intezaar nahi karna toh screen par tap kar do — opening turant final frame par, sound band, seedha home. App kabhi opening par atkega nahi.
+- 🪶 HALKA-PHULKA: Maximum Performance ya reduce-motion par opening static frame mein khulegi, Balanced par aadhi fern/barf — kamzor phone par bhi smooth. Baaki themes ki opening bilkul pehle jaisi hi hai.
+
+### Details
+- Winter opening sirf winter theme active hone par chalti hai; doosri theme chuni hai toh purani opening hi rahegi, koi badlaav nahi.
+- Download, login, social popup sab pehle jaisa hi, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.11.0] - 2026-12-26
 ### Kya Naya Hai ❄️
 - 🧊 FROZEN WINTER UPDATE: Update ke baad app khud asal frozen winter look mein khulega — har card par jami barf, frost texture, ice cracks aur neeche latakti icicles! Settings se kabhi bhi badal sakte ho.

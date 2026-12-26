@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night launch frame: Heavy Frost bgTop navy (#061426) taaki
+     pre-Flutter frame se winter opening ke beat 01 tak white flash
+     na aaye (v3.12.0). Day values purane hi rehte hain. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#061426" />
+    </item>
+</layer-list>

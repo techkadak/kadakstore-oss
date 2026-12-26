@@ -20,6 +20,22 @@ class MainActivity : FlutterActivity() {
     private lateinit var shizukuBridge: ShizukuBridge
     private lateinit var streakAudioEngine: StreakAudioEngine
 
+    // Intro sound player ka reference taaki tap-skip/exit par
+    // stopSoundFile use band kar sake (v3.12.0).
+    private var introPlayer: MediaPlayer? = null
+
+    private fun stopIntroPlayer() {
+        try {
+            introPlayer?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            introPlayer?.release()
+        } catch (_: Exception) {
+        }
+        introPlayer = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
@@ -73,18 +89,32 @@ class MainActivity : FlutterActivity() {
                             getSystemService(Context.AUDIO_SERVICE) as AudioManager
                         val silent = audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
                         if ((!silent || !respectSilent) && path.isNotEmpty() && volume > 0f) {
+                            stopIntroPlayer()
                             val player = MediaPlayer()
+                            introPlayer = player
                             player.setDataSource(path)
                             player.setVolume(volume, volume)
                             player.setOnPreparedListener { it.start() }
-                            player.setOnCompletionListener { it.release() }
-                            player.setOnErrorListener { mp, _, _ -> mp.release(); true }
+                            player.setOnCompletionListener {
+                                it.release()
+                                if (introPlayer === it) introPlayer = null
+                            }
+                            player.setOnErrorListener { mp, _, _ ->
+                                mp.release()
+                                if (introPlayer === mp) introPlayer = null
+                                true
+                            }
                             player.prepareAsync()
                         }
                         result.success(true)
                     } catch (_: Exception) {
                         result.success(false)
                     }
+                }
+                "stopSoundFile" -> {
+                    // Tap-skip/exit: intro sound turant band.
+                    stopIntroPlayer()
+                    result.success(true)
                 }
                 "getDeviceInfo" -> result.success(
                     mapOf(
@@ -380,6 +410,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        stopIntroPlayer()
         if (::streakAudioEngine.isInitialized) streakAudioEngine.release()
         if (::shizukuBridge.isInitialized) shizukuBridge.detachListeners()
         super.onDestroy()
