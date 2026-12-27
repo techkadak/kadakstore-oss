@@ -18,6 +18,7 @@ import 'package:kadakstore_oss/core/providers/app_providers.dart';
 import 'package:kadakstore_oss/core/storage/local_database.dart';
 import 'package:kadakstore_oss/core/storage/settings_controller.dart';
 import 'package:kadakstore_oss/core/theme/kadak_theme.dart';
+import 'package:kadakstore_oss/core/widgets/new_year_countdown.dart';
 import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/features/app_details/app_details_screen.dart';
 import 'package:kadakstore_oss/features/discover/categories_screen.dart';
@@ -84,8 +85,9 @@ String _hex(Color c) =>
 /// WCAG 2.x contrast ratio.
 double _contrastRatio(Color a, Color b) {
   double lum(Color c) {
-    double channel(double v) =>
-        v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    double channel(double v) => v <= 0.03928
+        ? v / 12.92
+        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
     return 0.2126 * channel(c.r) +
         0.7152 * channel(c.g) +
         0.0722 * channel(c.b);
@@ -164,27 +166,15 @@ final _seedApps = <StoreApp>[
     category: 'privacy',
     isHiddenGem: true,
   ),
-  _seedApp(
-    id: 'epsilon_cam',
-    name: 'Epsilon Cam',
-    category: 'photo',
-  ),
+  _seedApp(id: 'epsilon_cam', name: 'Epsilon Cam', category: 'photo'),
   _seedApp(
     id: 'zeta_tunes',
     name: 'Zeta Tunes',
     category: 'media',
     isHiddenGem: true,
   ),
-  _seedApp(
-    id: 'eta_cleaner',
-    name: 'Eta Cleaner',
-    category: 'tools',
-  ),
-  _seedApp(
-    id: 'theta_chat',
-    name: 'Theta Chat',
-    category: 'social',
-  ),
+  _seedApp(id: 'eta_cleaner', name: 'Eta Cleaner', category: 'tools'),
+  _seedApp(id: 'theta_chat', name: 'Theta Chat', category: 'social'),
 ];
 
 CatalogState _seedCatalogState() {
@@ -357,10 +347,7 @@ Future<void> _captureGolden(
   // Golden pehle capture karo taaki layout exception (jaise RenderFlex
   // overflow) par bhi PNG visual check ke liye ban jaye; phir exception
   // assert karo — overflow chhupana nahi hai, test fail hokar batayega.
-  await expectLater(
-    find.byType(MaterialApp),
-    matchesGoldenFile(goldenPath),
-  );
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile(goldenPath));
   expect(
     tester.takeException(),
     isNull,
@@ -483,8 +470,7 @@ void main() {
         expect(
           pair.$1,
           pair.$2,
-          reason:
-              '$name abhi ${_hex(pair.$1)} hai, spec ${_hex(pair.$2)} hai',
+          reason: '$name abhi ${_hex(pair.$1)} hai, spec ${_hex(pair.$2)} hai',
         );
       });
     });
@@ -527,7 +513,10 @@ void main() {
     // gaya toh ye test pehle chillayega.
     for (final bgName in ['bg', 'surface']) {
       test('textSecondary on $bgName >= 4.5', () {
-        final ratio = _contrastRatio(tokens.textSecondary, backgrounds[bgName]!);
+        final ratio = _contrastRatio(
+          tokens.textSecondary,
+          backgrounds[bgName]!,
+        );
         expect(
           ratio,
           greaterThanOrEqualTo(4.5),
@@ -551,6 +540,12 @@ void main() {
 
   group('Golden screenshots 390x844 (asal screens, seed data)', () {
     testWidgets('Home / Discover', (tester) async {
+      // New Year countdown date par nirbhar hai — golden ke liye
+      // fixed samay pin karo (3 din 6 ghante 30 minute bache),
+      // warna har din golden badal jayega aur Jan ke baad card
+      // hide hokar bhi diff dega.
+      debugNewYearNowOverride = DateTime.utc(2026, 12, 28, 12);
+      addTearDown(() => debugNewYearNowOverride = null);
       await _captureGolden(
         tester,
         const DiscoverScreen(),
@@ -567,11 +562,7 @@ void main() {
     });
 
     testWidgets('Search', (tester) async {
-      await _captureGolden(
-        tester,
-        const SearchScreen(),
-        'goldens/search.png',
-      );
+      await _captureGolden(tester, const SearchScreen(), 'goldens/search.png');
     });
 
     testWidgets('Downloads', (tester) async {
@@ -601,7 +592,10 @@ void main() {
     testWidgets('App Details', (tester) async {
       await _captureGolden(
         tester,
-        AppDetailsScreen(appId: _seedApps.first.id, initialApp: _seedApps.first),
+        AppDetailsScreen(
+          appId: _seedApps.first.id,
+          initialApp: _seedApps.first,
+        ),
         'goldens/app_details.png',
       );
     });

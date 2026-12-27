@@ -1,4 +1,7 @@
-// v3.13.0: iOS 26 Liquid Glass navigation (12va design, auto-adjust).
+// v3.14.0: v3.13.0 ka iOS 26 Liquid Glass nav design hata diya
+// gaya (Rohit ka order) — wapas 11 design. Jinhone woh design
+// chuna tha, unki saved selection winter default (Frozen Pill)
+// par safe fallback kare, crash/reset nahi.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,93 +38,52 @@ const _dests = [
   ),
 ];
 
-Widget _app(double width, {double shrink = 0, int index = 0}) {
-  return MaterialApp(
-    theme: buildKadakTheme(
-      const ThemeStudioConfig(),
-      platformBrightness: Brightness.dark,
-    ),
-    home: Scaffold(
-      bottomNavigationBar: SizedBox(
-        width: width,
-        child: KadakBottomNav(
-          currentIndex: index,
-          designOverride: NavDesign.iosLiquidGlass,
-          scrollShrink: shrink,
-          onSelect: (_) {},
-          onMenuToggle: () {},
-          destinations: _dests,
-        ),
-      ),
-    ),
-  );
-}
-
 void main() {
-  test('12 design, iosLiquidGlass persist naam se roundtrip', () {
-    expect(NavDesign.values.length, 12);
-    expect(NavDesign.values.last, NavDesign.iosLiquidGlass);
+  test('11 design, hataya gaya iosLiquidGlass Frozen Pill par fallback', () {
+    expect(NavDesign.values.length, 11);
+    expect(NavDesign.values.last, NavDesign.softDock);
+    expect(NavDesign.fromSavedName('iosLiquidGlass'), NavDesign.frozenPill);
     final c = ThemeStudioConfig.fromJson({'navDesign': 'iosLiquidGlass'});
-    expect(c.navDesign, NavDesign.iosLiquidGlass);
-    expect(c.toJson()['navDesign'], 'iosLiquidGlass');
-    // Default nahi badla — winter/frozen pasand waisi hi.
+    expect(c.navDesign, NavDesign.frozenPill);
+    expect(c.toJson()['navDesign'], 'frozenPill');
+    // Baaki 11 saved naam round-trip, default nahi badla.
+    for (final d in NavDesign.values) {
+      expect(NavDesign.fromSavedName(d.name), d);
+    }
     expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
   });
 
-  testWidgets('360/390/430px bina overflow, label auto-adjust', (tester) async {
-    addTearDown(tester.view.reset);
-    tester.view.devicePixelRatio = 1;
-    // 360: slot chhota -> label nahi.
-    tester.view.physicalSize = const Size(360, 800);
-    await tester.pumpWidget(_app(360));
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Apps'), findsNothing);
-    // 430: slot bada -> chune tab ka label dikhe.
-    tester.view.physicalSize = const Size(430, 800);
-    await tester.pumpWidget(_app(430));
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Apps'), findsOneWidget);
-    // 390 beech wala bhi theek chale.
-    tester.view.physicalSize = const Size(390, 800);
-    await tester.pumpWidget(_app(390, index: 2));
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('scroll-shrink par bar sikudta hai, tap chalta hai', (
+  testWidgets('fallback design 360/430px bina overflow, tap chalta hai', (
     tester,
   ) async {
     var selected = -1;
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(430, 800);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildKadakTheme(
-          const ThemeStudioConfig(),
-          platformBrightness: Brightness.dark,
-        ),
-        home: Scaffold(
-          bottomNavigationBar: SizedBox(
-            width: 430,
-            child: KadakBottomNav(
-              currentIndex: 0,
-              designOverride: NavDesign.iosLiquidGlass,
-              scrollShrink: 1,
-              onSelect: (i) => selected = i,
-              onMenuToggle: () {},
-              destinations: _dests,
+    for (final width in [360.0, 430.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildKadakTheme(
+            const ThemeStudioConfig(),
+            platformBrightness: Brightness.dark,
+          ),
+          home: Scaffold(
+            bottomNavigationBar: SizedBox(
+              width: width,
+              child: KadakBottomNav(
+                currentIndex: 0,
+                designOverride: NavDesign.fromSavedName('iosLiquidGlass'),
+                onSelect: (i) => selected = i,
+                onMenuToggle: () {},
+                destinations: _dests,
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(tester.takeException(), isNull);
-    // Shrink mein label gayab (icon-only auto-adjust).
-    expect(find.text('Apps'), findsNothing);
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(tester.takeException(), isNull);
+    }
     await tester.tap(find.byIcon(Icons.language_outlined));
     await tester.pump(const Duration(milliseconds: 700));
     expect(selected, 2);

@@ -203,7 +203,7 @@ void main() {
 
   group('Winter nav designs', () {
     test('3 winter design end mein appended, isWinter sahi', () {
-      expect(NavDesign.values.length, 12);
+      expect(NavDesign.values.length, 11);
       expect(NavDesign.values[8], NavDesign.frozenPill);
       expect(NavDesign.values[9], NavDesign.iceRaised);
       expect(NavDesign.values[10], NavDesign.softDock);

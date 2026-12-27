@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.14.0] - 2026-12-28
+### Kya Naya Hai 🎉
+- 🎆 NEW YEAR BANNER CAROUSEL: App khulte hi home ke upar 3 pages khud swap honge — pehle "Happy New Year 2027" banner Rohit ke character aur patakho ke saath, phir bada LIVE countdown, phir naye saal ke naye apps. Haath se swipe bhi kar sakte ho, neeche dots dikhenge!
+- ⏳ LIVE COUNTDOWN UPAR: Carousel ke neeche hourglass wala countdown card — Days, Hours, Minutes, Seconds bade neon-lime number mein, har second live tick-tick chalega, dark black + neon-lime style mein!
+- 🥳 1 JANUARY KO FULL-SCREEN JASHN: Raat 12 bajte hi poori screen par rang-birange patakhe phootenge, confetti giregi, bada "HAPPY NEW YEAR 2027" chamkega, patakho ki awaaz ke saath Rohit ki khud ki "Happy New Year" voice bhi sunegi (sound Settings se ON rakha ho toh; mute/close button hamesha haath mein)! Jashn pehli baar khud chalega, baad mein banner tap karke dobara dekh sakte ho — countdown ke dauraan tap karne par preview bhi milega. Ye sab sirf 1 January ke din tak rahega; 2 January aate hi countdown, banner aur jashn sab khud hat jayega!
+- ⏱️ AAKHRI 10 SECOND: Countdown ke last 10 second mein number bade hokar dhadkenge aur tick-tick awaaz aayegi (sound ON ho toh)!
+- 🪟 LIQUID GLASS HATAYA: Pichhle update wala iOS 26 Liquid Glass navigation design hata diya hai — wapas wahi 11 designs. Jinhone woh design chuna tha, unka navigation khud default design par aa jayega, app reset nahi hoga.
+- 🤖 SAB AUTO: Chhoti screen par compact, badi par bada — khud adjust hoga. Jashn ke baad banner khud gayab ho jayega, koi setting dhundhne ki tension nahi!
+
+### Details
+- Download, login, social popup, tumhara chuna theme/design sab pehle jaisa hi, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.13.0] - 2026-12-27
 ### Kya Naya Hai ✨
 - 🪟 iOS 26 LIQUID GLASS NAVIGATION: Settings > Navigation Design mein naya 12va design — asli sheeshe jaisa refraction, peeche scroll hota content sheeshe ke andar mudta-chamakta dikhega, bilkul iPhone wali feel!

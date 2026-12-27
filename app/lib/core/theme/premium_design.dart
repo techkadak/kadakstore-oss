@@ -592,8 +592,8 @@ enum AnimeTheme {
 }
 
 /// Bottom navigation designs — v3.9.0 ke 8 liquid-glass bouncing
-/// design + v3.11.0 ke 3 Frozen Winter + v3.13.0 iOS 26 Liquid
-/// Glass (kul 12).
+/// design + v3.11.0 ke 3 Frozen Winter (kul 11). v3.13.0 ka
+/// iOS 26 Liquid Glass design v3.14.0 mein hata diya gaya.
 /// Saare icon bar ke andar, indicator spring bounce se slide karta hai.
 enum NavDesign {
   homebarCircle('Homebar Circle', 'Kaali pill, safed gola bounce'),
@@ -607,12 +607,7 @@ enum NavDesign {
   // v3.11.0 Frozen Winter — appended at the END only (persist by name).
   frozenPill('Frozen Pill', 'Barf jami pill, icicles aur lime glow ❄️'),
   iceRaised('Ice Raised', 'Beech mein ubhra frozen gola, crack ice ❄️'),
-  softDock('Soft Dock', 'Naram frosted dock, solid lime pill ❄️'),
-  // v3.13.0 iOS 26 Liquid Glass — appended at the END only (persist by name).
-  iosLiquidGlass(
-    'iOS 26 Liquid Glass',
-    'Asli sheesha refraction, auto-adjust bouncing pill ✨',
-  );
+  softDock('Soft Dock', 'Naram frosted dock, solid lime pill ❄️');
 
   final String label;
   final String description;
@@ -631,6 +626,9 @@ enum NavDesign {
       if (d.name == name) return d;
     }
     return switch (name) {
+      // v3.13.0 ka hataya gaya design — winter default par safe
+      // fallback, taaki selection reset/crash na ho.
+      'iosLiquidGlass' => NavDesign.frozenPill,
       'iosDock' || 'liquidGlass' => NavDesign.liquidCapsule,
       'glassmorphism' || 'minimalClean' => NavDesign.frostedDock,
       'neonDock' => NavDesign.blueGlassGlow,

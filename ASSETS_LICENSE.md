@@ -33,3 +33,19 @@ par wahi sound banti hai. Frost-fern/crystal/sparkle opening art
 painter-drawn hai (seeded Dart code, `winter_opening.dart`) aur
 logo app ka asal `kadakstore_logo.webp` hai — reference preview
 image asset ki tarah istemal nahi hui.
+
+## New Year 2027 sounds (v3.14.0)
+
+Celebration track (`new_year_celebration.ogg`, ~9.5s, 80,845 bytes,
+peak -2.1 dBFS measured, base64-embedded in
+`app/lib/core/widgets/new_year_sound.dart`) Rohit ke khud bheje hue
+chaar sounds ka mix hai (2026-12-28): firework boom (3.5s),
+firework whistle+boom (4s) — dono bari-bari — aur unki dono
+voices ("Happy New Year" 1.88s, dusri voice 2.36s). Mix script
+`tools/mix_new_year_celebration.sh` (ffmpeg, patakhe ducked, voices
+upar, limiter) — asal source files repo mein nahi hain, Rohit ki
+machine par hain. Countdown tick (`new_year_tick.ogg`, 0.15s,
+4,455 bytes, peak -9.7 dBFS) **fully procedural** hai, koi sample
+nahi: `tools/generate_new_year_sounds.py` (Python + numpy, seed
+`20270101`). Fireworks/confetti art painter-drawn hai (seeded Dart
+code, `new_year_celebration.dart`).

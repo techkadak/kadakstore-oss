@@ -29,6 +29,8 @@ import '../../core/logic/phase6_logic.dart';
 import '../../core/widgets/kadak_empty_state.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
 import '../../core/winter/winter_snow.dart';
+import '../../core/widgets/new_year_banner_carousel.dart';
+import '../../core/widgets/new_year_countdown.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
@@ -401,6 +403,23 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           ),
                         ],
                       ),
+                      // New Year 2027 countdown (2026-12-28, Rohit):
+                      // 1 Jan 2027 tak live tick, phir celebration,
+                      // phir khud hide — auto-expire, koi setting nahi.
+                      if (newYearPhaseFor(newYearNow()) !=
+                          NewYearPhase.hidden) ...[
+                        const SizedBox(height: 12),
+                        // Upar banner carousel (pages swap, live
+                        // countdown page), neeche countdown card.
+                        // Sirf 1 Jan 2027 tak; 2 Jan se sab hide.
+                        NewYearBannerCarousel(
+                          onExplore: () => context.push(
+                            KadakAppListKind.route(KadakAppListKind.allApps),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const NewYearCountdownCard(),
+                      ],
                       const SizedBox(height: 14),
                       SizedBox(
                         height: kadakScaledRailHeight(84, textScaler),

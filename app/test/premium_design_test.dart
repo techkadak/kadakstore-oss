@@ -13,31 +13,39 @@ void main() {
     test('16 colour themes, 9 anime themes, 15+15 designs, 10 animations', () {
       expect(PremiumColorTheme.values.length, 16);
       expect(AnimeTheme.values.length, 9);
-      expect(NavDesign.values.length, 12);
+      expect(NavDesign.values.length, 11);
       expect(HeadlineDesign.values.length, 15);
       expect(PremiumAnimationStyle.values.length, 10);
     });
 
-    test('defaults: Neon Dark, iOS Liquid Glass, Classic Marquee, zabardast', () {
-      const config = ThemeStudioConfig();
-      expect(config.premiumColorTheme, PremiumColorTheme.neonDark);
-      expect(config.navDesign, NavDesign.liquidCapsule);
-      expect(config.headlineDesign, HeadlineDesign.classicMarquee);
-      expect(config.animationIntensity, AnimationIntensity.expressive);
-      expect(config.headingFont, FontFamilyChoice.sora);
-      expect(config.fontFamily, FontFamilyChoice.inter);
-    });
+    test(
+      'defaults: Neon Dark, iOS Liquid Glass, Classic Marquee, zabardast',
+      () {
+        const config = ThemeStudioConfig();
+        expect(config.premiumColorTheme, PremiumColorTheme.neonDark);
+        expect(config.navDesign, NavDesign.liquidCapsule);
+        expect(config.headlineDesign, HeadlineDesign.classicMarquee);
+        expect(config.animationIntensity, AnimationIntensity.expressive);
+        expect(config.headingFont, FontFamilyChoice.sora);
+        expect(config.fontFamily, FontFamilyChoice.inter);
+      },
+    );
 
     test('har premium theme ka palette banta hai, text padhne layak', () {
       for (final theme in PremiumColorTheme.values) {
         final palette = paletteForPremiumTheme(theme);
         final bgLum = palette.bgTop.computeLuminance();
         final textLum = palette.textPrimary.computeLuminance();
-        expect((bgLum - textLum).abs(), greaterThan(0.35),
-            reason: '${theme.label} contrast kam hai');
+        expect(
+          (bgLum - textLum).abs(),
+          greaterThan(0.35),
+          reason: '${theme.label} contrast kam hai',
+        );
       }
-      expect(paletteForPremiumTheme(PremiumColorTheme.amoledBlack).bgTop,
-          const Color(0xFF000000));
+      expect(
+        paletteForPremiumTheme(PremiumColorTheme.amoledBlack).bgTop,
+        const Color(0xFF000000),
+      );
       expect(PremiumColorTheme.pureLight.isLight, isTrue);
     });
 
@@ -75,25 +83,29 @@ void main() {
         expect(anime.sceneColors.length, greaterThanOrEqualTo(2));
         expect(anime.label, isNotEmpty);
       }
-      expect(AnimeTheme.redLibrary.pairedColorTheme,
-          PremiumColorTheme.crimsonRed);
+      expect(
+        AnimeTheme.redLibrary.pairedColorTheme,
+        PremiumColorTheme.crimsonRed,
+      );
     });
 
     test('buildKadakTheme premium palette use karta hai', () {
       final theme = buildKadakTheme(
         const ThemeStudioConfig(
-            premiumColorTheme: PremiumColorTheme.cyberPurple),
+          premiumColorTheme: PremiumColorTheme.cyberPurple,
+        ),
         platformBrightness: Brightness.dark,
       );
       final tokens = theme.extension<KadakDesignTokens>()!;
       expect(tokens.premiumColorTheme, PremiumColorTheme.cyberPurple);
-      expect(tokens.primary,
-          paletteForPremiumTheme(PremiumColorTheme.cyberPurple).primary);
+      expect(
+        tokens.primary,
+        paletteForPremiumTheme(PremiumColorTheme.cyberPurple).primary,
+      );
       expect(theme.brightness, Brightness.dark);
 
       final light = buildKadakTheme(
-        const ThemeStudioConfig(
-            premiumColorTheme: PremiumColorTheme.pureLight),
+        const ThemeStudioConfig(premiumColorTheme: PremiumColorTheme.pureLight),
         platformBrightness: Brightness.dark,
       );
       expect(light.brightness, Brightness.light);

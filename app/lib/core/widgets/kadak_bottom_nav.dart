@@ -3,7 +3,6 @@ import 'dart:ui';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:oc_liquid_glass/oc_liquid_glass.dart';
 import '../effects/liquid_glass.dart';
 import '../responsive/kadak_breakpoints.dart';
 import '../responsive/kadak_performance_mode.dart';
@@ -55,11 +54,6 @@ class KadakBottomNav extends StatefulWidget {
   /// Settings preview / tests ke liye design override; null = tokens.
   final NavDesign? designOverride;
 
-  /// 0 = poora khula, 1 = scroll par sikuda hua (sirf iOS 26
-  /// Liquid Glass design auto-adjust karta hai; baaki design par
-  /// koi asar nahi).
-  final double scrollShrink;
-
   const KadakBottomNav({
     super.key,
     required this.currentIndex,
@@ -69,7 +63,6 @@ class KadakBottomNav extends StatefulWidget {
     this.menuOpen = false,
     this.onMenuToggle,
     this.designOverride,
-    this.scrollShrink = 0,
   });
 
   @override
@@ -148,15 +141,8 @@ class _KadakBottomNavState extends State<KadakBottomNav>
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        // iOS 26 Liquid Glass auto-adjust: scroll par bar sikudta
-        // hai (kinaron se andar + neeche se upar), rukne par wapas
-        // phailta hai — koi manual setting nahi.
-        final isIosGlass = design == NavDesign.iosLiquidGlass;
-        final shrink = isIosGlass ? widget.scrollShrink.clamp(0.0, 1.0) : 0.0;
-        final sidePadding =
-            KadakNavMetrics.bottomNavSidePaddingFor(width) + 20 * shrink;
-        final bottomMargin =
-            KadakNavMetrics.bottomNavMarginFor(width) + 4 * shrink;
+        final sidePadding = KadakNavMetrics.bottomNavSidePaddingFor(width);
+        final bottomMargin = KadakNavMetrics.bottomNavMarginFor(width);
         final menuSize = KadakNavMetrics.menuButtonSizeFor(width);
         final menuGap = KadakNavMetrics.menuButtonGapFor(width);
         // Winter design label ke saath thoda uncha (78/72), warna
@@ -169,9 +155,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
           design: design,
           showLabels: showLabels,
         );
-        final barHeight = isIosGlass
-            ? (width < 380 ? 66.0 : 72.0) - 12 * shrink
-            : chrome.barHeight;
+        final barHeight = chrome.barHeight;
         final topReserve = chrome.topReserve;
         final barWidth =
             width -
@@ -248,17 +232,6 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: barBg),
-              if (isIosGlass && !maxPerf)
-                Positioned.fill(
-                  child: _IosGlassLayer(
-                    barWidth: barWidth,
-                    barHeight: barHeight,
-                    slotWidth: slotWidth,
-                    preview: preview,
-                    shrink: shrink,
-                    tokens: tokens,
-                  ),
-                ),
               Positioned.fill(
                 child: _tabRow(
                   context,
@@ -270,12 +243,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
                   current: current,
                   preview: preview,
                   showLabels: showLabels,
-                  labelMode: _labelModeFor(
-                    design,
-                    slotWidth,
-                    shrink,
-                    showLabels,
-                  ),
+                  labelMode: showLabels ? 2 : 0,
                 ),
               ),
               if (winterDesign) ...[
@@ -452,14 +420,10 @@ class _KadakBottomNavState extends State<KadakBottomNav>
     int labelMode = 0,
   }) {
     final slotWidth = _count == 0 ? barWidth : barWidth / _count;
-    // Indicator bar ke andar (kinare se 6dp); iOS 26 bubble lens
-    // bar se bada hota hai, isliye uski chaudai slot se zyada.
-    final isIosGlass = design == NavDesign.iosLiquidGlass;
-    final indW = isIosGlass
-        ? spec.indicatorWidth(slotWidth)
-        : math.min(spec.indicatorWidth(slotWidth), slotWidth - 8);
+    // Indicator bar ke andar (kinare se 6dp).
+    final indW = math.min(spec.indicatorWidth(slotWidth), slotWidth - 8);
     final indH = spec.indicatorHeight(barHeight);
-    final edge = isIosGlass ? 2.0 : 6.0;
+    const edge = 6.0;
     final double indLeft = math.min(
       math.max(edge, slotWidth * preview + (slotWidth - indW) / 2),
       math.max(edge, barWidth - indW - edge),
@@ -485,12 +449,8 @@ class _KadakBottomNavState extends State<KadakBottomNav>
           // Ice Raised mein beech wala gola hi indicator hai, isliye
           // pill wahan gayab ho jaati hai.
           AnimatedPositioned(
-            duration: tokens.motionDuration(
-              design == NavDesign.iosLiquidGlass ? 620 : 480,
-            ),
-            curve: design == NavDesign.iosLiquidGlass
-                ? Curves.elasticOut
-                : Curves.easeOutBack,
+            duration: tokens.motionDuration(480),
+            curve: Curves.easeOutBack,
             left: indLeft,
             top: (barHeight - indH) / 2,
             width: indW,
@@ -557,170 +517,6 @@ class _KadakBottomNavState extends State<KadakBottomNav>
       setState(() => _dragPreview = idx);
     }
   }
-}
-
-/// iOS 26 Liquid Glass label auto-adjust: slot chhota toh sirf
-/// icon, beech wala toh chune tab ka label slide/fade se, bada
-/// toh saare label. Scroll-shrink par icon-only. Baaki design
-/// purane showLabels niyam par (2 = saare, 0 = koi nahi).
-int _labelModeFor(
-  NavDesign design,
-  double slotWidth,
-  double shrink,
-  bool showLabels,
-) {
-  if (design != NavDesign.iosLiquidGlass) return showLabels ? 2 : 0;
-  if (shrink > 0.5) return 0;
-  if (slotWidth >= 78) return 2;
-  if (slotWidth >= 60) return 1;
-  return 0;
-}
-
-/// Asli iOS 26 liquid glass shader layer (oc_liquid_glass):
-/// poori bar ek sheeshe ki pill + chune tab par doosri glass
-/// pill jo elastic bounce se slide karti hai. Neeche translucent
-/// fallback bar hamesha rehta hai — Impeller na ho / shader fail
-/// ho toh bhi navigation kabhi gayab nahi hota. Settings video
-/// wali base values; blur/refraction/tint theme (light/dark) aur
-/// scroll-shrink ke hisaab se khud adjust hote hain.
-class _IosGlassLayer extends StatelessWidget {
-  final double barWidth;
-  final double barHeight;
-  final double slotWidth;
-  final int preview;
-  final double shrink;
-  final KadakDesignTokens tokens;
-
-  const _IosGlassLayer({
-    required this.barWidth,
-    required this.barHeight,
-    required this.slotWidth,
-    required this.preview,
-    required this.shrink,
-    required this.tokens,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isLight = tokens.premiumColorTheme.isLight;
-    // Reference video jaisa bubble lens: bar se bada, upar-neeche
-    // overflow, icon+label andar magnify hota hai.
-    final indW = slotWidth + 6;
-    final indH = barHeight + 16;
-    final indLeft = math.min(
-      math.max(2.0, slotWidth * preview + (slotWidth - indW) / 2),
-      math.max(2.0, barWidth - indW - 2),
-    );
-    final tint = Color.lerp(
-      isLight ? Colors.white : Colors.black,
-      tokens.primary,
-      0.12,
-    )!.withValues(alpha: isLight ? 0.20 : 0.16);
-    return IgnorePointer(
-      child: OCLiquidGlassGroup(
-        settings: OCLiquidGlassSettings(
-          blendPx: 5,
-          refractStrength: -0.2 * (isLight ? 0.8 : 1.0),
-          distortFalloffPx: 45,
-          distortExponent: 4,
-          blurRadiusPx: 25 * (1 - 0.35 * shrink) * (isLight ? 0.75 : 1.0),
-          specAngle: 4,
-          specStrength: 0.5,
-          specPower: 120,
-          specWidth: 10,
-          lightbandOffsetPx: 10,
-          lightbandWidthPx: 30,
-          lightbandStrength: 0.9,
-          lightbandColor: Colors.white,
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: OCLiquidGlass(
-                width: barWidth,
-                height: barHeight,
-                borderRadius: barHeight / 2,
-                color: tint,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            AnimatedPositioned(
-              duration: tokens.motionDuration(620),
-              curve: Curves.elasticOut,
-              left: indLeft,
-              top: (barHeight - indH) / 2,
-              width: indW,
-              height: indH,
-              child: OCLiquidGlass(
-                width: indW,
-                height: indH,
-                borderRadius: indH / 2,
-                color: tokens.primary.withValues(alpha: 0.20),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            AnimatedPositioned(
-              duration: tokens.motionDuration(620),
-              curve: Curves.elasticOut,
-              left: indLeft,
-              top: (barHeight - indH) / 2,
-              width: indW,
-              height: indH,
-              child: CustomPaint(
-                painter: _ChromaticRingPainter(primary: tokens.primary),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bubble lens ke kinare par chromatic refraction — rang-birangi
-/// edge (reference video jaisi), neon-lime selected tint ke saath.
-class _ChromaticRingPainter extends CustomPainter {
-  final Color primary;
-  const _ChromaticRingPainter({required this.primary});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(
-      rect.deflate(1.2),
-      Radius.circular(size.height / 2),
-    );
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..shader = SweepGradient(
-        colors: [
-          primary,
-          const Color(0xFF00E5FF),
-          const Color(0xFFFF2FB3),
-          const Color(0xFFFFD600),
-          primary,
-        ],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, paint);
-    // Upar safed specular highlight arc.
-    final highlight = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.85);
-    canvas.drawArc(
-      rect.deflate(3),
-      math.pi * 1.08,
-      math.pi * 0.55,
-      false,
-      highlight,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ChromaticRingPainter old) => old.primary != primary;
 }
 
 /// Ek design ka poora rang-roop — bar, indicator, icon rang.
@@ -1162,69 +958,11 @@ class _NavSpec {
           snowCapHeight: 9,
           icicleHeight: 8,
         );
-      case NavDesign.iosLiquidGlass:
-        // iOS 26 Liquid Glass: asal refraction shader layer se
-        // (_IosGlassLayer); ye spec translucent fallback + icon
-        // rang deta hai taaki Impeller na ho toh bhi bar dikhe.
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (isLight ? Colors.white : t.surface).withValues(
-                  alpha: isLight ? 0.55 : 0.38,
-                ),
-                t.surfaceAlt.withValues(alpha: 0.28),
-                (isLight ? Colors.white : t.surface).withValues(
-                  alpha: isLight ? 0.62 : 0.44,
-                ),
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: isLight ? 0.80 : 0.35),
-              width: 1.1,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                t.primary.withValues(alpha: 0.30),
-                t.primary.withValues(alpha: 0.14),
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.55),
-              width: 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: t.primary.withValues(alpha: 0.45),
-                blurRadius: 18,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          activeIcon: t.primary,
-          inactiveIcon: t.textSecondary,
-          activeLabel: t.primary,
-          inactiveLabel: t.textSecondary,
-          indicatorWidth: (slot) => slot + 6,
-          indicatorHeight: (h) => h + 16,
-          glowColor: t.primary,
-          blurSigma: 8,
-          showLabels: true,
-        );
     }
   }
 }
 
-/// Side navigation rail (landscape / badi window) — wahi 12 design
-/// (iOS 26 Liquid Glass rail mein translucent fallback + label).
+/// Side navigation rail (landscape / badi window) — wahi 11 design.
 class KadakNavigationRail extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
@@ -1357,8 +1095,7 @@ class _NavTab extends StatefulWidget {
   /// Winter design: label icon ke neeche dikhe.
   final bool showLabel;
 
-  /// 0 = label nahi, 1 = sirf chune tab ka, 2 = saare label
-  /// (iOS 26 Liquid Glass auto-adjust).
+  /// 0 = label nahi, 1 = sirf chune tab ka, 2 = saare label.
   final int labelMode;
 
   /// Ice Raised ka beech wala ubhra frozen gola.
@@ -1428,11 +1165,7 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
       children: [
         Icon(
           widget.active ? dest.activeIcon : dest.icon,
-          size: widget.raised
-              ? 27
-              : (widget.design == NavDesign.iosLiquidGlass && widget.active
-                    ? 29
-                    : 25),
+          size: widget.raised ? 27 : 25,
           color: color,
         ),
         if (dest.badgeCount > 0)
@@ -1533,30 +1266,25 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
         ),
       );
     } else if (widget.showLabel || widget.labelMode > 0) {
-      // Winter: icon upar label neeche. iOS 26 Liquid Glass:
-      // label auto-adjust — chune tab ka label neeche se slide +
-      // fade hoke aata hai, baaki smooth gayab (zabardast lekin
-      // 60fps, sirf transform/opacity/size animation).
-      final isIosGlass = widget.design == NavDesign.iosLiquidGlass;
-      final labelVisible = isIosGlass
-          ? (widget.labelMode == 2 || (widget.labelMode == 1 && widget.active))
-          : (widget.labelMode == 2 ||
-                (widget.labelMode == 1 && widget.active) ||
-                (widget.labelMode == 0 && widget.showLabel));
+      // Winter: icon upar, label neeche.
+      final labelVisible =
+          widget.labelMode == 2 ||
+          (widget.labelMode == 1 && widget.active) ||
+          (widget.labelMode == 0 && widget.showLabel);
       content = Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           iconStack,
           AnimatedSize(
-            duration: tokens.motionDuration(isIosGlass ? 420 : 1),
+            duration: tokens.motionDuration(1),
             curve: Curves.easeOutBack,
             child: AnimatedSlide(
-              duration: tokens.motionDuration(isIosGlass ? 420 : 1),
+              duration: tokens.motionDuration(1),
               curve: Curves.easeOutBack,
               offset: labelVisible ? Offset.zero : const Offset(0, 0.9),
               child: AnimatedOpacity(
-                duration: tokens.motionDuration(isIosGlass ? 300 : 1),
+                duration: tokens.motionDuration(1),
                 opacity: labelVisible ? 1 : 0,
                 child: labelVisible
                     ? Padding(
@@ -1629,12 +1357,8 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
           animation: _bounce,
           builder: (_, child) {
             final v = Curves.elasticOut.transform(_bounce.value);
-            final zabardast = widget.design == NavDesign.iosLiquidGlass;
-            var scale = zabardast ? 0.55 + 0.62 * v : 0.72 + 0.28 * v;
-            if (zabardast && widget.active) scale *= 1.10;
-            final dy =
-                -(zabardast ? 10 : 6) *
-                math.sin(math.pi * _bounce.value.clamp(0, 1));
+            final scale = 0.72 + 0.28 * v;
+            final dy = -6 * math.sin(math.pi * _bounce.value.clamp(0, 1));
             return Transform.translate(
               offset: Offset(0, widget.active ? dy : 0),
               child: Transform.scale(scale: scale, child: child),

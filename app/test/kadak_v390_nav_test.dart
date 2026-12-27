@@ -9,7 +9,7 @@ import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 void main() {
   test('8 liquid-glass + 3 frozen winter design, default Liquid Capsule', () {
-    expect(NavDesign.values.length, 12);
+    expect(NavDesign.values.length, 11);
     expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
   });
 
