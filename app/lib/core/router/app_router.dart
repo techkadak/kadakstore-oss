@@ -492,6 +492,10 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _showingUpdateDialog = false;
   bool _showingPromoDialog = false;
+
+  /// iOS 26 Liquid Glass nav auto-adjust: scroll neeche jaane par
+  /// bar sikudta hai (1), upar/top par wapas phailta hai (0).
+  double _navShrink = 0;
   SelfUpdateInfo? _deferredUpdateInfo;
 
   @override
@@ -792,86 +796,99 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
         KadakBreakpoints.navTypeForSize(size.width, size.height) ==
         KadakNavType.navigationRail;
 
-    final content = Stack(
-      children: [
-        Positioned.fill(child: widget.navigationShell),
-        // Floating download pill. Hidden on the Browser branch so it
-        // never overlaps the browser toolbar/bottom bar (the Downloads
-        // tab badge still shows progress there).
-        if (liveTask != null && currentIndex != KadakBranches.browser)
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: KadakInsets.floatingBottomOffset(context),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: KadakSurface(
-                  blur: true,
-                  borderRadius: 999,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  onTap: () =>
-                      widget.navigationShell.goBranch(KadakBranches.downloads),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          value: liveTask.status == DownloadStatus.verifying
-                              ? null
-                              : liveTask.progress,
-                          strokeWidth: 2.6,
-                          color: tokens.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          liveTask.status == DownloadStatus.verifying
-                              ? 'Verifying ${liveTask.appName}...'
-                              : liveTask.status == DownloadStatus.paused
-                              ? 'Paused: ${liveTask.appName} (${(liveTask.progress * 100).toStringAsFixed(0)}%)'
-                              : 'Downloading ${liveTask.appName} • ${(liveTask.progress * 100).toStringAsFixed(0)}%',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+    final content = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.axis == Axis.vertical) {
+          final target = n.metrics.pixels > 90 ? 1.0 : 0.0;
+          if (target != _navShrink && mounted) {
+            setState(() => _navShrink = target);
+          }
+        }
+        return false;
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: widget.navigationShell),
+          // Floating download pill. Hidden on the Browser branch so it
+          // never overlaps the browser toolbar/bottom bar (the Downloads
+          // tab badge still shows progress there).
+          if (liveTask != null && currentIndex != KadakBranches.browser)
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: KadakInsets.floatingBottomOffset(context),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: KadakSurface(
+                    blur: true,
+                    borderRadius: 999,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    onTap: () => widget.navigationShell.goBranch(
+                      KadakBranches.downloads,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            value: liveTask.status == DownloadStatus.verifying
+                                ? null
+                                : liveTask.progress,
+                            strokeWidth: 2.6,
+                            color: tokens.primary,
                           ),
                         ),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () {
-                          final mgr = ref.read(
-                            downloadManagerProvider.notifier,
-                          );
-                          if (liveTask.status == DownloadStatus.downloading) {
-                            mgr.pauseDownload(liveTask.id);
-                          } else if (liveTask.status == DownloadStatus.paused) {
-                            mgr.resumeDownload(liveTask.id);
-                          }
-                        },
-                        icon: Icon(
-                          liveTask.status == DownloadStatus.downloading
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          size: 18,
-                          color: tokens.primary,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            liveTask.status == DownloadStatus.verifying
+                                ? 'Verifying ${liveTask.appName}...'
+                                : liveTask.status == DownloadStatus.paused
+                                ? 'Paused: ${liveTask.appName} (${(liveTask.progress * 100).toStringAsFixed(0)}%)'
+                                : 'Downloading ${liveTask.appName} • ${(liveTask.progress * 100).toStringAsFixed(0)}%',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            final mgr = ref.read(
+                              downloadManagerProvider.notifier,
+                            );
+                            if (liveTask.status == DownloadStatus.downloading) {
+                              mgr.pauseDownload(liveTask.id);
+                            } else if (liveTask.status ==
+                                DownloadStatus.paused) {
+                              mgr.resumeDownload(liveTask.id);
+                            }
+                          },
+                          icon: Icon(
+                            liveTask.status == DownloadStatus.downloading
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            size: 18,
+                            color: tokens.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
 
     final navTab = kadakNavTabForBranch(currentIndex);
@@ -908,6 +925,7 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
               seed: 7,
               height: 13,
               child: KadakBottomNav(
+                scrollShrink: _navShrink,
                 currentIndex: navTab,
                 enableHaptics: hapticFeedback,
                 onSelect: _selectNavTab,

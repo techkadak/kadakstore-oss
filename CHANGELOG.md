@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.13.0] - 2026-12-27
+### Kya Naya Hai ✨
+- 🪟 iOS 26 LIQUID GLASS NAVIGATION: Settings > Navigation Design mein naya 12va design — asli sheeshe jaisa refraction, peeche scroll hota content sheeshe ke andar mudta-chamakta dikhega, bilkul iPhone wali feel!
+- 🤖 AUTO-ADJUST, KOI SETTING NAHI: Screen chhoti toh sirf icon, badi toh naam bhi; scroll karne par bar khud sikud jayega, upar aane par wapas phail jayega; light/dark theme ke hisaab se sheeshe ka rang khud badlega. Sab apne aap!
+- 🏀 ZABARDAST BOUNCING + SLIDING: Chune tab ki glass pill bounce ke saath slide karegi, icon uchhal kar bada hoga, naam neeche se slide-fade hoke aayega — halka nahi, full dhakad, phir bhi smooth!
+- ❄️ WINTER DEFAULT WAISA HI: Tumhara purana chuna design/theme bilkul nahi badlega — Liquid Glass sirf tab lagega jab tum khud Settings se chunoge, aur chunne ke baad restart par bhi waisa hi rahega.
+- 🪶 KAMZOR PHONE PAR BHI SAFE: Maximum Performance par shader band, saaf translucent bar chalega; purane phone par bhi navigation kabhi gayab nahi hoga.
+
+### Details
+- Download, login, social popup sab pehle jaisa hi, koi badlaav nahi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.12.0] - 2026-12-26
 ### Kya Naya Hai ❄️
 - 🌿 FROST FERN OPENING: Winter theme mein app ab ek nayi barfeeli shuruaat ke saath khulega — gehri neeli raat mein konon se frost fern ugegi, barf giregi, aur aakhir mein ice crystals ke saath KadakStore logo chamkega! Kul 2.4 second ka premium winter ceremony.

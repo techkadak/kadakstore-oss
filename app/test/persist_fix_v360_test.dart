@@ -125,7 +125,7 @@ void main() {
           final back = ThemeStudioConfig.fromJson(cfg.toJson());
           expect(back.navDesign, d);
         }
-        expect(NavDesign.values.length, 11);
+        expect(NavDesign.values.length, 12);
       },
     );
   });
