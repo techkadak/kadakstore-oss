@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -52,8 +53,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Golden dobara banane ke liye:
 ///   flutter test test/design_tokens_visual_test.dart --update-goldens
+///   dart run tool/encode_goldens.dart
 /// Theme/token badle toh golden diff expected hai — pehle PNG aankh se
-/// dekho, phir update karo.
+/// dekho, phir update karo. Comparator bytes `goldens/<name>.png.b64`
+/// se padhta hai (push route text-only hai, binary PNG nahi jaata) —
+/// encode step bhool gaye toh CI purane golden se compare karega.
 
 const _specBg = Color(0xFF080B12);
 const _specSurface = Color(0xFF171D2B);
@@ -601,5 +605,38 @@ void main() {
         'goldens/app_details.png',
       );
     });
+  });
+
+  // Comparator golden bytes .png.b64 se padhta hai — agar koi golden
+  // encode karna bhool jaye ya file kharab ho, ye test saaf batayega
+  // (warna CI mein ajeeb golden diff aata hai).
+  group('Golden base64 transport', () {
+    const names = [
+      'home_discover',
+      'categories',
+      'search',
+      'downloads',
+      'settings',
+      'theme_studio',
+      'app_details',
+    ];
+    for (final name in names) {
+      test('$name.png.b64 valid PNG decode hota hai', () async {
+        final file = File('test/goldens/$name.png.b64');
+        expect(
+          await file.exists(),
+          isTrue,
+          reason:
+              '$name.png.b64 missing hai — '
+              'dart run tool/encode_goldens.dart chalao',
+        );
+        final bytes = base64Decode(
+          (await file.readAsString()).replaceAll(RegExp(r'\s'), ''),
+        );
+        // PNG signature.
+        expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+        expect(bytes.length, greaterThan(10000));
+      });
+    }
   });
 }
