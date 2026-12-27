@@ -6,7 +6,7 @@
 
 ### DISCOVER · VERIFY · INSTALL · MASTER
 
-**A free, open-source Android app store by [TECH KADAK](https://www.instagram.com/techkadak) — verified open-source apps direct from GitHub, 28 full-UI themes, a built-in browser, and in-app updates. Tech in Hinglish, made for everyone.**
+**A free, open-source Android app store by [TECH KADAK](https://techkadak.co.in/) — verified open-source apps direct from GitHub, 28 full-UI themes, a built-in browser, and in-app updates. Tech in Hinglish, made for everyone.**
 
 [![Latest Release](https://img.shields.io/github/v/release/techkadak/kadakstore-oss?style=for-the-badge&logo=github&logoColor=9DFF00&label=Latest&color=9DFF00&labelColor=0B100E)](https://github.com/techkadak/kadakstore-oss/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/techkadak/kadakstore-oss/total?style=for-the-badge&logo=android&logoColor=9DFF00&color=9DFF00&labelColor=0B100E)](https://github.com/techkadak/kadakstore-oss/releases)
@@ -22,6 +22,7 @@
 [![Download Latest APK](https://img.shields.io/badge/Download-Latest_Signed_APK-9DFF00?style=for-the-badge&logo=android&logoColor=0B100E&labelColor=0B100E)](https://github.com/techkadak/kadakstore-oss/releases/latest)
 [![Instagram @techkadak](https://img.shields.io/badge/Instagram-%40techkadak-9DFF00?style=for-the-badge&logo=instagram&logoColor=0B100E&labelColor=0B100E)](https://www.instagram.com/techkadak)
 [![Telegram @techkadak](https://img.shields.io/badge/Telegram-%40techkadak-9DFF00?style=for-the-badge&logo=telegram&logoColor=0B100E&labelColor=0B100E)](https://t.me/techkadak)
+[![Website techkadak.co.in](https://img.shields.io/badge/Website-techkadak.co.in-9DFF00?style=for-the-badge&logo=googlechrome&logoColor=0B100E&labelColor=0B100E)](https://techkadak.co.in/)
 
 **[Overview](#overview) · [Features](#key-features) · [Gallery](#gallery) · [Install](#installation) · [Build](#build-from-source) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Contributing](#contributing) · [Community](#community--support)**
 
