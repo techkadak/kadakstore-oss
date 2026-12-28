@@ -339,9 +339,17 @@ Future<void> _captureGolden(
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
   // Bundled asset images (banner/character) decode ho jayein.
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 250)),
-  );
+  // Fixed 250ms wait CI ke slow runner par kabhi-kabhi kam pad jaata
+  // tha (image aadhi decode, golden diff) — isliye asal condition
+  // (pending image 0) tak ruko. Pump zero-duration hai taaki fake
+  // animation frame wahi rahe jo golden mein capture hua tha.
+  for (var i = 0; i < 40; i++) {
+    if (PaintingBinding.instance.imageCache.pendingImageCount == 0) break;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
   await tester.pump(const Duration(milliseconds: 16));
 
   // Golden pehle capture karo taaki layout exception (jaise RenderFlex

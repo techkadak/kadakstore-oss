@@ -223,8 +223,10 @@ Future<void> pumpMs(WidgetTester tester, int totalMs) async {
 /// mauka do, phir fake zone flush karo.
 Future<void> flushRealAsync(WidgetTester tester) async {
   // Har IO step (exists -> write -> channel) ek real-async + fake-zone
-  // microtask cycle maangta hai.
-  for (var i = 0; i < 6; i++) {
+  // microtask cycle maangta hai. 6 cycle CI ke slow runner par kabhi
+  // kam pad jaate the (sound call assert se pehle nahi pahunchta tha),
+  // isliye zyada cycle — assertion wahi sakht hai, sirf wait lamba hai.
+  for (var i = 0; i < 24; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
