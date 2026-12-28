@@ -62,33 +62,44 @@ class _HeadlineTickerState extends State<HeadlineTicker>
       _controller.repeat();
     }
 
-    final content = switch (widget.design) {
-      HeadlineDesign.classicMarquee => _MarqueeText(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      HeadlineDesign.typewriterReveal => _TypewriterText(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      HeadlineDesign.slideCardNews => _SlideCards(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      HeadlineDesign.waveGlowMarquee => _WaveMarquee(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      HeadlineDesign.boldBannerRotation => _BoldBanner(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      HeadlineDesign.neonChipMarquee => _ChipMarquee(
-        headlines: headlines,
-        controller: _controller,
-      ),
-      _ => _MarqueeText(headlines: headlines, controller: _controller),
-    };
+    // v3.15.1 headline announcement fix: jo design text ko ek
+    // jagah rok kar ellipsis se kaat deta hai (wave/bold/slide/
+    // typewriter), wahan lambi headline (khaas kar Rohit ki
+    // announcement) aadhi kat jaati thi. Aisi haalat mein
+    // marquee scroll chalega taaki poora text padha ja sake.
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final tooLong = headlines.any(
+          (h) =>
+              _measureTextWidth(context, h, _style(context, bold: true)) >
+              constraints.maxWidth - 16,
+        );
+        return switch (widget.design) {
+          HeadlineDesign.classicMarquee => _MarqueeText(headlines: headlines),
+          HeadlineDesign.neonChipMarquee => _ChipMarquee(
+            headlines: headlines,
+          ),
+          _ when tooLong => _MarqueeText(headlines: headlines),
+          HeadlineDesign.typewriterReveal => _TypewriterText(
+            headlines: headlines,
+            controller: _controller,
+          ),
+          HeadlineDesign.slideCardNews => _SlideCards(
+            headlines: headlines,
+            controller: _controller,
+          ),
+          HeadlineDesign.waveGlowMarquee => _WaveMarquee(
+            headlines: headlines,
+            controller: _controller,
+          ),
+          HeadlineDesign.boldBannerRotation => _BoldBanner(
+            headlines: headlines,
+            controller: _controller,
+          ),
+          _ => _MarqueeText(headlines: headlines),
+        };
+      },
+    );
 
     return Semantics(
       label: headlines.join('. '),
@@ -140,43 +151,112 @@ TextStyle _style(BuildContext context, {bool bold = false, double size = 13}) {
   );
 }
 
-class _MarqueeText extends StatelessWidget {
-  final List<String> headlines;
-  final AnimationController controller;
-  const _MarqueeText({required this.headlines, required this.controller});
+/// Asal text chaudaai (textScaler samet) — marquee loop aur
+/// lambi-headline pehchan isi se hoti hai, andaaze se nahi.
+double _measureTextWidth(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  return painter.width;
+}
+
+/// Seamless marquee loop (v3.15.1 fix).
+///
+/// Pehle scroll doori screen ki chaudaai thi, text ki nahi —
+/// lambi headline par do copies ek dusre par chadh jaati thi
+/// aur announcement padhna namumkin tha. Ab loop doori =
+/// asal text chaudaai + gap, raftaar hamesha ~60px/s taaki
+/// lamba text bhi aaram se padha jaye, aur copies utni hi
+/// jitni screen bharne ko chahiye (khaali jagah kabhi nahi).
+class _MarqueeLoop extends StatefulWidget {
+  final double contentWidth;
+  final Widget Function() childBuilder;
+  const _MarqueeLoop({required this.contentWidth, required this.childBuilder});
+
+  @override
+  State<_MarqueeLoop> createState() => _MarqueeLoopState();
+}
+
+class _MarqueeLoopState extends State<_MarqueeLoop>
+    with SingleTickerProviderStateMixin {
+  static const _gap = 64.0;
+  static const _speedPxPerSecond = 60.0;
+  late final AnimationController _controller;
+
+  double get _distance => widget.contentWidth + _gap;
+
+  Duration get _duration {
+    final seconds = _distance / _speedPxPerSecond;
+    return Duration(milliseconds: (seconds.clamp(6, 120) * 1000).round());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: _duration)
+      ..repeat();
+  }
+
+  @override
+  void didUpdateWidget(_MarqueeLoop old) {
+    super.didUpdateWidget(old);
+    if ((old.contentWidth - widget.contentWidth).abs() > 1) {
+      // Headline badli (announcement aayi/gayi) — nayi doori
+      // ke saath loop shuru se, atka hua purana text nahi.
+      _controller
+        ..duration = _duration
+        ..reset()
+        ..repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final joined = headlines.join('   •   ');
     return LayoutBuilder(
       builder: (context, constraints) {
+        final copies = (constraints.maxWidth / _distance).ceil() + 1;
         return AnimatedBuilder(
-          animation: controller,
+          animation: _controller,
           builder: (context, _) {
-            final dx = -controller.value * constraints.maxWidth;
+            final dx = -_controller.value * _distance;
             return Stack(
               children: [
-                Positioned(
-                  left: dx,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: Text(joined, maxLines: 1, style: _style(context)),
+                for (var i = 0; i < copies; i++)
+                  Positioned(
+                    left: dx + i * _distance,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(child: widget.childBuilder()),
                   ),
-                ),
-                Positioned(
-                  left: dx + constraints.maxWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: Text(joined, maxLines: 1, style: _style(context)),
-                  ),
-                ),
               ],
             );
           },
         );
       },
+    );
+  }
+}
+
+class _MarqueeText extends StatelessWidget {
+  final List<String> headlines;
+  const _MarqueeText({required this.headlines});
+
+  @override
+  Widget build(BuildContext context) {
+    final joined = headlines.join('   •   ');
+    final style = _style(context);
+    return _MarqueeLoop(
+      contentWidth: _measureTextWidth(context, joined, style),
+      childBuilder: () => Text(joined, maxLines: 1, style: style),
     );
   }
 }
@@ -418,60 +498,33 @@ class _BoldBanner extends StatelessWidget {
 
 class _ChipMarquee extends StatelessWidget {
   final List<String> headlines;
-  final AnimationController controller;
-  const _ChipMarquee({required this.headlines, required this.controller});
+  const _ChipMarquee({required this.headlines});
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final dx = -controller.value * constraints.maxWidth;
-            Widget row() => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final h in headlines)
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: tokens.border),
-                      color: tokens.surfaceAlt.withValues(alpha: 0.8),
-                    ),
-                    child: Text(
-                      h,
-                      maxLines: 1,
-                      style: _style(context, bold: true),
-                    ),
-                  ),
-              ],
-            );
-            return Stack(
-              children: [
-                Positioned(
-                  left: dx,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(child: row()),
-                ),
-                Positioned(
-                  left: dx + constraints.maxWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(child: row()),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final style = _style(context, bold: true);
+    // Har chip: text + 24 padding + 8 margin.
+    final rowWidth = headlines.fold<double>(
+      0,
+      (sum, h) => sum + _measureTextWidth(context, h, style) + 32,
     );
+    Widget row() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final h in headlines)
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: tokens.border),
+              color: tokens.surfaceAlt.withValues(alpha: 0.8),
+            ),
+            child: Text(h, maxLines: 1, style: style),
+          ),
+      ],
+    );
+    return _MarqueeLoop(contentWidth: rowWidth, childBuilder: row);
   }
 }

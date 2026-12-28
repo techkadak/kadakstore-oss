@@ -313,7 +313,11 @@ enum CardAnimationStyle {
   lightSweep('Light Sweep', 'Card par roshni ki lehar guzarti hui ✨'),
   neonGlow('Neon Glow', 'Border neon rang mein dhadakta hua 💚'),
   sparkle('Sparkle', 'Card par chhoti chamak taare jaise ⭐'),
-  gradientWave('Gradient Wave', 'Rangon ki lehar card par behti hui 🌊');
+  gradientWave('Gradient Wave', 'Rangon ki lehar card par behti hui 🌊'),
+  rainbowSnake(
+    'Rainbow Snake',
+    'Rainbow snake card ke border par ghumta hua — scroll karne par fast! 🐍🌈',
+  );
 
   final String label;
   final String description;

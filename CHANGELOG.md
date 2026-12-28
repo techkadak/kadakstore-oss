@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.16.0] - 2026-12-28
+### Kya Naya Hai 🐍🌈
+- 🌈 RAINBOW SNAKE CARD ANIMATION: Card animation mein naya 7va style — Rainbow Snake! Rainbow rang ka chamakta snake poore card ke border par ghumta rahega, sir chamakdaar aur poonchh halki. Settings ya Theme Studio se chuno, selection restart ke baad bhi wahi rahegi!
+- 🚀 SCROLL KARO, SNAKE FAST: Upar scroll karoge toh snake bhi fast daudne lagega, ekdam card ke border se hota hua guzrega! Scroll rukte hi snake smooth normal speed par wapas aa jayega. Jitna tez scroll, utna tez snake!
+- 📢 HEADLINE ANNOUNCEMENT SAHI: Upar chalne wali headline announcement ka ticker sahi kar diya hai — headline smooth scroll hogi aur tareekh khatm hote hi khud hat jayegi.
+- 🎨 BAAKI 6 STYLE WAISE HI: Rainbow Border, Card Snow (default), Light Sweep, Neon Glow, Sparkle aur Gradient Wave — sab pehle jaise hi hain, tumhari purani pasand nahi badlegi.
+
+### Details
+- Download, login, social popup, tumhara chuna theme/design sab pehle jaisa hi, koi badlaav nahi. Navigation wahi 11 designs, New Year banner 1 January tak, 2 January ko khud hat jayega.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.15.0] - 2026-12-28
 ### Kya Naya Hai 🔥
 - 🌐 WEBSITE SE SEEDHA CONNECT: KadakStore ab techkadak.co.in se seedha jud gaya hai! Website par naya app aate hi woh app ke andar bhi khud aa jayega — ab app purane 304 apps par atka nahi rahega, poore 349 apps ke saath khulega. Internet na ho toh bhi saare apps offline milenge, tension zero!

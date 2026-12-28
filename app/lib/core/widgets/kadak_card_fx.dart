@@ -1,6 +1,9 @@
 // Card animation styles (v3.15.0): Rohit ke 3 — Rainbow Border,
 // Card Snow, Light Sweep — aur 3 aur — Neon Glow, Sparkle,
-// Gradient Wave. User Settings/Theme Studio se chunta hai,
+// Gradient Wave. v3.16.0 mein 7va style Rainbow Snake: border
+// par rainbow snake ghumta hai, scroll karne par speed badh
+// jaati hai, scroll rukne par normal. User Settings/Theme
+// Studio se chunta hai,
 // selection persist hoti hai (ThemeStudioConfig.cardAnimationStyle,
 // default Card Snow — winter theme se milta hai).
 //
@@ -36,6 +39,33 @@ class _SharedCardFxClock extends ChangeNotifier with WidgetsBindingObserver {
   Ticker? _ticker;
   int _refs = 0;
   bool _observing = false;
+  Duration? _lastTick;
+
+  /// Scroll se mila speed boost (0 = normal, max 4 = 5x speed).
+  /// Scroll rukte hi dheere-dheere ghata hai — snake ekdam se
+  /// nahi rukta, smooth normal speed par wapas aata hai.
+  double _scrollBoost = 0;
+  double? _lastScrollOffset;
+  int _lastScrollMs = 0;
+
+  /// Koi visible Rainbow Snake card scroll hone par ye bulata
+  /// hai. Scroll jitna tez, snake utna fast (max 5x).
+  void reportScroll(double offset) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final last = _lastScrollOffset;
+    final dtMs = nowMs - _lastScrollMs;
+    if (last == null || dtMs <= 0) {
+      _lastScrollOffset = offset;
+      _lastScrollMs = nowMs;
+      return;
+    }
+    if (offset == last) return; // doosre cards ki duplicate report
+    final velocity = (offset - last).abs() / dtMs * 1000; // px/sec
+    _lastScrollOffset = offset;
+    _lastScrollMs = nowMs;
+    final boost = (velocity / 500).clamp(0.0, 4.0);
+    if (boost > _scrollBoost) _scrollBoost = boost;
+  }
 
   void acquire() {
     _refs++;
@@ -60,11 +90,25 @@ class _SharedCardFxClock extends ChangeNotifier with WidgetsBindingObserver {
   void _start() {
     if (_refs == 0) return;
     _ticker ??= Ticker(_onTick);
-    if (!_ticker!.isActive) _ticker!.start();
+    if (!_ticker!.isActive) {
+      _lastTick = null; // ticker elapsed dobara 0 se shuru hota hai
+      _ticker!.start();
+    }
   }
 
   void _onTick(Duration elapsed) {
-    phase = (elapsed.inMilliseconds % 3200) / 3200;
+    final last = _lastTick;
+    _lastTick = elapsed;
+    if (last != null) {
+      final dtMs = (elapsed - last).inMilliseconds;
+      if (dtMs > 0) {
+        // Phase integrate hota hai taaki scroll boost par speed
+        // badhe aur rukne par smooth normal ho — jump kabhi nahi.
+        phase = (phase + dtMs / 3200 * (1 + _scrollBoost)) % 1.0;
+        _scrollBoost *= math.exp(-dtMs / 350);
+        if (_scrollBoost < 0.01) _scrollBoost = 0;
+      }
+    }
     notifyListeners();
   }
 
@@ -104,6 +148,25 @@ class KadakCardFx extends StatefulWidget {
 
 class _KadakCardFxState extends State<KadakCardFx> {
   bool _holding = false;
+  ScrollPosition? _scrollPosition;
+
+  void _onScroll() {
+    final pos = _scrollPosition;
+    if (pos != null && pos.hasPixels) {
+      _SharedCardFxClock.instance.reportScroll(pos.pixels);
+    }
+  }
+
+  void _syncScrollListener(BuildContext context) {
+    final style = widget.styleOverride ?? context.tokens.cardAnimationStyle;
+    final pos = style == CardAnimationStyle.rainbowSnake
+        ? Scrollable.maybeOf(context)?.position
+        : null;
+    if (pos == _scrollPosition) return;
+    _scrollPosition?.removeListener(_onScroll);
+    _scrollPosition = pos;
+    _scrollPosition?.addListener(_onScroll);
+  }
 
   bool _shouldAnimate(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return false;
@@ -118,6 +181,7 @@ class _KadakCardFxState extends State<KadakCardFx> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncScrollListener(context);
     final animate = _shouldAnimate(context);
     if (animate && !_holding) {
       _holding = true;
@@ -130,6 +194,7 @@ class _KadakCardFxState extends State<KadakCardFx> {
 
   @override
   void dispose() {
+    _scrollPosition?.removeListener(_onScroll);
     if (_holding) _SharedCardFxClock.instance.release();
     super.dispose();
   }
@@ -185,7 +250,7 @@ class _KadakCardFxState extends State<KadakCardFx> {
   }
 }
 
-/// 6 styles ka ek hi halka painter. Phase 0..1 loop hai; seed se
+/// 7 styles ka ek hi halka painter. Phase 0..1 loop hai; seed se
 /// har card ka offset/positions alag hain.
 class KadakCardFxPainter extends CustomPainter {
   final CardAnimationStyle style;
@@ -233,6 +298,8 @@ class KadakCardFxPainter extends CustomPainter {
         _sparkle(canvas, size);
       case CardAnimationStyle.gradientWave:
         _gradientWave(canvas, rect);
+      case CardAnimationStyle.rainbowSnake:
+        _rainbowSnake(canvas, rrect);
     }
     canvas.restore();
   }
@@ -371,6 +438,66 @@ class KadakCardFxPainter extends CustomPainter {
         stops: stops,
       ).createShader(rect);
     canvas.drawRect(rect, paint);
+  }
+
+  void _rainbowSnake(Canvas canvas, RRect rrect) {
+    // Rainbow snake: lamba snake card ke POORE border ko cover
+    // karke chaaron taraf full chakkar ghumta hai (Rohit ki
+    // correction — sirf ek hisse par nahi). Sir (head) mota aur
+    // chamakdaar, poonchh (tail) patli aur halki, beech mein
+    // chhota sa gap taaki ghumna saaf dikhe. Scroll par
+    // shared clock ka boost phase tez kar deta hai, isliye
+    // snake scroll ke saath fast daudta hai.
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.08);
+    canvas.drawRRect(rrect, base);
+
+    final path = Path()..addRRect(rrect);
+    final metric = path.computeMetrics().first;
+    final length = metric.length;
+    if (length <= 0) return;
+    final snakeLength = length * 0.94;
+    final head = _t * length;
+    const segments = 72;
+    final segLength = snakeLength / segments;
+    for (var i = 0; i < segments; i++) {
+      final frac = i / (segments - 1); // 0 = tail, 1 = head
+      var start = (head - snakeLength + i * segLength) % length;
+      if (start < 0) start += length;
+      final end = start + segLength + 1.5; // halka overlap, gap nahi
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 1.0 + 3.0 * frac
+        ..color = HSVColor.fromAHSV(
+          0.18 + 0.82 * frac,
+          (frac * 0.85 + _t) % 1.0,
+          0.85,
+          1.0,
+        ).toColor();
+      if (end <= length) {
+        canvas.drawPath(metric.extractPath(start, end), paint);
+      } else {
+        canvas.drawPath(metric.extractPath(start, length), paint);
+        canvas.drawPath(metric.extractPath(0, end - length), paint);
+      }
+    }
+    // Snake ka sir: glow + safed core.
+    final tangent = metric.getTangentForOffset(head % length);
+    if (tangent != null) {
+      final glow = Paint()
+        ..color = HSVColor.fromAHSV(0.55, (0.85 + _t) % 1.0, 0.85, 1.0)
+            .toColor()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      canvas.drawCircle(tangent.position, 5, glow);
+      canvas.drawCircle(
+        tangent.position,
+        2.4,
+        Paint()..color = Colors.white,
+      );
+    }
   }
 
   @override

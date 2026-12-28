@@ -685,9 +685,9 @@ void main() {
     });
   });
 
-  group('card animation styles (6 selectable)', () {
-    test('6 style, Hinglish naam, default Card Snow, persist roundtrip', () {
-      expect(CardAnimationStyle.values.length, 6);
+  group('card animation styles (7 selectable)', () {
+    test('7 style, Hinglish naam, default Card Snow, persist roundtrip', () {
+      expect(CardAnimationStyle.values.length, 7);
       expect(CardAnimationStyle.values.map((e) => e.label), [
         'Rainbow Border',
         'Card Snow',
@@ -695,6 +695,7 @@ void main() {
         'Neon Glow',
         'Sparkle',
         'Gradient Wave',
+        'Rainbow Snake',
       ]);
       const config = ThemeStudioConfig();
       expect(config.cardAnimationStyle, CardAnimationStyle.cardSnow);
