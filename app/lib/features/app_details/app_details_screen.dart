@@ -29,6 +29,8 @@ import '../about/credits_screens.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/screens/streak_celebration_screen.dart';
+import '../../core/logic/app_icon_logic.dart';
+import '../../core/logic/download_resolve_logic.dart';
 
 class AppDetailsScreen extends ConsumerStatefulWidget {
   final String appId;
@@ -43,6 +45,11 @@ class AppDetailsScreen extends ConsumerStatefulWidget {
 class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   StoreApp? _app;
   bool _loadingDetails = true;
+
+  /// Catalog app ka APK resolve chal raha hai (GitHub/F-Droid) —
+  /// button 'APK Dhoondh Rahe Hain…' dikhata hai, dead nahi.
+  bool _resolvingDownload = false;
+  bool _resolveFailed = false;
   bool _includePrereleases = false;
   VideoPlayerController? _videoCtrl;
   bool _videoReady = false;
@@ -60,7 +67,11 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
         _app ??
         catalog.allKnownApps.where((a) => a.id == widget.appId).firstOrNull;
     if (seed != null) {
-      setState(() => _app = seed);
+      setState(() {
+        _app = seed;
+        _resolvingDownload =
+            !seed.downloadAvailable && canResolveInApp(seed);
+      });
       final detailed = await ref
           .read(catalogProvider.notifier)
           .loadFullAppDetails(seed);
@@ -68,6 +79,9 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
         setState(() {
           _app = detailed;
           _loadingDetails = false;
+          _resolvingDownload = false;
+          _resolveFailed =
+              !detailed.downloadAvailable && canResolveInApp(detailed);
         });
         _initVideoIfPresent(detailed.videoUrl);
       }
@@ -296,6 +310,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             children: [
               AppIconAvatar(
                 imageUrl: app.iconUrl,
+                fallbackUrls: appIconFallbackUrls(app),
                 name: app.name,
                 emoji: app.emoji,
                 size: 74,
@@ -543,10 +558,14 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
             KadakEmptyState(
               kind: KadakEmptyKind.releaseNotFound,
               compact: true,
-              detail: app.sourceType == 'fdroid'
-                  ? 'F-Droid par is app ka package nahi mila. Official '
+              detail: _resolvingDownload
+                  ? 'APK dhoondh rahe hain — milte hi Download button '
+                        'app ke andar hi chalega.'
+                  : app.sourceType == 'fdroid'
+                  ? 'F-Droid par is app ka APK nahi mila. Official '
                         'page par asal jaankari milegi.'
-                  : null,
+                  : 'GitHub releases mein APK nahi mila. Official '
+                        'releases page par asal jaankari milegi.',
               onAction: () => launchUrl(
                 Uri.parse(
                   (app.officialUrl?.isNotEmpty ?? false)
@@ -803,6 +822,8 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
           trending: c.feed.trending,
           radar: c.feed.dailyRadar,
           favorites: c.favoriteIds,
+          trendingTop3: c.trendingTop3Slugs,
+          trendingDate: c.trendingDate,
         ),
       ),
     );
@@ -822,6 +843,10 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                     installedPackages.containsKey(a.packageName))
                   a.id,
             },
+            // Daily trending crown bhi arena jaisa hi, warna badge
+            // podium se alag rank dikha sakta hai (v3.15.0).
+            trendingTop3Slugs: catalogForRank.trendingTop3,
+            trendingDate: catalogForRank.trendingDate,
           );
     final inspectedPermissions =
         (activeTask?.detectedPermissions.isNotEmpty == true)
@@ -1619,7 +1644,17 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       String label,
       VoidCallback action,
       bool tonal,
-    ) = switch ((
+    ) = _resolvingDownload &&
+            activeTask == null &&
+            installed == null &&
+            !app.downloadAvailable
+        ? (
+            Icons.downloading_rounded,
+            catalogDownloadButtonLabel(app, resolving: true),
+            () {},
+            true,
+          )
+        : switch ((
       activeTask?.status,
       installed != null && !hasUpdate,
       app.downloadAvailable,
@@ -1663,7 +1698,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       ),
       (_, _, false) when app.playStoreUrl != null => (
         Icons.shop_rounded,
-        'Get on Play Store',
+        catalogDownloadButtonLabel(app, resolveFailed: _resolveFailed),
         () => launchUrl(
           Uri.parse(app.playStoreUrl!),
           mode: LaunchMode.externalApplication,
@@ -1672,11 +1707,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       ),
       (_, _, false) when (app.officialUrl?.isNotEmpty ?? false) => (
         Icons.open_in_browser_rounded,
-        switch (app.sourceType) {
-          'fdroid' => 'F-Droid se Download',
-          'web' => 'Official Page se Download',
-          _ => 'Official Page Kholo',
-        },
+        catalogDownloadButtonLabel(app, resolveFailed: _resolveFailed),
         () => launchUrl(
           Uri.parse(app.officialUrl!),
           mode: LaunchMode.externalApplication,
@@ -1685,7 +1716,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       ),
       (_, _, false) when app.repoUrl.isNotEmpty => (
         Icons.source_rounded,
-        'View Releases',
+        catalogDownloadButtonLabel(app, resolveFailed: _resolveFailed),
         () => launchUrl(
           Uri.parse('${app.repoUrl}/releases'),
           mode: LaunchMode.externalApplication,
@@ -1701,15 +1732,25 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       _ => (
         hasUpdate ? Icons.system_update_alt_rounded : Icons.download_rounded,
         hasUpdate ? 'Update to v${app.latestVersion}' : 'Download APK',
-        () {
-          ref.read(downloadManagerProvider.notifier).enqueueAppDownload(app);
+        () async {
+          final queued = await ref
+              .read(downloadManagerProvider.notifier)
+              .enqueueAppDownload(app);
+          if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Started downloading ${app.name}...'),
-              action: SnackBarAction(
-                label: 'Queue',
-                onPressed: () => context.go('/downloads'),
+              content: Text(
+                queued
+                    ? 'Started downloading ${app.name}...'
+                    : 'Is app ka APK app ke andar nahi mila — '
+                          'official page se milega.',
               ),
+              action: queued
+                  ? SnackBarAction(
+                      label: 'Queue',
+                      onPressed: () => context.go('/downloads'),
+                    )
+                  : null,
             ),
           );
         },

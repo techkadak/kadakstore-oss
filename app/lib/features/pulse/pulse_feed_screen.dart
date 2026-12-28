@@ -14,6 +14,7 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 // #25: Live "Release Notes Pulse" Feed
 class PulseFeedScreen extends ConsumerStatefulWidget {
@@ -108,6 +109,7 @@ class _PulseFeedScreenState extends ConsumerState<PulseFeedScreen> {
                             children: [
                               AppIconAvatar(
                                 imageUrl: app.iconUrl,
+                                fallbackUrls: appIconFallbackUrls(app),
                                 name: app.name,
                                 size: 46,
                               ),

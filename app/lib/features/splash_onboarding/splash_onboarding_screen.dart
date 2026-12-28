@@ -18,7 +18,8 @@ import 'intro_sound.dart';
 import 'winter_opening.dart';
 
 /// Intro: winter theme active ho toh Frost Fern Reveal opening
-/// (v3.12.0, 2400ms — fern growth, snowfall, logo reveal), baaki
+/// (v3.15.0, 3600ms — pehle barf/fern, phir app icon proper
+/// reveal + hold, phir home; icon gayab nahi hota), baaki
 /// themes par purana text-only intro (v3.7.0, 1200ms letter-stagger
 /// + gradient sweep, theme ke rang mein).
 ///
@@ -43,12 +44,14 @@ class SplashScreen extends ConsumerStatefulWidget {
   /// Kuch bhi ho jaye, itne mein splash se nikalna hi hai.
   static const hardCap = Duration(milliseconds: 2500);
 
-  /// Winter opening ki kul lambai (Option A: pura 2.4s ceremony,
-  /// exit fade aakhri 200ms mein overlap).
-  static const winterIntroDuration = Duration(milliseconds: 2400);
+  /// Winter opening ki kul lambai (v3.15.0: 3.6s — barf, phir
+  /// icon reveal 1.5-2.2s, phir icon hold; exit fade aakhri
+  /// 200ms mein overlap).
+  static const winterIntroDuration = Duration(milliseconds: 3600);
 
   /// Winter hard cap — sirf winter path par, non-winter 2500 hi.
-  static const winterHardCap = Duration(milliseconds: 3000);
+  /// Kuch bhi atke, 4s mein home pakka (app trap kabhi nahi).
+  static const winterHardCap = Duration(milliseconds: 4000);
 
   /// Sound prefs animation start ke itne ms ke andar ready na hon
   /// toh is launch par chup (out-of-sync chime nahi bajegi).
@@ -136,8 +139,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       }
     });
     // Hard cap: koi init hang/throw kare, tab bhi home khulega.
-    // Winter lock hote hi cap 3000ms tak badh jata hai (initState se).
-    _armHardCap(SplashScreen.hardCap);
+    // Shuru se winter cap (4000ms) — winter default hai aur icon
+    // hold beech mein katna nahi chahiye; non-winter lock hote hi
+    // cap 2500ms par aa jata hai. (Pehle cap baad mein badhta tha,
+    // Stopwatch ke asal samay se race karke icon hold kaat sakta
+    // tha — v3.15.0 fix.)
+    _armHardCap(SplashScreen.winterHardCap);
 
     _boot();
   }
@@ -154,20 +161,27 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     );
   }
 
-  /// Winter path pakka hote hi hard cap 3000ms (ek hi baar).
+  /// Winter path pakka: cap pehle se 4000ms hai, kuch nahi karna.
+  /// Non-winter lock par cap 2500ms (ek hi baar).
   void _extendHardCapForWinter() {
     if (_hardCapExtended || _navigated) return;
     _hardCapExtended = true;
-    _armHardCap(SplashScreen.winterHardCap);
   }
 
-  /// Winter exit fade aakhri 200ms (2200-2400) mein overlap kare —
-  /// kul mehsoos samay 2400ms, 2600 nahi. Ready na ho toh animation
-  /// 2400 par ruk kar hold karegi, exit ready hote hi.
+  void _shrinkHardCapForNonWinter() {
+    if (_hardCapExtended || _navigated) return;
+    _hardCapExtended = true;
+    _armHardCap(SplashScreen.hardCap);
+  }
+
+  /// Winter exit fade aakhri 200ms (3400-3600) mein overlap kare —
+  /// icon hold pura milta hai, kul mehsoos samay 3600ms. Ready na
+  /// ho toh animation 3600 par icon dikhata hold karegi, exit
+  /// ready hote hi.
   void _onAnimTick() {
     if (_winterLocked != true || _static || _skipped || _exiting) return;
     if (!_ready || _animDone) return;
-    if (_ctrl.value * SplashScreen.winterIntroDuration.inMilliseconds >= 2200) {
+    if (_ctrl.value * SplashScreen.winterIntroDuration.inMilliseconds >= 3400) {
       _animDone = true;
       _maybeExit();
     }
@@ -263,7 +277,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final prefs = ref.read(settingsProvider);
     // Lock ho chuka path hi asal opening hai: settings 150ms fallback
     // ke baad aayi hon toh text intro chal raha hoga — us par winter
-    // sound aur 3000ms cap nahi lagna chahiye (CODEX QA v3.12.0).
+    // sound aur 4000ms cap nahi lagna chahiye (CODEX QA v3.12.0).
     // Lock abhi na hua ho toh _maybeStartAnimation turant baad wahi
     // prefs padh kar lock + cap extension kar dega.
     final winter = _winterLocked ?? isWinterConfig(prefs.theme);
@@ -324,6 +338,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       _winterVariant = theme.winterVariant;
       _ctrl.duration = SplashScreen.winterIntroDuration;
       _extendHardCapForWinter();
+    } else {
+      _shrinkHardCapForNonWinter();
     }
     _animStartElapsedMs = _elapsed.elapsedMilliseconds;
     if (mounted) setState(() {});

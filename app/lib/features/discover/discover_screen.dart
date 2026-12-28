@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/animations/kadak_animations.dart';
 import '../../core/config/app_config.dart';
 import '../../core/logic/catalog_logic.dart';
+import '../../core/logic/featured_logic.dart';
+import '../../core/widgets/featured_app_card.dart';
 import '../../core/logic/nav_logic.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
@@ -31,6 +33,7 @@ import '../../core/widgets/kadak_animation_styles.dart';
 import '../../core/winter/winter_snow.dart';
 import '../../core/widgets/new_year_banner_carousel.dart';
 import '../../core/widgets/new_year_countdown.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
@@ -110,6 +113,36 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final latestPostSlugs = ref.watch(
       catalogProvider.select((c) => c.latestPostSlugs),
     );
+    final trendingTop3Slugs = ref.watch(
+      catalogProvider.select((c) => c.trendingTop3Slugs),
+    );
+    final trendingDate = ref.watch(
+      catalogProvider.select((c) => c.trendingDate),
+    );
+    // v3.15.0 featured/headline: catalog wala jeete, warna owner
+    // ka local save (sirf is phone par). Expiry build par check —
+    // untilDate guzra toh home bilkul pehle jaisa.
+    final catalogFeatured = ref.watch(
+      catalogProvider.select((c) => c.featured),
+    );
+    final catalogHeadline = ref.watch(
+      catalogProvider.select((c) => c.headline),
+    );
+    final ownerPromo = ref.watch(ownerPromoProvider);
+    final promoNow = DateTime.now();
+    final activeFeatured = isFeaturedActive(catalogFeatured, promoNow)
+        ? catalogFeatured
+        : (isFeaturedActive(ownerPromo.featured, promoNow)
+              ? ownerPromo.featured
+              : null);
+    final activeHeadline = isHeadlineActive(catalogHeadline, promoNow)
+        ? catalogHeadline
+        : (isHeadlineActive(ownerPromo.headline, promoNow)
+              ? ownerPromo.headline
+              : null);
+    final featuredCatalogApp = activeFeatured?.slug == null
+        ? null
+        : allKnownApps.where((a) => a.id == activeFeatured!.slug).firstOrNull;
     final headlineDesign = ref.watch(
       settingsProvider.select((p) => p.theme.headlineDesign),
     );
@@ -395,6 +428,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       HeadlineTicker(
                         design: headlineDesign,
                         headlines: [
+                          if (activeHeadline != null) activeHeadline.text,
                           if (winter) winterAnnouncement,
                           ...homeHeadlines(
                             totalApps: allKnownApps.length,
@@ -403,6 +437,27 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           ),
                         ],
                       ),
+                      if (activeFeatured != null) ...[
+                        const SizedBox(height: 12),
+                        FeaturedAppCard(
+                          featured: activeFeatured,
+                          catalogApp: featuredCatalogApp,
+                          onTap: () {
+                            final app = featuredCatalogApp;
+                            if (app != null) {
+                              context.push('/app/${app.id}', extra: app);
+                            } else {
+                              final uri = Uri.tryParse(activeFeatured.link);
+                              if (uri != null) {
+                                launchUrl(
+                                  uri,
+                                  mode: LaunchMode.externalApplication,
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ],
                       // New Year 2027 countdown (2026-12-28, Rohit):
                       // 1 Jan 2027 tak live tick, phir celebration,
                       // phir khud hide — auto-expire, koi setting nahi.
@@ -611,6 +666,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   apps: allKnownApps,
                   trendingIds: feed.trending.map((a) => a.id).toList(),
                   dailyRadarIds: feed.dailyRadar.map((a) => a.id).toList(),
+                  trendingTop3Slugs: trendingTop3Slugs,
+                  trendingDate: trendingDate,
                   favoriteIds: favoriteIds,
                   installedIds: {
                     for (final a in allKnownApps)
@@ -849,6 +906,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                         ),
                                         child: AppIconAvatar(
                                           imageUrl: app.iconUrl,
+                                          fallbackUrls: appIconFallbackUrls(
+                                            app,
+                                          ),
                                           name: app.name,
                                           size: 50,
                                         ),
@@ -1015,6 +1075,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                           children: [
                                             AppIconAvatar(
                                               imageUrl: app.iconUrl,
+                                              fallbackUrls: appIconFallbackUrls(
+                                                app,
+                                              ),
                                               name: app.name,
                                               size: 56,
                                               heroTag:
@@ -1578,6 +1641,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: AppIconAvatar(
                   imageUrl: a.iconUrl,
+                  fallbackUrls: appIconFallbackUrls(a),
                   name: a.name,
                   size: 36,
                 ),

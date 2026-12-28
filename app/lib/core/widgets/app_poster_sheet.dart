@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/models.dart';
 import '../theme/kadak_theme.dart';
 import 'app_icon_avatar.dart';
+import '../logic/app_icon_logic.dart';
 
 // #5: Shareable Branded App Poster Card + Deterministic Matrix Code
 Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
@@ -84,6 +85,7 @@ Future<void> showSharePosterSheet(BuildContext context, StoreApp app) async {
                         children: [
                           AppIconAvatar(
                             imageUrl: app.iconUrl,
+                            fallbackUrls: appIconFallbackUrls(app),
                             name: app.name,
                             size: 62,
                           ),

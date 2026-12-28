@@ -74,6 +74,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
 
   /// Frozen Winter look (v3.11.0) — sirf [isWinter] par asar.
   final WinterVariant winterVariant;
+
+  /// v3.15.0 card animation pasand (default Card Snow).
+  final CardAnimationStyle cardAnimationStyle;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
   final HeadlineDesign headlineDesign;
@@ -142,6 +145,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.winterVariant = WinterVariant.heavyFrost,
+    this.cardAnimationStyle = CardAnimationStyle.cardSnow,
     this.animeTheme,
     this.navDesign = NavDesign.liquidCapsule,
     this.headlineDesign = HeadlineDesign.classicMarquee,
@@ -244,6 +248,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     Color? onAccent,
     double? cardRadius,
     WinterVariant? winterVariant,
+    CardAnimationStyle? cardAnimationStyle,
   }) {
     return KadakDesignTokens(
       primary: primary ?? this.primary,
@@ -297,6 +302,7 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       navBadgeStyle: navBadgeStyle,
       premiumColorTheme: premiumColorTheme,
       winterVariant: winterVariant ?? this.winterVariant,
+      cardAnimationStyle: cardAnimationStyle ?? this.cardAnimationStyle,
       animeTheme: animeTheme,
       navDesign: navDesign,
       headlineDesign: headlineDesign,
@@ -380,6 +386,9 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       navBadgeStyle: t < 0.5 ? navBadgeStyle : other.navBadgeStyle,
       premiumColorTheme: t < 0.5 ? premiumColorTheme : other.premiumColorTheme,
       winterVariant: t < 0.5 ? winterVariant : other.winterVariant,
+      cardAnimationStyle: t < 0.5
+          ? cardAnimationStyle
+          : other.cardAnimationStyle,
       animeTheme: t < 0.5 ? animeTheme : other.animeTheme,
       navDesign: t < 0.5 ? navDesign : other.navDesign,
       headlineDesign: t < 0.5 ? headlineDesign : other.headlineDesign,
@@ -644,6 +653,7 @@ ThemeData buildKadakTheme(
     navBadgeStyle: config.navBadgeStyle,
     premiumColorTheme: effectivePremiumTheme,
     winterVariant: config.winterVariant,
+    cardAnimationStyle: config.cardAnimationStyle,
     // CODEX QA precedence (spec §4.1): character active ho toh anime
     // background inactive — saved value config mein rehti hai, sirf
     // token view se hat ti hai taaki header/drawer par purani anime

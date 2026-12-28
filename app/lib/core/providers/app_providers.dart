@@ -10,9 +10,14 @@ import 'package:path/path.dart' as p;
 import '../logic/app_catalog_logic.dart';
 import '../logic/catalog_logic.dart';
 import '../logic/download_logic.dart';
+import '../logic/download_resolve_logic.dart';
+import '../logic/featured_logic.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../models/models.dart';
 import '../network/app_catalog_service.dart';
 import '../network/backend_api_service.dart';
+import '../network/catalog_download_resolver.dart';
 import '../network/firebase_service.dart';
 import '../network/github_api_service.dart';
 import '../platform/android_platform_service.dart';
@@ -39,6 +44,12 @@ final githubApiProvider = Provider<GitHubApiService>((ref) {
 
 final appCatalogServiceProvider = Provider<AppCatalogService>(
   (ref) => AppCatalogService(),
+);
+
+/// Catalog app ka APK resolve (GitHub releases / F-Droid) taaki
+/// download app ke andar hi ho — v3.15.0.
+final catalogDownloadResolverProvider = Provider<CatalogDownloadResolver>(
+  (ref) => CatalogDownloadResolver(ref.read(githubApiProvider)),
 );
 
 final firebaseServiceProvider = Provider<FirebaseService>(
@@ -503,6 +514,16 @@ class CatalogState {
   final List<StoreApp> catalogApps;
   final List<String> latestPostSlugs;
   final List<String> trendingSlugs;
+
+  /// v3.15.0 daily trending crown: website catalog ka aaj ka
+  /// top-3 (rank order) + uski tareekh. Arena Today podium isi se.
+  final List<String> trendingTop3Slugs;
+  final String? trendingDate;
+
+  /// v3.15.0 catalog featured/headline (untilDate expiry build
+  /// par check hoti hai; na ho toh home bilkul pehle jaisa).
+  final FeaturedApp? featured;
+  final CatalogHeadline? headline;
   final Set<String> favoriteIds;
   final List<UserCollection> collections;
   final Map<String, InstalledPackageInfo> installedPackages;
@@ -520,6 +541,10 @@ class CatalogState {
     this.catalogApps = const [],
     this.latestPostSlugs = const [],
     this.trendingSlugs = const [],
+    this.trendingTop3Slugs = const [],
+    this.trendingDate,
+    this.featured,
+    this.headline,
     this.favoriteIds = const {},
     this.collections = const [],
     this.installedPackages = const {},
@@ -591,6 +616,10 @@ class CatalogState {
     List<StoreApp>? catalogApps,
     List<String>? latestPostSlugs,
     List<String>? trendingSlugs,
+    List<String>? trendingTop3Slugs,
+    String? Function()? trendingDate,
+    FeaturedApp? Function()? featured,
+    CatalogHeadline? Function()? headline,
     Set<String>? favoriteIds,
     List<UserCollection>? collections,
     Map<String, InstalledPackageInfo>? installedPackages,
@@ -607,6 +636,10 @@ class CatalogState {
     catalogApps: catalogApps ?? this.catalogApps,
     latestPostSlugs: latestPostSlugs ?? this.latestPostSlugs,
     trendingSlugs: trendingSlugs ?? this.trendingSlugs,
+    trendingTop3Slugs: trendingTop3Slugs ?? this.trendingTop3Slugs,
+    trendingDate: trendingDate != null ? trendingDate() : this.trendingDate,
+    featured: featured != null ? featured() : this.featured,
+    headline: headline != null ? headline() : this.headline,
     favoriteIds: favoriteIds ?? this.favoriteIds,
     collections: collections ?? this.collections,
     installedPackages: installedPackages ?? this.installedPackages,
@@ -690,6 +723,10 @@ class CatalogController extends StateNotifier<CatalogState> {
       catalogApps: merged.apps,
       latestPostSlugs: _catalogData.latestPostSlugs,
       trendingSlugs: _catalogData.trendingSlugs,
+      trendingTop3Slugs: _catalogData.trendingTop3Slugs,
+      trendingDate: () => _catalogData.trendingDate,
+      featured: () => _catalogData.featured,
+      headline: () => _catalogData.headline,
       favoriteIds: favs,
       loading: false,
       refreshing: refreshing,
@@ -1063,6 +1100,16 @@ class CatalogController extends StateNotifier<CatalogState> {
       try {
         resolved = await _backend.getAppDetails(base.id);
       } catch (_) {}
+    } else if (classifyCatalogDownload(base) ==
+        CatalogDownloadKind.resolvableFdroid) {
+      // F-Droid catalog app: package se asal APK resolve karo
+      // taaki Download button app ke andar hi chale.
+      try {
+        final resolvedFdroid = await _ref
+            .read(catalogDownloadResolverProvider)
+            .resolve(base);
+        if (resolvedFdroid != null) resolved = resolvedFdroid;
+      } catch (_) {}
     } else if (base.fullName.isNotEmpty) {
       try {
         final fresh = await _github.fetchRepoFull(
@@ -1104,7 +1151,106 @@ class CatalogController extends StateNotifier<CatalogState> {
     await _db.cacheApps([resolved]);
     return resolved;
   }
+
+  /// Catalog app ka APK resolve karke state mein bhi bhar do —
+  /// phir home/search/card se bhi seedha in-app download hoga.
+  /// Resolve na ho toh null (UI official link saaf label se).
+  Future<StoreApp?> resolveCatalogApp(StoreApp app) async {
+    if (app.downloadAvailable) return app;
+    if (!canResolveInApp(app)) return null;
+    final resolved = await _ref
+        .read(catalogDownloadResolverProvider)
+        .resolve(app);
+    if (resolved == null || !resolved.downloadAvailable) return null;
+    applyResolvedApp(resolved);
+    await _db.cacheApps([resolved]);
+    return resolved;
+  }
+
+  void applyResolvedApp(StoreApp resolved) {
+    List<StoreApp> swap(List<StoreApp> list) => [
+      for (final a in list) a.id == resolved.id ? mergeStoreApps(a, resolved) : a,
+    ];
+    final feed = state.feed;
+    state = state.copyWith(
+      catalogApps: swap(state.catalogApps),
+      feed: DiscoverFeed(
+        spotlight: swap(feed.spotlight),
+        dailyRadar: swap(feed.dailyRadar),
+        recentlyReleased: swap(feed.recentlyReleased),
+        recentlyUpdated: swap(feed.recentlyUpdated),
+        trending: swap(feed.trending),
+        popular: swap(feed.popular),
+        hiddenGems: swap(feed.hiddenGems),
+        devPicks: swap(feed.devPicks),
+        categories: feed.categories,
+      ),
+    );
+  }
 }
+
+/// Owner ka local featured/headline (admin screen se save kiya).
+/// Sach: ye SIRF is phone par dikhta hai — sab users ke liye
+/// website catalog.json mein featured/headline daalna padega
+/// (admin screen se export/share hota hai). Catalog wala promo
+/// active ho toh wahi jeet-ta hai, local uske peeche rehta hai.
+class OwnerPromoState {
+  final FeaturedApp? featured;
+  final CatalogHeadline? headline;
+  const OwnerPromoState({this.featured, this.headline});
+}
+
+class OwnerPromoController extends StateNotifier<OwnerPromoState> {
+  static const featuredKey = 'owner_featured_json_v1';
+  static const headlineKey = 'owner_headline_json_v1';
+
+  OwnerPromoController() : super(const OwnerPromoState()) {
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final featuredRaw = prefs.getString(featuredKey);
+      final headlineRaw = prefs.getString(headlineKey);
+      state = OwnerPromoState(
+        featured: featuredRaw == null
+            ? null
+            : parseFeatured(jsonDecode(featuredRaw)),
+        headline: headlineRaw == null
+            ? null
+            : parseHeadline(jsonDecode(headlineRaw)),
+      );
+    } catch (_) {
+      // Kharab local data par promo khaali — home pehle jaisa.
+    }
+  }
+
+  Future<void> saveFeatured(FeaturedApp? featured) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (featured == null) {
+      await prefs.remove(featuredKey);
+    } else {
+      await prefs.setString(featuredKey, jsonEncode(featured.toCatalogJson()));
+    }
+    state = OwnerPromoState(featured: featured, headline: state.headline);
+  }
+
+  Future<void> saveHeadline(CatalogHeadline? headline) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (headline == null) {
+      await prefs.remove(headlineKey);
+    } else {
+      await prefs.setString(headlineKey, jsonEncode(headline.toCatalogJson()));
+    }
+    state = OwnerPromoState(featured: state.featured, headline: headline);
+  }
+}
+
+final ownerPromoProvider =
+    StateNotifierProvider<OwnerPromoController, OwnerPromoState>(
+      (ref) => OwnerPromoController(),
+    );
 
 final catalogProvider = StateNotifierProvider<CatalogController, CatalogState>((
   ref,
@@ -1490,10 +1636,19 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     }
   }
 
-  Future<void> enqueueAppDownload(
+  /// Download queue mein daalo. Catalog app ke paas APK URL na ho
+  /// toh pehle resolve karo (GitHub/F-Droid) — silent dead button
+  /// nahi. Wapas: queue hua ya nahi (UI sach wala message de).
+  Future<bool> enqueueAppDownload(
     StoreApp app, {
     ReleaseAsset? assetOverride,
   }) async {
+    if ((app.apkDownloadUrl?.isEmpty ?? true) && assetOverride == null) {
+      final resolved = await _ref
+          .read(catalogProvider.notifier)
+          .resolveCatalogApp(app);
+      if (resolved != null) app = resolved;
+    }
     final deviceAbis = _ref.read(catalogProvider).deviceAbis;
     final smartAsset =
         assetOverride ??
@@ -1504,7 +1659,7 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     final fileName = smartAsset?.name ?? app.apkFileName ?? '${app.name}.apk';
     final expectedSha = smartAsset?.sha256 ?? app.apkSha256;
     final totalBytes = smartAsset?.sizeBytes ?? app.apkSizeBytes;
-    if (rawUrl == null || rawUrl.isEmpty) return;
+    if (rawUrl == null || rawUrl.isEmpty) return false;
 
     final mirror = _ref.read(settingsProvider).downloadMirror;
     final url = applyDownloadMirror(rawUrl, mirror);
@@ -1530,6 +1685,7 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
     );
     _updateTask(task);
     _pumpQueue();
+    return true;
   }
 
   // #4 & #7: 1-Tap Update All or Bundle Install
@@ -1547,8 +1703,7 @@ class DownloadManagerController extends StateNotifier<List<DownloadTaskItem>> {
                 t.status == DownloadStatus.downloading),
       );
       if (alreadyQueued) continue;
-      await enqueueAppDownload(app);
-      count++;
+      if (await enqueueAppDownload(app)) count++;
     }
     return count;
   }

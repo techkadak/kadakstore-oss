@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
@@ -782,6 +783,44 @@ class _OwnerAdminScreenState extends ConsumerState<OwnerAdminScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Featured/sponsored app + custom headline (v3.15.0) —
+        // bina backend: local save + catalog export/share.
+        KadakSurface(
+          padding: const EdgeInsets.all(14),
+          borderColor: tokens.glowColor.withValues(alpha: 0.55),
+          onTap: () => context.push('/owner-admin/promo'),
+          child: Row(
+            children: [
+              Icon(
+                Icons.workspace_premium_rounded,
+                color: tokens.glowColor,
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Featured App + Headline 👑',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      'Sponsored app home top par, custom headline '
+                      'ticker mein — link daalo, preview dekho, din set karo',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
         Text(
           'Broadcast notification',
           style: Theme.of(

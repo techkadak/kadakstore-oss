@@ -15,6 +15,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/lan_share_sheet.dart';
 import '../../core/logic/phase6_logic.dart';
 import '../../core/widgets/kadak_empty_state.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 /// Phase 3 — My Downloads (ui-ref-16): All / Downloaded / Installing /
 /// Updates / Installed asal count ke saath, search/sort/filter, phone
@@ -963,6 +964,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             children: [
               AppIconAvatar(
                 imageUrl: task.iconUrl,
+                fallbackUrls: catalogApp == null
+                    ? const []
+                    : appIconFallbackUrls(catalogApp),
                 name: task.appName,
                 size: 48,
                 emoji: catalogApp?.emoji,
@@ -1354,6 +1358,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
           AppIconAvatar(
             imageUrl: app.iconUrl,
+            fallbackUrls: appIconFallbackUrls(app),
             name: app.name,
             size: 48,
             emoji: app.emoji,

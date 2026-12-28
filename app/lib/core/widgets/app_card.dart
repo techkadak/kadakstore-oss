@@ -11,7 +11,9 @@ import '../theme/premium_design.dart';
 import 'app_icon_avatar.dart';
 import 'crown_badge.dart';
 import 'glass_surface.dart';
+import 'kadak_card_fx.dart';
 import '../winter/winter_snow.dart';
+import '../logic/app_icon_logic.dart';
 
 class AppCard extends StatefulWidget {
   final StoreApp app;
@@ -83,17 +85,20 @@ class _AppCardState extends State<AppCard> {
             enabled: tokens.isWinter,
             seed: app.id.hashCode,
             height: tokens.winterVariant.spec.snowCapHeight,
-            child: KadakSurface(
-              frozenSeed: app.id.hashCode,
-              padding: EdgeInsets.all(
-                widget.compact || widget.gridTile ? 12 : 14,
+            child: KadakCardFx(
+              seed: app.id.hashCode,
+              child: KadakSurface(
+                frozenSeed: app.id.hashCode,
+                padding: EdgeInsets.all(
+                  widget.compact || widget.gridTile ? 12 : 14,
+                ),
+                borderColor: tokens.adaptiveCardTint
+                    ? tokens.primary.withValues(alpha: 0.22)
+                    : null,
+                child: widget.gridTile
+                    ? _buildGridTile(context, tokens, app)
+                    : _buildListRow(context, tokens, app),
               ),
-              borderColor: tokens.adaptiveCardTint
-                  ? tokens.primary.withValues(alpha: 0.22)
-                  : null,
-              child: widget.gridTile
-                  ? _buildGridTile(context, tokens, app)
-                  : _buildListRow(context, tokens, app),
             ),
           ),
         ),
@@ -188,6 +193,7 @@ class _AppCardState extends State<AppCard> {
           children: [
             AppIconAvatar(
               imageUrl: app.iconUrl,
+              fallbackUrls: appIconFallbackUrls(app),
               name: app.name,
               emoji: app.emoji,
               size: 48,
@@ -296,6 +302,7 @@ class _AppCardState extends State<AppCard> {
       children: [
         AppIconAvatar(
           imageUrl: app.iconUrl,
+          fallbackUrls: appIconFallbackUrls(app),
           name: app.name,
           emoji: app.emoji,
           size: widget.compact ? 50 : 58,

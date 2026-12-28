@@ -12,6 +12,7 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_animations.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_bottom_nav.dart';
+import '../../core/widgets/kadak_card_fx.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/winter/frozen_surface.dart';
 import '../../core/winter/winter_snow.dart';
@@ -431,6 +432,96 @@ class ThemeStudioScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+          Text(
+            'Card Animation ✨ (${CardAnimationStyle.values.length} style)',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'App cards par chalne wala effect chuno — preview mein '
+            'live dikh raha hai, chunte hi saare cards par laagu, '
+            'restart ke baad bhi wahi rahega.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: kadakResponsiveGridDelegate(
+              maxCrossAxisExtent: 190,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.35,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+            ),
+            itemCount: CardAnimationStyle.values.length,
+            itemBuilder: (context, idx) {
+              final style = CardAnimationStyle.values[idx];
+              final selected = config.cardAnimationStyle == style;
+              return GestureDetector(
+                onTap: () =>
+                    _apply(ref, (c) => c.copyWith(cardAnimationStyle: style)),
+                child: KadakCardFx(
+                  seed: idx * 17 + 3,
+                  styleOverride: style,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [tokens.surfaceAlt, tokens.surface],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? tokens.primary.withValues(alpha: 0.85)
+                            : tokens.border,
+                        width: selected ? 2.2 : 1.1,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                style.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            if (selected)
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: tokens.primary,
+                                size: 19,
+                              ),
+                          ],
+                        ),
+                        Text(
+                          style.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
                         ),
                       ],
                     ),

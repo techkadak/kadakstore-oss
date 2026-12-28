@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_console_screen.dart';
 import '../../features/admin/owner_admin_screen.dart';
+import '../../features/admin/owner_promo_screen.dart';
 import '../../features/app_details/app_details_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash_onboarding/onboarding_screen.dart';
@@ -441,6 +442,13 @@ final appRouter = GoRouter(
       path: '/owner-admin',
       pageBuilder: (ctx, state) =>
           _kadakPage(ctx, state, const OwnerAdminScreen()),
+    ),
+    // Featured + Headline admin — gate screen ke andar, Owner
+    // Panel jaisa hi (verified owner Gmail, warna locked).
+    GoRoute(
+      path: '/owner-admin/promo',
+      pageBuilder: (ctx, state) =>
+          _kadakPage(ctx, state, const OwnerPromoScreen()),
     ),
     GoRoute(
       path: '/admin',

@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.15.0] - 2026-12-28
+### Kya Naya Hai 🔥
+- 🌐 WEBSITE SE SEEDHA CONNECT: KadakStore ab techkadak.co.in se seedha jud gaya hai! Website par naya app aate hi woh app ke andar bhi khud aa jayega — ab app purane 304 apps par atka nahi rahega, poore 349 apps ke saath khulega. Internet na ho toh bhi saare apps offline milenge, tension zero!
+- 👑 ROZ KA TRENDING CROWN: Home ke Award Arena mein ab roz ka asal trending top-3 crown podium par baithega — "Aaj ka trending #1, #2, #3" website ke daily trending se khud aayega, roz naya. Week/Month/All-Time ranking pehle jaisi hi asal signals se chalegi.
+- 🖼️ HAR APP KA ASAL ICON: Jin apps par sirf letter (B, A, C...) dikh raha tha, ab unka bhi asal official icon aayega — ek source fail ho toh dusra official source khud try hoga, letter sirf aakhri option hai. Home, Categories, Search, Details, Arena — sab jagah!
+- 🧊 CATEGORIES EK JAISI: Categories ke cards ab bilkul uniform hain — har card same size, same icon, naam aur count seedhi line mein, upar barf ki patli parat. Chota-bada wala jhanjhat khatm!
+- 🎨 CARD ANIMATION 6 STYLE: Settings ya Theme Studio se card ka effect chuno — Rainbow Border (border par rang-birangi line), Card Snow (card mein barf), Light Sweep (roshni ki lehar), Neon Glow, Sparkle aur Gradient Wave! Live preview ke saath, selection restart ke baad bhi wahi rahegi. Default Card Snow hai, winter look ke saath ekdam match!
+- ⬇️ DOWNLOAD APP KE ANDAR HI: Website se aaye naye apps bhi ab KadakStore ke andar se hi download honge — progress bar aur install prompt ke saath, browser par bhejkar nahi chhodega! GitHub/F-Droid wale apps ka asal APK khud dhoondh kar laayega; Play Store/web wale apps par button par saaf likha hoga ki official page khulega. Dead button bilkul nahi!
+- 👑 FEATURED APP + HEADLINE READY: Home ke top par featured/sponsored app ka crown card aur scrolling headline ka system ready hai — website catalog se jo featured app/headline aayega woh khud dikhega, tareekh khatm hote hi khud hat jayega.
+- ❄️ OPENING ANIMATION PROPER: App khulne ki animation ab 3-4 second ki proper ceremony hai — pehle barf giregi, phir app ka icon saaf-saaf aayega aur kuch der dikhega, phir home khulega. Icon beech mein gayab nahi hoga! Jaldi hai toh tap karke skip bhi kar sakte ho.
+
+### Details
+- Download, login, social popup, tumhara chuna theme/design sab pehle jaisa hi, koi badlaav nahi. Navigation wahi 11 designs, New Year banner 1 January tak, 2 January ko khud hat jayega.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.14.0] - 2026-12-28
 ### Kya Naya Hai 🎉
 - 🎆 NEW YEAR BANNER CAROUSEL: App khulte hi home ke upar 3 pages khud swap honge — pehle "Happy New Year 2027" banner Rohit ke character aur patakho ke saath, phir bada LIVE countdown, phir naye saal ke naye apps. Haath se swipe bhi kar sakte ho, neeche dots dikhenge!

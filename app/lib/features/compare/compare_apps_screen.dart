@@ -7,6 +7,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 class CompareAppsScreen extends ConsumerStatefulWidget {
   final String? initialLeftId;
@@ -26,7 +27,11 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
     _leftId = widget.initialLeftId;
   }
 
-  Future<StoreApp?> _pickApp(BuildContext context, List<StoreApp> apps, String? excludeId) async {
+  Future<StoreApp?> _pickApp(
+    BuildContext context,
+    List<StoreApp> apps,
+    String? excludeId,
+  ) async {
     return showModalBottomSheet<StoreApp>(
       context: context,
       isScrollControlled: true,
@@ -46,16 +51,29 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     'Select Open-Source App to Compare',
-                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 );
               }
               final app = filtered[idx - 1];
               return ListTile(
                 key: ValueKey('compare-pick-${app.id}'),
-                leading: AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 42),
-                title: Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${app.category} • ★ ${formatCompactCount(app.stars)}'),
+                leading: AppIconAvatar(
+                  imageUrl: app.iconUrl,
+                  fallbackUrls: appIconFallbackUrls(app),
+                  name: app.name,
+                  size: 42,
+                ),
+                title: Text(
+                  app.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${app.category} • ★ ${formatCompactCount(app.stars)}',
+                ),
                 onTap: () => Navigator.pop(ctx, app),
               );
             },
@@ -70,9 +88,14 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
     final apps = ref.watch(catalogProvider.select((c) => c.allKnownApps));
     final tokens = context.tokens;
 
-    final left = apps.where((a) => a.id == _leftId).firstOrNull ?? (apps.isNotEmpty ? apps.first : null);
-    final right = apps.where((a) => a.id == _rightId).firstOrNull ??
-        (apps.length > 1 ? apps.firstWhere((a) => a.id != left?.id, orElse: () => apps[1]) : null);
+    final left =
+        apps.where((a) => a.id == _leftId).firstOrNull ??
+        (apps.isNotEmpty ? apps.first : null);
+    final right =
+        apps.where((a) => a.id == _rightId).firstOrNull ??
+        (apps.length > 1
+            ? apps.firstWhere((a) => a.id != left?.id, orElse: () => apps[1])
+            : null);
 
     return KadakGradientScaffold(
       appBar: AppBar(title: const Text('Side-by-Side Compare')),
@@ -80,9 +103,17 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
           ? const Center(child: Text('Load catalog apps first to compare.'))
           : ListView(
               padding: EdgeInsets.fromLTRB(
-                (MediaQuery.sizeOf(context).width - 860).clamp(32.0, double.infinity) / 2,
+                (MediaQuery.sizeOf(context).width - 860).clamp(
+                      32.0,
+                      double.infinity,
+                    ) /
+                    2,
                 8,
-                (MediaQuery.sizeOf(context).width - 860).clamp(32.0, double.infinity) / 2,
+                (MediaQuery.sizeOf(context).width - 860).clamp(
+                      32.0,
+                      double.infinity,
+                    ) /
+                    2,
                 40,
               ),
               children: [
@@ -92,8 +123,14 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                       child: _AppPickerHeader(
                         app: left,
                         onPick: () async {
-                          final chosen = await _pickApp(context, apps, right.id);
-                          if (chosen != null) setState(() => _leftId = chosen.id);
+                          final chosen = await _pickApp(
+                            context,
+                            apps,
+                            right.id,
+                          );
+                          if (chosen != null) {
+                            setState(() => _leftId = chosen.id);
+                          }
                         },
                       ),
                     ),
@@ -101,8 +138,17 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: CircleAvatar(
                         radius: 16,
-                        backgroundColor: tokens.secondary.withValues(alpha: 0.18),
-                        child: Text('VS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: tokens.secondary)),
+                        backgroundColor: tokens.secondary.withValues(
+                          alpha: 0.18,
+                        ),
+                        child: Text(
+                          'VS',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: tokens.secondary,
+                          ),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -110,7 +156,9 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                         app: right,
                         onPick: () async {
                           final chosen = await _pickApp(context, apps, left.id);
-                          if (chosen != null) setState(() => _rightId = chosen.id);
+                          if (chosen != null) {
+                            setState(() => _rightId = chosen.id);
+                          }
                         },
                       ),
                     ),
@@ -130,15 +178,29 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                       ),
                       _CompareRow(
                         label: 'Latest Version',
-                        leftVal: left.latestVersion != null ? 'v${left.latestVersion}' : 'Source',
-                        rightVal: right.latestVersion != null ? 'v${right.latestVersion}' : 'Source',
+                        leftVal: left.latestVersion != null
+                            ? 'v${left.latestVersion}'
+                            : 'Source',
+                        rightVal: right.latestVersion != null
+                            ? 'v${right.latestVersion}'
+                            : 'Source',
                       ),
                       _CompareRow(
                         label: 'APK Size',
-                        leftVal: left.apkSizeBytes > 0 ? formatBytes(left.apkSizeBytes) : 'N/A',
-                        rightVal: right.apkSizeBytes > 0 ? formatBytes(right.apkSizeBytes) : 'N/A',
-                        leftWins: left.apkSizeBytes > 0 && (right.apkSizeBytes <= 0 || left.apkSizeBytes < right.apkSizeBytes),
-                        rightWins: right.apkSizeBytes > 0 && (left.apkSizeBytes <= 0 || right.apkSizeBytes < left.apkSizeBytes),
+                        leftVal: left.apkSizeBytes > 0
+                            ? formatBytes(left.apkSizeBytes)
+                            : 'N/A',
+                        rightVal: right.apkSizeBytes > 0
+                            ? formatBytes(right.apkSizeBytes)
+                            : 'N/A',
+                        leftWins:
+                            left.apkSizeBytes > 0 &&
+                            (right.apkSizeBytes <= 0 ||
+                                left.apkSizeBytes < right.apkSizeBytes),
+                        rightWins:
+                            right.apkSizeBytes > 0 &&
+                            (left.apkSizeBytes <= 0 ||
+                                right.apkSizeBytes < left.apkSizeBytes),
                       ),
                       _CompareRow(
                         label: 'License',
@@ -148,26 +210,40 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                       _CompareRow(
                         label: 'Direct APK',
                         leftVal: left.downloadAvailable ? 'Yes ✓' : 'Repo Only',
-                        rightVal: right.downloadAvailable ? 'Yes ✓' : 'Repo Only',
-                        leftWins: left.downloadAvailable && !right.downloadAvailable,
-                        rightWins: right.downloadAvailable && !left.downloadAvailable,
+                        rightVal: right.downloadAvailable
+                            ? 'Yes ✓'
+                            : 'Repo Only',
+                        leftWins:
+                            left.downloadAvailable && !right.downloadAvailable,
+                        rightWins:
+                            right.downloadAvailable && !left.downloadAvailable,
                       ),
                       _CompareRow(
                         label: 'Play Store',
-                        leftVal: left.playStoreUrl != null ? 'Listed ✓' : 'GitHub Exclusive',
-                        rightVal: right.playStoreUrl != null ? 'Listed ✓' : 'GitHub Exclusive',
+                        leftVal: left.playStoreUrl != null
+                            ? 'Listed ✓'
+                            : 'GitHub Exclusive',
+                        rightVal: right.playStoreUrl != null
+                            ? 'Listed ✓'
+                            : 'GitHub Exclusive',
                       ),
                       _CompareRow(
                         label: 'Min Android API',
-                        leftVal: left.minSdk != null ? 'API ${left.minSdk}+' : 'Universal',
-                        rightVal: right.minSdk != null ? 'API ${right.minSdk}+' : 'Universal',
+                        leftVal: left.minSdk != null
+                            ? 'API ${left.minSdk}+'
+                            : 'Universal',
+                        rightVal: right.minSdk != null
+                            ? 'API ${right.minSdk}+'
+                            : 'Universal',
                       ),
                       _CompareRow(
                         label: 'Permissions',
                         leftVal: '${left.permissions.length} declared',
                         rightVal: '${right.permissions.length} declared',
-                        leftWins: left.permissions.length < right.permissions.length,
-                        rightWins: right.permissions.length < left.permissions.length,
+                        leftWins:
+                            left.permissions.length < right.permissions.length,
+                        rightWins:
+                            right.permissions.length < left.permissions.length,
                         isLast: true,
                       ),
                     ],
@@ -178,15 +254,25 @@ class _CompareAppsScreenState extends ConsumerState<CompareAppsScreen> {
                   children: [
                     Expanded(
                       child: FilledButton.tonal(
-                        onPressed: () => context.push('/app/${left.id}', extra: left),
-                        child: Text('Open ${left.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onPressed: () =>
+                            context.push('/app/${left.id}', extra: left),
+                        child: Text(
+                          'Open ${left.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton.tonal(
-                        onPressed: () => context.push('/app/${right.id}', extra: right),
-                        child: Text('Open ${right.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onPressed: () =>
+                            context.push('/app/${right.id}', extra: right),
+                        child: Text(
+                          'Open ${right.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],
@@ -209,7 +295,12 @@ class _AppPickerHeader extends StatelessWidget {
       onTap: onPick,
       child: Column(
         children: [
-          AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 52),
+          AppIconAvatar(
+            imageUrl: app.iconUrl,
+            fallbackUrls: appIconFallbackUrls(app),
+            name: app.name,
+            size: 52,
+          ),
           const SizedBox(height: 8),
           Text(
             app.name,
@@ -220,7 +311,11 @@ class _AppPickerHeader extends StatelessWidget {
           ),
           Text(
             'Tap to switch',
-            style: TextStyle(fontSize: 11, color: context.tokens.textSecondary, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 11,
+              color: context.tokens.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -253,7 +348,9 @@ class _CompareRow extends StatelessWidget {
       decoration: isLast
           ? null
           : BoxDecoration(
-              border: Border(bottom: BorderSide(color: tokens.border.withValues(alpha: 0.4))),
+              border: Border(
+                bottom: BorderSide(color: tokens.border.withValues(alpha: 0.4)),
+              ),
             ),
       child: Row(
         children: [
@@ -273,7 +370,11 @@ class _CompareRow extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: tokens.textSecondary, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 11,
+                color: tokens.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Expanded(

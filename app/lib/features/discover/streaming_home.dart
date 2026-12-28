@@ -8,6 +8,7 @@ import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/kadak_pull_refresh.dart';
 import 'home_sections.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 /// Streaming-style home experiences for the KadakPlay, KadakCinema and
 /// KadakTV presets. Scaffold-less: the parent shell owns the nav
@@ -216,10 +217,7 @@ class _StreamingHomeState extends State<StreamingHome> {
       // kadakVideo (and any future preset) gets the video-first feed.
       body = _videoHome(context, wide: wide);
     }
-    return KadakPullRefresh(
-      onRefresh: widget.onRefresh,
-      child: body,
-    );
+    return KadakPullRefresh(onRefresh: widget.onRefresh, child: body);
   }
 
   Widget _emptyState(BuildContext context) {
@@ -564,6 +562,7 @@ class _StreamingHomeState extends State<StreamingHome> {
                           contentPadding: EdgeInsets.zero,
                           leading: AppIconAvatar(
                             imageUrl: app.iconUrl,
+                            fallbackUrls: appIconFallbackUrls(app),
                             name: app.name,
                             size: 44,
                           ),
@@ -1937,6 +1936,7 @@ class _StreamingHomeState extends State<StreamingHome> {
                     children: [
                       AppIconAvatar(
                         imageUrl: app.iconUrl,
+                        fallbackUrls: appIconFallbackUrls(app),
                         name: app.name,
                         size: 54,
                       ),
@@ -2431,6 +2431,7 @@ class _Artwork extends StatelessWidget {
             child: hasIcon
                 ? AppIconAvatar(
                     imageUrl: app.iconUrl,
+                    fallbackUrls: appIconFallbackUrls(app),
                     name: app.name,
                     size: (width * 0.4).clamp(44.0, 132.0),
                   )

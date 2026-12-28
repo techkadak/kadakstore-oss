@@ -300,6 +300,33 @@ enum NavBadgeStyle {
   const NavBadgeStyle(this.label);
 }
 
+/// Card animation style (v3.15.0, Rohit ke 3 + 3 aur): app
+/// cards par chalne wala selectable effect. Default Card Snow —
+/// winter theme se milta hai. Naam Hinglish saaf, Settings aur
+/// Theme Studio dono se chun sakte ho, selection persist hoti hai.
+enum CardAnimationStyle {
+  rainbowBorder(
+    'Rainbow Border',
+    'Card ke border par rang-birangi line ghumti hui 🌈',
+  ),
+  cardSnow('Card Snow', 'Card ke andar halki barf girti hui ❄️'),
+  lightSweep('Light Sweep', 'Card par roshni ki lehar guzarti hui ✨'),
+  neonGlow('Neon Glow', 'Border neon rang mein dhadakta hua 💚'),
+  sparkle('Sparkle', 'Card par chhoti chamak taare jaise ⭐'),
+  gradientWave('Gradient Wave', 'Rangon ki lehar card par behti hui 🌊');
+
+  final String label;
+  final String description;
+  const CardAnimationStyle(this.label, this.description);
+
+  static CardAnimationStyle fromSavedName(String? name) {
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    return CardAnimationStyle.cardSnow;
+  }
+}
+
 class ThemeStudioConfig {
   final ThemePresetId preset;
   final ThemeModeChoice themeMode;
@@ -347,6 +374,9 @@ class ThemeStudioConfig {
   /// v3.11.0 Frozen Winter look (sirf winter theme active ho tab
   /// asar karta hai; baaki theme par stored rehta hai).
   final WinterVariant winterVariant;
+
+  /// v3.15.0 card animation pasand (default Card Snow).
+  final CardAnimationStyle cardAnimationStyle;
   final AnimeTheme? animeTheme;
   final NavDesign navDesign;
 
@@ -410,6 +440,7 @@ class ThemeStudioConfig {
     this.navBadgeStyle = NavBadgeStyle.counterPill,
     this.premiumColorTheme = PremiumColorTheme.neonDark,
     this.winterVariant = WinterVariant.heavyFrost,
+    this.cardAnimationStyle = CardAnimationStyle.cardSnow,
     this.animeTheme,
     this.navDesign = NavDesign.liquidCapsule,
     this.navDesignChosen = false,
@@ -463,6 +494,7 @@ class ThemeStudioConfig {
     NavBadgeStyle? navBadgeStyle,
     PremiumColorTheme? premiumColorTheme,
     WinterVariant? winterVariant,
+    CardAnimationStyle? cardAnimationStyle,
     AnimeTheme? Function()? animeTheme,
     NavDesign? navDesign,
     bool? navDesignChosen,
@@ -524,6 +556,7 @@ class ThemeStudioConfig {
       navBadgeStyle: navBadgeStyle ?? this.navBadgeStyle,
       premiumColorTheme: premiumColorTheme ?? this.premiumColorTheme,
       winterVariant: winterVariant ?? this.winterVariant,
+      cardAnimationStyle: cardAnimationStyle ?? this.cardAnimationStyle,
       animeTheme: animeTheme != null ? animeTheme() : this.animeTheme,
       navDesign: navDesign ?? this.navDesign,
       navDesignChosen: navDesignChosen ?? this.navDesignChosen,
@@ -593,6 +626,7 @@ class ThemeStudioConfig {
     'navBadgeStyle': navBadgeStyle.name,
     'premiumColorTheme': premiumColorTheme.name,
     'winterVariant': winterVariant.name,
+    'cardAnimationStyle': cardAnimationStyle.name,
     'animeTheme': animeTheme?.name,
     'navDesign': navDesign.name,
     'navDesignChosen': navDesignChosen,
@@ -760,6 +794,9 @@ class ThemeStudioConfig {
       // Purana JSON/share-code (field nahi) -> Heavy Frost default.
       winterVariant: WinterVariant.fromSavedName(
         json['winterVariant']?.toString(),
+      ),
+      cardAnimationStyle: CardAnimationStyle.fromSavedName(
+        json['cardAnimationStyle']?.toString(),
       ),
       animeTheme: json['animeTheme'] == null
           ? null

@@ -9,10 +9,12 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/crown_badge.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/widgets/kadak_card_fx.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
 import '../../core/winter/winter_snow.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 /// v2.6 Phase B home building blocks (reference: TECH KADAK App Store —
 /// black + neon lime, Daily New Apps hero, horizontal app rails,
@@ -310,6 +312,115 @@ class HomeAppRail extends StatelessWidget {
   }
 }
 
+/// Categories grid delegate (v3.15.0 uniform fix): phone par
+/// hamesha 2 column, badi screen par 3/4 — par har card bilkul
+/// same width/height, equal spacing. Pehle max-extent delegate
+/// tha: screen width badalte hi column count/card size badal
+/// jaata tha, cards chote-bade dikhte the (Rohit screenshot).
+/// Rohit ke select kiye preview jaisa: uniform 2-column frozen
+/// grid, icon upar, naam/count neeche aligned, snow sirf top edge.
+SliverGridDelegate kadakCategoriesGridDelegate({
+  required double width,
+  double textScale = 1,
+}) {
+  final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+  final scale = textScale.clamp(1.0, 1.3);
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    mainAxisSpacing: 14,
+    crossAxisSpacing: 14,
+    // Preview card lagbhag square hai; bade text par thoda uncha
+    // taaki naam/count clip na ho — par sab cards ek jitne.
+    childAspectRatio: 1.06 / scale,
+  );
+}
+
+/// Ek category card — home grid aur Categories tab dono yahi
+/// use karte hain, taaki size/icon/alignment har jagah ek jaisa.
+/// Icon container aur icon size fixed, naam 1 line, count uske
+/// neeche — lamba naam (Customization) bhi card nahi badalta.
+class KadakCategoryCard extends StatelessWidget {
+  final AppCategory category;
+  final int count;
+  final VoidCallback onTap;
+
+  const KadakCategoryCard({
+    super.key,
+    required this.category,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SpringPress(
+      onTap: onTap,
+      child: IgnorePointer(
+        child: SnowCap(
+          // Snow sirf top edge par (preview jaisa) — icicles
+          // card ke andar latak kar naam/icon nahi dhakti.
+          enabled: tokens.isWinter,
+          seed: category.slug.hashCode,
+          height: tokens.winterVariant.spec.snowCapHeight * 0.85,
+          icicles: false,
+          child: KadakCardFx(
+            seed: category.slug.hashCode,
+            child: KadakSurface(
+              key: Key('category-card-${category.slug}'),
+              frozenSeed: category.slug.hashCode,
+              padding: const EdgeInsets.all(14),
+              onTap: onTap,
+              child: SizedBox.expand(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: tokens.surfaceAlt,
+                        border: Border.all(color: tokens.border),
+                      ),
+                      child: Icon(
+                        kadakCategoryIcon(category.iconKey),
+                        color: tokens.secondary,
+                        size: 28,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      category.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      count == 1 ? '1 app' : '$count apps',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Categories grid with real catalog counts (reference layout).
 /// Categories with zero known apps still show (count 0) so the grid
 /// matches the catalog taxonomy; tapping opens Search filtered.
@@ -328,7 +439,6 @@ class CategoriesGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (categories.isEmpty) return const SizedBox.shrink();
-    final tokens = context.tokens;
     final textScaler = MediaQuery.textScalerOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,65 +454,24 @@ class CategoriesGrid extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: kadakResponsiveGridDelegate(
-              maxCrossAxisExtent: 190,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.55,
-              textScale: textScaler.scale(1),
+          child: LayoutBuilder(
+            builder: (context, constraints) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: kadakCategoriesGridDelegate(
+                width: constraints.maxWidth,
+                textScale: textScaler.scale(1),
+              ),
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                return KadakCategoryCard(
+                  category: cat,
+                  count: counts[cat.slug] ?? 0,
+                  onTap: () => onCategoryTap(cat),
+                );
+              },
             ),
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              final count = counts[cat.slug] ?? 0;
-              return SpringPress(
-                onTap: () => onCategoryTap(cat),
-                child: IgnorePointer(
-                  child: SnowCap(
-                    enabled: tokens.isWinter,
-                    seed: cat.slug.hashCode,
-                    height: tokens.winterVariant.spec.snowCapHeight * 0.85,
-                    child: KadakSurface(
-                      frozenSeed: cat.slug.hashCode,
-                      padding: const EdgeInsets.all(12),
-                      onTap: () => onCategoryTap(cat),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Icon(
-                            kadakCategoryIcon(cat.iconKey),
-                            size: 24,
-                            color: tokens.secondary,
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                cat.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                              Text(
-                                count == 1 ? '1 app' : '$count apps',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: tokens.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
           ),
         ),
       ],
@@ -516,7 +585,12 @@ class TodaysAppsDeck extends StatelessWidget {
         children: [
           Row(
             children: [
-              AppIconAvatar(imageUrl: app.iconUrl, name: app.name, size: 60),
+              AppIconAvatar(
+                imageUrl: app.iconUrl,
+                fallbackUrls: appIconFallbackUrls(app),
+                name: app.name,
+                size: 60,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

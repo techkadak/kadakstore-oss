@@ -1,4 +1,10 @@
-// v3.12.0 — Frost Fern Reveal winter opening (Option A, 2400ms).
+// v3.12.0 — Frost Fern Reveal winter opening; v3.15.0 mein
+// 3600ms (Rohit: "barf aa rahi hai fir app ka icon aa nahi
+// raha, gayab ho ja raha hai" — pehle logo reveal 1800-2350ms
+// tha aur kul samay 2400, icon dikhne se pehle hi splash khatm).
+// Ab sequence: barf/fern pehle, phir app icon proper reveal,
+// phir icon poora dikhta hua hold, phir home. Icon beech mein
+// gayab bilkul nahi hota.
 //
 // Winter theme active ho tabhi ye opening chalti hai; baaki themes par
 // purana 1200ms text intro waise ka waisa. Fern ek baar seeded
@@ -8,15 +14,26 @@
 // cold start par halka. Center ellipse hamesha saaf rehta hai taaki
 // logo/text par fern kabhi na chadhe.
 //
-// Beats (REQUIREMENTS §4): 0-600 navy void + scene fade, 600-1200
-// fern nucleation, 1200-1800 fern full extent + snowfall full,
-// 1800-2400 crystals + logo reveal, 2400 hold.
+// Beats (v3.15.0): 0-700 navy void + scene fade, 500-1700 fern
+// + snowfall full, 1500-2200 app icon/logo reveal, 2200-3600
+// icon poora visible hold (barf girti rehti hai), exit fade
+// aakhri 200ms mein overlap. Kul 3.6s, hard cap 4s — app trap
+// kabhi nahi hota, tap-skip hamesha hai.
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../core/winter/winter_variant.dart';
+
+/// Winter opening ki kul lambai ms mein (v3.15.0: 3.6s).
+const double winterOpeningDurationMs = 3600;
+
+/// App icon/logo reveal kab shuru/khatm hota hai — iske baad
+/// icon [winterOpeningDurationMs] tak poora dikhta hai, gayab
+/// nahi hota.
+const double winterLogoRevealStartMs = 1500;
+const double winterLogoRevealEndMs = 2200;
 
 /// Ek fern segment: [birthMs] par ugna shuru, [growMs] mein pura.
 @immutable
@@ -534,7 +551,7 @@ class WinterOpeningPainter extends CustomPainter {
 /// Winter opening ki poori layer stack (gradient -> scene -> texture ->
 /// fern/snow/crystal painter -> logo reveal -> loading bar).
 class WinterOpeningView extends StatefulWidget {
-  /// Animation samay ms mein (0..2400); static frame par 2400.
+  /// Animation samay ms mein (0..3600); static frame par 3600.
   final double tMs;
   final WinterVariant variant;
   final bool balanced;
@@ -588,8 +605,8 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
   @override
   Widget build(BuildContext context) {
     final spec = widget.variant.spec;
-    final reveal = _seg(1800, 2350);
-    final sweep = _seg(1850, 2400);
+    final reveal = _seg(winterLogoRevealStartMs, winterLogoRevealEndMs);
+    final sweep = _seg(1600, 2300);
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -608,7 +625,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
             ),
             // Winter scene (aurora/pine) beat 01 mein fade-in.
             Opacity(
-              opacity: _seg(0, 600) * spec.bgSceneAlpha * 0.8,
+              opacity: _seg(0, 700) * spec.bgSceneAlpha * 0.8,
               child: Image.asset(
                 WinterAssets.winterBg,
                 fit: BoxFit.cover,
@@ -619,7 +636,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
             // Frost texture kinaron par texture ke liye — alpha cap hai
             // taaki logo/text contrast na bigde.
             Opacity(
-              opacity: _seg(1200, 1800) * spec.frostAlpha * 0.45,
+              opacity: _seg(1000, 1700) * spec.frostAlpha * 0.45,
               child: Image.asset(
                 WinterAssets.frostTexture,
                 fit: BoxFit.cover,
@@ -629,7 +646,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
             ),
             if (widget.variant == WinterVariant.iceBlock)
               Opacity(
-                opacity: _seg(1200, 1800) * spec.crackAlpha * 0.55,
+                opacity: _seg(1000, 1700) * spec.crackAlpha * 0.55,
                 child: Image.asset(
                   WinterAssets.iceCracks,
                   fit: BoxFit.cover,
@@ -637,10 +654,11 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
-            // Logo ke peeche "barf ke neeche" radial glow (~1600ms se).
+            // Logo ke peeche "barf ke neeche" radial glow (icon
+            // reveal se thoda pehle, ~1300ms se).
             Center(
               child: Opacity(
-                opacity: _seg(1600, 2100),
+                opacity: _seg(1300, 2000),
                 child: Container(
                   width: 360,
                   height: 360,
@@ -690,6 +708,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
                               // gol badge hai kaale square par — ClipOval
                               // se navy par saaf baithta hai.
                               Container(
+                                key: const Key('winter-opening-logo'),
                                 width: 112,
                                 height: 112,
                                 decoration: BoxDecoration(
@@ -760,7 +779,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
                               ),
                               const SizedBox(height: 14),
                               Transform.scale(
-                                scaleX: _seg(1950, 2350),
+                                scaleX: _seg(1850, 2300),
                                 child: Container(
                                   width: 72,
                                   height: 3,
@@ -777,7 +796,7 @@ class _WinterOpeningViewState extends State<WinterOpeningView> {
                               ),
                               const SizedBox(height: 14),
                               Opacity(
-                                opacity: _seg(2000, 2400),
+                                opacity: _seg(2000, 2500),
                                 child: Text(
                                   widget.tagline,
                                   textAlign: TextAlign.center,

@@ -1,5 +1,6 @@
 // v3.12.0 — Frost Fern Reveal winter opening tests.
-// Winter active ho toh 2400ms fern opening (hard cap 3000), baaki
+// Winter active ho toh 3600ms fern opening (v3.15.0: barf ->
+// icon reveal+hold -> home, hard cap 4000), baaki
 // themes par purana text intro; tap-skip/reduced/intro-off/max-perf
 // static ya turant exit; sound gates (master/intro/sync window) aur
 // tap-skip par native stop. Fern generator seeded + budget mein.
@@ -381,7 +382,7 @@ void main() {
     });
   });
 
-  testWidgets('winter active: fern opening, 2400ms ke baad home', (
+  testWidgets('winter active: barf -> icon hold -> 3600ms par home', (
     tester,
   ) async {
     await tester.pumpWidget(harness());
@@ -389,9 +390,14 @@ void main() {
     expect(find.byType(WinterOpeningView), findsOneWidget);
     expect(find.byType(Image), findsWidgets); // scene + texture + logo
     expect(find.bySemanticsLabel('Kadak Store'), findsOneWidget);
-    await pumpMs(tester, 1800);
+    // Icon reveal/hold ke dauraan home nahi khulna chahiye —
+    // icon proper dikhe, gayab na ho (v3.15.0 Rohit fix).
+    await pumpMs(tester, 2400);
     expect(find.text('HOME'), findsNothing);
-    await pumpMs(tester, 900);
+    expect(find.byKey(const Key('winter-opening-logo')), findsOneWidget);
+    await pumpMs(tester, 900); // kul ~3.3s, icon abhi hold mein
+    expect(find.text('HOME'), findsNothing);
+    await pumpMs(tester, 700); // kul ~4s ke andar home pakka
     expect(find.text('HOME'), findsOneWidget);
   });
 
@@ -410,12 +416,12 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('winter hard cap: ticker atki ho toh 3000ms par home', (
+  testWidgets('winter hard cap: ticker atki ho toh 4000ms par home', (
     tester,
   ) async {
     await tester.pumpWidget(harness(tickerEnabled: false));
     await tester.pump();
-    await pumpMs(tester, 2700);
+    await pumpMs(tester, 3700);
     expect(find.text('HOME'), findsNothing);
     await pumpMs(tester, 500);
     expect(find.text('HOME'), findsOneWidget);
@@ -481,7 +487,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await pumpMs(tester, 2900);
+    await pumpMs(tester, 3900);
     expect(find.text('HOME'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -504,7 +510,7 @@ void main() {
         reason: '$variant',
       );
       expect(tester.takeException(), isNull, reason: '$variant');
-      await pumpMs(tester, 2000);
+      await pumpMs(tester, 3000);
       expect(find.text('HOME'), findsOneWidget, reason: '$variant');
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
@@ -520,7 +526,7 @@ void main() {
     await pumpMs(tester, 1200);
     expect(find.byType(WinterOpeningView), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await pumpMs(tester, 1700);
+    await pumpMs(tester, 2700);
     expect(find.text('HOME'), findsOneWidget);
   });
 
@@ -535,7 +541,7 @@ void main() {
       expect(plays, hasLength(1));
       final args = plays.single.arguments as Map;
       expect(args['path'] as String, contains('intro_winter_frost.ogg'));
-      await pumpMs(tester, 2700);
+      await pumpMs(tester, 3900);
       expect(find.text('HOME'), findsOneWidget);
     });
 
@@ -544,7 +550,7 @@ void main() {
       await tester.pump();
       await flushRealAsync(tester);
       expect(callsNamed('playSoundFile'), isEmpty);
-      await pumpMs(tester, 2700);
+      await pumpMs(tester, 3900);
       expect(find.text('HOME'), findsOneWidget);
     });
 
@@ -560,7 +566,7 @@ void main() {
       await tester.pump();
       await flushRealAsync(tester);
       expect(callsNamed('playSoundFile'), isEmpty);
-      await pumpMs(tester, 2700);
+      await pumpMs(tester, 3900);
       expect(find.text('HOME'), findsOneWidget);
     });
 
@@ -580,7 +586,7 @@ void main() {
       await tester.pump();
       await flushRealAsync(tester);
       expect(callsNamed('playSoundFile'), isEmpty);
-      await pumpMs(tester, 2100);
+      await pumpMs(tester, 3300);
       expect(find.text('HOME'), findsOneWidget);
     });
   });
@@ -588,7 +594,7 @@ void main() {
   // CODEX QA v3.12.0 regression: settings 150ms fallback ke baad aaye
   // toh text intro lock ho chuka hota hai — winter prefs baad mein
   // milne par bhi winter chime text intro par nahi bajni chahiye aur
-  // hard cap 2500 hi rehna chahiye (3000 sirf asal winter path par).
+  // hard cap 2500 hi rehna chahiye (4000 sirf asal winter path par).
   testWidgets('late settings: text intro lock, winter sound nahi', (
     tester,
   ) async {
@@ -617,7 +623,7 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('late settings: hard cap 2500 hi, 3000 nahi', (tester) async {
+  testWidgets('late settings: hard cap 2500 hi, 4000 nahi', (tester) async {
     final gate = Completer<void>();
     await tester.pumpWidget(
       harness(

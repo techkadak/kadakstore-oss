@@ -19,6 +19,7 @@ import '../../core/models/models.dart';
 import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/winter/winter_snow.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 /// Session mein ek hi baar award animation — scroll karke wapas
 /// aane par dobara nahi chalegi.
@@ -28,6 +29,12 @@ class TopAppsArena extends StatefulWidget {
   final List<StoreApp> apps;
   final List<String> trendingIds;
   final List<String> dailyRadarIds;
+
+  /// v3.15.0 daily trending crown: website catalog ka aaj ka
+  /// top-3 (rank order) + tareekh. Today podium isi se banta hai
+  /// jab tareekh aaj ki ho; warna purani ranking.
+  final List<String> trendingTop3Slugs;
+  final String? trendingDate;
   final Set<String> favoriteIds;
   final Set<String> installedIds;
   final void Function(StoreApp app) onAppTap;
@@ -37,6 +44,8 @@ class TopAppsArena extends StatefulWidget {
     required this.apps,
     required this.trendingIds,
     required this.dailyRadarIds,
+    this.trendingTop3Slugs = const [],
+    this.trendingDate,
     required this.favoriteIds,
     required this.installedIds,
     required this.onAppTap,
@@ -84,6 +93,8 @@ class _TopAppsArenaState extends State<TopAppsArena>
     dailyRadarIds: widget.dailyRadarIds,
     favoriteIds: widget.favoriteIds,
     installedIds: widget.installedIds,
+    trendingTop3Slugs: widget.trendingTop3Slugs,
+    trendingDate: widget.trendingDate,
   );
 
   @override
@@ -166,8 +177,13 @@ class _TopAppsArenaState extends State<TopAppsArena>
           _WeekCard(onTap: () => _showWeekSheet(context)),
           const SizedBox(height: 4),
           Text(
-            'Ranking asal signals se: GitHub stars, trending, naye apps '
-            'aur tumhare bookmarks — roz khud update hoti hai.',
+            _window == TopAppsWindow.today &&
+                    widget.trendingTop3Slugs.length >= 3 &&
+                    isTrendingDateToday(widget.trendingDate, DateTime.now())
+                ? 'Aaj ka crown website (techkadak.co.in) ke daily '
+                      'trending se hai — roz naya top-3 khud aa jata hai.'
+                : 'Ranking asal signals se: GitHub stars, trending, naye apps '
+                      'aur tumhare bookmarks — roz khud update hoti hai.',
             style: TextStyle(color: tokens.textSecondary, fontSize: 11),
           ),
         ],
@@ -456,6 +472,7 @@ class _PodiumColumn extends StatelessWidget {
                       ),
                       child: AppIconAvatar(
                         imageUrl: app.iconUrl,
+                        fallbackUrls: appIconFallbackUrls(app),
                         name: app.name,
                         emoji: app.emoji,
                         size: iconSize,
@@ -666,6 +683,7 @@ class _FrostedRankRow extends StatelessWidget {
                 ),
                 AppIconAvatar(
                   imageUrl: app.iconUrl,
+                  fallbackUrls: appIconFallbackUrls(app),
                   name: app.name,
                   emoji: app.emoji,
                   size: 38,

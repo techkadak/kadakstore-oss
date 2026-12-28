@@ -93,9 +93,32 @@ String topAppMetricLabel(StoreApp app, {DateTime? now}) {
   return app.categoryLabel ?? app.category;
 }
 
+/// Website catalog ka `trendingDate` aaj ki tareekh hai kya.
+/// `yyyy-MM-dd` aur poora ISO datetime dono chalte hain; tareekh
+/// local din se milti hai. Galat/khaali tareekh = aaj ki nahi
+/// (crown nahi lagega, purani ranking chalegi).
+bool isTrendingDateToday(String? trendingDate, DateTime now) {
+  final raw = trendingDate?.trim();
+  if (raw == null || raw.isEmpty) return false;
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return false;
+  final local = parsed.toLocal();
+  return local.year == now.year &&
+      local.month == now.month &&
+      local.day == now.day;
+}
+
 /// Automatic ranking. [trendingIds]/[dailyRadarIds] catalog feed ki
 /// asal list order hai (position = signal), [favoriteIds] user ke
 /// bookmarks, [installedIds] phone par installed apps.
+///
+/// v3.15.0 daily trending crown: Today window mein website catalog
+/// ka [trendingTop3Slugs] (rank order) maujood ho aur [trendingDate]
+/// aaj ki ho toh podium (#1/#2/#3) wahi apps usi order mein hote
+/// hain, label sach wala "Aaj ka trending #N". Baaki ranks (#4+)
+/// aur baaki windows purani asal-signal ranking par hi rehte hain.
+/// Top-3 ke teeno apps library mein na milein ya tareekh purani ho
+/// toh poora purana behaviour — aadha crown kabhi nahi.
 List<RankedTopApp> rankTopApps({
   required Iterable<StoreApp> apps,
   required TopAppsWindow window,
@@ -104,6 +127,8 @@ List<RankedTopApp> rankTopApps({
   List<String> dailyRadarIds = const [],
   Set<String> favoriteIds = const {},
   Set<String> installedIds = const {},
+  List<String> trendingTop3Slugs = const [],
+  String? trendingDate,
   int limit = 10,
 }) {
   final at = now ?? DateTime.now();
@@ -163,8 +188,8 @@ List<RankedTopApp> rankTopApps({
         ? s
         : a.app.name.toLowerCase().compareTo(b.app.name.toLowerCase());
   });
-  return [
-    for (var i = 0; i < scored.length && i < limit; i++)
+  final ranked = [
+    for (var i = 0; i < scored.length; i++)
       RankedTopApp(
         app: scored[i].app,
         rank: i + 1,
@@ -172,6 +197,50 @@ List<RankedTopApp> rankTopApps({
         metricLabel: topAppMetricLabel(scored[i].app, now: at),
       ),
   ];
+
+  // Daily trending crown (sirf Today): website ka aaj ka top-3 hi
+  // podium hai. Teeno apps library mein milne chahiye, warna purani
+  // ranking hi sahi hai.
+  if (window == TopAppsWindow.today &&
+      trendingTop3Slugs.isNotEmpty &&
+      isTrendingDateToday(trendingDate, at)) {
+    final byId = {for (final a in deduped) a.id: a};
+    final seen = <String>{};
+    final podiumApps = <StoreApp>[];
+    for (final slug in trendingTop3Slugs) {
+      final app = byId[slug];
+      if (app != null && seen.add(slug)) podiumApps.add(app);
+      if (podiumApps.length == 3) break;
+    }
+    if (podiumApps.length == 3) {
+      final podiumIds = podiumApps.map((a) => a.id).toSet();
+      final scoreById = {for (final r in ranked) r.app.id: r.score};
+      return [
+        for (var i = 0; i < podiumApps.length && i < limit; i++)
+          RankedTopApp(
+            app: podiumApps[i],
+            rank: i + 1,
+            score: scoreById[podiumApps[i].id] ?? 0,
+            metricLabel: 'Aaj ka trending #${i + 1}',
+          ),
+        ...[
+              for (final r in ranked)
+                if (!podiumIds.contains(r.app.id)) r,
+            ]
+            .take(limit > 3 ? limit - 3 : 0)
+            .indexed
+            .map(
+              (e) => RankedTopApp(
+                app: e.$2.app,
+                rank: e.$1 + 4,
+                score: e.$2.score,
+                metricLabel: e.$2.metricLabel,
+              ),
+            ),
+      ];
+    }
+  }
+  return ranked.take(limit).toList();
 }
 
 /// App Details badge ke liye: app aaj ke top-3 mein hai toh rank,
@@ -187,6 +256,10 @@ int? todaysWinnerRank(
   // badge wali ranking mein ye na ho toh home podium aur details
   // badge alag-alag rank dikha sakte the. Dono ek hi signals par.
   Set<String> installedIds = const {},
+  // v3.15.0: daily trending crown bhi dono jagah ek jaisa —
+  // website ka aaj ka top-3 podium par ho toh badge bhi wahi rank.
+  List<String> trendingTop3Slugs = const [],
+  String? trendingDate,
 }) {
   final ranked = rankTopApps(
     apps: apps,
@@ -196,6 +269,8 @@ int? todaysWinnerRank(
     dailyRadarIds: dailyRadarIds,
     favoriteIds: favoriteIds,
     installedIds: installedIds,
+    trendingTop3Slugs: trendingTop3Slugs,
+    trendingDate: trendingDate,
     limit: 3,
   );
   for (final r in ranked) {

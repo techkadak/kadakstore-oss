@@ -226,10 +226,10 @@ void main() {
       }
     });
 
-    test('bundled catalog minified, 304 apps', () async {
+    test('bundled catalog minified, 349 apps', () async {
       final raw = await rootBundle.loadString('assets/app-catalog.json');
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      expect((decoded['apps'] as List).length, 304);
+      expect((decoded['apps'] as List).length, 349);
     });
   });
 }

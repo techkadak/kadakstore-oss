@@ -52,15 +52,15 @@ void main() {
     });
   });
 
-  group('R4 catalog 304', () {
-    test('bundled catalog 304 apps, slug unique, latest 2026-12-24', () async {
+  group('R4 catalog 349 (v3.15.0 website sync)', () {
+    test('bundled catalog 349 apps, slug unique, latest 2026-12-27', () async {
       final raw = await rootBundle.loadString('assets/app-catalog.json');
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final apps = (data['apps'] as List).cast<Map<String, dynamic>>();
-      expect(apps.length, 304);
-      expect(data['totalApps'], 304);
+      expect(apps.length, 349);
+      expect(data['totalApps'], 349);
       final slugs = apps.map((a) => a['slug'] as String).toSet();
-      expect(slugs.length, 304, reason: 'koi slug do baar nahi');
+      expect(slugs.length, 349, reason: 'koi slug do baar nahi');
       // 2026-12-24 reel ke 10 + baaki naye 16 sab maujood.
       for (final slug in [
         'homedroid',
@@ -93,8 +93,8 @@ void main() {
         expect(slugs, contains(slug), reason: slug);
       }
       final latest = data['latestPost'] as Map<String, dynamic>;
-      expect(latest['date'], '2026-12-24');
-      expect((latest['apps'] as List).length, 10);
+      expect(latest['date'], '2026-12-27');
+      expect((latest['apps'] as List).length, 5);
       // Nakli download nahi: resolved ho toh asal url+size, warna null.
       for (final a in apps) {
         if (a['resolveStatus'] == 'resolved') {

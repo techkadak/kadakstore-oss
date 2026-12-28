@@ -259,6 +259,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ),
                     ),
+                  if (_showOwnerPanel)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.workspace_premium_rounded,
+                        color: tokens.glowColor,
+                      ),
+                      title: const Text('Featured App + Headline 👑'),
+                      subtitle: const Text(
+                        'Sponsored app + custom ticker headline',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/owner-admin/promo'),
+                    ),
                   if (auth.user?.isAdmin == true)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -625,6 +639,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               winterVariant: variant,
                               characterTheme: () => null,
                             ),
+                          ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Card Animation ✨',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${prefs.theme.cardAnimationStyle.label} — '
+                  '${prefs.theme.cardAnimationStyle.description}. '
+                  'Chunte hi saare app cards par laagu, restart ke '
+                  'baad bhi wahi rahega.',
+                  style: TextStyle(color: tokens.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: CardAnimationStyle.values.map((style) {
+                    return ChoiceChip(
+                      label: Text(style.label),
+                      selected: prefs.theme.cardAnimationStyle == style,
+                      onSelected: (_) => ref
+                          .read(settingsProvider.notifier)
+                          .updateThemeTransform(
+                            (c) => c.copyWith(cardAnimationStyle: style),
                           ),
                     );
                   }).toList(),

@@ -9,7 +9,6 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_pull_refresh.dart';
-import '../../core/widgets/kadak_responsive_grid.dart';
 import 'home_sections.dart';
 
 /// Categories tab (Phase 4): asal catalog categories asal app count
@@ -102,75 +101,19 @@ class CategoriesScreen extends ConsumerWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
                 sliver: SliverGrid.builder(
-                  gridDelegate: kadakResponsiveGridDelegate(
-                    maxCrossAxisExtent: 200,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.35,
+                  // v3.15.0 uniform grid: home Categories jaisa hi
+                  // fixed 2-column, har card same size (preview).
+                  gridDelegate: kadakCategoriesGridDelegate(
+                    width: MediaQuery.sizeOf(context).width - 32,
                     textScale: textScaler.scale(1),
                   ),
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
                     final cat = categories[index];
-                    final count = counts[cat.slug] ?? 0;
-                    return SpringPress(
+                    return KadakCategoryCard(
+                      category: cat,
+                      count: counts[cat.slug] ?? 0,
                       onTap: () => context.go('/search?category=${cat.slug}'),
-                      child: IgnorePointer(
-                        child: KadakSurface(
-                          padding: const EdgeInsets.all(14),
-                          onTap: () =>
-                              context.go('/search?category=${cat.slug}'),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    color: tokens.surfaceAlt,
-                                    border: Border.all(color: tokens.border),
-                                  ),
-                                  child: Icon(
-                                    kadakCategoryIcon(cat.iconKey),
-                                    color: tokens.secondary,
-                                    size: 24,
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      cat.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                    ),
-                                    Text(
-                                      count == 1 ? '1 app' : '$count apps',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: tokens.textSecondary,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
                     );
                   },
                 ),

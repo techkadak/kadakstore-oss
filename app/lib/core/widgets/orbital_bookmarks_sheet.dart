@@ -7,6 +7,7 @@ import '../animations/kadak_motion_tokens.dart';
 import '../models/models.dart';
 import '../theme/kadak_theme.dart';
 import 'app_icon_avatar.dart';
+import '../logic/app_icon_logic.dart';
 
 // Video 3: Blinking Cursor Typewriter Tagline Switcher
 class TypewriterTagline extends StatefulWidget {
@@ -241,6 +242,7 @@ class _OrbitalBookmarkSheetState extends State<_OrbitalBookmarkSheet>
                             ),
                             child: AppIconAvatar(
                               imageUrl: widget.apps[i].iconUrl,
+                              fallbackUrls: appIconFallbackUrls(widget.apps[i]),
                               name: widget.apps[i].name,
                               size: 36,
                             ),

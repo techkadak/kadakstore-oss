@@ -10,6 +10,7 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/widgets/anime_character_hero.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../core/logic/app_icon_logic.dart';
 
 Future<void> _open(String url) =>
     launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
@@ -283,6 +284,7 @@ class AppAboutCreditsScreen extends StatelessWidget {
               children: [
                 AppIconAvatar(
                   imageUrl: app.iconUrl,
+                  fallbackUrls: appIconFallbackUrls(app),
                   name: app.name,
                   emoji: app.emoji,
                   size: 68,

@@ -18,12 +18,23 @@ class AppConfig {
       'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/daily-radar.json';
   static const String dailyRadarRawUrl =
       'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/daily-radar.json';
-  // Phase 2: website catalog (304 apps, v3.8.0 sync) — remote copy repo ke catalog/
-  // folder se aati hai jab push ho; tab tak bundled asset + cache fallback.
+  // v3.15.0: app seedha website se connect — techkadak.co.in ka
+  // catalog.json sabse pehle (website par naya app aate hi app mein
+  // bhi, daily trendingTop3 crown ke saath). Website na mile toh
+  // purane repo CDN/raw fallback, phir bundled asset + cache.
+  static const String appCatalogWebsiteUrl =
+      'https://techkadak.co.in/catalog.json';
   static const String appCatalogCdnUrl =
       'https://cdn.jsdelivr.net/gh/techkadak/kadakstore-oss@main/catalog/app-catalog.json';
   static const String appCatalogRawUrl =
       'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/app-catalog.json';
+
+  /// Catalog fetch order: website -> CDN -> raw.
+  static const List<String> appCatalogUrls = [
+    appCatalogWebsiteUrl,
+    appCatalogCdnUrl,
+    appCatalogRawUrl,
+  ];
   static const String githubApiBase = 'https://api.github.com';
   static const String defaultBackendUrl = String.fromEnvironment(
     'KADAKSTORE_BACKEND_URL',

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../config/app_config.dart';
 import '../models/models.dart';
+import 'featured_logic.dart';
 
 /// Phase 2: website app-catalog (catalog/app-catalog.json) ko StoreApp
 /// library mein badalna, snapshot/live apps ke saath duplicate-safe merge
@@ -15,11 +16,34 @@ class AppCatalogData {
   final List<String> latestPostSlugs;
   final List<String> trendingSlugs;
 
+  /// v3.15.0 daily trending crown: website catalog.json ka
+  /// `trendingTop3` [{rank, slug, name}] rank order mein (max 3
+  /// slugs). Field na ho toh khaali — arena purani ranking par
+  /// rehta hai, nakli crown kabhi nahi.
+  final List<String> trendingTop3Slugs;
+
+  /// `trendingTop3` kis din ka hai (`trendingDate`, aam taur par
+  /// `yyyy-MM-dd`). Crown sirf tab lagta hai jab ye aaj ki tareekh
+  /// ho — purana top-3 "Aaj ka trending" bolkar nahi dikhta.
+  final String? trendingDate;
+
+  /// v3.15.0 featured/sponsored app (catalog `featured` field).
+  /// untilDate guzarne par home par nahi dikhta.
+  final FeaturedApp? featured;
+
+  /// v3.15.0 custom headline (catalog `headline` field) —
+  /// home ticker mein sabse pehle scrolling dikhta hai.
+  final CatalogHeadline? headline;
+
   const AppCatalogData({
     this.apps = const [],
     this.generatedAt,
     this.latestPostSlugs = const [],
     this.trendingSlugs = const [],
+    this.trendingTop3Slugs = const [],
+    this.trendingDate,
+    this.featured,
+    this.headline,
   });
 
   bool get isEmpty => apps.isEmpty;
@@ -106,18 +130,63 @@ String? _nonEmpty(Object? value) {
   return (s == null || s.isEmpty) ? null : s;
 }
 
+/// Link se source classify (build_app_catalog.mjs wala hi niyam).
+/// Website catalog.json mein `source`/`repo`/`packageName` na bhi
+/// hon toh link se asal pehchan ban jaati hai — guess nahi, URL
+/// ka host/path hi saboot hai.
+({String source, String? repo, String? packageName}) classifyCatalogLink(
+  String? link,
+) {
+  final uri = link == null ? null : Uri.tryParse(link.trim());
+  if (uri == null || uri.host.isEmpty) {
+    return (source: 'none', repo: null, packageName: null);
+  }
+  final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
+  final parts = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (host == 'github.com') {
+    if (parts.length >= 2) {
+      return (
+        source: 'github',
+        repo: '${parts[0]}/${parts[1]}',
+        packageName: null,
+      );
+    }
+    return (source: 'web', repo: null, packageName: null);
+  }
+  if (host == 'f-droid.org') {
+    final pkg = parts.isEmpty ? null : parts.last;
+    if (pkg != null && pkg.contains('.')) {
+      return (source: 'fdroid', repo: null, packageName: pkg);
+    }
+    return (source: 'web', repo: null, packageName: null);
+  }
+  if (host == 'play.google.com') {
+    final pkg = uri.queryParameters['id'];
+    return pkg != null && pkg.isNotEmpty
+        ? (source: 'play', repo: null, packageName: pkg)
+        : (source: 'web', repo: null, packageName: null);
+  }
+  return (source: 'web', repo: null, packageName: null);
+}
+
 /// Ek catalog entry -> StoreApp. Resolve na hua ho toh downloadAvailable
 /// false rahega aur officialUrl + guide hi raasta hoga.
+///
+/// Website catalog.json ke field naam repo catalog wale hi hain
+/// (category/description/iconUrl/dateAdded); phir bhi data.js wale
+/// chhote naam (cat/desc/icon/date) fallback mein padhe jaate hain
+/// taaki format ka chhota farq poora catalog khaali na kar de.
 StoreApp storeAppFromCatalogEntry(Map<String, dynamic> entry) {
   final slug = _nonEmpty(entry['slug']) ?? '';
-  final source = _nonEmpty(entry['source']) ?? 'none';
   final link = _nonEmpty(entry['link']);
-  final repo = _nonEmpty(entry['repo']);
+  final classified = classifyCatalogLink(link);
+  final source = _nonEmpty(entry['source']) ?? classified.source;
+  final repo = _nonEmpty(entry['repo']) ?? classified.repo;
   final owner = repo?.split('/').firstOrNull ?? '';
   final repoName = (repo != null && repo.contains('/'))
       ? repo.split('/').last
       : '';
-  final categoryLabel = _nonEmpty(entry['category']);
+  final categoryLabel = _nonEmpty(entry['category']) ?? _nonEmpty(entry['cat']);
   final apkUrl = _nonEmpty(entry['apkUrl']);
   final version = _nonEmpty(entry['latestVersion']);
   final tag = _nonEmpty(entry['releaseTag']);
@@ -145,16 +214,17 @@ StoreApp storeAppFromCatalogEntry(Map<String, dynamic> entry) {
     githubOwner: source == 'github' ? owner : '',
     githubRepo: source == 'github' ? repoName : '',
     fullName: source == 'github' ? (repo ?? '') : '',
-    packageName: _nonEmpty(entry['packageName']),
+    packageName: _nonEmpty(entry['packageName']) ?? classified.packageName,
     name: _nonEmpty(entry['name']) ?? slug,
     tagline: _nonEmpty(entry['tag']) ?? '',
-    description: _nonEmpty(entry['description']) ?? '',
+    description:
+        _nonEmpty(entry['description']) ?? _nonEmpty(entry['desc']) ?? '',
     category: catalogCategorySlug(categoryLabel ?? ''),
     developerName: source == 'github' ? owner : '',
     developerUrl: source == 'github' && owner.isNotEmpty
         ? 'https://github.com/$owner'
         : '',
-    iconUrl: _nonEmpty(entry['iconUrl']),
+    iconUrl: _nonEmpty(entry['iconUrl']) ?? _nonEmpty(entry['icon']),
     repoUrl: source == 'github' && repo != null
         ? 'https://github.com/$repo'
         : '',
@@ -189,10 +259,44 @@ StoreApp storeAppFromCatalogEntry(Map<String, dynamic> entry) {
         const [],
     limitText: _nonEmpty(entry['limit']),
     emoji: _nonEmpty(entry['emoji']),
-    dateAdded: entry['dateAdded'] != null
-        ? DateTime.tryParse(entry['dateAdded'].toString())
+    dateAdded: (entry['dateAdded'] ?? entry['date']) != null
+        ? DateTime.tryParse((entry['dateAdded'] ?? entry['date']).toString())
         : null,
   );
+}
+
+/// Website catalog ka `trendingTop3` [{rank, slug, name}] -> rank
+/// order mein max 3 slugs. Rank na ho toh list ki position hi rank
+/// hai; duplicate slug ek hi baar; plain string entry bhi slug
+/// maan li jaati hai. Galat shape par khaali list (purani ranking),
+/// crash kabhi nahi.
+List<String> parseTrendingTop3Slugs(Object? raw) {
+  if (raw is! List) return const [];
+  final ranked = <({int rank, int index, String slug})>[];
+  for (var i = 0; i < raw.length; i++) {
+    final item = raw[i];
+    String? slug;
+    int? rank;
+    if (item is Map) {
+      slug = _nonEmpty(item['slug']);
+      rank =
+          (item['rank'] as num?)?.toInt() ??
+          int.tryParse(item['rank']?.toString() ?? '');
+    } else if (item is String) {
+      slug = _nonEmpty(item);
+    }
+    if (slug == null) continue;
+    ranked.add((rank: rank ?? i + 1, index: i, slug: slug));
+  }
+  ranked.sort((a, b) {
+    final c = a.rank.compareTo(b.rank);
+    return c != 0 ? c : a.index.compareTo(b.index);
+  });
+  final seen = <String>{};
+  return [
+    for (final r in ranked)
+      if (seen.add(r.slug)) r.slug,
+  ].take(3).toList();
 }
 
 /// Poora app-catalog.json parse. Galat/adhura JSON ho toh khaali data
@@ -221,6 +325,10 @@ AppCatalogData parseAppCatalog(String raw) {
           .where((e) => e['trending'] == true)
           .map((e) => e['slug'].toString())
           .toList(),
+      trendingTop3Slugs: parseTrendingTop3Slugs(decoded['trendingTop3']),
+      trendingDate: _nonEmpty(decoded['trendingDate']),
+      featured: parseFeatured(decoded['featured']),
+      headline: parseHeadline(decoded['headline']),
     );
   } catch (_) {
     return const AppCatalogData();
