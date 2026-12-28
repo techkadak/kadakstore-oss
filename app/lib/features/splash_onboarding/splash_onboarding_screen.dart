@@ -93,7 +93,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   bool _winterSoundPlayed = false;
   int? _animStartElapsedMs;
   KadakPerformanceProfile _perfProfile = KadakPerformanceProfile.fallback;
-  final Stopwatch _elapsed = Stopwatch();
+  // Timer-based elapsed (Stopwatch nahi): hard-cap rearm asal
+  // samay se race na kare — dheere device/CI par bhi cap sahi
+  // samay par lage, icon hold beech mein na kate.
+  int _elapsedMs = 0;
+  Timer? _elapsedTimer;
   bool _depsChecked = false;
   String? _shortcutRoute;
 
@@ -113,7 +117,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   void initState() {
     super.initState();
-    _elapsed.start();
+    _elapsedTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      _elapsedMs += 50;
+    });
     _ctrl =
         AnimationController(vsync: this, duration: SplashScreen.introDuration)
           ..addListener(_onAnimTick)
@@ -151,7 +157,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _armHardCap(Duration cap) {
     _hardCapTimer?.cancel();
-    final remaining = cap.inMilliseconds - _elapsed.elapsedMilliseconds;
+    final remaining = cap.inMilliseconds - _elapsedMs;
     _hardCapTimer = Timer(
       Duration(milliseconds: remaining < 0 ? 0 : remaining),
       () {
@@ -341,7 +347,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     } else {
       _shrinkHardCapForNonWinter();
     }
-    _animStartElapsedMs = _elapsed.elapsedMilliseconds;
+    _animStartElapsedMs = _elapsedMs;
     if (mounted) setState(() {});
     _ctrl.forward();
   }
@@ -444,6 +450,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _elapsedTimer?.cancel();
     _hardCapTimer?.cancel();
     _animStartTimer?.cancel();
     _staticMinTimer?.cancel();

@@ -401,6 +401,39 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
+  testWidgets('splash scene uses the winter logo with soft ring glow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(harness());
+    await tester.pump();
+    await pumpMs(tester, 2400); // barf ke baad icon reveal/hold
+    // Barf/fern painter scene mein exactly ek hai.
+    final paints = find.descendant(
+      of: find.byType(WinterOpeningView),
+      matching: find.byType(CustomPaint),
+    );
+    expect(paints, findsOneWidget);
+    expect(
+      tester.widget<CustomPaint>(paints).painter,
+      isA<WinterOpeningPainter>(),
+    );
+    // Asal winter logo frost ring + soft glow ke saath dikhta hai.
+    final logo = find.byKey(const Key('winter-opening-logo'));
+    expect(logo, findsOneWidget);
+    final container = tester.widget<Container>(logo);
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.shape, BoxShape.circle);
+    expect(decoration.border, isNotNull);
+    expect(decoration.boxShadow, isNotEmpty);
+    expect(decoration.boxShadow!.single.blurRadius, greaterThan(0));
+    expect(
+      find.descendant(of: logo, matching: find.byType(Image)),
+      findsOneWidget,
+    );
+    await pumpMs(tester, 1600);
+    expect(find.text('HOME'), findsOneWidget);
+  });
+
   testWidgets('non-winter theme: purana text intro, fern nahi', (tester) async {
     await tester.pumpWidget(
       harness(
