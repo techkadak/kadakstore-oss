@@ -14,6 +14,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/responsive/kadak_performance_mode.dart';
 import '../../core/responsive/kadak_responsive_tokens.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/ui_themes/theme_components.dart';
 import '../../core/theme/premium_design.dart';
 import '../../core/widgets/headline_ticker.dart';
 import '../../core/widgets/kadak_bottom_nav.dart';
@@ -186,12 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Text(
-              'Settings & Hub',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
+            child: UiThemePageHeader(title: 'Settings & Hub'),
           ),
 
           // v3.8.0 R5: OWNER ADMIN PANEL sabse upar — sirf verified
@@ -485,29 +481,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 ListTile(
                   leading: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: tokens.glowColor,
-                  ),
-                  title: const Text('Character Themes — poora UI'),
-                  subtitle: Text(
-                    prefs.theme.characterTheme == null
-                        ? 'Purple • Red • Silver • Blue — character chuno'
-                        : '${prefs.theme.characterTheme!.displayName} on hai ✨',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/character-themes'),
-                ),
-                ListTile(
-                  leading: Icon(
                     Icons.palette_rounded,
                     color: tokens.textSecondary,
                   ),
-                  title: const Text('Theme Studio'),
+                  title: const Text('Appearance — 6 UI Themes'),
                   subtitle: Text(
-                    '${PremiumColorTheme.values.length} colour theme + 4 frozen winter look • ${prefs.theme.premiumColorTheme.label}',
+                    '${PremiumColorTheme.values.length} UI theme • ${prefs.theme.premiumColorTheme.label} • ${NavDesign.values.length} nav styles',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/theme-studio'),
+                  onTap: () => context.push('/appearance'),
                 ),
                 ListTile(
                   leading: Icon(
@@ -610,41 +592,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Winter Frozen ❄️',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${prefs.theme.winterVariant.label} — ${prefs.theme.winterVariant.description}. '
-                  'Chunte hi winter theme on ho jayega.',
-                  style: TextStyle(color: tokens.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: WinterVariant.values.map((variant) {
-                    return ChoiceChip(
-                      label: Text('❄️ ${variant.label}'),
-                      selected:
-                          prefs.theme.premiumColorTheme ==
-                              PremiumColorTheme.winterWonderland &&
-                          prefs.theme.winterVariant == variant,
-                      onSelected: (_) => ref
-                          .read(settingsProvider.notifier)
-                          .updateThemeTransform(
-                            (c) => c.copyWith(
-                              premiumColorTheme:
-                                  PremiumColorTheme.winterWonderland,
-                              winterVariant: variant,
-                              characterTheme: () => null,
-                            ),
-                          ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 16),
-                Text(
                   'Card Animation ✨',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
@@ -679,7 +626,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${prefs.theme.navDesign.label} — ${prefs.theme.navDesign.description}. '
+                  '${prefs.theme.effectiveNavDesign.label} — ${prefs.theme.effectiveNavDesign.description}. '
                   'Chunte hi turant laagu hoga.',
                   style: TextStyle(color: tokens.textSecondary),
                 ),
@@ -727,22 +674,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: NavDesign.values.map((design) {
-                    return ChoiceChip(
+                  children: [
+                    ChoiceChip(
                       label: Text(
-                        design.isWinter ? '❄️ ${design.label}' : design.label,
+                        'Theme default (${prefs.theme.premiumColorTheme.defaultNavDesign.label})',
                       ),
-                      selected: prefs.theme.navDesign == design,
+                      selected: prefs.theme.navUseThemeDefault,
                       onSelected: (_) => ref
                           .read(settingsProvider.notifier)
                           .updateThemeTransform(
-                            (c) => c.copyWith(
-                              navDesign: design,
-                              navDesignChosen: true,
-                            ),
+                            (c) => c.copyWith(navUseThemeDefault: true),
                           ),
-                    );
-                  }).toList(),
+                    ),
+                    for (final design in NavDesign.values)
+                      ChoiceChip(
+                        label: Text(design.label),
+                        selected:
+                            !prefs.theme.navUseThemeDefault &&
+                            prefs.theme.navDesign == design,
+                        onSelected: (_) => ref
+                            .read(settingsProvider.notifier)
+                            .updateThemeTransform(
+                              (c) => c.copyWith(
+                                navDesign: design,
+                                navDesignChosen: true,
+                                navUseThemeDefault: false,
+                              ),
+                            ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Text(

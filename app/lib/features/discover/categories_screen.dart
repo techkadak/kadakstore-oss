@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/logic/catalog_logic.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/premium_design.dart';
+import '../../core/ui_themes/theme_components.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_pull_refresh.dart';
@@ -42,17 +44,11 @@ class CategoriesScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Categories',
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      allApps.isEmpty
+                    UiThemePageHeader(
+                      title: 'Categories',
+                      subtitle: allApps.isEmpty
                           ? 'Catalog load ho raha hai…'
                           : '${allApps.length} apps, ${categories.length} categories mein',
-                      style: TextStyle(color: tokens.textSecondary),
                     ),
                     const SizedBox(height: 14),
                     SpringPress(
@@ -63,7 +59,13 @@ class CategoriesScreen extends ConsumerWidget {
                             horizontal: 14,
                             vertical: 12,
                           ),
-                          borderRadius: 999,
+                          borderRadius: switch (tokens.premiumColorTheme) {
+                            PremiumColorTheme.cupertinoStore => 14,
+                            PremiumColorTheme.playMaterial => 28,
+                            PremiumColorTheme.neonArena => 16,
+                            PremiumColorTheme.softCloud => 22,
+                            _ => 999,
+                          },
                           onTap: () => context.go('/search'),
                           child: Row(
                             children: [

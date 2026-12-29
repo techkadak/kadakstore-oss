@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.17.0] - 2026-12-29
+### Kya Naya Hai 🎨✨
+- 🎨 6 COMPLETE UI THEMES: Liquid Glass, Cupertino Store, Play Material, Neon Arena, Aurora Pop aur Soft Cloud — purane themes hata diye gaye hain. Theme badalte hi sirf rang nahi, cards, search, buttons, home layout aur navigation ka andaaz bhi badal jayega!
+- 🧭 11 NAYE NAVIGATION STYLES: Minimal Clean, Glassmorphism, Floating Detached, Neumorphism, Pill Highlight, Center FAB, Gradient Bold, Outline Icons, Tab with Indicator, Curved Background aur Dock Style iOS. Neeche wale hisse wahi rahenge — Apps, Categories, Browser, Cleaner aur More.
+- ⚙️ NAYI APPEARANCE SETTING: Settings > Appearance mein 6 bade live preview theme card, System/Light/Dark/AMOLED mode, theme default ya 8 accent rang, navigation theme-default ya apna style, Motion Full/Reduced aur Glass Quality High/Medium/Off.
+- 🏠 HAR SCREEN NAYA ANDAAZ: Home, Search, Categories, App Detail, Downloads, Settings aur baaki screens chune hue theme ke hisaab se dikhengi. Cupertino mein bada Today title aur GET pill, Neon Arena mein gaming glow, Aurora mein bento rang, Soft Cloud mein naram pressed cards!
+- 💾 PASAND SAFE RAHEGI: Purana theme/nav chuna tha toh woh sabse paas wale naye style par khud aa jayega — data, downloads, login aur settings reset nahi honge. Nayi pasand restart ke baad bhi wahi rahegi.
+- 🌈 BAAKI SAB WAISA HI: 7 card animations, Rainbow Snake, featured app, headline, trending crown, social popup aur New Year banner/countdown pehle jaise hi rahenge. New Year wala hissa 1 January 2027 tak, 2 January se khud hide ho jayega.
+
+### Details
+- Download, install, update, login aur catalog logic nahi badla — ye bada UI update hai.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.16.0] - 2026-12-28
 ### Kya Naya Hai 🐍🌈
 - 🌈 RAINBOW SNAKE CARD ANIMATION: Card animation mein naya 7va style — Rainbow Snake! Rainbow rang ka chamakta snake poore card ke border par ghumta rahega, sir chamakdaar aur poonchh halki. Settings ya Theme Studio se chuno, selection restart ke baad bhi wahi rahegi!

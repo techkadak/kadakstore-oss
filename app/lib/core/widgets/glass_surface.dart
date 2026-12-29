@@ -10,7 +10,6 @@ import '../theme/kadak_theme.dart';
 import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
 import '../winter/frozen_surface.dart';
-import '../winter/winter_variant.dart';
 import 'kadak_animation_styles.dart';
 
 class KadakGradientScaffold extends StatefulWidget {
@@ -395,6 +394,102 @@ class KadakSurface extends StatelessWidget {
               : null,
         );
         break;
+    }
+
+    // v3.17.0: 6 UI themes ka surface andaaz. Brutalist pasand
+    // user ki apni hai, woh bani rehti hai; baaki par theme jeet-ta hai.
+    if (tokens.cardAppearance != CardAppearance.brutalist && !tokens.neoBrutalist) {
+      decoration = switch (tokens.premiumColorTheme) {
+        PremiumColorTheme.liquidGlass => BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                tokens.surface.withValues(alpha: 0.52),
+                tokens.surfaceAlt.withValues(alpha: 0.38),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ?? Colors.white.withValues(alpha: 0.35),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+        PremiumColorTheme.cupertinoStore => BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: borderColor ?? tokens.border, width: 0.7),
+          ),
+        PremiumColorTheme.playMaterial => BoxDecoration(
+            color: tokens.surfaceAlt,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ?? tokens.border.withValues(alpha: 0.45),
+              width: 0.8,
+            ),
+          ),
+        PremiumColorTheme.neonArena => BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ?? tokens.primary.withValues(alpha: 0.28),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: tokens.primary.withValues(alpha: 0.16),
+                blurRadius: 16,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+        PremiumColorTheme.auroraPop => BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                tokens.surface,
+                tokens.primary.withValues(alpha: 0.10),
+                tokens.secondary.withValues(alpha: 0.10),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ?? tokens.primary.withValues(alpha: 0.22),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: tokens.primary.withValues(alpha: 0.14),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+        PremiumColorTheme.softCloud => BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.72),
+                blurRadius: 14,
+                offset: const Offset(-6, -6),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 16,
+                offset: const Offset(7, 7),
+              ),
+            ],
+          ),
+      };
     }
 
     // Card FX style (Settings): accent roshni card par, shadow wahi.

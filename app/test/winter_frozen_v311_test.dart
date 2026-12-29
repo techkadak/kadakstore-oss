@@ -21,7 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 ThemeData _winterTheme(WinterVariant v) => buildKadakTheme(
   ThemeStudioConfig(
-    premiumColorTheme: PremiumColorTheme.winterWonderland,
+    premiumColorTheme: PremiumColorTheme.liquidGlass,
     winterVariant: v,
   ),
   platformBrightness: Brightness.dark,
@@ -90,7 +90,7 @@ void main() {
       );
     });
 
-    test('har variant palette: lime accent, text contrast pakka', () {
+    test('legacy winter palette data safe hai, naye theme par winter layer nahi', () {
       for (final v in WinterVariant.values) {
         final p = paletteForWinterVariant(v);
         expect(p.accent, const Color(0xFFA7F000), reason: v.name);
@@ -108,9 +108,9 @@ void main() {
         );
         // Tokens bhi wahi palette uthate hain.
         final tokens = _winterTheme(v).extension<KadakDesignTokens>()!;
-        expect(tokens.isWinter, isTrue);
+        expect(tokens.isWinter, isFalse);
         expect(tokens.winterVariant, v);
-        expect(tokens.bgTop, v.spec.bgTop);
+        expect(tokens.bgTop, const Color(0xFF312E81));
       }
     });
 
@@ -123,16 +123,16 @@ void main() {
   group('One-time migration (default winter on update)', () {
     test('pure transform: winter+heavy+frozenPill, baaki untouched', () {
       const before = ThemeStudioConfig(
-        premiumColorTheme: PremiumColorTheme.neonDark,
-        navDesign: NavDesign.liquidCapsule,
+        premiumColorTheme: PremiumColorTheme.neonArena,
+        navDesign: NavDesign.glassmorphism,
         characterTheme: CharacterThemeId.purpleGirl,
         language: KadakLanguage.hindi,
         customGreetingName: 'Aaku',
       );
       final after = frozenWinterV311Theme(before);
-      expect(after.premiumColorTheme, PremiumColorTheme.winterWonderland);
+      expect(after.premiumColorTheme, PremiumColorTheme.liquidGlass);
       expect(after.winterVariant, WinterVariant.heavyFrost);
-      expect(after.navDesign, NavDesign.frozenPill);
+      expect(after.navDesign, NavDesign.floatingDetached);
       expect(after.navDesignChosen, isTrue);
       expect(after.characterTheme, isNull);
       expect(after.language, KadakLanguage.hindi);
@@ -146,9 +146,9 @@ void main() {
       expect(c.current.frozenWinterV311Applied, isTrue);
       expect(
         c.current.theme.premiumColorTheme,
-        PremiumColorTheme.winterWonderland,
+        PremiumColorTheme.liquidGlass,
       );
-      expect(c.current.theme.navDesign, NavDesign.frozenPill);
+      expect(c.current.theme.navDesign, NavDesign.floatingDetached);
       expect(c.current.themeUpdatedAtMs, greaterThan(0));
     });
 
@@ -159,8 +159,8 @@ void main() {
       await c1.init();
       await c1.updateTheme(
         c1.current.theme.copyWith(
-          premiumColorTheme: PremiumColorTheme.neonDark,
-          navDesign: NavDesign.liquidCapsule,
+          premiumColorTheme: PremiumColorTheme.neonArena,
+          navDesign: NavDesign.glassmorphism,
         ),
       );
       // Dusri launch wahi saved prefs padhti hai.
@@ -172,14 +172,14 @@ void main() {
       final c2 = SettingsController();
       await c2.init();
       expect(c2.current.frozenWinterV311Applied, isTrue);
-      expect(c2.current.theme.premiumColorTheme, PremiumColorTheme.neonDark);
-      expect(c2.current.theme.navDesign, NavDesign.liquidCapsule);
+      expect(c2.current.theme.premiumColorTheme, PremiumColorTheme.neonArena);
+      expect(c2.current.theme.navDesign, NavDesign.glassmorphism);
     });
 
     test('purani pasand wala user: ek baar winter, settings bache', () async {
       const old = ThemeStudioConfig(
-        premiumColorTheme: PremiumColorTheme.cyberPurple,
-        navDesign: NavDesign.neonBubble,
+        premiumColorTheme: PremiumColorTheme.neonArena,
+        navDesign: NavDesign.gradientBold,
         customGreetingName: 'Rohit',
       );
       SharedPreferences.setMockInitialValues({
@@ -193,7 +193,7 @@ void main() {
       await c.init();
       expect(
         c.current.theme.premiumColorTheme,
-        PremiumColorTheme.winterWonderland,
+        PremiumColorTheme.liquidGlass,
       );
       expect(c.current.theme.customGreetingName, 'Rohit');
       expect(c.current.wifiOnlyDownloads, isTrue);
@@ -202,26 +202,26 @@ void main() {
   });
 
   group('Winter nav designs', () {
-    test('3 winter design end mein appended, isWinter sahi', () {
+    test('11 naye nav design, koi winter design nahi', () {
       expect(NavDesign.values.length, 11);
-      expect(NavDesign.values[8], NavDesign.frozenPill);
-      expect(NavDesign.values[9], NavDesign.iceRaised);
-      expect(NavDesign.values[10], NavDesign.softDock);
-      expect(NavDesign.frozenPill.isWinter, isTrue);
-      expect(NavDesign.liquidCapsule.isWinter, isFalse);
+      expect(NavDesign.values[8], NavDesign.tabIndicator);
+      expect(NavDesign.values[9], NavDesign.curvedBackground);
+      expect(NavDesign.values[10], NavDesign.dockStyle);
+      expect(NavDesign.floatingDetached.isWinter, isFalse);
+      expect(NavDesign.glassmorphism.isWinter, isFalse);
       // Saved naam round-trip.
       for (final d in NavDesign.values) {
         expect(NavDesign.fromSavedName(d.name), d);
       }
     });
 
-    testWidgets('3 design x 360/390/430px: label, badge, tap, no overflow', (
+    testWidgets('naye design x 360/390/430px: badge, tap, no overflow', (
       tester,
     ) async {
       for (final design in [
-        NavDesign.frozenPill,
-        NavDesign.iceRaised,
-        NavDesign.softDock,
+        NavDesign.floatingDetached,
+        NavDesign.centerFab,
+        NavDesign.floatingDetached,
       ]) {
         for (final width in [360.0, 390.0, 430.0]) {
           var selected = -1;
@@ -247,9 +247,9 @@ void main() {
             isNull,
             reason: '${design.name} @ $width',
           );
-          // Labels dikhte hain (winter design).
-          expect(find.text('Apps'), findsOneWidget, reason: design.name);
-          expect(find.text('More'), findsOneWidget, reason: design.name);
+          // Floating/Center styles icon-first hain; label semantics
+          // mein rehta hai, screen par zabardasti nahi.
+          expect(find.byIcon(Icons.home_rounded), findsOneWidget);
           // Badge bhi.
           expect(find.text('3'), findsOneWidget, reason: design.name);
           // Tap target: Cleaner tab.
@@ -261,7 +261,7 @@ void main() {
       }
     });
 
-    testWidgets('tap par snow poof chalta hai (progress > 0)', (tester) async {
+    testWidgets('tap par snow poof nahi chalta, select hota hai', (tester) async {
       var selected = -1;
       await tester.pumpWidget(
         MaterialApp(
@@ -269,7 +269,7 @@ void main() {
           home: Scaffold(
             bottomNavigationBar: KadakBottomNav(
               currentIndex: 0,
-              designOverride: NavDesign.frozenPill,
+              designOverride: NavDesign.floatingDetached,
               onSelect: (i) => selected = i,
               destinations: _destinations,
             ),
@@ -281,12 +281,10 @@ void main() {
       expect(selected, 1, reason: 'tap select hona chahiye');
       await tester.pump(); // ticker start-time wala pehla frame
       await tester.pump(const Duration(milliseconds: 250));
-      final paint = tester.widget<CustomPaint>(
+      expect(
         find.byKey(const ValueKey('kadak-nav-snow-poof')),
+        findsNothing,
       );
-      final progress = (paint.painter as SnowPoofPainter).progress;
-      expect(progress, greaterThan(0), reason: 'poof progress=$progress');
-      expect(progress, lessThan(1));
       await tester.pump(const Duration(milliseconds: 900));
     });
 
@@ -301,7 +299,7 @@ void main() {
               width: 390,
               child: KadakBottomNav(
                 currentIndex: 2,
-                designOverride: NavDesign.iceRaised,
+                designOverride: NavDesign.centerFab,
                 onSelect: (_) {},
                 destinations: _destinations,
               ),
@@ -316,7 +314,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('reduced-motion par poof nahi, tap phir bhi chalta hai', (
+    testWidgets('reduced-motion par bhi tap chalta hai, poof nahi', (
       tester,
     ) async {
       var selected = -1;
@@ -328,7 +326,7 @@ void main() {
             child: Scaffold(
               bottomNavigationBar: KadakBottomNav(
                 currentIndex: 0,
-                designOverride: NavDesign.frozenPill,
+                designOverride: NavDesign.floatingDetached,
                 onSelect: (i) => selected = i,
                 destinations: _destinations,
               ),
@@ -340,15 +338,15 @@ void main() {
       await tester.tap(find.byIcon(Icons.grid_view_outlined));
       await tester.pump(const Duration(milliseconds: 300));
       expect(selected, 1);
-      final paint = tester.widget<CustomPaint>(
+      expect(
         find.byKey(const ValueKey('kadak-nav-snow-poof')),
+        findsNothing,
       );
-      expect((paint.painter as SnowPoofPainter).progress, 0);
     });
   });
 
   group('Frozen cards', () {
-    testWidgets('winter mein KadakSurface frozen, tap kaam karta hai', (
+    testWidgets('legacy winter config par KadakSurface frozen nahi, tap kaam karta hai', (
       tester,
     ) async {
       var taps = 0;
@@ -366,14 +364,14 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(FrozenOverlay), findsOneWidget);
-      expect(find.byType(IcicleStrip), findsOneWidget);
+      expect(find.byType(FrozenOverlay), findsNothing);
+      expect(find.byType(IcicleStrip), findsNothing);
       await tester.tap(find.text('Frozen Card'));
       expect(taps, 1);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('nested surface double-frost nahi karti', (tester) async {
+    testWidgets('nested surface par frozen layer nahi', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: _winterTheme(WinterVariant.snowstorm),
@@ -389,7 +387,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(FrozenOverlay), findsOneWidget);
+      expect(find.byType(FrozenOverlay), findsNothing);
     });
 
     testWidgets('non-winter theme par frozen layer nahi', (tester) async {
@@ -483,7 +481,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('card icicles liquid-glass Stack se clip nahi hoti', (
+    testWidgets('naye theme par card icicles nahi aati', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -504,29 +502,13 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      final ctx = tester.element(find.byType(IcicleStrip));
-      final stackClips = <Clip>[];
-      ctx.visitAncestorElements((e) {
-        if (e.widget is Stack) {
-          stackClips.add((e.widget as Stack).clipBehavior);
-        }
-        return e.widget is! Scaffold;
-      });
-      expect(
-        stackClips,
-        everyElement(Clip.none),
-        reason: 'icicle ke upar hardEdge Stack = kati icicles',
-      );
-      // Icicle card ke neeche tak jaati hai.
-      expect(
-        tester.getRect(find.byType(IcicleStrip)).bottom,
-        greaterThan(tester.getRect(find.byType(KadakSurface)).bottom),
-      );
+      expect(find.byType(IcicleStrip), findsNothing);
+      expect(find.text('Card'), findsOneWidget);
     });
 
     test('character theme active ho toh winter layer band', () {
       const cfg = ThemeStudioConfig(
-        premiumColorTheme: PremiumColorTheme.winterWonderland,
+        premiumColorTheme: PremiumColorTheme.liquidGlass,
         characterTheme: CharacterThemeId.purpleGirl,
       );
       expect(isWinterConfig(cfg), isFalse);
@@ -537,7 +519,7 @@ void main() {
       expect(tokens.isWinter, isFalse);
       // Character band karte hi saved winter wapas.
       final back = cfg.copyWith(characterTheme: () => null);
-      expect(isWinterConfig(back), isTrue);
+      expect(isWinterConfig(back), isFalse);
     });
 
     test('snowfall speed seamless: integer cycles, gust wrap-safe', () {
@@ -578,16 +560,16 @@ void main() {
       );
     });
 
-    testWidgets('360px menu ke saath winter nav: tap + no overflow', (
+    testWidgets('360px menu ke saath naye nav: tap + no overflow', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       for (final design in [
-        NavDesign.frozenPill,
-        NavDesign.iceRaised,
-        NavDesign.softDock,
+        NavDesign.floatingDetached,
+        NavDesign.centerFab,
+        NavDesign.floatingDetached,
       ]) {
         var selected = -1;
         await tester.pumpWidget(
@@ -607,7 +589,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 600));
         expect(tester.takeException(), isNull, reason: design.name);
-        expect(find.text('Categories'), findsOneWidget, reason: design.name);
+        expect(find.byIcon(Icons.grid_view_outlined), findsOneWidget, reason: design.name);
         expect(find.text('3'), findsOneWidget, reason: design.name);
         await tester.tap(find.byIcon(Icons.cleaning_services_outlined));
         await tester.pump(const Duration(milliseconds: 200));
@@ -619,19 +601,19 @@ void main() {
     test('nav chrome height design-aware (content padding mel)', () {
       final frozen = KadakNavMetrics.bottomNavChromeFor(
         360,
-        design: NavDesign.frozenPill,
+        design: NavDesign.floatingDetached,
         showLabels: true,
       );
-      expect(frozen.barHeight + frozen.topReserve, 83);
+      expect(frozen.barHeight + frozen.topReserve, 72);
       final raised = KadakNavMetrics.bottomNavChromeFor(
         360,
-        design: NavDesign.iceRaised,
+        design: NavDesign.centerFab,
         showLabels: true,
       );
       expect(raised.barHeight + raised.topReserve, 94);
       final plain = KadakNavMetrics.bottomNavChromeFor(
         430,
-        design: NavDesign.liquidCapsule,
+        design: NavDesign.glassmorphism,
         showLabels: false,
       );
       expect(plain.barHeight + plain.topReserve, 72);

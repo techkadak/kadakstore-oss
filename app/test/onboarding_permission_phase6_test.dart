@@ -77,14 +77,14 @@ void main() {
         catalogAppCount: 278,
         directDownloadCount: 186,
         colorThemeCount: PremiumColorTheme.values.length,
-        animeThemeCount: AnimeTheme.values.length,
+        animeThemeCount: 0,
         navDesignCount: NavDesign.values.length,
       );
       expect(slides, hasLength(6));
       expect(slides[1].titleAccent, contains('278'));
       expect(slides[1].chips.join(' '), contains('186 direct download'));
-      expect(slides[4].subtitle, contains('16 colour theme'));
-      expect(slides[4].subtitle, contains('9 anime theme'));
+      expect(slides[4].subtitle, contains('6 complete UI theme'));
+      expect(slides[4].subtitle, isNot(contains('anime theme')));
       expect(slides[4].subtitle, contains('11 bottom-nav'));
       final allText = slides
           .map(
@@ -394,7 +394,7 @@ mandatory: true
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('CHARACTER-SCREEN'), findsOneWidget);
+      expect(find.text('DISCOVER-SCREEN'), findsOneWidget);
     });
 
     testWidgets('update pop-up: asal version, size na ho toh chip nahi, '

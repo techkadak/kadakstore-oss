@@ -8,6 +8,7 @@ import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/premium_design.dart';
 import '../../core/theme/theme_models.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/download_state_visual.dart';
@@ -322,11 +323,23 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 filled: true,
                 fillColor: tokens.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(switch (tokens.premiumColorTheme) {
+                    PremiumColorTheme.cupertinoStore => 14,
+                    PremiumColorTheme.playMaterial => 28,
+                    PremiumColorTheme.neonArena => 16,
+                    PremiumColorTheme.softCloud => 22,
+                    _ => 999,
+                  }),
                   borderSide: BorderSide(color: tokens.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(switch (tokens.premiumColorTheme) {
+                    PremiumColorTheme.cupertinoStore => 14,
+                    PremiumColorTheme.playMaterial => 28,
+                    PremiumColorTheme.neonArena => 16,
+                    PremiumColorTheme.softCloud => 22,
+                    _ => 999,
+                  }),
                   borderSide: BorderSide(color: tokens.border),
                 ),
                 focusedBorder: OutlineInputBorder(

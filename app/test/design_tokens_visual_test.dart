@@ -60,15 +60,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// se padhta hai (push route text-only hai, binary PNG nahi jaata) —
 /// encode step bhool gaye toh CI purane golden se compare karega.
 
-const _specBg = Color(0xFF080B12);
-const _specSurface = Color(0xFF171D2B);
-const _specElevated = Color(0xFF20283A);
-const _specAccent = Color(0xFFB6FF00);
+const _specBg = Color(0xFF07071A);
+const _specSurface = Color(0xFF121230);
+const _specElevated = Color(0xFF1A1A42);
+const _specAccent = Color(0xFFFBBF24);
 const _specPurple = Color(0xFFA855F7);
-const _specText = Color(0xFFF5F7FF);
-const _specSecondaryText = Color(0xFFA7B0C2);
-const _specBorder = Color(0xFF30394B);
-const _specSuccess = Color(0xFF35D399);
+const _specText = Color(0xFFF4F2FF);
+const _specSecondaryText = Color(0xFFA5A3C7);
+const _specBorder = Color(0xFF23234A);
+const _specSuccess = Color(0xFF2DD4BF);
 const _specError = Color(0xFFFF5268);
 
 ThemeData _defaultTheme() => buildKadakTheme(

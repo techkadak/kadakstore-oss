@@ -440,8 +440,8 @@ void main() {
         return captured;
       }
 
-      final neon = await palettePrimary(PremiumColorTheme.neonDark);
-      final crimson = await palettePrimary(PremiumColorTheme.crimsonRed);
+      final neon = await palettePrimary(PremiumColorTheme.neonArena);
+      final crimson = await palettePrimary(PremiumColorTheme.auroraPop);
       expect(neon, isNot(crimson), reason: 'neon=$neon crimson=$crimson');
     });
 

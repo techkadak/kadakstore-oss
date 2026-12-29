@@ -10,20 +10,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
   group('Premium design system (2026-12-21)', () {
-    test('16 colour themes, 9 anime themes, 15+15 designs, 10 animations', () {
-      expect(PremiumColorTheme.values.length, 16);
-      expect(AnimeTheme.values.length, 9);
+    test('6 UI themes, 11 nav designs, 15 headlines, 10 animations', () {
+      expect(PremiumColorTheme.values.length, 6);
+      expect(AnimeTheme.values.length, 9); // legacy saved data only
       expect(NavDesign.values.length, 11);
       expect(HeadlineDesign.values.length, 15);
       expect(PremiumAnimationStyle.values.length, 10);
     });
 
     test(
-      'defaults: Neon Dark, iOS Liquid Glass, Classic Marquee, zabardast',
+      'defaults: Neon Arena, Tab Indicator, Classic Marquee, zabardast',
       () {
         const config = ThemeStudioConfig();
-        expect(config.premiumColorTheme, PremiumColorTheme.neonDark);
-        expect(config.navDesign, NavDesign.liquidCapsule);
+        expect(config.premiumColorTheme, PremiumColorTheme.neonArena);
+        expect(config.navDesign, NavDesign.tabIndicator);
+        expect(config.effectiveNavDesign, NavDesign.tabIndicator);
         expect(config.headlineDesign, HeadlineDesign.classicMarquee);
         expect(config.animationIntensity, AnimationIntensity.expressive);
         expect(config.headingFont, FontFamilyChoice.sora);
@@ -43,19 +44,19 @@ void main() {
         );
       }
       expect(
-        paletteForPremiumTheme(PremiumColorTheme.amoledBlack).bgTop,
-        const Color(0xFF000000),
+        paletteForPremiumTheme(PremiumColorTheme.neonArena).bgTop,
+        const Color(0xFF07071A),
       );
-      expect(PremiumColorTheme.pureLight.isLight, isTrue);
+      expect(PremiumColorTheme.cupertinoStore.isLight, isTrue);
     });
 
     test('purana preset nearest premium theme par migrate hota hai', () {
       final migrated = ThemeStudioConfig.fromJson({'preset': 'crimson'});
-      expect(migrated.premiumColorTheme, PremiumColorTheme.crimsonRed);
+      expect(migrated.premiumColorTheme, PremiumColorTheme.auroraPop);
       final migrated2 = ThemeStudioConfig.fromJson({'preset': 'techKadak'});
-      expect(migrated2.premiumColorTheme, PremiumColorTheme.neonDark);
+      expect(migrated2.premiumColorTheme, PremiumColorTheme.neonArena);
       final migrated3 = ThemeStudioConfig.fromJson({'preset': 'lightMinimal'});
-      expect(migrated3.premiumColorTheme, PremiumColorTheme.pureLight);
+      expect(migrated3.premiumColorTheme, PremiumColorTheme.cupertinoStore);
       // Har purana preset bina crash migrate ho.
       for (final preset in ThemePresetId.values) {
         expect(premiumThemeForLegacyPreset(preset), isNotNull);
@@ -64,16 +65,16 @@ void main() {
 
     test('config json round-trip naye fields ke saath', () {
       const config = ThemeStudioConfig(
-        premiumColorTheme: PremiumColorTheme.cyberPurple,
+        premiumColorTheme: PremiumColorTheme.neonArena,
         animeTheme: AnimeTheme.redLibrary,
-        navDesign: NavDesign.blueGlassGlow,
+        navDesign: NavDesign.glassmorphism,
         headlineDesign: HeadlineDesign.typewriterReveal,
         animationSpeed: AnimationSpeed.fast,
       );
       final restored = ThemeStudioConfig.fromJson(config.toJson());
-      expect(restored.premiumColorTheme, PremiumColorTheme.cyberPurple);
+      expect(restored.premiumColorTheme, PremiumColorTheme.neonArena);
       expect(restored.animeTheme, AnimeTheme.redLibrary);
-      expect(restored.navDesign, NavDesign.blueGlassGlow);
+      expect(restored.navDesign, NavDesign.glassmorphism);
       expect(restored.headlineDesign, HeadlineDesign.typewriterReveal);
       expect(restored.animationSpeed, AnimationSpeed.fast);
     });
@@ -85,27 +86,30 @@ void main() {
       }
       expect(
         AnimeTheme.redLibrary.pairedColorTheme,
-        PremiumColorTheme.crimsonRed,
+        PremiumColorTheme.auroraPop,
       );
     });
 
     test('buildKadakTheme premium palette use karta hai', () {
       final theme = buildKadakTheme(
         const ThemeStudioConfig(
-          premiumColorTheme: PremiumColorTheme.cyberPurple,
+          premiumColorTheme: PremiumColorTheme.neonArena,
         ),
         platformBrightness: Brightness.dark,
       );
       final tokens = theme.extension<KadakDesignTokens>()!;
-      expect(tokens.premiumColorTheme, PremiumColorTheme.cyberPurple);
+      expect(tokens.premiumColorTheme, PremiumColorTheme.neonArena);
       expect(
         tokens.primary,
-        paletteForPremiumTheme(PremiumColorTheme.cyberPurple).primary,
+        paletteForPremiumTheme(PremiumColorTheme.neonArena).primary,
       );
       expect(theme.brightness, Brightness.dark);
 
       final light = buildKadakTheme(
-        const ThemeStudioConfig(premiumColorTheme: PremiumColorTheme.pureLight),
+        const ThemeStudioConfig(
+          premiumColorTheme: PremiumColorTheme.cupertinoStore,
+          appearanceMode: AppearanceMode.light,
+        ),
         platformBrightness: Brightness.dark,
       );
       expect(light.brightness, Brightness.light);

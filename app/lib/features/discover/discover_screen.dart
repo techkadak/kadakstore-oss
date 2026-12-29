@@ -34,6 +34,8 @@ import '../../core/winter/winter_snow.dart';
 import '../../core/widgets/new_year_banner_carousel.dart';
 import '../../core/widgets/new_year_countdown.dart';
 import '../../core/logic/app_icon_logic.dart';
+import '../../core/theme/premium_design.dart';
+import '../../core/ui_themes/theme_components.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
@@ -398,7 +400,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 horizontal: 16,
                                 vertical: 13,
                               ),
-                              borderRadius: 999,
+                              borderRadius: switch (tokens.premiumColorTheme) {
+                                PremiumColorTheme.cupertinoStore => 14,
+                                PremiumColorTheme.playMaterial => 28,
+                                PremiumColorTheme.neonArena => 16,
+                                PremiumColorTheme.softCloud => 22,
+                                _ => 999,
+                              },
                               onTap: () => context.go('/search'),
                               child: Row(
                                 children: [
@@ -423,6 +431,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      UiThemeHomeStrip(
+                        totalApps: allKnownApps.length,
+                        updatesCount: appsWithUpdates.length,
+                        categoriesCount: catCounts.length,
+                        onCategories: () => context.go('/categories'),
+                        onTrending: () => context.push(
+                          KadakAppListKind.route(KadakAppListKind.trending),
+                        ),
+                        onDownloads: () => context.go('/downloads'),
                       ),
                       const SizedBox(height: 12),
                       HeadlineTicker(

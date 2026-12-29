@@ -101,7 +101,7 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
   group('Phase 9 QA — theme/font/animation matrix', () {
-    test('9 colour x (9 anime + koi nahi) sab theme bante hain', () {
+    test('6 UI theme x legacy anime data sab theme bante hain', () {
       for (final color in PremiumColorTheme.values) {
         for (final anime in <AnimeTheme?>[null, ...AnimeTheme.values]) {
           final config = ThemeStudioConfig(
@@ -114,11 +114,7 @@ void main() {
           );
           final tokens = theme.extension<KadakDesignTokens>();
           expect(tokens, isNotNull, reason: '${color.label}/$anime');
-          expect(
-            theme.brightness,
-            color.isLight ? Brightness.light : Brightness.dark,
-            reason: color.label,
-          );
+          expect(theme.brightness, Brightness.dark, reason: color.label);
           // Text background par padhne layak rahe har combo mein.
           final diff =
               (tokens!.bgTop.computeLuminance() -

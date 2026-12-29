@@ -11,6 +11,7 @@ import 'core/providers/app_providers.dart';
 import 'core/responsive/kadak_performance_mode.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/kadak_theme.dart';
+import 'core/theme/premium_design.dart';
 import 'core/theme/theme_models.dart';
 import 'core/winter/winter_snow.dart';
 
@@ -37,10 +38,10 @@ class KadakStoreApp extends ConsumerWidget {
           dynamicDark: dynamicDark,
         );
 
-        final themeMode = switch (themeCfg.themeMode) {
-          ThemeModeChoice.light => ThemeMode.light,
-          ThemeModeChoice.dark => ThemeMode.dark,
-          ThemeModeChoice.system => ThemeMode.system,
+        final themeMode = switch (themeCfg.appearanceMode) {
+          AppearanceMode.light => ThemeMode.light,
+          AppearanceMode.dark || AppearanceMode.amoled => ThemeMode.dark,
+          AppearanceMode.system => ThemeMode.system,
         };
 
         return MaterialApp.router(
@@ -99,8 +100,10 @@ class KadakStoreApp extends ConsumerWidget {
               ),
             );
           },
+          // Theme switch par smooth crossfade (~450ms prompt ke
+          // hisaab se); reduced motion par turant.
           themeAnimationDuration: Duration(
-            milliseconds: (300 * themeCfg.animationIntensity.scale).round(),
+            milliseconds: themeCfg.animationIntensity.scale == 0 ? 0 : 450,
           ),
           routerConfig: appRouter,
         );

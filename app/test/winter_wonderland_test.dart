@@ -20,7 +20,7 @@ void main() {
       expect(ThemePresetId.values.last, ThemePresetId.winterWonderland);
       expect(ThemePresetId.values[36], ThemePresetId.kadakTvPremium);
       expect(ThemePresetId.winterWonderland.label, 'Winter Wonderland');
-      expect(PremiumColorTheme.values.last, PremiumColorTheme.winterWonderland);
+      expect(PremiumColorTheme.values.first, PremiumColorTheme.liquidGlass);
     });
 
     test('palette spec ke rang deta hai (snowy blue glass + lime)', () {
@@ -40,13 +40,13 @@ void main() {
       expect(p.useGlow, isTrue);
 
       final premium = paletteForPremiumTheme(
-        PremiumColorTheme.winterWonderland,
+        PremiumColorTheme.liquidGlass,
       );
-      expect(premium.bgTop, p.bgTop);
-      expect(premium.accent, p.accent);
+      expect(premium.bgTop, const Color(0xFF312E81));
+      expect(premium.accent, const Color(0xFFEC4899));
       expect(
         premiumThemeForLegacyPreset(ThemePresetId.winterWonderland),
-        PremiumColorTheme.winterWonderland,
+        PremiumColorTheme.liquidGlass,
       );
     });
 
@@ -54,23 +54,23 @@ void main() {
       const cfg = ThemeStudioConfig(preset: ThemePresetId.winterWonderland);
       final back = ThemeStudioConfig.fromJson(cfg.toJson());
       expect(back.preset, ThemePresetId.winterWonderland);
-      expect(isWinterConfig(cfg), isTrue);
+      expect(isWinterConfig(cfg), isFalse);
       expect(isWinterConfig(const ThemeStudioConfig()), isFalse);
       expect(
         isWinterConfig(
           const ThemeStudioConfig(
-            premiumColorTheme: PremiumColorTheme.winterWonderland,
+            premiumColorTheme: PremiumColorTheme.liquidGlass,
           ),
         ),
-        isTrue,
+        isFalse,
       );
-      // Winter preset se asal theme tokens bhi winter bante hain
+      // Legacy winter preset naye Liquid Glass theme par migrate hota hai
       // (v3.11.0: default variant Heavy Frost ka bg).
       final theme = buildKadakTheme(cfg, platformBrightness: Brightness.dark);
       final tokens = theme.extension<KadakDesignTokens>()!;
-      expect(tokens.isWinter, isTrue);
+      expect(tokens.isWinter, isFalse);
       expect(tokens.winterVariant, WinterVariant.heavyFrost);
-      expect(tokens.bgTop, const Color(0xFF061426));
+      expect(tokens.bgTop, const Color(0xFF07071A));
     });
 
     test('flake count variant+size based hai, cap 130/70', () {

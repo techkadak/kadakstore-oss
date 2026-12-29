@@ -17,37 +17,145 @@ export '../winter/winter_variant.dart';
 ///
 /// The old 37 presets are removed from the UI; a saved old preset migrates
 /// to the nearest premium colour theme via [premiumThemeForLegacyPreset].
+/// v3.17.0 multi-theme UI (Rohit ka prompt, 2026-12-29): purane
+/// saare themes (38 presets, 9+ colour, winter, anime, character)
+/// hata diye gaye. Ab sirf ye 6 complete UI themes hain — har theme
+/// layout + components + motion badalta hai, sirf rang nahi.
+/// Saved purani pasand [PremiumColorTheme.fromSavedName] se sabse
+/// paas wale naye theme par migrate hoti hai, crash/reset nahi.
 enum PremiumColorTheme {
-  neonDark('Neon Dark', 'Kaala canvas, neon-lime glow — Kadak signature'),
-  cyberPurple('Cyber Purple', 'Baingani aur magenta neon glow'),
-  aquaBlue('Aqua Blue', 'Aqua-cyan glow, gehri neeli raat'),
-  sunsetOrange('Sunset Orange', 'Narangi-peeli sunset glow'),
-  crimsonRed('Crimson Red', 'Laal neon glow, kaali gehrai'),
-  emeraldTeal('Emerald Teal', 'Hara-teal jewel glow'),
-  royalBlue('Royal Blue', 'Shahi neela glow'),
-  pureLight('Pure Light', 'Safed light mode, lime accent'),
-  amoledBlack('AMOLED Black', 'Poora kaala, battery bachane wala'),
-  liquidGlass('Liquid Glass', 'Translucent glass, aurora roshni'),
-  glassmorphism('Glassmorphism', 'Frosted glass card, naram kinare'),
-  neumorphism('Neumorphism', 'Soft 3D ubhre hue button'),
-  claymorphism('Claymorphism', 'Mitti jaise gol 3D card'),
-  neoBrutalism('Neo-Brutalism', 'Moti ink border, hard shadow'),
-  bentoGrid('Bento Grid', 'Apple-style modular card grid'),
-  // v3.10.0 — appended at the END only (persist by name).
-  winterWonderland(
-    'Winter Wonderland',
-    'Snowy blue glass, girti barf aur lime accent ❄️',
-  );
+  liquidGlass('Liquid Glass', 'Mesh gradient par translucent glass panels'),
+  cupertinoStore('Cupertino Store', 'Saaf editorial store, bada title, pill GET'),
+  playMaterial('Play Material', 'Material 3 Expressive, tonal surfaces'),
+  neonArena('Neon Arena', 'Gehra baingani gaming arena, glow cards'),
+  auroraPop('Aurora Pop', 'Indigo-violet-pink gradient, bento pop'),
+  softCloud('Soft Cloud', 'Neumorphic naram dual-shadow surfaces');
 
   final String label;
   final String description;
   const PremiumColorTheme(this.label, this.description);
 
+  /// Default roop halka hai ya gehra (mode System/Light/Dark/AMOLED
+  /// isse alag hai — har theme ke light+dark dono palette hain).
   bool get isLight =>
-      this == PremiumColorTheme.pureLight ||
-      this == PremiumColorTheme.neumorphism ||
-      this == PremiumColorTheme.claymorphism ||
-      this == PremiumColorTheme.bentoGrid;
+      this == PremiumColorTheme.cupertinoStore ||
+      this == PremiumColorTheme.softCloud;
+
+  bool get isGlass => this == PremiumColorTheme.liquidGlass;
+
+  /// Theme ka apna card corner radius.
+  double get cardRadius => switch (this) {
+    PremiumColorTheme.liquidGlass => 28,
+    PremiumColorTheme.cupertinoStore => 20,
+    PremiumColorTheme.playMaterial => 16,
+    PremiumColorTheme.neonArena => 18,
+    PremiumColorTheme.auroraPop => 24,
+    PremiumColorTheme.softCloud => 22,
+  };
+
+  /// Theme ka default navigation style (Appearance mein
+  /// "Theme default" chuna ho tab yahi lagta hai).
+  NavDesign get defaultNavDesign => switch (this) {
+    PremiumColorTheme.liquidGlass => NavDesign.glassmorphism,
+    PremiumColorTheme.cupertinoStore => NavDesign.minimalClean,
+    PremiumColorTheme.playMaterial => NavDesign.pillHighlight,
+    PremiumColorTheme.neonArena => NavDesign.tabIndicator,
+    PremiumColorTheme.auroraPop => NavDesign.curvedBackground,
+    PremiumColorTheme.softCloud => NavDesign.neumorphism,
+  };
+
+  /// Background mesh/gradient ke rang (prompt ke hisaab se).
+  List<Color> get gradientColors => switch (this) {
+    PremiumColorTheme.liquidGlass => const [
+      Color(0xFF312E81),
+      Color(0xFF7C3AED),
+      Color(0xFF06B6D4),
+      Color(0xFFEC4899),
+    ],
+    PremiumColorTheme.cupertinoStore => const [
+      Color(0xFF0A84FF),
+      Color(0xFF5E5CE6),
+    ],
+    PremiumColorTheme.playMaterial => const [
+      Color(0xFF01875F),
+      Color(0xFF34D399),
+    ],
+    PremiumColorTheme.neonArena => const [
+      Color(0xFF07071A),
+      Color(0xFF6C3BFF),
+      Color(0xFFA855F7),
+    ],
+    PremiumColorTheme.auroraPop => const [
+      Color(0xFF6366F1),
+      Color(0xFFA855F7),
+      Color(0xFFEC4899),
+    ],
+    PremiumColorTheme.softCloud => const [
+      Color(0xFFE9ECF3),
+      Color(0xFFD6DAEA),
+    ],
+  };
+
+  /// Purana saved naam -> sabse paas naya theme (v3.17 migration).
+  static PremiumColorTheme fromSavedName(String? name) {
+    for (final t in values) {
+      if (t.name == name) return t;
+    }
+    return switch (name) {
+      'neonDark' || 'cyberPurple' || 'amoledBlack' => PremiumColorTheme.neonArena,
+      'aquaBlue' || 'royalBlue' || 'glassmorphism' || 'winterWonderland' =>
+        PremiumColorTheme.liquidGlass,
+      'pureLight' || 'bentoGrid' => PremiumColorTheme.cupertinoStore,
+      'emeraldTeal' => PremiumColorTheme.playMaterial,
+      'sunsetOrange' || 'crimsonRed' || 'neoBrutalism' =>
+        PremiumColorTheme.auroraPop,
+      'neumorphism' || 'claymorphism' => PremiumColorTheme.softCloud,
+      _ => PremiumColorTheme.neonArena,
+    };
+  }
+}
+
+/// Appearance mode (Settings > Appearance): System / Light / Dark /
+/// AMOLED black. Har theme ke light+dark palette hain; AMOLED mein
+/// background poora kaala ho jata hai, theme ka accent bana rehta hai.
+enum AppearanceMode {
+  system('System'),
+  light('Light'),
+  dark('Dark'),
+  amoled('AMOLED Black');
+
+  final String label;
+  const AppearanceMode(this.label);
+
+  static AppearanceMode fromSavedName(String? name) {
+    for (final m in values) {
+      if (m.name == name) return m;
+    }
+    return AppearanceMode.dark;
+  }
+}
+
+/// Glass blur quality: High / Medium / Off (kamzor phone ke liye).
+enum GlassQuality {
+  high('High'),
+  medium('Medium'),
+  off('Off');
+
+  final String label;
+  const GlassQuality(this.label);
+
+  double get blurScale => switch (this) {
+    GlassQuality.high => 1.0,
+    GlassQuality.medium => 0.5,
+    GlassQuality.off => 0.0,
+  };
+
+  static GlassQuality fromSavedName(String? name) {
+    for (final q in values) {
+      if (q.name == name) return q;
+    }
+    return GlassQuality.high;
+  }
 }
 
 /// Ek colour theme ke saare rang.
@@ -109,276 +217,219 @@ class PremiumPalette {
   Color get elevated => _elevated ?? surfaceAlt;
 }
 
-PremiumPalette paletteForPremiumTheme(PremiumColorTheme theme) {
+/// Har theme ke light + dark palette (v3.17.0). [brightness] mode
+/// se aata hai (System/Light/Dark/AMOLED); AMOLED ka poora-kaala
+/// background buildKadakTheme mein lagta hai.
+PremiumPalette paletteForPremiumTheme(
+  PremiumColorTheme theme, [
+  Brightness brightness = Brightness.dark,
+]) {
+  final dark = brightness == Brightness.dark;
   switch (theme) {
-    case PremiumColorTheme.neonDark:
-      // Default theme — master prompt (2026-12-22) ke exact rang.
-      // Neon lime sirf important action/active/selected; purple
-      // secondary highlight; card par 1px neutral border, glow nahi.
-      return const PremiumPalette(
-        primary: KadakColors.primaryAccent, // #B6FF00
-        secondary: KadakColors.secondaryAccent, // #A855F7
-        accent: KadakColors.primaryAccent,
-        bgTop: KadakColors.background, // #080B12
-        bgBottom: KadakColors.backgroundSecondary, // #101522
-        bgSecondary: KadakColors.backgroundSecondary,
-        surface: KadakColors.surface, // #171D2B
-        surfaceAlt: KadakColors.elevated, // #20283A
-        elevated: KadakColors.elevated,
-        border: KadakColors.border, // #30394B
-        textPrimary: KadakColors.textPrimary, // #F5F7FF
-        textSecondary: KadakColors.textSecondary, // #A7B0C2
-        success: KadakColors.success, // #35D399
-        error: KadakColors.error, // #FF5268
-        onAccent: KadakColors.onAccent,
-      );
-    case PremiumColorTheme.cyberPurple:
-      // Pehchan baingani hi, par surface/border neutral-dark —
-      // magenta sirf secondary highlight, har jagah glow nahi.
-      return const PremiumPalette(
-        primary: Color(0xFFA855F7),
-        secondary: Color(0xFFEC4899),
-        accent: Color(0xFFC084FC),
-        bgTop: Color(0xFF0B0814),
-        bgBottom: Color(0xFF130E22),
-        bgSecondary: Color(0xFF130E22),
-        surface: Color(0xFF181422),
-        surfaceAlt: Color(0xFF211A30),
-        elevated: Color(0xFF211A30),
-        border: Color(0xFF332A45),
-        textPrimary: Color(0xFFF5F2FF),
-        textSecondary: Color(0xFFB3A8C9),
-        onAccent: Color(0xFFF5F2FF),
-      );
-    case PremiumColorTheme.aquaBlue:
-      // Naam ka aqua rang accent mein; surface/border/text
-      // neutral-dark taaki theme sasta na lage.
-      return const PremiumPalette(
-        primary: Color(0xFF22D3EE),
-        secondary: Color(0xFF38BDF8),
-        accent: Color(0xFF67E8F9),
-        bgTop: Color(0xFF080D14),
-        bgBottom: Color(0xFF0F1722),
-        bgSecondary: Color(0xFF0F1722),
-        surface: Color(0xFF161E2A),
-        surfaceAlt: Color(0xFF1F2A3A),
-        elevated: Color(0xFF1F2A3A),
-        border: Color(0xFF2E3B4D),
-        textPrimary: Color(0xFFEFF8FF),
-        textSecondary: Color(0xFFA9BCCB),
-        onAccent: Color(0xFF06202B),
-      );
-    case PremiumColorTheme.sunsetOrange:
-      return const PremiumPalette(
-        primary: Color(0xFFF97316),
-        secondary: Color(0xFFF59E0B),
-        accent: Color(0xFFFB923C),
-        bgTop: Color(0xFF100B08),
-        bgBottom: Color(0xFF181009),
-        bgSecondary: Color(0xFF181009),
-        surface: Color(0xFF1F1812),
-        surfaceAlt: Color(0xFF2A2118),
-        elevated: Color(0xFF2A2118),
-        border: Color(0xFF3D3023),
-        textPrimary: Color(0xFFFFF6EC),
-        textSecondary: Color(0xFFC4B29E),
-        onAccent: Color(0xFF2A1503),
-      );
-    case PremiumColorTheme.crimsonRed:
-      return const PremiumPalette(
-        primary: Color(0xFFF43F5E),
-        secondary: Color(0xFFBE123C),
-        accent: Color(0xFFFB7185),
-        bgTop: Color(0xFF10080B),
-        bgBottom: Color(0xFF180D12),
-        bgSecondary: Color(0xFF180D12),
-        surface: Color(0xFF201318),
-        surfaceAlt: Color(0xFF2B1A21),
-        elevated: Color(0xFF2B1A21),
-        border: Color(0xFF3F2730),
-        textPrimary: Color(0xFFFFF1F3),
-        textSecondary: Color(0xFFC4A8B0),
-        onAccent: Color(0xFFFFF1F3),
-      );
-    case PremiumColorTheme.emeraldTeal:
-      // Naam ka hara-teal accent mein; baaki neutral-dark.
-      return const PremiumPalette(
-        primary: Color(0xFF34D399),
-        secondary: Color(0xFF2DD4BF),
-        accent: Color(0xFF6EE7B7),
-        bgTop: Color(0xFF08110E),
-        bgBottom: Color(0xFF0F1A16),
-        bgSecondary: Color(0xFF0F1A16),
-        surface: Color(0xFF16211D),
-        surfaceAlt: Color(0xFF1F2D28),
-        elevated: Color(0xFF1F2D28),
-        border: Color(0xFF2E3F38),
-        textPrimary: Color(0xFFECFDF5),
-        textSecondary: Color(0xFFA8BFB5),
-        onAccent: Color(0xFF052E22),
-      );
-    case PremiumColorTheme.royalBlue:
-      return const PremiumPalette(
-        primary: Color(0xFF60A5FA),
-        secondary: Color(0xFF818CF8),
-        accent: Color(0xFF93C5FD),
-        bgTop: Color(0xFF080C16),
-        bgBottom: Color(0xFF101728),
-        bgSecondary: Color(0xFF101728),
-        surface: Color(0xFF171F31),
-        surfaceAlt: Color(0xFF202B42),
-        elevated: Color(0xFF202B42),
-        border: Color(0xFF303E5C),
-        textPrimary: Color(0xFFEFF4FF),
-        textSecondary: Color(0xFFA9B8D0),
-        onAccent: Color(0xFF0A1A33),
-      );
-    case PremiumColorTheme.pureLight:
-      // Light mode: safed canvas, lime accent, purple secondary;
-      // success/error safed par padhne layak gehre shade mein.
-      return const PremiumPalette(
-        primary: Color(0xFF65A30D),
-        secondary: Color(0xFF9333EA),
-        accent: Color(0xFF84CC16),
-        bgTop: Color(0xFFFFFFFF),
-        bgBottom: Color(0xFFF4F6FA),
-        bgSecondary: Color(0xFFEEF1F6),
-        surface: Color(0xFFFFFFFF),
-        surfaceAlt: Color(0xFFF1F4F9),
-        elevated: Color(0xFFF1F4F9),
-        border: Color(0xFFD8DEE8),
-        textPrimary: Color(0xFF141A24),
-        textSecondary: Color(0xFF525D6B),
-        success: Color(0xFF15803D),
-        error: Color(0xFFDC2626),
-        onAccent: Color(0xFFFFFFFF),
-        useGlow: false,
-      );
-    case PremiumColorTheme.amoledBlack:
-      // Poora kaala canvas; secondary cyan hata kar purple
-      // (master prompt), lime sirf important action par.
-      return const PremiumPalette(
-        primary: KadakColors.primaryAccent,
-        secondary: KadakColors.secondaryAccent,
-        accent: KadakColors.primaryAccent,
-        bgTop: Color(0xFF000000),
-        bgBottom: Color(0xFF000000),
-        bgSecondary: Color(0xFF0A0A0F),
-        surface: Color(0xFF0D0D12),
-        surfaceAlt: Color(0xFF16161E),
-        elevated: Color(0xFF16161E),
-        border: Color(0xFF26262F),
-        textPrimary: KadakColors.textPrimary,
-        textSecondary: KadakColors.textSecondary,
-        onAccent: KadakColors.onAccent,
-      );
     case PremiumColorTheme.liquidGlass:
-      return const PremiumPalette(
-        primary: Color(0xFF67E8F9),
-        secondary: Color(0xFFA855F7),
-        accent: Color(0xFF22D3EE),
-        bgTop: Color(0xFF0A1020),
-        bgBottom: Color(0xFF14102E),
-        surface: Color(0xFF1B2440),
-        surfaceAlt: Color(0xFF27335A),
-        border: Color(0xFF3D4E7A),
-        textPrimary: Color(0xFFF0F7FF),
-        textSecondary: Color(0xFFA9BCD6),
-        onAccent: Color(0xFF06202B),
-      );
-    case PremiumColorTheme.glassmorphism:
-      return const PremiumPalette(
-        primary: Color(0xFF38BDF8),
-        secondary: Color(0xFFF472B6),
-        accent: Color(0xFF7DD3FC),
-        bgTop: Color(0xFF101A2E),
-        bgBottom: Color(0xFF1E1430),
-        surface: Color(0xFF22304D),
-        surfaceAlt: Color(0xFF2E4066),
-        border: Color(0xFF46587E),
-        textPrimary: Color(0xFFF2F7FF),
-        textSecondary: Color(0xFFB3C2D9),
-        onAccent: Color(0xFF06202B),
-      );
-    case PremiumColorTheme.neumorphism:
-      return const PremiumPalette(
-        primary: Color(0xFF5B8DEF),
-        secondary: Color(0xFF94A3B8),
-        accent: Color(0xFF5B8DEF),
-        bgTop: Color(0xFFE8ECF3),
-        bgBottom: Color(0xFFDDE3EE),
-        surface: Color(0xFFE8ECF3),
-        surfaceAlt: Color(0xFFF2F5FA),
-        border: Color(0xFFCBD5E1),
-        textPrimary: Color(0xFF1E293B),
-        textSecondary: Color(0xFF4F6076),
-        onAccent: Color(0xFFFFFFFF),
-        useGlow: false,
-      );
-    case PremiumColorTheme.claymorphism:
-      return const PremiumPalette(
-        primary: Color(0xFFFF7A59),
-        secondary: Color(0xFF7C6FF0),
-        accent: Color(0xFFFFB020),
-        bgTop: Color(0xFFFFF3E8),
-        bgBottom: Color(0xFFFFE3EC),
-        surface: Color(0xFFFFFFFF),
-        surfaceAlt: Color(0xFFFFEFE3),
-        border: Color(0xFFF3D5C0),
-        textPrimary: Color(0xFF33231A),
-        textSecondary: Color(0xFF7E604D),
-        onAccent: Color(0xFFFFFFFF),
-        useGlow: false,
-      );
-    case PremiumColorTheme.neoBrutalism:
-      return const PremiumPalette(
-        primary: Color(0xFFFFD400),
-        secondary: Color(0xFFFF5DA2),
-        accent: Color(0xFFB6FF00),
-        bgTop: Color(0xFFFFF8E7),
-        bgBottom: Color(0xFFFFEFC4),
-        surface: Color(0xFFFFFFFF),
-        surfaceAlt: Color(0xFFFFF1B8),
-        border: Color(0xFF111111),
-        textPrimary: Color(0xFF111111),
-        textSecondary: Color(0xFF444444),
-        onAccent: Color(0xFF111111),
-        useGlow: false,
-      );
-    case PremiumColorTheme.bentoGrid:
-      return const PremiumPalette(
-        primary: Color(0xFF0A84FF),
-        secondary: Color(0xFF30D158),
-        accent: Color(0xFF0A84FF),
-        bgTop: Color(0xFFF5F5F7),
-        bgBottom: Color(0xFFE9E9EE),
-        surface: Color(0xFFFFFFFF),
-        surfaceAlt: Color(0xFFF0F0F5),
-        border: Color(0xFFD9D9E0),
-        textPrimary: Color(0xFF1D1D1F),
-        textSecondary: Color(0xFF636368),
-        onAccent: Color(0xFFFFFFFF),
-        useGlow: false,
-      );
-    case PremiumColorTheme.winterWonderland:
-      // Winter Wonderland: #07182B -> #0B2542 snowy blue canvas,
-      // frosted glass surface, ice #65D9FF, snow #F5FBFF, lime accent.
-      return const PremiumPalette(
-        primary: Color(0xFF65D9FF),
-        secondary: Color(0xFF8BE6FF),
-        accent: Color(0xFFA7F000),
-        bgTop: Color(0xFF07182B),
-        bgBottom: Color(0xFF0B2542),
-        bgSecondary: Color(0xFF0B2542),
-        surface: Color(0xB81A3A5C),
-        surfaceAlt: Color(0xE6224A73),
-        elevated: Color(0xFF224A73),
-        border: Color(0x668BE6FF),
-        textPrimary: Color(0xFFF5FAFF),
-        textSecondary: Color(0xFFBBD0E5),
-        onAccent: Color(0xFF07182B),
-        useGlow: true,
-      );
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFF8B5CF6),
+              secondary: Color(0xFF06B6D4),
+              accent: Color(0xFFEC4899),
+              bgTop: Color(0xFF312E81),
+              bgBottom: Color(0xFF1E1B4B),
+              bgSecondary: Color(0xFF25215E),
+              surface: Color(0xB32A2666),
+              surfaceAlt: Color(0xCC3730A3),
+              elevated: Color(0xFF3730A3),
+              border: Color(0x59FFFFFF),
+              textPrimary: Color(0xFFFFFFFF),
+              textSecondary: Color(0xFFC7D2FE),
+              onAccent: Color(0xFFFFFFFF),
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF7C3AED),
+              secondary: Color(0xFF0891B2),
+              accent: Color(0xFFDB2777),
+              bgTop: Color(0xFFE0E7FF),
+              bgBottom: Color(0xFFFCE7F3),
+              bgSecondary: Color(0xFFEDE9FE),
+              surface: Color(0xA6FFFFFF),
+              surfaceAlt: Color(0xCCFFFFFF),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0x66FFFFFF),
+              textPrimary: Color(0xFF1E1B4B),
+              textSecondary: Color(0xFF4C1D95),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.cupertinoStore:
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFF0A84FF),
+              secondary: Color(0xFF5E5CE6),
+              accent: Color(0xFF0A84FF),
+              bgTop: Color(0xFF000000),
+              bgBottom: Color(0xFF000000),
+              bgSecondary: Color(0xFF1C1C1E),
+              surface: Color(0xFF1C1C1E),
+              surfaceAlt: Color(0xFF2C2C2E),
+              elevated: Color(0xFF2C2C2E),
+              border: Color(0xFF38383A),
+              textPrimary: Color(0xFFFFFFFF),
+              textSecondary: Color(0xFFAEAEB2),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF007AFF),
+              secondary: Color(0xFF5856D6),
+              accent: Color(0xFF007AFF),
+              bgTop: Color(0xFFF5F5F7),
+              bgBottom: Color(0xFFF5F5F7),
+              bgSecondary: Color(0xFFFFFFFF),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFF2F2F7),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0xFFE5E5EA),
+              textPrimary: Color(0xFF1D1D1F),
+              textSecondary: Color(0xFF6E6E73),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.playMaterial:
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFF34D399),
+              secondary: Color(0xFF6EE7B7),
+              accent: Color(0xFF34D399),
+              bgTop: Color(0xFF0E1512),
+              bgBottom: Color(0xFF0E1512),
+              bgSecondary: Color(0xFF16211B),
+              surface: Color(0xFF1B2A22),
+              surfaceAlt: Color(0xFF24382D),
+              elevated: Color(0xFF24382D),
+              border: Color(0xFF2E4638),
+              textPrimary: Color(0xFFE6F4EA),
+              textSecondary: Color(0xFFA8C3B2),
+              onAccent: Color(0xFF052E1B),
+              useGlow: false,
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF01875F),
+              secondary: Color(0xFF00A86B),
+              accent: Color(0xFF01875F),
+              bgTop: Color(0xFFF6FBF7),
+              bgBottom: Color(0xFFF6FBF7),
+              bgSecondary: Color(0xFFE8F5EE),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFE8F5EE),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0xFFD3E8DB),
+              textPrimary: Color(0xFF14231B),
+              textSecondary: Color(0xFF4A5D52),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.neonArena:
+      // Prompt Image 1 ke exact rang.
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFF6C3BFF),
+              secondary: Color(0xFFA855F7),
+              accent: Color(0xFFFBBF24),
+              bgTop: Color(0xFF07071A),
+              bgBottom: Color(0xFF0B0B24),
+              bgSecondary: Color(0xFF0E0E2A),
+              surface: Color(0xFF121230),
+              surfaceAlt: Color(0xFF1A1A42),
+              elevated: Color(0xFF1A1A42),
+              border: Color(0xFF23234A),
+              textPrimary: Color(0xFFF4F2FF),
+              textSecondary: Color(0xFFA5A3C7),
+              success: Color(0xFF2DD4BF),
+              onAccent: Color(0xFFFFFFFF),
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF6C3BFF),
+              secondary: Color(0xFFA855F7),
+              accent: Color(0xFFD97706),
+              bgTop: Color(0xFFF3F0FF),
+              bgBottom: Color(0xFFEDE9FE),
+              bgSecondary: Color(0xFFE9E4FF),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFF1ECFF),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0xFFD9D0F5),
+              textPrimary: Color(0xFF17122B),
+              textSecondary: Color(0xFF5B5570),
+              success: Color(0xFF0F766E),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.auroraPop:
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFFA855F7),
+              secondary: Color(0xFFEC4899),
+              accent: Color(0xFF6366F1),
+              bgTop: Color(0xFF1B1035),
+              bgBottom: Color(0xFF2A1042),
+              bgSecondary: Color(0xFF241447),
+              surface: Color(0xFF2A1B4D),
+              surfaceAlt: Color(0xFF37235F),
+              elevated: Color(0xFF37235F),
+              border: Color(0xFF4C2E7A),
+              textPrimary: Color(0xFFF5F0FF),
+              textSecondary: Color(0xFFC4B5E8),
+              onAccent: Color(0xFFFFFFFF),
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF7C3AED),
+              secondary: Color(0xFFDB2777),
+              accent: Color(0xFF4F46E5),
+              bgTop: Color(0xFFF5F3FF),
+              bgBottom: Color(0xFFFDF2F8),
+              bgSecondary: Color(0xFFEDE9FE),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFF5F0FF),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0xFFE3D7FA),
+              textPrimary: Color(0xFF2A1650),
+              textSecondary: Color(0xFF6B5B8E),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.softCloud:
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFF8B8BE8),
+              secondary: Color(0xFF6D6DD6),
+              accent: Color(0xFF8B8BE8),
+              bgTop: Color(0xFF1E2130),
+              bgBottom: Color(0xFF1E2130),
+              bgSecondary: Color(0xFF23263B),
+              surface: Color(0xFF23263B),
+              surfaceAlt: Color(0xFF2A2E47),
+              elevated: Color(0xFF2A2E47),
+              border: Color(0xFF31365A),
+              textPrimary: Color(0xFFE9ECF3),
+              textSecondary: Color(0xFFA6ABC4),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            )
+          : const PremiumPalette(
+              primary: Color(0xFF5B5BD6),
+              secondary: Color(0xFF7A7AE0),
+              accent: Color(0xFF5B5BD6),
+              bgTop: Color(0xFFE9ECF3),
+              bgBottom: Color(0xFFE9ECF3),
+              bgSecondary: Color(0xFFE2E6F0),
+              surface: Color(0xFFE9ECF3),
+              surfaceAlt: Color(0xFFF0F2F8),
+              elevated: Color(0xFFF0F2F8),
+              border: Color(0xFFD6DAEA),
+              textPrimary: Color(0xFF23263B),
+              textSecondary: Color(0xFF5A5E78),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
   }
 }
 
@@ -419,13 +470,13 @@ PremiumColorTheme premiumThemeForLegacyPreset(ThemePresetId preset) {
     case ThemePresetId.retroPixel:
     case ThemePresetId.bauhausDotted:
     case ThemePresetId.retroFolderBento:
-      return PremiumColorTheme.neonDark;
+      return PremiumColorTheme.neonArena;
     case ThemePresetId.darkAmoled:
     case ThemePresetId.minimalBw:
     case ThemePresetId.nothingOs:
     case ThemePresetId.kadakCinema:
     case ThemePresetId.kadakTvPremium:
-      return PremiumColorTheme.amoledBlack;
+      return PremiumColorTheme.neonArena;
     case ThemePresetId.lightMinimal:
     case ThemePresetId.arcDialMinimal:
     case ThemePresetId.pastelEditorial:
@@ -434,31 +485,31 @@ PremiumColorTheme premiumThemeForLegacyPreset(ThemePresetId preset) {
     case ThemePresetId.warmClay3d:
     case ThemePresetId.mirageDesertGlass:
     case ThemePresetId.noorRamadanGold:
-      return PremiumColorTheme.pureLight;
+      return PremiumColorTheme.cupertinoStore;
     case ThemePresetId.midnightPurple:
     case ThemePresetId.animeWorld:
     case ThemePresetId.roseGlassNoir:
     case ThemePresetId.soroyaLiquidFrost:
     case ThemePresetId.focusAuroraGlass:
     case ThemePresetId.kadakVideo:
-      return PremiumColorTheme.cyberPurple;
+      return PremiumColorTheme.neonArena;
     case ThemePresetId.oceanBlue:
     case ThemePresetId.neoTactileGlass:
     case ThemePresetId.iosGlass:
     case ThemePresetId.liquidGlass:
     case ThemePresetId.materialYou:
     case ThemePresetId.premiumDynamic:
-      return PremiumColorTheme.royalBlue;
+      return PremiumColorTheme.liquidGlass;
     case ThemePresetId.aurora:
     case ThemePresetId.emerald:
     case ThemePresetId.frostedMintWellness:
-      return PremiumColorTheme.emeraldTeal;
+      return PremiumColorTheme.playMaterial;
     case ThemePresetId.cyberpunk:
-      return PremiumColorTheme.aquaBlue;
+      return PremiumColorTheme.liquidGlass;
     case ThemePresetId.crimson:
-      return PremiumColorTheme.crimsonRed;
+      return PremiumColorTheme.auroraPop;
     case ThemePresetId.winterWonderland:
-      return PremiumColorTheme.winterWonderland;
+      return PremiumColorTheme.liquidGlass;
   }
 }
 
@@ -473,7 +524,7 @@ enum AnimeTheme {
   violetGym(
     'Violet Gym',
     'Baingani gym energy, neon glow',
-    PremiumColorTheme.cyberPurple,
+    PremiumColorTheme.neonArena,
     FontFamilyChoice.orbitron,
     FontFamilyChoice.inter,
     [Color(0xFF2A0A4A), Color(0xFF7C3AED), Color(0xFFFF2E9E)],
@@ -481,7 +532,7 @@ enum AnimeTheme {
   silverBraid(
     'Silver Braid',
     'Chaandi baal, thanda neela glow',
-    PremiumColorTheme.royalBlue,
+    PremiumColorTheme.liquidGlass,
     FontFamilyChoice.sora,
     FontFamilyChoice.inter,
     [Color(0xFF0B1A42), Color(0xFF448AFF), Color(0xFFB0C4DE)],
@@ -489,7 +540,7 @@ enum AnimeTheme {
   lavenderDress(
     'Lavender Dress',
     'Halka baingani, safed naram roshni',
-    PremiumColorTheme.cyberPurple,
+    PremiumColorTheme.neonArena,
     FontFamilyChoice.poppins,
     FontFamilyChoice.plusJakartaSans,
     [Color(0xFF241038), Color(0xFF9D6BFF), Color(0xFFF3E8FF)],
@@ -497,7 +548,7 @@ enum AnimeTheme {
   cocoaTee(
     'Cocoa Tee',
     'Bhoora garam andaaz, sunehra glow',
-    PremiumColorTheme.sunsetOrange,
+    PremiumColorTheme.auroraPop,
     FontFamilyChoice.rajdhani,
     FontFamilyChoice.inter,
     [Color(0xFF2A1503), Color(0xFFB45309), Color(0xFFF59E0B)],
@@ -505,7 +556,7 @@ enum AnimeTheme {
   violetLace(
     'Violet Lace',
     'Gehra baingani, gulabi chamak',
-    PremiumColorTheme.cyberPurple,
+    PremiumColorTheme.neonArena,
     FontFamilyChoice.sora,
     FontFamilyChoice.plusJakartaSans,
     [Color(0xFF1B0533), Color(0xFF7C3AED), Color(0xFFF472B6)],
@@ -513,7 +564,7 @@ enum AnimeTheme {
   redLibrary(
     'Red Library',
     'Laal library, garam kitaabi roshni',
-    PremiumColorTheme.crimsonRed,
+    PremiumColorTheme.auroraPop,
     FontFamilyChoice.sora,
     FontFamilyChoice.inter,
     [Color(0xFF2E0710), Color(0xFFDC2626), Color(0xFFFCA5A5)],
@@ -521,7 +572,7 @@ enum AnimeTheme {
   silverJersey(
     'Silver Jersey',
     'Chaandi jersey, lime-neon khel wala josh',
-    PremiumColorTheme.neonDark,
+    PremiumColorTheme.neonArena,
     FontFamilyChoice.spaceGrotesk,
     FontFamilyChoice.inter,
     [Color(0xFF0D0D12), Color(0xFF374151), Color(0xFFB6FF00)],
@@ -529,7 +580,7 @@ enum AnimeTheme {
   tealGym(
     'Teal Gym',
     'Teal gym taakat, cyan glow',
-    PremiumColorTheme.aquaBlue,
+    PremiumColorTheme.liquidGlass,
     FontFamilyChoice.orbitron,
     FontFamilyChoice.inter,
     [Color(0xFF03202E), Color(0xFF0E7490), Color(0xFF22D3EE)],
@@ -537,7 +588,7 @@ enum AnimeTheme {
   silverPink(
     'Silver Pink',
     'Chaandi-gulabi naram neon',
-    PremiumColorTheme.cyberPurple,
+    PremiumColorTheme.neonArena,
     FontFamilyChoice.poppins,
     FontFamilyChoice.inter,
     [Color(0xFF2A0A2E), Color(0xFFDB2777), Color(0xFFF9A8D4)],
@@ -591,53 +642,72 @@ enum AnimeTheme {
   );
 }
 
-/// Bottom navigation designs — v3.9.0 ke 8 liquid-glass bouncing
-/// design + v3.11.0 ke 3 Frozen Winter (kul 11). v3.13.0 ka
-/// iOS 26 Liquid Glass design v3.14.0 mein hata diya gaya.
-/// Saare icon bar ke andar, indicator spring bounce se slide karta hai.
+/// Bottom navigation designs — v3.17.0 ke naye 11 styles
+/// (Rohit ke prompt Image 2). Purane 11 designs hata diye gaye;
+/// saved purana naam [NavDesign.fromSavedName] se sabse paas naye
+/// style par migrate hota hai. Destinations wahi hain:
+/// Apps, Categories, Browser, Cleaner, More.
 enum NavDesign {
-  homebarCircle('Homebar Circle', 'Kaali pill, safed gola bounce'),
-  expandingPill('Expanding Pill', 'Chuna tab naam ke saath phaila'),
-  blueGlassGlow('Blue Glass Glow', 'Neela sheesha, chamakta indicator'),
-  liquidCapsule('Liquid Capsule', 'iOS liquid glass lens capsule'),
-  neonBubble('Neon Bubble', 'Neon gradient bubble bounce'),
-  frostedDock('Frosted Dock', 'Frosted sheesha, squircle indicator'),
-  auroraPill('Aurora Pill', 'Aurora gradient pill bounce'),
-  glassDot('Glass Dot', 'Sheesha bar, neeche bounce dot'),
-  // v3.11.0 Frozen Winter — appended at the END only (persist by name).
-  frozenPill('Frozen Pill', 'Barf jami pill, icicles aur lime glow ❄️'),
-  iceRaised('Ice Raised', 'Beech mein ubhra frozen gola, crack ice ❄️'),
-  softDock('Soft Dock', 'Naram frosted dock, solid lime pill ❄️');
+  minimalClean('Minimal Clean', 'Simple, clean, focused bar'),
+  glassmorphism('Glassmorphism', 'Modern blurred glass bar'),
+  floatingDetached('Floating Detached', 'Floating premium elevated pill'),
+  neumorphism('Neumorphism', 'Soft subtle smooth pressed look'),
+  pillHighlight('Pill Highlight', 'Clear friendly pill indicator'),
+  centerFab('Center FAB', 'Beech mein bada action button'),
+  gradientBold('Gradient Bold', 'Vibrant gradient bar'),
+  outlineIcons('Outline Icons', 'Light minimal outline icons'),
+  tabIndicator('Tab with Indicator', 'Upar patli indicator line'),
+  curvedBackground('Curved Background', 'Soft curve, alag stylish bar'),
+  dockStyle('Dock Style iOS', 'iOS floating dock, smooth');
 
   final String label;
   final String description;
   const NavDesign(this.label, this.description);
 
-  /// Frozen Winter nav designs (snow cap + icicles + tap-poof).
-  bool get isWinter => switch (this) {
-    NavDesign.frozenPill || NavDesign.iceRaised || NavDesign.softDock => true,
+  /// Purane winter designs hat gaye — hamesha false (purane call
+  /// sites ke liye rakha hai, snow layer ab nahi chalti).
+  bool get isWinter => false;
+
+  /// Label dikhne wale styles ko unchi bar chahiye.
+  bool get showLabels => switch (this) {
+    NavDesign.minimalClean ||
+    NavDesign.pillHighlight ||
+    NavDesign.tabIndicator ||
+    NavDesign.dockStyle ||
+    NavDesign.outlineIcons => true,
     _ => false,
   };
 
-  /// v3.9.0 migration: purane 15 saved naam -> sabse paas naya design,
-  /// taaki existing user ki pasand reset na ho.
+  /// Bar ke upar kitni jagah reserve rakhein (FAB/curve overflow).
+  double get topReserve => switch (this) {
+    NavDesign.centerFab => 22,
+    NavDesign.curvedBackground => 14,
+    _ => 0,
+  };
+
   static NavDesign fromSavedName(String? name) {
     for (final d in values) {
       if (d.name == name) return d;
     }
     return switch (name) {
-      // v3.13.0 ka hataya gaya design — winter default par safe
-      // fallback, taaki selection reset/crash na ho.
-      'iosLiquidGlass' => NavDesign.frozenPill,
-      'iosDock' || 'liquidGlass' => NavDesign.liquidCapsule,
-      'glassmorphism' || 'minimalClean' => NavDesign.frostedDock,
-      'neonDock' => NavDesign.blueGlassGlow,
-      'animeCard' || 'morphingPill' || 'liquidNotch' => NavDesign.neonBubble,
-      'expandingLabel' => NavDesign.expandingPill,
-      'pillHighlight' || 'floatingPill' => NavDesign.auroraPill,
-      'centerAction' => NavDesign.homebarCircle,
-      'roundedIcon' || 'minimalLine' || 'tabIndicator' => NavDesign.glassDot,
-      _ => NavDesign.liquidCapsule,
+      // v3.16 tak ke 11 designs -> sabse paas naya style.
+      'homebarCircle' || 'frostedDock' => NavDesign.dockStyle,
+      'expandingPill' => NavDesign.pillHighlight,
+      'blueGlassGlow' || 'liquidCapsule' || 'iosLiquidGlass' =>
+        NavDesign.glassmorphism,
+      'neonBubble' || 'auroraPill' => NavDesign.gradientBold,
+      'glassDot' => NavDesign.tabIndicator,
+      'frozenPill' || 'softDock' => NavDesign.floatingDetached,
+      'iceRaised' => NavDesign.centerFab,
+      // Usse bhi purane naam.
+      'iosDock' || 'liquidGlass' => NavDesign.glassmorphism,
+      'neonDock' => NavDesign.gradientBold,
+      'animeCard' || 'morphingPill' || 'liquidNotch' =>
+        NavDesign.curvedBackground,
+      'expandingLabel' || 'floatingPill' => NavDesign.pillHighlight,
+      'centerAction' => NavDesign.centerFab,
+      'roundedIcon' || 'minimalLine' => NavDesign.outlineIcons,
+      _ => NavDesign.tabIndicator,
     };
   }
 }

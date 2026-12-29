@@ -102,13 +102,13 @@ List<OnboardingSlideData> buildOnboardingSlides({
       titleLead: 'Themes &',
       titleAccent: 'Customize',
       subtitle:
-          '$colorThemeCount colour theme, $animeThemeCount anime theme aur '
-          '$navDesignCount bottom-nav design — Settings se kabhi bhi badlo, '
-          'sabke liye free.',
+          '$colorThemeCount complete UI theme aur $navDesignCount '
+          'bottom-nav style — neeche rang dabakar abhi apna theme chuno, '
+          'baad mein Settings > Appearance se kabhi bhi badlo.',
       chips: [
-        '$colorThemeCount colour themes',
-        '$animeThemeCount anime themes',
-        '$navDesignCount nav designs',
+        '$colorThemeCount UI themes',
+        '$navDesignCount nav styles',
+        'Light / Dark / AMOLED',
       ],
     ),
     const OnboardingSlideData(

@@ -435,17 +435,79 @@ class _AppCardState extends State<AppCard> {
             if (widget.onQuickInstallTap != null &&
                 tokens.showQuickInstallOnCard &&
                 app.downloadAvailable)
-              IconButton(
-                tooltip: widget.hasUpdate ? 'Update APK' : 'Quick Download APK',
-                onPressed: () {
-                  if (widget.enableHaptics) HapticFeedback.selectionClick();
-                  widget.onQuickInstallTap?.call();
-                },
-                icon: Icon(
-                  widget.hasUpdate
-                      ? Icons.system_update_alt_rounded
-                      : Icons.download_for_offline_rounded,
-                  color: widget.hasUpdate ? tokens.warning : tokens.primary,
+              Semantics(
+                button: true,
+                label: widget.hasUpdate
+                    ? 'Update APK'
+                    : widget.isInstalled
+                    ? 'Open app'
+                    : 'Quick Download APK',
+                child: GestureDetector(
+                  onTap: () {
+                    if (widget.enableHaptics) {
+                      HapticFeedback.selectionClick();
+                    }
+                    widget.onQuickInstallTap?.call();
+                  },
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minHeight: 44,
+                      minWidth: 64,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient:
+                          tokens.premiumColorTheme ==
+                              PremiumColorTheme.neonArena
+                          ? LinearGradient(
+                              colors: [tokens.primary, tokens.secondary],
+                            )
+                          : null,
+                      color:
+                          tokens.premiumColorTheme ==
+                              PremiumColorTheme.neonArena
+                          ? null
+                          : tokens.premiumColorTheme ==
+                                PremiumColorTheme.cupertinoStore
+                          ? tokens.primary.withValues(alpha: 0.14)
+                          : tokens.primary,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow:
+                          tokens.premiumColorTheme ==
+                              PremiumColorTheme.neonArena
+                          ? [
+                              BoxShadow(
+                                color: tokens.primary.withValues(alpha: 0.4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      widget.hasUpdate
+                          ? 'UPDATE'
+                          : widget.isInstalled
+                          ? 'OPEN'
+                          : tokens.premiumColorTheme ==
+                                PremiumColorTheme.cupertinoStore
+                          ? 'GET'
+                          : 'Install',
+                      style: TextStyle(
+                        color:
+                            tokens.premiumColorTheme ==
+                                PremiumColorTheme.cupertinoStore
+                            ? tokens.primary
+                            : tokens.onAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             if (widget.onFavoriteTap != null)

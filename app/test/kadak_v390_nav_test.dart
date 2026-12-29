@@ -1,4 +1,4 @@
-// v3.9.0: 8 liquid-glass bouncing nav + v3.11.0 ke 3 frozen winter.
+// v3.17.0: Image 2 ke 11 naye navigation styles.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,28 +8,28 @@ import 'package:kadakstore_oss/core/theme/theme_models.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 void main() {
-  test('8 liquid-glass + 3 frozen winter design, default Liquid Capsule', () {
+  test('11 naye nav design, default Tab with Indicator', () {
     expect(NavDesign.values.length, 11);
-    expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
+    expect(const ThemeStudioConfig().navDesign, NavDesign.tabIndicator);
   });
 
   test('purane 15 saved naam naye design mein migrate', () {
     const expected = {
-      'liquidGlass': NavDesign.liquidCapsule,
-      'iosDock': NavDesign.liquidCapsule,
-      'neonDock': NavDesign.blueGlassGlow,
-      'animeCard': NavDesign.neonBubble,
-      'minimalLine': NavDesign.glassDot,
-      'floatingPill': NavDesign.auroraPill,
-      'roundedIcon': NavDesign.glassDot,
-      'glassmorphism': NavDesign.frostedDock,
-      'expandingLabel': NavDesign.expandingPill,
-      'pillHighlight': NavDesign.auroraPill,
-      'tabIndicator': NavDesign.glassDot,
-      'centerAction': NavDesign.homebarCircle,
-      'minimalClean': NavDesign.frostedDock,
-      'morphingPill': NavDesign.neonBubble,
-      'liquidNotch': NavDesign.neonBubble,
+      'liquidGlass': NavDesign.glassmorphism,
+      'iosDock': NavDesign.glassmorphism,
+      'neonDock': NavDesign.gradientBold,
+      'animeCard': NavDesign.curvedBackground,
+      'minimalLine': NavDesign.outlineIcons,
+      'floatingPill': NavDesign.pillHighlight,
+      'roundedIcon': NavDesign.outlineIcons,
+      'glassmorphism': NavDesign.glassmorphism,
+      'expandingLabel': NavDesign.pillHighlight,
+      'pillHighlight': NavDesign.pillHighlight,
+      'tabIndicator': NavDesign.tabIndicator,
+      'centerAction': NavDesign.centerFab,
+      'minimalClean': NavDesign.minimalClean,
+      'morphingPill': NavDesign.curvedBackground,
+      'liquidNotch': NavDesign.curvedBackground,
     };
     expected.forEach((old, design) {
       final c = ThemeStudioConfig.fromJson({'navDesign': old});
@@ -37,7 +37,7 @@ void main() {
     });
     expect(
       ThemeStudioConfig.fromJson({'navDesign': 'garbage'}).navDesign,
-      NavDesign.liquidCapsule,
+      NavDesign.tabIndicator,
     );
   });
 

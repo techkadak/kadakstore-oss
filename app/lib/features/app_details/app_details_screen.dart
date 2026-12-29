@@ -13,6 +13,7 @@ import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/premium_design.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/app_poster_sheet.dart';
@@ -313,7 +314,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 fallbackUrls: appIconFallbackUrls(app),
                 name: app.name,
                 emoji: app.emoji,
-                size: 74,
+                size: tokens.premiumColorTheme == PremiumColorTheme.cupertinoStore ? 92 : 78,
                 heroTag: 'app-icon-${app.id}',
               ),
               const SizedBox(width: 16),
@@ -323,8 +324,21 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   children: [
                     Text(
                       app.name,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        color: tokens.textPrimary,
+                        fontSize:
+                            tokens.premiumColorTheme ==
+                                PremiumColorTheme.cupertinoStore
+                            ? 28
+                            : 22,
+                        height: 1.1,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing:
+                            tokens.premiumColorTheme ==
+                                PremiumColorTheme.cupertinoStore
+                            ? -0.4
+                            : 0,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -1636,6 +1650,7 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
     InstalledPackageInfo? installed,
     bool hasUpdate,
   ) {
+    final tokens = context.tokens;
     // Same branches/actions as before; only the presentation gains
     // SpringPress spring feedback. The inner button is pointer-ignored
     // so the action fires exactly once, from SpringPress.onTap.
@@ -1731,7 +1746,13 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
       ),
       _ => (
         hasUpdate ? Icons.system_update_alt_rounded : Icons.download_rounded,
-        hasUpdate ? 'Update to v${app.latestVersion}' : 'Download APK',
+        hasUpdate
+            ? 'Update to v${app.latestVersion}'
+            : tokens.premiumColorTheme == PremiumColorTheme.cupertinoStore
+            ? 'GET'
+            : tokens.premiumColorTheme == PremiumColorTheme.neonArena
+            ? 'Install APK'
+            : 'Download APK',
         () async {
           final queued = await ref
               .read(downloadManagerProvider.notifier)

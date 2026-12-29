@@ -517,9 +517,9 @@ class SettingsController extends StateNotifier<AppPreferencesState> {
 /// pasand (language, greeting, downloads, animation...) untouched.
 ThemeStudioConfig frozenWinterV311Theme(ThemeStudioConfig current) =>
     current.copyWith(
-      premiumColorTheme: PremiumColorTheme.winterWonderland,
+      premiumColorTheme: PremiumColorTheme.liquidGlass,
       winterVariant: WinterVariant.heavyFrost,
-      navDesign: NavDesign.frozenPill,
+      navDesign: NavDesign.floatingDetached,
       navDesignChosen: true,
       characterTheme: () => null,
     );

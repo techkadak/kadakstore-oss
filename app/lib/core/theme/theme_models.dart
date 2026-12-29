@@ -375,6 +375,12 @@ class ThemeStudioConfig {
   // nav/headline designs and animation speed — all in Settings.
   final PremiumColorTheme premiumColorTheme;
 
+  /// v3.17.0 Appearance: mode System/Light/Dark/AMOLED, glass
+  /// quality, aur nav "Theme default" hai ya user ka chuna style.
+  final AppearanceMode appearanceMode;
+  final GlassQuality glassQuality;
+  final bool navUseThemeDefault;
+
   /// v3.11.0 Frozen Winter look (sirf winter theme active ho tab
   /// asar karta hai; baaki theme par stored rehta hai).
   final WinterVariant winterVariant;
@@ -442,11 +448,14 @@ class ThemeStudioConfig {
     this.enableCardSwipes = true,
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
-    this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.premiumColorTheme = PremiumColorTheme.neonArena,
+    this.appearanceMode = AppearanceMode.dark,
+    this.glassQuality = GlassQuality.high,
+    this.navUseThemeDefault = true,
     this.winterVariant = WinterVariant.heavyFrost,
     this.cardAnimationStyle = CardAnimationStyle.cardSnow,
     this.animeTheme,
-    this.navDesign = NavDesign.liquidCapsule,
+    this.navDesign = NavDesign.tabIndicator,
     this.navDesignChosen = false,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
@@ -460,6 +469,11 @@ class ThemeStudioConfig {
     this.characterTheme,
     this.characterThemeChosen = false,
   });
+
+  /// Asal mein lagne wala nav style: "Theme default" chuna ho toh
+  /// theme ka apna style, warna user ka chuna hua.
+  NavDesign get effectiveNavDesign =>
+      navUseThemeDefault ? premiumColorTheme.defaultNavDesign : navDesign;
 
   ThemeStudioConfig copyWith({
     ThemePresetId? preset,
@@ -497,6 +511,9 @@ class ThemeStudioConfig {
     bool? zenMinimalDetails,
     NavBadgeStyle? navBadgeStyle,
     PremiumColorTheme? premiumColorTheme,
+    AppearanceMode? appearanceMode,
+    GlassQuality? glassQuality,
+    bool? navUseThemeDefault,
     WinterVariant? winterVariant,
     CardAnimationStyle? cardAnimationStyle,
     AnimeTheme? Function()? animeTheme,
@@ -559,6 +576,9 @@ class ThemeStudioConfig {
       zenMinimalDetails: zenMinimalDetails ?? this.zenMinimalDetails,
       navBadgeStyle: navBadgeStyle ?? this.navBadgeStyle,
       premiumColorTheme: premiumColorTheme ?? this.premiumColorTheme,
+      appearanceMode: appearanceMode ?? this.appearanceMode,
+      glassQuality: glassQuality ?? this.glassQuality,
+      navUseThemeDefault: navUseThemeDefault ?? this.navUseThemeDefault,
       winterVariant: winterVariant ?? this.winterVariant,
       cardAnimationStyle: cardAnimationStyle ?? this.cardAnimationStyle,
       animeTheme: animeTheme != null ? animeTheme() : this.animeTheme,
@@ -629,6 +649,9 @@ class ThemeStudioConfig {
     'zenMinimalDetails': zenMinimalDetails,
     'navBadgeStyle': navBadgeStyle.name,
     'premiumColorTheme': premiumColorTheme.name,
+    'appearanceMode': appearanceMode.name,
+    'glassQuality': glassQuality.name,
+    'navUseThemeDefault': navUseThemeDefault,
     'winterVariant': winterVariant.name,
     'cardAnimationStyle': cardAnimationStyle.name,
     'animeTheme': animeTheme?.name,
@@ -790,11 +813,29 @@ class ThemeStudioConfig {
       ),
       // Purani pasand migration: premium theme saved na ho toh purane
       // preset ke sabse paas wala premium colour theme lagega.
-      premiumColorTheme: byName(
-        PremiumColorTheme.values,
-        json['premiumColorTheme']?.toString(),
-        premiumThemeForLegacyPreset(legacyPreset),
+      premiumColorTheme: json['premiumColorTheme'] == null
+          ? premiumThemeForLegacyPreset(legacyPreset)
+          : PremiumColorTheme.fromSavedName(
+              json['premiumColorTheme']?.toString(),
+            ),
+      appearanceMode: json['appearanceMode'] == null
+          ? (json['premiumColorTheme']?.toString() == 'amoledBlack'
+                ? AppearanceMode.amoled
+                : json['premiumColorTheme']?.toString() == 'pureLight'
+                ? AppearanceMode.light
+                : switch (json['themeMode']?.toString()) {
+                    'light' => AppearanceMode.light,
+                    'system' => AppearanceMode.system,
+                    _ => AppearanceMode.dark,
+                  })
+          : AppearanceMode.fromSavedName(json['appearanceMode']?.toString()),
+      glassQuality: GlassQuality.fromSavedName(
+        json['glassQuality']?.toString(),
       ),
+      navUseThemeDefault:
+          json['navUseThemeDefault'] is bool
+              ? json['navUseThemeDefault'] as bool
+              : json['navDesignChosen'] != true,
       // Purana JSON/share-code (field nahi) -> Heavy Frost default.
       winterVariant: WinterVariant.fromSavedName(
         json['winterVariant']?.toString(),

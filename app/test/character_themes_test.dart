@@ -45,7 +45,7 @@ void main() {
     expect(old.characterThemeChosen, isFalse);
   });
 
-  test('character theme buildKadakTheme tokens badalta hai', () {
+  test('legacy character theme naye UI theme ko override nahi karta', () {
     final theme = buildKadakTheme(
       const ThemeStudioConfig(
         characterTheme: CharacterThemeId.purpleGirl,
@@ -54,8 +54,8 @@ void main() {
       platformBrightness: Brightness.light,
     );
     final tokens = theme.extension<KadakDesignTokens>()!;
-    expect(tokens.characterTheme, CharacterThemeId.purpleGirl);
-    expect(tokens.characterArtAsset, contains('character_purple'));
+    expect(tokens.characterTheme, isNull);
+    expect(tokens.characterArtAsset, isNull);
     expect(theme.brightness, Brightness.dark);
   });
 
@@ -102,7 +102,7 @@ void main() {
     },
   );
 
-  test('character dark/light/system palette badalta hai', () {
+  test('legacy character mode naye appearance mode ko override nahi karta', () {
     Brightness b(ThemeModeChoice m, Brightness p) => buildKadakTheme(
       ThemeStudioConfig(
         characterTheme: CharacterThemeId.whiteSilver,
@@ -110,9 +110,9 @@ void main() {
       ),
       platformBrightness: p,
     ).brightness;
-    expect(b(ThemeModeChoice.light, Brightness.dark), Brightness.light);
+    expect(b(ThemeModeChoice.light, Brightness.dark), Brightness.dark);
     expect(b(ThemeModeChoice.dark, Brightness.light), Brightness.dark);
-    expect(b(ThemeModeChoice.system, Brightness.light), Brightness.light);
+    expect(b(ThemeModeChoice.system, Brightness.light), Brightness.dark);
     expect(b(ThemeModeChoice.system, Brightness.dark), Brightness.dark);
   });
 

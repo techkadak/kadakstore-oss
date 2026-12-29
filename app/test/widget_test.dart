@@ -15,7 +15,7 @@ import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
 void main() {
-  testWidgets('ThemeStudioScreen sirf 16 colour + anime background dikhata hai', (
+  testWidgets('ThemeStudioScreen sirf 6 UI themes dikhata hai', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -40,48 +40,23 @@ void main() {
     );
 
     expect(find.text('Theme Studio'), findsOneWidget);
-    expect(find.text('Colour Themes (16)'), findsOneWidget);
-    // Purane preset naam kahin nahi dikhne chahiye.
-    expect(find.text('iOS-Inspired Glass'), findsNothing);
-    expect(find.text('Cyberpunk'), findsNothing);
-    expect(find.text('Neo-Brutalist Lime'), findsNothing);
+    expect(find.text('UI Themes (6)'), findsOneWidget);
+    expect(find.text('Colour Themes (16)'), findsNothing);
+    expect(find.text('Anime Themes — Background (9)'), findsNothing);
+    expect(find.text('Cyber Purple'), findsNothing);
 
     await tester.scrollUntilVisible(
-      find.text('Cyber Purple'),
+      find.text('Aurora Pop'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('Cyber Purple'));
+    await tester.ensureVisible(find.text('Aurora Pop'));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Cyber Purple'));
+    await tester.tap(find.text('Aurora Pop'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(
       container.read(settingsProvider).theme.premiumColorTheme,
-      PremiumColorTheme.cyberPurple,
-    );
-
-    await tester.scrollUntilVisible(
-      find.text('Anime Themes — Background (9)'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Anime Themes — Background (9)'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Red Library'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.text('Red Library'));
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Red Library'));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(
-      container.read(settingsProvider).theme.animeTheme,
-      AnimeTheme.redLibrary,
-    );
-    expect(
-      container.read(settingsProvider).theme.premiumColorTheme,
-      PremiumColorTheme.crimsonRed,
+      PremiumColorTheme.auroraPop,
     );
   });
 
@@ -153,7 +128,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: KadakBottomNav(
             currentIndex: 0,
-            designOverride: NavDesign.expandingPill,
+            designOverride: NavDesign.pillHighlight,
             onSelect: (i) => selected = i,
             destinations: const [
               KadakNavDestination(
@@ -260,7 +235,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: KadakBottomNav(
             currentIndex: 0,
-            designOverride: NavDesign.expandingPill,
+            designOverride: NavDesign.pillHighlight,
             onSelect: (i) => selected = i,
             destinations: const [
               KadakNavDestination(

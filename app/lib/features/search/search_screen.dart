@@ -12,6 +12,8 @@ import '../../core/models/models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/kadak_power_features.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/premium_design.dart';
+import '../../core/ui_themes/theme_components.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/logic/phase6_logic.dart';
@@ -448,21 +450,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       allKnownApps,
     );
 
+    final searchRadius = switch (tokens.premiumColorTheme) {
+      PremiumColorTheme.cupertinoStore => 14.0,
+      PremiumColorTheme.playMaterial => 28.0,
+      PremiumColorTheme.neonArena => 16.0,
+      PremiumColorTheme.softCloud => 22.0,
+      _ => 999.0,
+    };
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: UiThemePageHeader(title: 'Search'),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Row(
               children: [
                 Expanded(
                   child: SiriGlowBorder(
-                    borderRadius: 18,
+                    borderRadius: searchRadius,
                     trigger: _searchFocused,
                     child: KadakNeonBorderCard(
                       active: _searchFocused || _listening,
-                      borderRadius: 18,
+                      borderRadius: searchRadius,
                       borderWidth: 1.6,
                       child: TextField(
                         focusNode: _searchFocus,

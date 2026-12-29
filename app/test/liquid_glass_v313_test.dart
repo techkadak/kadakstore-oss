@@ -39,18 +39,18 @@ const _dests = [
 ];
 
 void main() {
-  test('11 design, hataya gaya iosLiquidGlass Frozen Pill par fallback', () {
+  test('11 design, purana iosLiquidGlass Glassmorphism par fallback', () {
     expect(NavDesign.values.length, 11);
-    expect(NavDesign.values.last, NavDesign.softDock);
-    expect(NavDesign.fromSavedName('iosLiquidGlass'), NavDesign.frozenPill);
+    expect(NavDesign.values.last, NavDesign.dockStyle);
+    expect(NavDesign.fromSavedName('iosLiquidGlass'), NavDesign.glassmorphism);
     final c = ThemeStudioConfig.fromJson({'navDesign': 'iosLiquidGlass'});
-    expect(c.navDesign, NavDesign.frozenPill);
-    expect(c.toJson()['navDesign'], 'frozenPill');
+    expect(c.navDesign, NavDesign.glassmorphism);
+    expect(c.toJson()['navDesign'], 'glassmorphism');
     // Baaki 11 saved naam round-trip, default nahi badla.
     for (final d in NavDesign.values) {
       expect(NavDesign.fromSavedName(d.name), d);
     }
-    expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
+    expect(const ThemeStudioConfig().navDesign, NavDesign.tabIndicator);
   });
 
   testWidgets('fallback design 360/430px bina overflow, tap chalta hai', (

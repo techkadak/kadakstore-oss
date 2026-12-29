@@ -1,7 +1,7 @@
 // Frozen Winter (v3.11.0): 4 selectable winter variants.
 //
 // Variant premium colour theme se ALAG dimension hai: ek hi
-// PremiumColorTheme.winterWonderland hai, uske andar 4 frozen look.
+// PremiumColorTheme.liquidGlass hai, uske andar 4 frozen look.
 // Enum order/name persist hote hain (by-name JSON) — naye variant
 // hamesha END mein append karo, purane naam kabhi mat badlo.
 // ignore: deprecated_member_use

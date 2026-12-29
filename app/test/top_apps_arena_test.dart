@@ -185,7 +185,7 @@ void main() {
         MaterialApp(
           theme: buildKadakTheme(
             const ThemeStudioConfig(
-              premiumColorTheme: PremiumColorTheme.winterWonderland,
+              premiumColorTheme: PremiumColorTheme.liquidGlass,
             ),
             platformBrightness: Brightness.dark,
           ),
@@ -244,7 +244,7 @@ void main() {
         MaterialApp(
           theme: buildKadakTheme(
             const ThemeStudioConfig(
-              premiumColorTheme: PremiumColorTheme.winterWonderland,
+              premiumColorTheme: PremiumColorTheme.liquidGlass,
             ),
             platformBrightness: Brightness.dark,
           ),

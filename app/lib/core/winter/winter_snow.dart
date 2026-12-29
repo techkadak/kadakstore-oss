@@ -38,10 +38,7 @@ const String winterAnnouncement =
 /// wala hi precedence niyam) — warna frozen layer character rangon
 /// ke upar aadha-adhura lagta tha (CODEX QA v3.11.0). Character
 /// band karte hi saved winter pasand wapas aa jaati hai.
-bool isWinterConfig(ThemeStudioConfig config) =>
-    config.characterTheme == null &&
-    (config.preset == ThemePresetId.winterWonderland ||
-        config.premiumColorTheme == PremiumColorTheme.winterWonderland);
+bool isWinterConfig(ThemeStudioConfig config) => false;
 
 bool _winterAssetsPrecached = false;
 

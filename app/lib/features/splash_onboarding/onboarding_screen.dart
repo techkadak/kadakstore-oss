@@ -41,16 +41,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await ref.read(settingsProvider.notifier).completeOnboarding();
     if (!mounted) return;
     final prefs = ref.read(settingsProvider);
-    // CODEX QA: naya user onboarding ke baad seedha home jaata tha,
-    // character selection agle cold-start par aata tha. Spec §5.3:
-    // onboarding/permission ke baad, home se pehle, ek baar.
-    if (prefs.permissionSetupCompleted && !prefs.theme.characterThemeChosen) {
-      context.go('/character-themes');
-    } else {
-      context.go(
-        prefs.permissionSetupCompleted ? '/discover' : '/permission-setup',
-      );
-    }
+    context.go(
+      prefs.permissionSetupCompleted ? '/discover' : '/permission-setup',
+    );
   }
 
   void _next(int total) {
@@ -79,7 +72,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       catalogAppCount: catalogCount,
       directDownloadCount: directCount,
       colorThemeCount: PremiumColorTheme.values.length,
-      animeThemeCount: AnimeTheme.values.length,
+      animeThemeCount: 0,
       navDesignCount: NavDesign.values.length,
     );
     final isLast = _page == slides.length - 1;
@@ -567,16 +560,37 @@ class _SlideVisual extends ConsumerWidget {
                       color: tokens.textSecondary,
                     ),
                     const SizedBox(width: 10),
-                    // Asal 9 colour theme ke asal rang.
+                    // First-launch theme picker: rang dabao, theme
+                    // turant laagu (naye install par hi onboarding
+                    // aata hai, purane users par zabardasti nahi).
                     for (final theme in PremiumColorTheme.values)
-                      Container(
-                        width: 20,
-                        height: 20,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: paletteForPremiumTheme(theme).primary,
-                          border: Border.all(color: tokens.border, width: 1.2),
+                      Semantics(
+                        button: true,
+                        label: '${theme.label} theme chuno',
+                        child: GestureDetector(
+                          onTap: () => ref
+                              .read(settingsProvider.notifier)
+                              .updateThemeTransform(
+                                (c) => c.copyWith(premiumColorTheme: theme),
+                              ),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: paletteForPremiumTheme(theme).primary,
+                              border: Border.all(
+                                color:
+                                    tokens.premiumColorTheme == theme
+                                        ? tokens.textPrimary
+                                        : tokens.border,
+                                width: tokens.premiumColorTheme == theme
+                                    ? 2.6
+                                    : 1.2,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                   ],

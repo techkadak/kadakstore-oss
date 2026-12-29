@@ -21,25 +21,25 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('R1 nav default', () {
-    test('naya user: default iOS Liquid Glass', () {
-      expect(const ThemeStudioConfig().navDesign, NavDesign.liquidCapsule);
+    test('naya user: default Tab with Indicator', () {
+      expect(const ThemeStudioConfig().navDesign, NavDesign.tabIndicator);
       expect(const ThemeStudioConfig().navDesignChosen, isFalse);
     });
 
     test('saved pasand preserve — floatingPill bhi nahi badlega', () {
       final saved = ThemeStudioConfig.fromJson(
         const ThemeStudioConfig(
-          navDesign: NavDesign.auroraPill,
+          navDesign: NavDesign.gradientBold,
           navDesignChosen: true,
         ).toJson(),
       );
-      expect(saved.navDesign, NavDesign.auroraPill);
+      expect(saved.navDesign, NavDesign.gradientBold);
       expect(saved.navDesignChosen, isTrue);
     });
 
-    test('purana JSON bina navDesign ke: iOS Liquid Glass milega', () {
+    test('purana JSON bina navDesign ke: Tab with Indicator milega', () {
       final migrated = ThemeStudioConfig.fromJson(const {});
-      expect(migrated.navDesign, NavDesign.liquidCapsule);
+      expect(migrated.navDesign, NavDesign.tabIndicator);
     });
 
     test('har saved design round-trip mein wahi rahe', () {

@@ -14,30 +14,11 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/kadak_bottom_nav.dart';
 import '../../core/widgets/kadak_card_fx.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
-import '../../core/winter/frozen_surface.dart';
-import '../../core/winter/winter_snow.dart';
 import '../streak/services/streak_sound_manager.dart';
 
 class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
 
-  static const _swatches = <int>[
-    0xFFB6FF00, // Tech Kadak brand lime
-    0xFF38BDF8,
-    0xFF0A84FF,
-    0xFF6366F1,
-    0xFFA78BFA,
-    0xFFEC4899,
-    0xFFD71921,
-    0xFFF59E0B,
-    0xFFFCEE0A,
-    0xFF00FFA3,
-    0xFF10B981,
-    0xFF2DD4BF,
-    0xFFFFFFFF,
-    0xFF000000,
-    0xFF090D1A,
-  ];
 
   /// Har change latest config par transform hota hai (stale build-time
   /// copy dusri pasand clobber nahi karti) aur cloud sync
@@ -53,56 +34,6 @@ class ThemeStudioScreen extends ConsumerWidget {
     WidgetRef ref,
     ThemeStudioConfig Function(ThemeStudioConfig current) transform,
   ) => _apply(ref, transform);
-
-  Future<void> _pickColor(
-    BuildContext context,
-    String title,
-    int? current,
-    ValueChanged<int?> onPick,
-  ) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final argb in _swatches)
-              GestureDetector(
-                onTap: () {
-                  onPick(argb);
-                  Navigator.pop(ctx);
-                },
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Color(argb),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: current == argb
-                          ? context.tokens.primary
-                          : Colors.grey.withValues(alpha: 0.4),
-                      width: current == argb ? 2 : 1,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              onPick(null);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Reset Theme Default'),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,7 +88,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
-                        '${config.premiumColorTheme.label} • ${config.animeTheme?.label ?? 'Koi anime background nahi'}',
+                        '${config.premiumColorTheme.label} • ${config.appearanceMode.label}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 6),
@@ -202,7 +133,7 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 20),
           Text(
-            'Colour Themes (${PremiumColorTheme.values.length})',
+            'UI Themes (${PremiumColorTheme.values.length})',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -259,7 +190,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (theme == PremiumColorTheme.neonDark)
+                            if (theme == PremiumColorTheme.neonArena)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -304,9 +235,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          theme == PremiumColorTheme.winterWonderland
-                              ? '${config.winterVariant.label} • ${theme.description}'
-                              : theme.description,
+theme.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
@@ -314,128 +243,6 @@ class ThemeStudioScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 22),
-          Text(
-            'Winter Frozen ❄️ (${WinterVariant.values.length} look)',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Ek frozen look chuno — winter theme khud on ho jayega, '
-            'har card par barf, cracks aur icicles aayenge.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: kadakResponsiveGridDelegate(
-              maxCrossAxisExtent: 230,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.35,
-              textScale: MediaQuery.textScalerOf(context).scale(1),
-            ),
-            itemCount: WinterVariant.values.length,
-            itemBuilder: (context, idx) {
-              final variant = WinterVariant.values[idx];
-              final selected =
-                  config.premiumColorTheme ==
-                      PremiumColorTheme.winterWonderland &&
-                  config.winterVariant == variant;
-              final spec = variant.spec;
-              return GestureDetector(
-                onTap: () => _apply(
-                  ref,
-                  (c) => c.copyWith(
-                    premiumColorTheme: PremiumColorTheme.winterWonderland,
-                    winterVariant: variant,
-                    // Character palette winter ko dhakti hai — frozen
-                    // look asal dikhe isliye character band.
-                    characterTheme: () => null,
-                  ),
-                ),
-                child: SnowCap(
-                  enabled: true,
-                  seed: idx * 13 + 5,
-                  height: spec.snowCapHeight,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [spec.bgBottom, spec.bgTop],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: selected
-                            ? const Color(0xFFA7F000)
-                            : spec.borderColor,
-                        width: selected ? 2.2 : 1.1,
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: FrozenOverlay(
-                            variant: variant,
-                            seed: idx * 31 + 7,
-                            radius: 20,
-                            maskColor: spec.bgBottom,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      variant.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Color(0xFFF5FAFF),
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  if (selected)
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: Color(0xFFA7F000),
-                                      size: 19,
-                                    ),
-                                ],
-                              ),
-                              Text(
-                                variant.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: const Color(
-                                    0xFFBBD0E5,
-                                  ).withValues(alpha: 0.92),
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               );
             },
@@ -533,218 +340,6 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 22),
           Text(
-            'Anime Themes — Background (${AnimeTheme.values.length})',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Background badlo — anime theme chunte hi poora UI usi rang, '
-            'font aur andaaz mein badal jayega.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          if (config.characterTheme != null) ...[
-            const SizedBox(height: 8),
-            _CharacterMaskNote(
-              onTurnOff: () =>
-                  _apply(ref, (c) => c.copyWith(characterTheme: () => null)),
-            ),
-          ],
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: kadakResponsiveGridDelegate(
-              maxCrossAxisExtent: 190,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.82,
-              textScale: MediaQuery.textScalerOf(context).scale(1),
-            ),
-            itemCount: AnimeTheme.values.length + 1,
-            itemBuilder: (context, idx) {
-              if (idx == 0) {
-                final selected = config.animeTheme == null;
-                return GestureDetector(
-                  onTap: () =>
-                      _apply(ref, (c) => c.copyWith(animeTheme: () => null)),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [tokens.surfaceAlt, tokens.surface],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: selected
-                            ? tokens.primary.withValues(alpha: 0.7)
-                            : tokens.border,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Icon(Icons.block_rounded, color: tokens.textSecondary),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Koi Nahi',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        Text(
-                          'Sirf colour theme',
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              final anime = AnimeTheme.values[idx - 1];
-              final selected = config.animeTheme == anime;
-              return GestureDetector(
-                onTap: () => _apply(
-                  ref,
-                  (cfg) => cfg.copyWith(
-                    animeTheme: () => anime,
-                    premiumColorTheme: anime.pairedColorTheme,
-                    headingFont: anime.headingFont,
-                    fontFamily: anime.bodyFont,
-                  ),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: anime.sceneGradient,
-                    image: anime.heroDecorationImage,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.3),
-                      width: selected ? 2 : 1,
-                    ),
-                  ),
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (selected)
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      const Spacer(),
-                      Text(
-                        anime.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                        ),
-                      ),
-                      Text(
-                        anime.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 22),
-          Text(
-            'Custom Colors',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          KadakSurface(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Primary Color'),
-                  trailing: _Dot(tokens.primary, size: 24),
-                  onTap: () => _pickColor(
-                    context,
-                    'Primary Color',
-                    config.customPrimaryArgb,
-                    (c) {
-                      _apply(
-                        ref,
-                        (cfg) => cfg.copyWith(customPrimaryArgb: () => c),
-                      );
-                    },
-                  ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Secondary Color'),
-                  trailing: _Dot(tokens.secondary, size: 24),
-                  onTap: () => _pickColor(
-                    context,
-                    'Secondary Color',
-                    config.customSecondaryArgb,
-                    (c) {
-                      _apply(
-                        ref,
-                        (cfg) => cfg.copyWith(customSecondaryArgb: () => c),
-                      );
-                    },
-                  ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Accent Color'),
-                  trailing: _Dot(tokens.accent, size: 24),
-                  onTap: () => _pickColor(
-                    context,
-                    'Accent Color',
-                    config.customAccentArgb,
-                    (c) {
-                      _apply(
-                        ref,
-                        (cfg) => cfg.copyWith(customAccentArgb: () => c),
-                      );
-                    },
-                  ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Background Color'),
-                  trailing: _Dot(tokens.bgTop, size: 24),
-                  onTap: () => _pickColor(
-                    context,
-                    'Background Color',
-                    config.customBackgroundArgb,
-                    (c) {
-                      _apply(
-                        ref,
-                        (cfg) => cfg.copyWith(customBackgroundArgb: () => c),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-          Text(
             'Card Appearance',
             style: Theme.of(
               context,
@@ -774,7 +369,7 @@ class ThemeStudioScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${config.navDesign.label} — ${config.navDesign.description}. '
+            '${config.effectiveNavDesign.label} — ${config.effectiveNavDesign.description}. '
             'Chunte hi asal bottom nav badal jayega.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -818,18 +413,30 @@ class ThemeStudioScreen extends ConsumerWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: NavDesign.values
-                .map(
-                  (n) => ChoiceChip(
-                    label: Text(n.isWinter ? '❄️ ${n.label}' : n.label),
-                    selected: config.navDesign == n,
-                    onSelected: (_) => _apply(
-                      ref,
-                      (c) => c.copyWith(navDesign: n, navDesignChosen: true),
+            children: [
+              ChoiceChip(
+                label: const Text('Theme default'),
+                selected: config.navUseThemeDefault,
+                onSelected: (_) => _apply(
+                  ref,
+                  (c) => c.copyWith(navUseThemeDefault: true),
+                ),
+              ),
+              ...NavDesign.values.map(
+                (n) => ChoiceChip(
+                  label: Text(n.label),
+                  selected: !config.navUseThemeDefault && config.navDesign == n,
+                  onSelected: (_) => _apply(
+                    ref,
+                    (c) => c.copyWith(
+                      navDesign: n,
+                      navDesignChosen: true,
+                      navUseThemeDefault: false,
                     ),
                   ),
-                )
-                .toList(),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 18),
@@ -1525,8 +1132,8 @@ class _CharacterMaskNote extends StatelessWidget {
 
 class _Dot extends StatelessWidget {
   final Color color;
-  final double size;
-  const _Dot(this.color, {this.size = 14});
+  const _Dot(this.color);
+  static const double size = 14;
 
   @override
   Widget build(BuildContext context) {

@@ -171,7 +171,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             DecoratedBox(decoration: spec.bar),
             if (winterDesign && !maxPerf)
               Image.asset(
-                design == NavDesign.iceRaised
+                design == NavDesign.centerFab
                     ? WinterAssets.iceCracks
                     : WinterAssets.frostTexture,
                 fit: BoxFit.cover,
@@ -179,7 +179,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
                 filterQuality: FilterQuality.low,
                 // Alpha color se, Opacity saveLayer se nahi.
                 color: Colors.white.withValues(
-                  alpha: design == NavDesign.iceRaised ? 0.30 : 0.20,
+                  alpha: design == NavDesign.centerFab ? 0.30 : 0.20,
                 ),
                 colorBlendMode: BlendMode.modulate,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -358,11 +358,14 @@ class _KadakBottomNavState extends State<KadakBottomNav>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(spec.radius),
             boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.30),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
+              ...(spec.barShadows ??
+                  [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.30),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ]),
               if (spec.glowColor != null)
                 BoxShadow(
                   color: spec.glowColor!.withValues(alpha: 0.28),
@@ -452,7 +455,11 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             duration: tokens.motionDuration(480),
             curve: Curves.easeOutBack,
             left: indLeft,
-            top: (barHeight - indH) / 2,
+            top: switch (spec.indicatorKind) {
+              'lineTop' => 0,
+              'lineBottom' || 'dot' => barHeight - indH - 6,
+              _ => (barHeight - indH) / 2,
+            },
             width: indW,
             height: indH,
             child: AnimatedOpacity(
@@ -461,27 +468,6 @@ class _KadakBottomNavState extends State<KadakBottomNav>
               child: DecoratedBox(decoration: spec.indicator),
             ),
           ),
-          if (design == NavDesign.glassDot)
-            AnimatedPositioned(
-              duration: tokens.motionDuration(480),
-              curve: Curves.easeOutBack,
-              left: slotWidth * preview + slotWidth / 2 - 3,
-              bottom: 7,
-              width: 6,
-              height: 6,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: tokens.primary,
-                  boxShadow: [
-                    BoxShadow(
-                      color: tokens.primary.withValues(alpha: 0.55),
-                      blurRadius: 7,
-                    ),
-                  ],
-                ),
-              ),
-            ),
           Row(
             children: List.generate(_count, (i) {
               final dest = widget.destinations[i];
@@ -540,10 +526,21 @@ class _NavSpec {
   final Color? activeLabel;
   final Color? inactiveLabel;
 
-  /// Ice Raised: beech wala tab ubhra frozen gola.
+  /// Center FAB / Curved: beech wala tab ubhra gola.
   final bool raisedCenter;
-  final double snowCapHeight;
-  final double icicleHeight;
+  final Color? raisedBg;
+  final Color? raisedIcon;
+
+  /// Indicator ki shakal: pill / circle / dot / lineTop / lineBottom.
+  final String indicatorKind;
+
+  /// Bar ke bahari shadows (neumorphism dual shadow ke liye).
+  final List<BoxShadow>? barShadows;
+
+  /// Outline Icons style: active bhi outline icon hi rahe.
+  final bool outlineAlways;
+  double get snowCapHeight => 0;
+  double get icicleHeight => 0;
   final double Function(double slotWidth) indicatorWidth;
   final double Function(double barHeight) indicatorHeight;
 
@@ -563,406 +560,308 @@ class _NavSpec {
     this.activeLabel,
     this.inactiveLabel,
     this.raisedCenter = false,
-    this.snowCapHeight = 0,
-    this.icicleHeight = 0,
+    this.raisedBg,
+    this.raisedIcon,
+    this.indicatorKind = 'pill',
+    this.barShadows,
+    this.outlineAlways = false,
   });
 
   static Color _on(Color c) =>
       c.computeLuminance() > 0.5 ? Colors.black : Colors.white;
 
   factory _NavSpec.of(NavDesign design, KadakDesignTokens t) {
-    final isLight = t.premiumColorTheme.isLight;
-    final darkBar = isLight
-        ? const Color(0xFF14161C)
-        : Color.lerp(t.surface, Colors.black, 0.45)!;
+    final light = t.appearanceMode == AppearanceMode.light ||
+        (t.appearanceMode == AppearanceMode.system &&
+            t.bgTop.computeLuminance() > 0.5);
+    final blur = t.glassQuality != GlassQuality.off;
+    final blurSigma = 18 * t.glassQuality.blurScale;
+    BoxDecoration barOf(Color c, {Color? border, Gradient? gradient}) =>
+        BoxDecoration(
+          color: gradient == null ? c : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: border ?? t.border),
+        );
     switch (design) {
-      case NavDesign.homebarCircle:
-        // Reference 1: kaali pill, safed gola chune tab par.
+      case NavDesign.minimalClean:
+        // 01: safed/saaf bar, neeche chhota dot, label ke saath.
         return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: darkBar.withValues(alpha: 0.96),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.10),
-              width: 1,
-            ),
-          ),
-          indicator: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-          ),
-          activeIcon: Colors.black,
-          inactiveIcon: Colors.white.withValues(alpha: 0.85),
-          indicatorWidth: (_) => 52,
-          indicatorHeight: (h) => h - 14,
-          blur: false,
-          topSheen: false,
-        );
-      case NavDesign.expandingPill:
-        // Reference 2: gehri navy pill, safed phaili pill + naam andar.
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: const Color(0xFF10101E).withValues(alpha: 0.97),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 1,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: Colors.white,
-          ),
-          activeIcon: Colors.black,
-          inactiveIcon: Colors.white.withValues(alpha: 0.55),
-          indicatorWidth: (slot) => slot - 6,
-          indicatorHeight: (h) => h - 16,
-          blur: false,
-          topSheen: false,
-        );
-      case NavDesign.blueGlassGlow:
-        // Reference 3: neela sheesha, chamakta gol-chaukor indicator.
-        const blue = Color(0xFF2E7CF6);
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                blue.withValues(alpha: 0.28),
-                const Color(0xFF0A1E46).withValues(alpha: 0.55),
-                blue.withValues(alpha: 0.18),
-              ],
-            ),
-            border: Border.all(color: blue.withValues(alpha: 0.65), width: 1.2),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: blue.withValues(alpha: 0.38),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.75),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: blue.withValues(alpha: 0.65),
-                blurRadius: 16,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          activeIcon: Colors.white,
-          inactiveIcon: const Color(0xFFB9D2F5).withValues(alpha: 0.75),
-          indicatorWidth: (_) => 54,
-          indicatorHeight: (h) => h - 14,
-          glowColor: blue,
-        );
-      case NavDesign.liquidCapsule:
-        // iOS liquid glass capsule + lens indicator.
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                t.surface.withValues(alpha: isLight ? 0.80 : 0.50),
-                t.surfaceAlt.withValues(alpha: 0.45),
-                t.surface.withValues(alpha: isLight ? 0.86 : 0.58),
-              ],
-            ),
-            border: Border.all(
-              color: isLight
-                  ? Colors.white.withValues(alpha: 0.85)
-                  : Colors.white.withValues(alpha: 0.30),
-              width: 1.1,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                t.primary.withValues(alpha: 0.32),
-                t.primary.withValues(alpha: 0.16),
-              ],
-            ),
-            border: Border.all(
-              color: t.primary.withValues(alpha: 0.55),
-              width: 1.1,
-            ),
-          ),
+          bar: barOf(light ? Colors.white : t.surface),
+          indicator: const BoxDecoration(),
+          indicatorKind: 'dot',
           activeIcon: t.primary,
           inactiveIcon: t.textSecondary,
-          indicatorWidth: (slot) => math.min(slot - 10, 64),
-          indicatorHeight: (h) => h - 14,
+          activeLabel: t.primary,
+          inactiveLabel: t.textSecondary,
+          blur: false,
+          topSheen: false,
+          radius: 28,
+          showLabels: true,
+          indicatorWidth: (_) => 6,
+          indicatorHeight: (_) => 6,
         );
-      case NavDesign.neonBubble:
+      case NavDesign.glassmorphism:
+        // 02: blurred glass, liquid lens indicator.
         return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: darkBar.withValues(alpha: 0.92),
-            border: Border.all(
-              color: t.primary.withValues(alpha: 0.55),
-              width: 1.2,
+          bar: barOf(
+            t.surface.withValues(alpha: 0.55),
+            border: Colors.white.withValues(alpha: 0.35),
+            gradient: LinearGradient(
+              colors: [
+                t.primary.withValues(alpha: 0.28),
+                t.secondary.withValues(alpha: 0.28),
+              ],
             ),
           ),
           indicator: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [t.primary, t.secondary],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: t.primary.withValues(alpha: 0.55),
-                blurRadius: 16,
-                spreadRadius: 1,
-              ),
-            ],
+            color: Colors.white.withValues(alpha: 0.28),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
           ),
-          activeIcon: _on(t.primary),
-          inactiveIcon: Colors.white.withValues(alpha: 0.70),
-          indicatorWidth: (_) => 52,
-          indicatorHeight: (h) => h - 14,
+          activeIcon: t.textPrimary,
+          inactiveIcon: t.textSecondary,
+          blur: blur,
+          blurSigma: blurSigma,
           glowColor: t.primary,
-        );
-      case NavDesign.frostedDock:
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: t.surface.withValues(alpha: isLight ? 0.78 : 0.55),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: isLight ? 0.70 : 0.22),
-              width: 1,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: t.surfaceAlt.withValues(alpha: 0.95),
-            border: Border.all(color: t.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          activeIcon: t.primary,
-          inactiveIcon: t.textSecondary,
-          indicatorWidth: (_) => 54,
-          indicatorHeight: (h) => h - 14,
-        );
-      case NavDesign.auroraPill:
-        return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              colors: [
-                t.primary.withValues(alpha: 0.22),
-                darkBar.withValues(alpha: 0.88),
-                t.secondary.withValues(alpha: 0.22),
-              ],
-            ),
-            border: Border.all(
-              color: t.secondary.withValues(alpha: 0.45),
-              width: 1.1,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(colors: [t.primary, t.secondary]),
-            boxShadow: [
-              BoxShadow(
-                color: t.secondary.withValues(alpha: 0.45),
-                blurRadius: 14,
-              ),
-            ],
-          ),
-          activeIcon: _on(t.primary),
-          inactiveIcon: Colors.white.withValues(alpha: 0.72),
-          indicatorWidth: (slot) => math.min(slot - 8, 68),
+          indicatorWidth: (slot) => slot - 10,
           indicatorHeight: (h) => h - 16,
-          glowColor: t.secondary,
         );
-      case NavDesign.glassDot:
+      case NavDesign.floatingDetached:
+        // 03: tairti hui pill, gehri parchaai, beech wala gola accent.
         return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: t.surface.withValues(alpha: isLight ? 0.82 : 0.52),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: isLight ? 0.65 : 0.20),
-              width: 1,
-            ),
-          ),
+          bar: barOf(light ? Colors.white : t.elevated),
           indicator: BoxDecoration(
+            color: t.primary.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(999),
-            color: t.primary.withValues(alpha: 0.14),
           ),
           activeIcon: t.primary,
           inactiveIcon: t.textSecondary,
-          indicatorWidth: (_) => 50,
+          blur: false,
+          topSheen: false,
+          barShadows: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 30,
+              offset: const Offset(0, 14),
+            ),
+          ],
+          indicatorWidth: (slot) => slot - 14,
           indicatorHeight: (h) => h - 18,
         );
-      case NavDesign.frozenPill:
-        // Preview frame (Rohit approved): frosted pill, moti snow
-        // cap, neeche icicles, active lime glow squircle + lime label.
-        final vspec =
-            (t.isWinter ? t.winterVariant : WinterVariant.heavyFrost).spec;
+      case NavDesign.neumorphism:
+        // 04: soft dual-shadow, chuna tab andar dhansa hua.
+        final base = light ? const Color(0xFFE9ECF3) : const Color(0xFF23263B);
         return _NavSpec(
           bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF12365C).withValues(alpha: 0.82),
-                const Color(0xFF0B2542).withValues(alpha: 0.78),
-                const Color(0xFF16406B).withValues(alpha: 0.82),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFF8BE6FF).withValues(alpha: 0.62),
-              width: 1.2,
-            ),
-          ),
-          indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFFA7F000).withValues(alpha: 0.40),
-                const Color(0xFFA7F000).withValues(alpha: 0.18),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFFC6FF4D).withValues(alpha: 0.85),
-              width: 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFA7F000).withValues(alpha: 0.50),
-                blurRadius: 18,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          activeIcon: const Color(0xFFF2FFC4),
-          inactiveIcon: const Color(0xFFF5FBFF).withValues(alpha: 0.88),
-          activeLabel: const Color(0xFFC6FF4D),
-          inactiveLabel: const Color(0xFFF5FBFF).withValues(alpha: 0.72),
-          indicatorWidth: (slot) => math.min(slot - 8, 68),
-          indicatorHeight: (h) => h - 14,
-          glowColor: const Color(0xFF65D9FF),
-          radius: 34,
-          blurSigma: vspec.navBlurSigma,
-          showLabels: true,
-          snowCapHeight: math.max(13, vspec.snowCapHeight),
-          icicleHeight: 13,
-        );
-      case NavDesign.iceRaised:
-        // Clear ice block bar + beech mein ubhra frozen gola.
-        final vspec =
-            (t.isWinter ? t.winterVariant : WinterVariant.heavyFrost).spec;
-        return _NavSpec(
-          bar: BoxDecoration(
+            color: base,
             borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.16),
-                const Color(0xFF0E2E52).withValues(alpha: 0.55),
-                const Color(0xFF65D9FF).withValues(alpha: 0.14),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFF5ED6FF).withValues(alpha: 0.72),
-              width: 1.3,
-            ),
           ),
           indicator: BoxDecoration(
+            color: base,
             borderRadius: BorderRadius.circular(20),
-            color: const Color(0xFFB6FF2E).withValues(alpha: 0.20),
-            border: Border.all(
-              color: const Color(0xFFB6FF2E).withValues(alpha: 0.65),
-              width: 1.1,
-            ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFB6FF2E).withValues(alpha: 0.40),
-                blurRadius: 16,
+                color: Colors.black.withValues(alpha: light ? 0.14 : 0.45),
+                blurRadius: 8,
+                offset: const Offset(3, 3),
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: light ? 0.85 : 0.08),
+                blurRadius: 8,
+                offset: const Offset(-3, -3),
               ),
             ],
           ),
-          activeIcon: const Color(0xFFB6FF2E),
-          inactiveIcon: const Color(0xFFBDEBFF).withValues(alpha: 0.85),
-          activeLabel: const Color(0xFFB6FF2E),
-          inactiveLabel: const Color(0xFFBDEBFF).withValues(alpha: 0.72),
-          indicatorWidth: (slot) => math.min(slot - 8, 64),
-          indicatorHeight: (h) => h - 14,
-          glowColor: const Color(0xFF5ED6FF),
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          blur: false,
+          topSheen: false,
           radius: 28,
-          blurSigma: math.min(vspec.navBlurSigma, 10),
+          barShadows: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: light ? 0.16 : 0.5),
+              blurRadius: 16,
+              offset: const Offset(6, 6),
+            ),
+            BoxShadow(
+              color: Colors.white.withValues(alpha: light ? 0.9 : 0.07),
+              blurRadius: 16,
+              offset: const Offset(-6, -6),
+            ),
+          ],
+          indicatorWidth: (slot) => slot - 12,
+          indicatorHeight: (h) => h - 16,
+        );
+      case NavDesign.pillHighlight:
+        // 05: chune tab ke peeche bhari pill, label ke saath.
+        return _NavSpec(
+          bar: barOf(light ? Colors.white : t.surface),
+          indicator: BoxDecoration(
+            color: t.primary.withValues(alpha: light ? 0.14 : 0.24),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          activeLabel: t.primary,
+          inactiveLabel: t.textSecondary,
+          blur: false,
+          topSheen: false,
+          radius: 30,
           showLabels: true,
+          indicatorWidth: (slot) => slot - 8,
+          indicatorHeight: (h) => h - 14,
+        );
+      case NavDesign.centerFab:
+        // 06: beech wala (Browser) bada FAB gola.
+        return _NavSpec(
+          bar: barOf(light ? Colors.white : t.surface),
+          indicator: BoxDecoration(
+            color: t.primary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          blur: false,
+          topSheen: false,
+          radius: 30,
           raisedCenter: true,
-          snowCapHeight: 12,
-          icicleHeight: 11,
+          raisedBg: t.primary,
+          raisedIcon: _on(t.primary),
+          glowColor: t.primary,
+          indicatorWidth: (slot) => slot - 14,
+          indicatorHeight: (h) => h - 20,
         );
-      case NavDesign.softDock:
-        // Naram frosted dock, solid lime active pill (dark icon+label).
-        final vspec =
-            (t.isWinter ? t.winterVariant : WinterVariant.heavyFrost).spec;
+      case NavDesign.gradientBold:
+        // 07: poori gradient bar, safed pill indicator.
         return _NavSpec(
-          bar: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
+          bar: barOf(
+            t.primary,
+            border: Colors.transparent,
             gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF1B4470).withValues(alpha: 0.80),
-                const Color(0xFF102E50).withValues(alpha: 0.84),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFF7ED6FF).withValues(alpha: 0.45),
-              width: 1.1,
+              colors: [t.primary, t.secondary],
             ),
           ),
           indicator: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: const Color(0xFFA7F000),
+            color: Colors.white.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          activeIcon: t.primary,
+          inactiveIcon: Colors.white.withValues(alpha: 0.85),
+          blur: false,
+          glowColor: t.secondary,
+          indicatorWidth: (slot) => 52,
+          indicatorHeight: (_) => 52,
+        );
+      case NavDesign.outlineIcons:
+        // 08: outline icons, neeche patli line.
+        return _NavSpec(
+          bar: barOf(light ? Colors.white : t.surface),
+          indicator: BoxDecoration(
+            color: t.primary,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          indicatorKind: 'lineBottom',
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          activeLabel: t.primary,
+          inactiveLabel: t.textSecondary,
+          blur: false,
+          topSheen: false,
+          radius: 26,
+          showLabels: true,
+          outlineAlways: true,
+          indicatorWidth: (_) => 28,
+          indicatorHeight: (_) => 3,
+        );
+      case NavDesign.tabIndicator:
+        // 09: upar patli indicator line, label ke saath (Neon Arena
+        // default — Image 1 jaisa dark bar).
+        return _NavSpec(
+          bar: barOf(light ? Colors.white : t.surface),
+          indicator: BoxDecoration(
+            color: t.primary,
+            borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFA7F000).withValues(alpha: 0.45),
-                blurRadius: 16,
-                spreadRadius: 1,
+                color: t.primary.withValues(alpha: 0.6),
+                blurRadius: 10,
               ),
             ],
           ),
-          activeIcon: const Color(0xFF07182B),
-          inactiveIcon: const Color(0xFFF5FBFF).withValues(alpha: 0.82),
-          activeLabel: const Color(0xFF07182B),
-          inactiveLabel: const Color(0xFFF5FBFF).withValues(alpha: 0.70),
-          indicatorWidth: (slot) => math.min(slot - 8, 68),
-          indicatorHeight: (h) => h - 14,
-          glowColor: const Color(0xFF7ED6FF),
-          radius: 28,
-          blurSigma: vspec.navBlurSigma,
+          indicatorKind: 'lineTop',
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          activeLabel: t.primary,
+          inactiveLabel: t.textSecondary,
+          blur: blur,
+          blurSigma: blurSigma * 0.6,
+          radius: 24,
           showLabels: true,
-          snowCapHeight: 9,
-          icicleHeight: 8,
+          glowColor: t.primary,
+          indicatorWidth: (_) => 34,
+          indicatorHeight: (_) => 3.5,
+        );
+      case NavDesign.curvedBackground:
+        // 10: gradient bar, chuna tab bubble mein upar uthta hai
+        // (beech wala raised; baaki par pill indicator).
+        return _NavSpec(
+          bar: barOf(
+            t.primary,
+            border: Colors.transparent,
+            gradient: LinearGradient(
+              colors: [t.secondary, t.primary],
+            ),
+          ),
+          indicator: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+          ),
+          activeIcon: Colors.white,
+          inactiveIcon: Colors.white.withValues(alpha: 0.75),
+          blur: false,
+          radius: 32,
+          raisedCenter: true,
+          raisedBg: Colors.white,
+          raisedIcon: t.primary,
+          glowColor: t.primary,
+          indicatorWidth: (slot) => slot - 12,
+          indicatorHeight: (h) => h - 18,
+        );
+      case NavDesign.dockStyle:
+        // 11: iOS floating dock, frosted, squircle indicator.
+        return _NavSpec(
+          bar: barOf(
+            t.surface.withValues(alpha: 0.72),
+            border: Colors.white.withValues(alpha: light ? 0.5 : 0.18),
+          ),
+          indicator: BoxDecoration(
+            color: t.surfaceAlt,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          activeIcon: t.primary,
+          inactiveIcon: t.textSecondary,
+          activeLabel: t.primary,
+          inactiveLabel: t.textSecondary,
+          blur: blur,
+          blurSigma: blurSigma,
+          radius: 30,
+          showLabels: true,
+          indicatorWidth: (slot) => slot - 10,
+          indicatorHeight: (h) => h - 14,
         );
     }
   }
 }
 
-/// Side navigation rail (landscape / badi window) — wahi 11 design.
 class KadakNavigationRail extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
@@ -1154,7 +1053,7 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
         ? widget.spec.activeIcon
         : widget.spec.inactiveIcon;
     final expandingLabel =
-        widget.design == NavDesign.expandingPill && widget.active;
+        widget.design == NavDesign.pillHighlight && widget.active;
     final labelColor = widget.active
         ? (widget.spec.activeLabel ?? color)
         : (widget.spec.inactiveLabel ?? color);
@@ -1164,9 +1063,13 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
       clipBehavior: Clip.none,
       children: [
         Icon(
-          widget.active ? dest.activeIcon : dest.icon,
+          widget.spec.outlineAlways
+              ? dest.icon
+              : (widget.active ? dest.activeIcon : dest.icon),
           size: widget.raised ? 27 : 25,
-          color: color,
+          color: widget.raised
+              ? (widget.spec.raisedIcon ?? color)
+              : color,
         ),
         if (dest.badgeCount > 0)
           Positioned(
@@ -1189,32 +1092,16 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
         height: 56,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: widget.active
-                ? [
-                    const Color(0xFFB6FF2E).withValues(alpha: 0.34),
-                    const Color(0xFF12365C).withValues(alpha: 0.72),
-                  ]
-                : [
-                    Colors.white.withValues(alpha: 0.22),
-                    const Color(0xFF12365C).withValues(alpha: 0.66),
-                  ],
-          ),
+          color: widget.spec.raisedBg ?? tokens.primary,
           border: Border.all(
-            color: widget.active
-                ? const Color(0xFFB6FF2E)
-                : const Color(0xFF8BE6FF).withValues(alpha: 0.75),
+            color: Colors.white.withValues(alpha: widget.active ? 0.65 : 0.3),
             width: widget.active ? 1.8 : 1.3,
           ),
           boxShadow: [
             BoxShadow(
-              color:
-                  (widget.active
-                          ? const Color(0xFFB6FF2E)
-                          : const Color(0xFF65D9FF))
-                      .withValues(alpha: widget.active ? 0.55 : 0.30),
+              color: (widget.spec.raisedBg ?? tokens.primary).withValues(
+                alpha: widget.active ? 0.55 : 0.32,
+              ),
               blurRadius: widget.active ? 20 : 13,
               spreadRadius: 1,
             ),
@@ -1223,22 +1110,8 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
-          children: [
-            iconStack,
-            Positioned(
-              top: -6,
-              left: 7,
-              right: 7,
-              height: 10,
-              child: SnowCap(
-                enabled: true,
-                seed: 21,
-                height: 10,
-                icicles: false,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ],
+          children: [iconStack],
+
         ),
       );
       content = Transform.translate(

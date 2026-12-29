@@ -74,13 +74,12 @@ abstract final class KadakNavMetrics {
     required bool showLabels,
   }) {
     final compact = width < compactNavMaxWidth;
-    final winter = design.isWinter;
-    final barHeight = winter && showLabels
+    // v3.17: label wale naye styles unche, Center FAB / Curved ke
+    // ubhre hisse ke liye upar jagah reserve.
+    final barHeight = showLabels
         ? (compact ? 72.0 : 78.0)
         : (compact ? 66.0 : 72.0);
-    final topReserve = !winter
-        ? 0.0
-        : (design == NavDesign.iceRaised ? 22.0 : 11.0);
+    final topReserve = design.topReserve;
     return (barHeight: barHeight, topReserve: topReserve);
   }
 
@@ -137,7 +136,7 @@ abstract final class KadakInsets {
         : KadakNavMetrics.bottomNavChromeFor(
             media.size.width,
             design: tokens.navDesign,
-            showLabels: tokens.navDesign.isWinter && tokens.showNavLabels,
+            showLabels: tokens.navDesign.showLabels && tokens.showNavLabels,
           );
     return media.viewPadding.bottom +
         KadakNavMetrics.bottomNavMarginFor(media.size.width) +

@@ -158,8 +158,6 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
     if (!mounted) return;
     if (widget.fromSettings && context.canPop()) {
       context.pop();
-    } else if (!ref.read(settingsProvider).theme.characterThemeChosen) {
-      context.go('/character-themes');
     } else {
       context.go('/discover');
     }

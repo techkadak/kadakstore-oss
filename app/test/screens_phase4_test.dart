@@ -258,10 +258,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpWidget(app(NavDesign.auroraPill));
+      await tester.pumpWidget(app(NavDesign.gradientBold));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.bySemanticsLabel('Browser'), findsOneWidget);
-      await tester.pumpWidget(app(NavDesign.glassDot));
+      await tester.pumpWidget(app(NavDesign.tabIndicator));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.bySemanticsLabel('Browser'), findsOneWidget);
       expect(tester.takeException(), isNull);

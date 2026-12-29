@@ -61,6 +61,8 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   final bool zenMinimalDetails;
   final NavBadgeStyle navBadgeStyle;
   final PremiumColorTheme premiumColorTheme;
+  final AppearanceMode appearanceMode;
+  final GlassQuality glassQuality;
 
   /// Winter Wonderland active hai — snowfall/snow-cap isi se chalte
   /// hain. Character theme active ho toh character palette jeet ti
@@ -68,9 +70,8 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
   /// character theme par gehra frost texture text kharab karta tha).
   /// Saved winter pasand config mein rehti hai, character band
   /// karte hi wapas.
-  bool get isWinter =>
-      premiumColorTheme == PremiumColorTheme.winterWonderland &&
-      characterTheme == null;
+  /// Winter theme v3.17 mein hat gaya — snowfall layer band hai.
+  bool get isWinter => false;
 
   /// Frozen Winter look (v3.11.0) — sirf [isWinter] par asar.
   final WinterVariant winterVariant;
@@ -143,11 +144,13 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
     this.enableCardSwipes = true,
     this.zenMinimalDetails = false,
     this.navBadgeStyle = NavBadgeStyle.counterPill,
-    this.premiumColorTheme = PremiumColorTheme.neonDark,
+    this.premiumColorTheme = PremiumColorTheme.neonArena,
+    this.appearanceMode = AppearanceMode.dark,
+    this.glassQuality = GlassQuality.high,
     this.winterVariant = WinterVariant.heavyFrost,
     this.cardAnimationStyle = CardAnimationStyle.cardSnow,
     this.animeTheme,
-    this.navDesign = NavDesign.liquidCapsule,
+    this.navDesign = NavDesign.tabIndicator,
     this.headlineDesign = HeadlineDesign.classicMarquee,
     this.animationSpeed = AnimationSpeed.normal,
     this.globalAnimationStyle = PremiumAnimationStyle.elasticBounce,
@@ -301,6 +304,8 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       zenMinimalDetails: zenMinimalDetails,
       navBadgeStyle: navBadgeStyle,
       premiumColorTheme: premiumColorTheme,
+      appearanceMode: appearanceMode,
+      glassQuality: glassQuality,
       winterVariant: winterVariant ?? this.winterVariant,
       cardAnimationStyle: cardAnimationStyle ?? this.cardAnimationStyle,
       animeTheme: animeTheme,
@@ -385,6 +390,8 @@ class KadakDesignTokens extends ThemeExtension<KadakDesignTokens> {
       zenMinimalDetails: t < 0.5 ? zenMinimalDetails : other.zenMinimalDetails,
       navBadgeStyle: t < 0.5 ? navBadgeStyle : other.navBadgeStyle,
       premiumColorTheme: t < 0.5 ? premiumColorTheme : other.premiumColorTheme,
+      appearanceMode: t < 0.5 ? appearanceMode : other.appearanceMode,
+      glassQuality: t < 0.5 ? glassQuality : other.glassQuality,
       winterVariant: t < 0.5 ? winterVariant : other.winterVariant,
       cardAnimationStyle: t < 0.5
           ? cardAnimationStyle
@@ -530,36 +537,70 @@ ThemeData buildKadakTheme(
   ColorScheme? dynamicLight,
   ColorScheme? dynamicDark,
 }) {
-  // Premium update: the 9 colour themes are the design system. Pure
-  // Light is the only light theme; the other eight are dark designs, so
-  // the chosen theme decides brightness (readability har theme mein).
-  // v3.4.0: character active ho toh brightness themeMode/system se,
-  // warna legacy behaviour (premium theme hi brightness) bilkul same.
-  final character = config.characterTheme;
-  final effectiveBrightness = character != null
-      ? switch (config.themeMode) {
-          ThemeModeChoice.light => Brightness.light,
-          ThemeModeChoice.dark => Brightness.dark,
-          ThemeModeChoice.system => platformBrightness,
-        }
-      : config.premiumColorTheme.isLight
-      ? Brightness.light
-      : Brightness.dark;
-
-  final characterPalette = character == null
-      ? null
-      : paletteForCharacter(character, effectiveBrightness);
-  // Winter Wonderland preset (share-code/saved) bhi asal winter
-  // palette laaye, sirf premium picker se nahi.
-  final effectivePremiumTheme =
-      config.preset == ThemePresetId.winterWonderland && character == null
-      ? PremiumColorTheme.winterWonderland
-      : config.premiumColorTheme;
-  final premium =
-      characterPalette?.palette ??
-      (effectivePremiumTheme == PremiumColorTheme.winterWonderland
-          ? paletteForWinterVariant(config.winterVariant)
-          : paletteForPremiumTheme(effectivePremiumTheme));
+  // v3.17.0 multi-theme: 6 UI themes, har theme ke light+dark
+  // palette. Brightness Appearance mode se aati hai
+  // (System/Light/Dark/AMOLED). Purane character/anime/winter
+  // themes hat gaye — saved pasand config mein rehti hai par
+  // render nahi hoti, isliye koi purana look wapas nahi aata.
+  final effectiveBrightness = switch (config.appearanceMode) {
+    AppearanceMode.light => Brightness.light,
+    AppearanceMode.dark || AppearanceMode.amoled => Brightness.dark,
+    AppearanceMode.system => platformBrightness,
+  };
+  final effectivePremiumTheme = config.premiumColorTheme;
+  var premium = paletteForPremiumTheme(
+    effectivePremiumTheme,
+    effectiveBrightness,
+  );
+  if (config.appearanceMode == AppearanceMode.amoled) {
+    // AMOLED: poora kaala background, theme ka accent bana rahe.
+    premium = PremiumPalette(
+      primary: premium.primary,
+      secondary: premium.secondary,
+      accent: premium.accent,
+      bgTop: const Color(0xFF000000),
+      bgBottom: const Color(0xFF000000),
+      bgSecondary: const Color(0xFF050505),
+      surface: const Color(0xFF0A0A0F),
+      surfaceAlt: const Color(0xFF14141C),
+      elevated: const Color(0xFF14141C),
+      border: premium.border,
+      textPrimary: const Color(0xFFFFFFFF),
+      textSecondary: const Color(0xFFB8B8C7),
+      success: premium.success,
+      error: premium.error,
+      onAccent: premium.onAccent,
+      useGlow: premium.useGlow,
+    );
+  }
+  // Play Material: wallpaper dynamic color mile toh primary wahi
+  // (prompt: dynamic color where supported, fallback green).
+  if (effectivePremiumTheme == PremiumColorTheme.playMaterial &&
+      config.customPrimaryArgb == null) {
+    final dyn = effectiveBrightness == Brightness.dark
+        ? dynamicDark
+        : dynamicLight;
+    if (dyn != null) {
+      premium = PremiumPalette(
+        primary: dyn.primary,
+        secondary: dyn.secondary,
+        accent: dyn.primary,
+        bgTop: premium.bgTop,
+        bgBottom: premium.bgBottom,
+        bgSecondary: premium.bgSecondary,
+        surface: premium.surface,
+        surfaceAlt: premium.surfaceAlt,
+        elevated: premium.elevated,
+        border: premium.border,
+        textPrimary: premium.textPrimary,
+        textSecondary: premium.textSecondary,
+        success: premium.success,
+        error: premium.error,
+        onAccent: dyn.onPrimary,
+        useGlow: premium.useGlow,
+      );
+    }
+  }
   final preset = PresetPalette(
     defaultBrightness: effectiveBrightness,
     primary: premium.primary,
@@ -618,7 +659,7 @@ ThemeData buildKadakTheme(
     success: premium.success,
     warning: KadakColors.warning,
     danger: premium.error,
-    cardRadius: config.cornerRadius,
+    cardRadius: effectivePremiumTheme.cardRadius,
     cardAppearance: config.cardAppearance,
     navBarStyle: config.navBarStyle,
     iconShape: config.iconShape,
@@ -642,7 +683,7 @@ ThemeData buildKadakTheme(
     compactHeader: config.compactHeader,
     buttonChipShape: config.buttonChipShape,
     downloadAnimStyle: config.downloadAnimStyle,
-    glassBlurSigma: config.glassBlurSigma,
+    glassBlurSigma: config.glassBlurSigma * config.glassQuality.blurScale,
     borderThickness: config.borderThickness,
     shadowDepth: config.shadowDepth,
     uiFontScale: config.uiFontScale,
@@ -652,26 +693,28 @@ ThemeData buildKadakTheme(
     zenMinimalDetails: config.zenMinimalDetails,
     navBadgeStyle: config.navBadgeStyle,
     premiumColorTheme: effectivePremiumTheme,
+    appearanceMode: config.appearanceMode,
+    glassQuality: config.glassQuality,
     winterVariant: config.winterVariant,
     cardAnimationStyle: config.cardAnimationStyle,
     // CODEX QA precedence (spec §4.1): character active ho toh anime
     // background inactive — saved value config mein rehti hai, sirf
     // token view se hat ti hai taaki header/drawer par purani anime
     // art character ke upar na dikhe.
-    animeTheme: character == null ? config.animeTheme : null,
-    navDesign: config.navDesign,
+    animeTheme: null,
+    navDesign: config.effectiveNavDesign,
     headlineDesign: config.headlineDesign,
     animationSpeed: config.animationSpeed,
     globalAnimationStyle: config.globalAnimationStyle,
     animationArea: config.animationArea,
     disabledAnimationStyles: config.disabledAnimationStyles,
-    characterTheme: character,
-    gradientStart: character?.gradient.first ?? primary,
-    gradientEnd: character?.gradient.last ?? accent,
-    glassTint: characterPalette?.glassTint ?? const Color(0x14FFFFFF),
-    glassBorder: characterPalette?.glassBorder ?? const Color(0x33FFFFFF),
-    glowColor: character?.glow ?? accent,
-    characterArtAsset: character?.artAsset,
+    characterTheme: null,
+    gradientStart: effectivePremiumTheme.gradientColors.first,
+    gradientEnd: effectivePremiumTheme.gradientColors.last,
+    glassTint: const Color(0x14FFFFFF),
+    glassBorder: const Color(0x59FFFFFF),
+    glowColor: accent,
+    characterArtAsset: null,
   );
 
   final shapeRadius = switch (config.buttonChipShape) {

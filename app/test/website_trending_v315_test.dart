@@ -378,7 +378,7 @@ void main() {
     Widget harness(Widget child) => MaterialApp(
       theme: buildKadakTheme(
         const ThemeStudioConfig(
-          premiumColorTheme: PremiumColorTheme.winterWonderland,
+          premiumColorTheme: PremiumColorTheme.liquidGlass,
         ),
         platformBrightness: Brightness.dark,
       ),
@@ -505,7 +505,7 @@ void main() {
           MaterialApp(
             theme: buildKadakTheme(
               const ThemeStudioConfig(
-                premiumColorTheme: PremiumColorTheme.winterWonderland,
+                premiumColorTheme: PremiumColorTheme.liquidGlass,
               ),
               platformBrightness: Brightness.dark,
             ),
@@ -554,7 +554,7 @@ void main() {
         MaterialApp(
           theme: buildKadakTheme(
             const ThemeStudioConfig(
-              premiumColorTheme: PremiumColorTheme.winterWonderland,
+              premiumColorTheme: PremiumColorTheme.liquidGlass,
             ),
             platformBrightness: Brightness.dark,
           ),
@@ -605,7 +605,7 @@ void main() {
         MaterialApp(
           theme: buildKadakTheme(
             const ThemeStudioConfig(
-              premiumColorTheme: PremiumColorTheme.winterWonderland,
+              premiumColorTheme: PremiumColorTheme.liquidGlass,
             ),
             platformBrightness: Brightness.dark,
           ),
@@ -714,7 +714,7 @@ void main() {
     Widget fxHarness(CardAnimationStyle style) => MaterialApp(
       theme: buildKadakTheme(
         ThemeStudioConfig(
-          premiumColorTheme: PremiumColorTheme.winterWonderland,
+          premiumColorTheme: PremiumColorTheme.liquidGlass,
           cardAnimationStyle: style,
         ),
         platformBrightness: Brightness.dark,
@@ -864,7 +864,7 @@ void main() {
         MaterialApp(
           theme: buildKadakTheme(
             const ThemeStudioConfig(
-              premiumColorTheme: PremiumColorTheme.winterWonderland,
+              premiumColorTheme: PremiumColorTheme.liquidGlass,
             ),
             platformBrightness: Brightness.dark,
           ),

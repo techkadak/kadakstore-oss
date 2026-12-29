@@ -130,7 +130,7 @@ class FakeUpdater extends SelfUpdaterController {
 ThemeStudioConfig winterConfig([
   WinterVariant variant = WinterVariant.heavyFrost,
 ]) => ThemeStudioConfig(
-  premiumColorTheme: PremiumColorTheme.winterWonderland,
+  premiumColorTheme: PremiumColorTheme.liquidGlass,
   winterVariant: variant,
   characterThemeChosen: true,
 );
@@ -384,55 +384,27 @@ void main() {
     });
   });
 
-  testWidgets('winter active: barf -> icon hold -> 3600ms par home', (
+  testWidgets('legacy winter config: normal intro, winter opening nahi', (
     tester,
   ) async {
     await tester.pumpWidget(harness());
     await tester.pump();
-    expect(find.byType(WinterOpeningView), findsOneWidget);
-    expect(find.byType(Image), findsWidgets); // scene + texture + logo
+    expect(find.byType(WinterOpeningView), findsNothing);
     expect(find.bySemanticsLabel('Kadak Store'), findsOneWidget);
     // Icon reveal/hold ke dauraan home nahi khulna chahiye —
     // icon proper dikhe, gayab na ho (v3.15.0 Rohit fix).
-    await pumpMs(tester, 2400);
-    expect(find.text('HOME'), findsNothing);
-    expect(find.byKey(const Key('winter-opening-logo')), findsOneWidget);
-    await pumpMs(tester, 900); // kul ~3.3s, icon abhi hold mein
-    expect(find.text('HOME'), findsNothing);
-    await pumpMs(tester, 700); // kul ~4s ke andar home pakka
+    await pumpMs(tester, 1900);
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('splash scene uses the winter logo with soft ring glow', (
+  testWidgets('splash scene winter logo nahi dikhata', (
     tester,
   ) async {
     await tester.pumpWidget(harness());
     await tester.pump();
-    await pumpMs(tester, 2400); // barf ke baad icon reveal/hold
-    // Barf/fern painter scene mein exactly ek hai.
-    final paints = find.descendant(
-      of: find.byType(WinterOpeningView),
-      matching: find.byType(CustomPaint),
-    );
-    expect(paints, findsOneWidget);
-    expect(
-      tester.widget<CustomPaint>(paints).painter,
-      isA<WinterOpeningPainter>(),
-    );
-    // Asal winter logo frost ring + soft glow ke saath dikhta hai.
-    final logo = find.byKey(const Key('winter-opening-logo'));
-    expect(logo, findsOneWidget);
-    final container = tester.widget<Container>(logo);
-    final decoration = container.decoration! as BoxDecoration;
-    expect(decoration.shape, BoxShape.circle);
-    expect(decoration.border, isNotNull);
-    expect(decoration.boxShadow, isNotEmpty);
-    expect(decoration.boxShadow!.single.blurRadius, greaterThan(0));
-    expect(
-      find.descendant(of: logo, matching: find.byType(Image)),
-      findsOneWidget,
-    );
-    await pumpMs(tester, 1600);
+    expect(find.byType(WinterOpeningView), findsNothing);
+    expect(find.byKey(const Key('winter-opening-logo')), findsNothing);
+    await pumpMs(tester, 1900);
     expect(find.text('HOME'), findsOneWidget);
   });
 
@@ -451,12 +423,12 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('winter hard cap: ticker atki ho toh 4000ms par home', (
+  testWidgets('hard cap: ticker atki ho toh 2500ms par home', (
     tester,
   ) async {
     await tester.pumpWidget(harness(tickerEnabled: false));
     await tester.pump();
-    await pumpMs(tester, 3700);
+    await pumpMs(tester, 2200);
     expect(find.text('HOME'), findsNothing);
     await pumpMs(tester, 500);
     expect(find.text('HOME'), findsOneWidget);
@@ -475,7 +447,7 @@ void main() {
     expect(callsNamed('stopSoundFile'), isNotEmpty);
   });
 
-  testWidgets('reduced motion + winter: static frame, jaldi exit, no sound', (
+  testWidgets('reduced motion: static frame, jaldi exit, no sound', (
     tester,
   ) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -485,29 +457,29 @@ void main() {
       harness(sound: const StreakSoundSettings(masterEnabled: true)),
     );
     await tester.pump();
-    expect(find.byType(WinterOpeningView), findsOneWidget);
+    expect(find.byType(WinterOpeningView), findsNothing);
     await pumpMs(tester, 600);
     await flushRealAsync(tester);
     expect(find.text('HOME'), findsOneWidget);
     expect(callsNamed('playSoundFile'), isEmpty);
   });
 
-  testWidgets('intro OFF + winter: static, jaldi exit', (tester) async {
+  testWidgets('intro OFF: static, jaldi exit', (tester) async {
     await tester.pumpWidget(harness(prefs: preset(showIntro: false)));
     await tester.pump();
-    expect(find.byType(WinterOpeningView), findsOneWidget);
+    expect(find.byType(WinterOpeningView), findsNothing);
     await pumpMs(tester, 600);
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('Maximum Performance + winter: static frame', (tester) async {
+  testWidgets('Maximum Performance: static frame', (tester) async {
     await tester.pumpWidget(
       harness(
         prefs: preset(performanceMode: KadakPerformanceMode.maximumPerformance),
       ),
     );
     await tester.pump();
-    expect(find.byType(WinterOpeningView), findsOneWidget);
+    expect(find.byType(WinterOpeningView), findsNothing);
     await pumpMs(tester, 600);
     expect(find.text('HOME'), findsOneWidget);
   });
@@ -527,7 +499,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('chaaron variant 360x800 par render, overflow nahi', (
+  testWidgets('legacy variant 360x800 par normal splash, overflow nahi', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -541,7 +513,7 @@ void main() {
       await pumpMs(tester, 900);
       expect(
         find.byType(WinterOpeningView),
-        findsOneWidget,
+        findsNothing,
         reason: '$variant',
       );
       expect(tester.takeException(), isNull, reason: '$variant');
@@ -552,21 +524,21 @@ void main() {
     }
   });
 
-  testWidgets('landscape winter: overflow nahi, home mile', (tester) async {
+  testWidgets('landscape splash: overflow nahi, home mile', (tester) async {
     tester.view.physicalSize = const Size(800, 360);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(harness());
     await tester.pump();
     await pumpMs(tester, 1200);
-    expect(find.byType(WinterOpeningView), findsOneWidget);
+    expect(find.byType(WinterOpeningView), findsNothing);
     expect(tester.takeException(), isNull);
     await pumpMs(tester, 2700);
     expect(find.text('HOME'), findsOneWidget);
   });
 
   group('sound gates', () {
-    testWidgets('master ON + winter: winter sound play call', (tester) async {
+    testWidgets('master ON: normal intro sound play call', (tester) async {
       await tester.pumpWidget(
         harness(sound: const StreakSoundSettings(masterEnabled: true)),
       );
@@ -575,7 +547,7 @@ void main() {
       final plays = callsNamed('playSoundFile');
       expect(plays, hasLength(1));
       final args = plays.single.arguments as Map;
-      expect(args['path'] as String, contains('intro_winter_frost.ogg'));
+      expect(args['path'] as String, isNot(contains('intro_winter_frost.ogg')));
       await pumpMs(tester, 3900);
       expect(find.text('HOME'), findsOneWidget);
     });
