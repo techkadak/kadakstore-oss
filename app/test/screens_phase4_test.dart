@@ -237,7 +237,7 @@ void main() {
         expect(find.text('2'), findsOneWidget);
         await tester.tap(find.byIcon(Icons.more_horiz_rounded));
         expect(selected, KadakNavTabs.more);
-        await tester.tap(find.byIcon(Icons.language_outlined));
+        await tester.tap(find.bySemanticsLabel('Browser'));
         expect(selected, KadakNavTabs.browser);
       });
     }

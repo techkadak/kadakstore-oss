@@ -9,6 +9,7 @@ import '../responsive/kadak_performance_mode.dart';
 import '../responsive/kadak_responsive_tokens.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/premium_design.dart';
+import '../ui_themes/theme_components.dart';
 import '../theme/theme_models.dart';
 import '../winter/frozen_surface.dart';
 import '../winter/winter_snow.dart';
@@ -1062,11 +1063,14 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
-        Icon(
-          widget.spec.outlineAlways
+        // v3.18.0: nav icon bhi theme ke andaaz mein (paper
+        // sticker, clay puffy, neon glow, glass pill...).
+        UiThemeIcon(
+          icon: widget.spec.outlineAlways
               ? dest.icon
               : (widget.active ? dest.activeIcon : dest.icon),
-          size: widget.raised ? 27 : 25,
+          active: widget.active,
+          size: widget.raised ? 24 : 21,
           color: widget.raised
               ? (widget.spec.raisedIcon ?? color)
               : color,

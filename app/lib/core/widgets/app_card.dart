@@ -474,18 +474,47 @@ class _AppCardState extends State<AppCard> {
                                 PremiumColorTheme.cupertinoStore
                           ? tokens.primary.withValues(alpha: 0.14)
                           : tokens.primary,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow:
-                          tokens.premiumColorTheme ==
-                              PremiumColorTheme.neonArena
-                          ? [
-                              BoxShadow(
-                                color: tokens.primary.withValues(alpha: 0.4),
-                                blurRadius: 12,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
+                      borderRadius: BorderRadius.circular(
+                        tokens.premiumColorTheme ==
+                                PremiumColorTheme.paperCraft
+                            ? 8
+                            : 999,
+                      ),
+                      border: switch (tokens.premiumColorTheme) {
+                        PremiumColorTheme.paperCraft => Border.all(
+                          color: tokens.textPrimary.withValues(alpha: 0.55),
+                          width: 1.2,
+                        ),
+                        PremiumColorTheme.claymorphism => Border.all(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          width: 1.6,
+                        ),
+                        _ => null,
+                      },
+                      boxShadow: switch (tokens.premiumColorTheme) {
+                        PremiumColorTheme.neonArena => [
+                          BoxShadow(
+                            color: tokens.primary.withValues(alpha: 0.4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                        PremiumColorTheme.claymorphism => [
+                          BoxShadow(
+                            color: tokens.primary.withValues(alpha: 0.45),
+                            blurRadius: 12,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                        PremiumColorTheme.paperCraft => [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.20),
+                            blurRadius: 4,
+                            offset: const Offset(1.5, 2.5),
+                          ),
+                        ],
+                        _ => null,
+                      },
                     ),
                     alignment: Alignment.center,
                     child: Text(

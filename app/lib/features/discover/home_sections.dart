@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/character/character_engine.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/kadak_theme.dart';
+import '../../core/ui_themes/theme_components.dart';
 import '../../core/widgets/anime_character_hero.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/crown_badge.dart';
@@ -375,19 +376,12 @@ class KadakCategoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: tokens.surfaceAlt,
-                        border: Border.all(color: tokens.border),
-                      ),
-                      child: Icon(
-                        kadakCategoryIcon(category.iconKey),
-                        color: tokens.secondary,
-                        size: 28,
-                      ),
+                    // Category icon theme ke andaaz mein (v3.18.0).
+                    UiThemeIcon(
+                      icon: kadakCategoryIcon(category.iconKey),
+                      active: true,
+                      size: 30,
+                      color: tokens.secondary,
                     ),
                     const Spacer(),
                     Text(

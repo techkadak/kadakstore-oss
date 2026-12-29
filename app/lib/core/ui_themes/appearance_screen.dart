@@ -49,7 +49,7 @@ class AppearanceScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const UiSectionHeader(
-            title: 'UI Theme (6)',
+            title: 'UI Theme (8)',
             subtitle: 'Chunte hi poora layout badal jayega',
           ),
           const SizedBox(height: 10),
@@ -68,13 +68,9 @@ class AppearanceScreen extends ConsumerWidget {
               return ThemePreviewCard(
                 theme: theme,
                 selected: cfg.premiumColorTheme == theme,
-                onTap: () => update(
-                  (c) => c.copyWith(
-                    premiumColorTheme: theme,
-                    characterTheme: () => null,
-                    animeTheme: () => null,
-                  ),
-                ),
+                // Poora look badlo: natural mode + theme nav +
+                // masking saaf (v3.18.0 bug fix).
+                onTap: () => update((c) => c.applyUiTheme(theme)),
               );
             },
           ),
@@ -275,10 +271,11 @@ class ThemePreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Preview theme ke natural mode mein — Cupertino safed,
+    // Paper cream, Clay pastel dikhe, chahe abhi Dark chal raha ho.
     final pal = paletteForPremiumTheme(
       theme,
-      dark ? Brightness.dark : Brightness.light,
+      theme.isLight ? Brightness.light : Brightness.dark,
     );
     return Semantics(
       button: true,

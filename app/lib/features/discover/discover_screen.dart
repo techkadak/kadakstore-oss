@@ -405,6 +405,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 PremiumColorTheme.playMaterial => 28,
                                 PremiumColorTheme.neonArena => 16,
                                 PremiumColorTheme.softCloud => 22,
+                                PremiumColorTheme.paperCraft => 10,
+                                PremiumColorTheme.claymorphism => 999,
                                 _ => 999,
                               },
                               onTap: () => context.go('/search'),

@@ -165,12 +165,15 @@ class ThemeStudioScreen extends ConsumerWidget {
             itemBuilder: (context, idx) {
               final theme = PremiumColorTheme.values[idx];
               final selected = config.premiumColorTheme == theme;
-              final pal = paletteForPremiumTheme(theme);
+              final pal = paletteForPremiumTheme(
+                    theme,
+                    theme.isLight ? Brightness.light : Brightness.dark,
+                  );
               return KadakSurface(
                 padding: const EdgeInsets.all(12),
                 borderColor: selected ? pal.primary : null,
                 onTap: () =>
-                    _apply(ref, (c) => c.copyWith(premiumColorTheme: theme)),
+                    _apply(ref, (c) => c.applyUiTheme(theme)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

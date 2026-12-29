@@ -10,7 +10,7 @@ import 'package:kadakstore_oss/core/ui_themes/appearance_screen.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 void main() {
-  test('exactly 6 UI themes and 11 nav styles in order', () {
+  test('exactly 8 UI themes and 11 nav styles in order', () {
     expect(PremiumColorTheme.values.map((e) => e.label), [
       'Liquid Glass',
       'Cupertino Store',
@@ -18,6 +18,8 @@ void main() {
       'Neon Arena',
       'Aurora Pop',
       'Soft Cloud',
+      'Paper Craft',
+      'Claymorphism',
     ]);
     expect(NavDesign.values.map((e) => e.label), [
       'Minimal Clean',
@@ -84,7 +86,7 @@ void main() {
     }
   });
 
-  testWidgets('Appearance screen renders 6 previews and selects theme',
+  testWidgets('Appearance screen renders 8 previews and selects theme',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -107,7 +109,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('UI Theme (6)'), findsOneWidget);
+    expect(find.text('UI Theme (8)'), findsOneWidget);
     expect(find.text('Liquid Glass'), findsWidgets);
     await tester.tap(find.text('Liquid Glass').first);
     await tester.pump(const Duration(milliseconds: 500));

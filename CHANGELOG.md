@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.18.0] - 2026-12-29
+### Kya Naya Hai 🎨✨
+- 🛠️ THEME BADLAAV FIX: Theme select karne par ab poora UI asal mein badlega — pehle purane custom rang, accent palette, atka hua Dark mode aur glass card effect naye theme ko mask kar dete the, isliye sab ek jaisa lagta tha. Ab theme chunte hi uska natural mode, apna navigation style aur poora look turant lag jayega.
+- 📄 PAPER CRAFT THEME (naya): Cream kagaz wala UI — dashed stitch kinare, tape-sticker cards, halki tedhi sticker icons, garam narangi-hare rang. Jaise kagaz par chipki hui scrapbook!
+- 🍬 CLAYMORPHISM THEME (naya): Puffy 3D clay UI — pastel gulabi-mint rang, bade gol kinare, naram ubhre hue buttons aur blob icons. Ekdam cute clay jaisa!
+- 🍎 CUPERTINO STORE ASAL APP STORE JAISA: Bada Today title, date line, editorial bada card, GET pill, saaf safed (light) ya true-black (dark) background.
+- 🎭 ICONS BHI THEME KE HISAAB SE: Navigation, category aur action icons har theme mein alag style ke — Paper mein sticker, Clay mein puffy blob, Neon mein glow angular, Liquid Glass mein glass pill, Cupertino mein saaf outline/filled. App ke asal icons wahi rahenge, unka frame badlega.
+- 🎨 KUL 8 UI THEMES: Liquid Glass, Cupertino Store, Play Material, Neon Arena, Aurora Pop, Soft Cloud, Paper Craft aur Claymorphism — har theme pehli nazar mein alag, jaise alag app khul gaya ho.
+- 🌈 BAAKI SAB WAISA HI: 7 card animations Rainbow Snake samet, featured app, headline, trending crown, social popup aur New Year banner/countdown pehle jaise. New Year hissa 1 January 2027 tak, 2 January se khud hide.
+
+### Details
+- Download, install, update, login aur catalog logic nahi badla. Purani pasand safe — ek-baar masking saaf hogi, baaki settings waisi rahengi.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.17.0] - 2026-12-29
 ### Kya Naya Hai 🎨✨
 - 🎨 6 COMPLETE UI THEMES: Liquid Glass, Cupertino Store, Play Material, Neon Arena, Aurora Pop aur Soft Cloud — purane themes hata diye gaye hain. Theme badalte hi sirf rang nahi, cards, search, buttons, home layout aur navigation ka andaaz bhi badal jayega!

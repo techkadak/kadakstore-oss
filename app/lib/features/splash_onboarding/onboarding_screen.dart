@@ -571,7 +571,7 @@ class _SlideVisual extends ConsumerWidget {
                           onTap: () => ref
                               .read(settingsProvider.notifier)
                               .updateThemeTransform(
-                                (c) => c.copyWith(premiumColorTheme: theme),
+                                (c) => c.applyUiTheme(theme),
                               ),
                           child: Container(
                             width: 26,

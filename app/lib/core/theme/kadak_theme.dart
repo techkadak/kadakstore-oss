@@ -717,10 +717,20 @@ ThemeData buildKadakTheme(
     characterArtAsset: null,
   );
 
-  final shapeRadius = switch (config.buttonChipShape) {
-    ButtonChipShape.pill => 999.0,
-    ButtonChipShape.squircle => 14.0,
-    ButtonChipShape.sharpBrutalist => 4.0,
+  // v3.18.0: glass alpha treatment sirf Liquid Glass theme par —
+  // pehle effects.liquidGlass (default on) har theme ke card/chip/
+  // input ko translucent glass bana deta tha, theme pehchan mit
+  // jaati thi.
+  final glassFx =
+      effectivePremiumTheme == PremiumColorTheme.liquidGlass &&
+      config.effects.liquidGlass;
+  // Button shakal theme ki pehchan hai: Paper sticker (8), Neon
+  // angular (12), Soft Cloud (18), baaki pill.
+  final shapeRadius = switch (effectivePremiumTheme) {
+    PremiumColorTheme.paperCraft => 8.0,
+    PremiumColorTheme.neonArena => 12.0,
+    PremiumColorTheme.softCloud => 18.0,
+    _ => 999.0,
   };
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(shapeRadius),
@@ -864,7 +874,13 @@ ThemeData buildKadakTheme(
         ? KadakSizes.borderWidthEmphasis
         : KadakSizes.borderWidth,
   );
-  final inputRadius = BorderRadius.circular(config.cornerRadius * 0.75);
+  final inputRadius = BorderRadius.circular(switch (effectivePremiumTheme) {
+    PremiumColorTheme.cupertinoStore => 14.0,
+    PremiumColorTheme.paperCraft => 10.0,
+    PremiumColorTheme.neonArena => 16.0,
+    PremiumColorTheme.playMaterial => 28.0,
+    _ => 999.0,
+  });
 
   return ThemeData(
     useMaterial3: true,
@@ -895,19 +911,19 @@ ThemeData buildKadakTheme(
     ),
     // Card: 1px neutral border, elevation 0 — glowing border nahi.
     cardTheme: CardThemeData(
-      color: config.effects.liquidGlass
+      color: glassFx
           ? preset.surface.withValues(alpha: 0.72)
           : preset.surface,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(config.cornerRadius),
+        borderRadius: BorderRadius.circular(effectivePremiumTheme.cardRadius),
         side: KadakBorders.side(preset.border),
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: config.effects.liquidGlass
+      backgroundColor: glassFx
           ? preset.surfaceAlt.withValues(alpha: 0.60)
           : preset.surfaceAlt,
       selectedColor: primary.withValues(alpha: 0.22),
@@ -945,7 +961,7 @@ ThemeData buildKadakTheme(
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: buttonStyle.copyWith(
         backgroundColor: WidgetStatePropertyAll(
-          config.effects.liquidGlass
+          glassFx
               ? premium.elevated.withValues(alpha: 0.55)
               : premium.elevated,
         ),
@@ -957,7 +973,7 @@ ThemeData buildKadakTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: buttonStyle.copyWith(
         backgroundColor: WidgetStatePropertyAll(
-          config.effects.liquidGlass
+          glassFx
               ? preset.surface.withValues(alpha: 0.45)
               : Colors.transparent,
         ),
@@ -1016,7 +1032,7 @@ ThemeData buildKadakTheme(
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: config.effects.liquidGlass
+      backgroundColor: glassFx
           ? premium.elevated.withValues(alpha: 0.88)
           : premium.elevated,
       contentTextStyle: textTheme.bodyMedium?.copyWith(
@@ -1032,7 +1048,7 @@ ThemeData buildKadakTheme(
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => config.effects.liquidGlass
+        (states) => glassFx
             ? Colors.white.withValues(alpha: 0.92)
             : states.contains(WidgetState.selected)
             ? effectiveOnAccent
@@ -1050,7 +1066,7 @@ ThemeData buildKadakTheme(
     sliderTheme: SliderThemeData(
       activeTrackColor: primary,
       inactiveTrackColor: preset.border,
-      thumbColor: config.effects.liquidGlass ? Colors.white : primary,
+      thumbColor: glassFx ? Colors.white : primary,
       overlayColor: primary.withValues(alpha: 0.12),
       valueIndicatorColor: premium.elevated,
       valueIndicatorTextStyle: textTheme.labelMedium?.copyWith(
@@ -1080,7 +1096,7 @@ ThemeData buildKadakTheme(
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: config.effects.liquidGlass
+      fillColor: glassFx
           ? preset.surfaceAlt.withValues(alpha: 0.55)
           : preset.surfaceAlt,
       hintStyle: textTheme.bodyMedium?.copyWith(color: preset.textSecondary),

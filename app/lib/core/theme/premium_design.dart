@@ -29,7 +29,11 @@ enum PremiumColorTheme {
   playMaterial('Play Material', 'Material 3 Expressive, tonal surfaces'),
   neonArena('Neon Arena', 'Gehra baingani gaming arena, glow cards'),
   auroraPop('Aurora Pop', 'Indigo-violet-pink gradient, bento pop'),
-  softCloud('Soft Cloud', 'Neumorphic naram dual-shadow surfaces');
+  softCloud('Soft Cloud', 'Neumorphic naram dual-shadow surfaces'),
+  // v3.18.0 (Rohit): Paper Craft + Claymorphism — naam se persist,
+  // isliye hamesha END par append, purani pasand nahi hilti.
+  paperCraft('Paper Craft', 'Cream kagaz, dashed stitch, tape-sticker cards'),
+  claymorphism('Claymorphism', 'Puffy 3D clay, pastel rang, naram gol kinare');
 
   final String label;
   final String description;
@@ -39,7 +43,29 @@ enum PremiumColorTheme {
   /// isse alag hai — har theme ke light+dark dono palette hain).
   bool get isLight =>
       this == PremiumColorTheme.cupertinoStore ||
-      this == PremiumColorTheme.softCloud;
+      this == PremiumColorTheme.softCloud ||
+      this == PremiumColorTheme.paperCraft ||
+      this == PremiumColorTheme.claymorphism;
+
+  /// Theme ka natural mode — select karte hi yahi lagta hai taaki
+  /// Cupertino safed, Paper cream, Clay pastel pehli nazar mein
+  /// dikhe (v3.17 bug: mode Dark par atka rehne se sab gehre
+  /// ek-jaise lagte the). User baad mein Mode badal sakta hai.
+  AppearanceMode get naturalMode =>
+      isLight ? AppearanceMode.light : AppearanceMode.dark;
+
+  /// Icon ka andaaz (v3.18.0): container shape, background, border,
+  /// shadow/glow, outline/filled — har theme ka apna.
+  ThemeIconStyle get iconStyle => switch (this) {
+    PremiumColorTheme.liquidGlass => ThemeIconStyle.glassPill,
+    PremiumColorTheme.cupertinoStore => ThemeIconStyle.cupertinoClean,
+    PremiumColorTheme.playMaterial => ThemeIconStyle.materialFilled,
+    PremiumColorTheme.neonArena => ThemeIconStyle.neonAngular,
+    PremiumColorTheme.auroraPop => ThemeIconStyle.gradientBubble,
+    PremiumColorTheme.softCloud => ThemeIconStyle.neumorphicPressed,
+    PremiumColorTheme.paperCraft => ThemeIconStyle.paperSticker,
+    PremiumColorTheme.claymorphism => ThemeIconStyle.clayPuffy,
+  };
 
   bool get isGlass => this == PremiumColorTheme.liquidGlass;
 
@@ -51,6 +77,8 @@ enum PremiumColorTheme {
     PremiumColorTheme.neonArena => 18,
     PremiumColorTheme.auroraPop => 24,
     PremiumColorTheme.softCloud => 22,
+    PremiumColorTheme.paperCraft => 10,
+    PremiumColorTheme.claymorphism => 32,
   };
 
   /// Theme ka default navigation style (Appearance mein
@@ -62,6 +90,8 @@ enum PremiumColorTheme {
     PremiumColorTheme.neonArena => NavDesign.tabIndicator,
     PremiumColorTheme.auroraPop => NavDesign.curvedBackground,
     PremiumColorTheme.softCloud => NavDesign.neumorphism,
+    PremiumColorTheme.paperCraft => NavDesign.outlineIcons,
+    PremiumColorTheme.claymorphism => NavDesign.neumorphism,
   };
 
   /// Background mesh/gradient ke rang (prompt ke hisaab se).
@@ -94,6 +124,16 @@ enum PremiumColorTheme {
       Color(0xFFE9ECF3),
       Color(0xFFD6DAEA),
     ],
+    PremiumColorTheme.paperCraft => const [
+      Color(0xFFF3E5C3),
+      Color(0xFFE07A3F),
+      Color(0xFF7A9B4E),
+    ],
+    PremiumColorTheme.claymorphism => const [
+      Color(0xFFF9C6D8),
+      Color(0xFFB8C6F5),
+      Color(0xFFA8E6CF),
+    ],
   };
 
   /// Purana saved naam -> sabse paas naya theme (v3.17 migration).
@@ -109,7 +149,9 @@ enum PremiumColorTheme {
       'emeraldTeal' => PremiumColorTheme.playMaterial,
       'sunsetOrange' || 'crimsonRed' || 'neoBrutalism' =>
         PremiumColorTheme.auroraPop,
-      'neumorphism' || 'claymorphism' => PremiumColorTheme.softCloud,
+      'neumorphism' => PremiumColorTheme.softCloud,
+      // 'claymorphism' purana saved naam ab asal naye Clay theme
+      // par jaata hai (upar values loop mein match ho jaata hai).
       _ => PremiumColorTheme.neonArena,
     };
   }
@@ -430,7 +472,103 @@ PremiumPalette paletteForPremiumTheme(
               onAccent: Color(0xFFFFFFFF),
               useGlow: false,
             );
+    case PremiumColorTheme.paperCraft:
+      // Cream kagaz, syahi-bhoora text, garam narangi + hara accent.
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFFE8915A),
+              secondary: Color(0xFF9DBE6E),
+              accent: Color(0xFFE0B341),
+              bgTop: Color(0xFF2B2118),
+              bgBottom: Color(0xFF241B12),
+              bgSecondary: Color(0xFF33281C),
+              surface: Color(0xFF3A2D1F),
+              surfaceAlt: Color(0xFF463722),
+              elevated: Color(0xFF463722),
+              border: Color(0xFF6B543A),
+              textPrimary: Color(0xFFF7EBD3),
+              textSecondary: Color(0xFFCDB894),
+              onAccent: Color(0xFF2B1A0A),
+              useGlow: false,
+            )
+          : const PremiumPalette(
+              primary: Color(0xFFD96C2C),
+              secondary: Color(0xFF6E8F3E),
+              accent: Color(0xFFC9930A),
+              bgTop: Color(0xFFF7EDD4),
+              bgBottom: Color(0xFFF1E0BC),
+              bgSecondary: Color(0xFFFBF4E0),
+              surface: Color(0xFFFFFBEC),
+              surfaceAlt: Color(0xFFF3E5C3),
+              elevated: Color(0xFFFFFBEC),
+              border: Color(0xFFD9BE8C),
+              textPrimary: Color(0xFF3D2C17),
+              textSecondary: Color(0xFF7A6440),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
+    case PremiumColorTheme.claymorphism:
+      // Pastel clay: gulabi-baingani primary, mint secondary.
+      return dark
+          ? const PremiumPalette(
+              primary: Color(0xFFF2A7C3),
+              secondary: Color(0xFF8FD8C0),
+              accent: Color(0xFFB8C6F5),
+              bgTop: Color(0xFF2A2438),
+              bgBottom: Color(0xFF241E33),
+              bgSecondary: Color(0xFF322A45),
+              surface: Color(0xFF3B3352),
+              surfaceAlt: Color(0xFF463C60),
+              elevated: Color(0xFF463C60),
+              border: Color(0xFF554A75),
+              textPrimary: Color(0xFFF6F0FF),
+              textSecondary: Color(0xFFC4B8E0),
+              onAccent: Color(0xFF3A1030),
+              useGlow: false,
+            )
+          : const PremiumPalette(
+              primary: Color(0xFFEC7FA8),
+              secondary: Color(0xFF4FBF9A),
+              accent: Color(0xFF7C8FE8),
+              bgTop: Color(0xFFFDF0F4),
+              bgBottom: Color(0xFFF3EFFF),
+              bgSecondary: Color(0xFFFFF7FA),
+              surface: Color(0xFFFFFFFF),
+              surfaceAlt: Color(0xFFFDE7EF),
+              elevated: Color(0xFFFFFFFF),
+              border: Color(0xFFF3CFE0),
+              textPrimary: Color(0xFF3D2B45),
+              textSecondary: Color(0xFF7A6A8A),
+              onAccent: Color(0xFFFFFFFF),
+              useGlow: false,
+            );
   }
+}
+
+/// Icon style system (v3.18.0, Rohit: "icon wagera sab change ho
+/// jana chahiye"). Har theme ka icon container + variant alag hai;
+/// asal catalog app-icon wahi rehta hai, uska frame badalta hai.
+enum ThemeIconStyle {
+  glassPill('Glass pill par halka icon'),
+  cupertinoClean('Saaf SF-style outline/filled'),
+  materialFilled('Material bhara hua icon'),
+  neonAngular('Glow wala angular gaming icon'),
+  gradientBubble('Gradient bubble mein icon'),
+  neumorphicPressed('Daba hua naram icon'),
+  paperSticker('Dashed sticker, tape, halki rotation'),
+  clayPuffy('Puffy 3D pastel blob icon');
+
+  final String description;
+  const ThemeIconStyle(this.description);
+
+  /// Bhara (filled) variant use ho ya outline.
+  bool get preferFilled => switch (this) {
+    ThemeIconStyle.materialFilled ||
+    ThemeIconStyle.clayPuffy ||
+    ThemeIconStyle.gradientBubble ||
+    ThemeIconStyle.neonAngular => true,
+    _ => false,
+  };
 }
 
 /// Frozen Winter variant palette (v3.11.0): ek hi winter theme,
@@ -482,8 +620,7 @@ PremiumColorTheme premiumThemeForLegacyPreset(ThemePresetId preset) {
     case ThemePresetId.pastelEditorial:
     case ThemePresetId.studyBloomPastel:
     case ThemePresetId.berryCreamVelvet:
-    case ThemePresetId.warmClay3d:
-    case ThemePresetId.mirageDesertGlass:
+        case ThemePresetId.mirageDesertGlass:
     case ThemePresetId.noorRamadanGold:
       return PremiumColorTheme.cupertinoStore;
     case ThemePresetId.midnightPurple:
@@ -500,6 +637,8 @@ PremiumColorTheme premiumThemeForLegacyPreset(ThemePresetId preset) {
     case ThemePresetId.materialYou:
     case ThemePresetId.premiumDynamic:
       return PremiumColorTheme.liquidGlass;
+    case ThemePresetId.warmClay3d:
+      return PremiumColorTheme.claymorphism;
     case ThemePresetId.aurora:
     case ThemePresetId.emerald:
     case ThemePresetId.frostedMintWellness:

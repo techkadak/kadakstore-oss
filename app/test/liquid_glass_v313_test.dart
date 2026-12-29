@@ -84,7 +84,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.byIcon(Icons.language_outlined));
+    await tester.tap(find.bySemanticsLabel('Browser'));
     await tester.pump(const Duration(milliseconds: 700));
     expect(selected, 2);
   });

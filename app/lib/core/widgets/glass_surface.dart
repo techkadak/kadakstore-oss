@@ -9,6 +9,7 @@ import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
+import '../ui_themes/theme_components.dart';
 import '../winter/frozen_surface.dart';
 import 'kadak_animation_styles.dart';
 
@@ -98,7 +99,17 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
     // Winter mein scene hi background hai — ambient orbs/aurora band
     // (double effect nahi), ParticleField bhi band (do snowfall kabhi
     // ek saath nahi; asal snowfall WinterOverlay chalata hai).
+    // v3.18.0: sajawati layer (particles/aurora/orbs) sirf un
+    // themes par jinki pehchan hai — Paper/Clay/Cupertino/Play/
+    // Soft Cloud saaf rehte hain, warna sab ek jaise lagte the.
+    final ambientTheme = switch (tokens.premiumColorTheme) {
+      PremiumColorTheme.liquidGlass ||
+      PremiumColorTheme.neonArena ||
+      PremiumColorTheme.auroraPop => true,
+      _ => false,
+    };
     final showAmbient =
+        ambientTheme &&
         KadakPerformance.of(context).showAmbientLayer &&
         tokens.canvasEffect != CanvasEffectStyle.cleanMatte &&
         !tokens.isWinter;
@@ -115,12 +126,49 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
           Positioned.fill(
             child: AnimatedContainer(
               duration: tokens.motionDuration(380),
-              decoration: BoxDecoration(gradient: tokens.backgroundGradient),
+              decoration: BoxDecoration(
+                gradient: switch (tokens.premiumColorTheme) {
+                  // Liquid Glass/Aurora: mesh gradient hi pehchan hai
+                  // (v3.17 mein ye background kahin lagta hi nahi tha).
+                  PremiumColorTheme.liquidGlass ||
+                  PremiumColorTheme.auroraPop => LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      tokens.bgTop,
+                      tokens.premiumColorTheme.gradientColors[1]
+                          .withValues(alpha: 0.55),
+                      tokens.bgBottom,
+                    ],
+                  ),
+                  _ => tokens.backgroundGradient,
+                },
+              ),
             ),
           ),
+          if (tokens.premiumColorTheme == PremiumColorTheme.paperCraft)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: PaperTexturePainter(tokens.border),
+                ),
+              ),
+            ),
+          if (tokens.premiumColorTheme == PremiumColorTheme.claymorphism)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: ClayBlobPainter(
+                    tokens.primary,
+                    tokens.secondary,
+                    tokens.accent,
+                  ),
+                ),
+              ),
+            ),
           if (winterScene) Positioned.fill(child: _WinterSceneLayer(tokens)),
           // Snow/Sakura/Stars particle layer (Settings se).
-          if (!tokens.isWinter)
+          if (!tokens.isWinter && ambientTheme)
             Positioned.fill(
               child: ParticleField(
                 effect: KadakEffectsScope.of(context).particleEffect,
@@ -489,12 +537,64 @@ class KadakSurface extends StatelessWidget {
               ),
             ],
           ),
+        // Paper Craft: kagaz ka tukda — cream, halki parchaai;
+        // dashed stitch + tape overlay neeche lagta hai.
+        PremiumColorTheme.paperCraft => BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ?? tokens.border,
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 6,
+                offset: const Offset(2, 3),
+              ),
+            ],
+          ),
+        // Claymorphism: puffy — upar roshni wala gradient, safed
+        // kinara, neeche naram rang-birangi parchaai.
+        PremiumColorTheme.claymorphism => BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(tokens.surface, Colors.white, 0.55)!,
+                tokens.surface,
+                Color.lerp(tokens.surface, tokens.primary, 0.14)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.75),
+              width: 1.6,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: tokens.primary.withValues(alpha: 0.28),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.85),
+                blurRadius: 10,
+                offset: const Offset(-4, -4),
+              ),
+            ],
+          ),
       };
     }
 
     // Card FX style (Settings): accent roshni card par, shadow wahi.
+    // v3.18.0 BUG FIX: pehle ye har theme ki card decoration ko
+    // frosted-glass se badal deta tha (default on) — isliye theme
+    // badalne par cards wahi ke wahi lagte the. Ab glass FX sirf
+    // Liquid Glass theme par, baaki theme ki apni pehchan jeetti hai.
     final fxConfig = KadakEffectsScope.of(context);
-    if (fxConfig.liquidGlass &&
+    if (tokens.premiumColorTheme == PremiumColorTheme.liquidGlass &&
+        fxConfig.liquidGlass &&
         fxConfig.cardFxStyle != CardFxStyle.plain &&
         tokens.cardAppearance != CardAppearance.brutalist &&
         !tokens.neoBrutalist) {
@@ -579,6 +679,7 @@ class KadakSurface extends StatelessWidget {
     // painted as a cheap overlay (no per-card BackdropFilter, so the
     // v2.5 performance win stays). Skipped in Maximum Performance.
     final liquidGlass =
+        tokens.premiumColorTheme == PremiumColorTheme.liquidGlass &&
         tokens.cardAppearance != CardAppearance.brutalist &&
         !tokens.neoBrutalist &&
         KadakPerformance.of(context).resolvedMode !=
@@ -600,6 +701,43 @@ class KadakSurface extends StatelessWidget {
                     primary: tokens.primary,
                     secondary: tokens.secondary,
                   ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Paper Craft overlay: dashed stitch kinara + upar tape ka
+    // tukda — card kagaz par chipka hua lage.
+    if (tokens.premiumColorTheme == PremiumColorTheme.paperCraft &&
+        tokens.cardAppearance != CardAppearance.brutalist) {
+      content = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          content,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: DashedBorderPainter(
+                  color: tokens.primary.withValues(alpha: 0.55),
+                  radius: radius,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -6,
+            left: 26,
+            child: Transform.rotate(
+              angle: -0.05,
+              child: Container(
+                width: 46,
+                height: 13,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8D28A).withValues(alpha: 0.80),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),

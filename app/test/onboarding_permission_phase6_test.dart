@@ -83,7 +83,7 @@ void main() {
       expect(slides, hasLength(6));
       expect(slides[1].titleAccent, contains('278'));
       expect(slides[1].chips.join(' '), contains('186 direct download'));
-      expect(slides[4].subtitle, contains('6 complete UI theme'));
+      expect(slides[4].subtitle, contains('8 complete UI theme'));
       expect(slides[4].subtitle, isNot(contains('anime theme')));
       expect(slides[4].subtitle, contains('11 bottom-nav'));
       final allText = slides

@@ -104,7 +104,7 @@ void main() {
         expect(r.right, lessThanOrEqualTo(bar.right), reason: design.name);
       }
       // Tap target: teesra tab tap ho.
-      await tester.tap(find.byIcon(Icons.language_outlined));
+      await tester.tap(find.bySemanticsLabel('Browser'));
       await tester.pump(const Duration(milliseconds: 600));
       expect(selected, 2, reason: design.name);
     }

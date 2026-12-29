@@ -314,7 +314,12 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                 fallbackUrls: appIconFallbackUrls(app),
                 name: app.name,
                 emoji: app.emoji,
-                size: tokens.premiumColorTheme == PremiumColorTheme.cupertinoStore ? 92 : 78,
+                size: switch (tokens.premiumColorTheme) {
+                  PremiumColorTheme.cupertinoStore => 92,
+                  PremiumColorTheme.claymorphism => 88,
+                  PremiumColorTheme.paperCraft => 84,
+                  _ => 78,
+                },
                 heroTag: 'app-icon-${app.id}',
               ),
               const SizedBox(width: 16),

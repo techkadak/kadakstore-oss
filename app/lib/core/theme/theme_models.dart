@@ -413,6 +413,12 @@ class ThemeStudioConfig {
   final CharacterThemeId? characterTheme;
   final bool characterThemeChosen;
 
+  /// v3.18.0 theme-engine fix marker. Purani saved pasand mein ye
+  /// nahi hota — tab ek-baar masking saaf hoti hai (custom rang,
+  /// accent palette, atka hua mode/nav) taaki theme asal mein
+  /// badle. Nayi pasand mein hamesha true save hota hai.
+  final bool uiThemeV318;
+
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
     this.themeMode = ThemeModeChoice.dark,
@@ -468,12 +474,35 @@ class ThemeStudioConfig {
     this.animationSelections = const {},
     this.characterTheme,
     this.characterThemeChosen = false,
+    this.uiThemeV318 = true,
   });
 
   /// Asal mein lagne wala nav style: "Theme default" chuna ho toh
   /// theme ka apna style, warna user ka chuna hua.
   NavDesign get effectiveNavDesign =>
       navUseThemeDefault ? premiumColorTheme.defaultNavDesign : navDesign;
+
+  /// v3.18.0: theme select = POORA look badlo. Sirf
+  /// premiumColorTheme badalna kaafi nahi tha (Rohit ka bug:
+  /// "theme change hi nahi ho raha") — purane custom rang, accent
+  /// palette, atka Dark mode aur purana nav style naye theme ko
+  /// mask kar dete the. Isliye select par: theme ka natural mode,
+  /// theme-default nav, custom rang saaf, accent palette theme par
+  /// wapas, character/anime mask band. User baad mein Mode/Accent/
+  /// Nav alag se badal sakta hai — woh pasand phir bani rehti hai.
+  ThemeStudioConfig applyUiTheme(PremiumColorTheme theme) => copyWith(
+    premiumColorTheme: theme,
+    appearanceMode: theme.naturalMode,
+    navUseThemeDefault: true,
+    customPrimaryArgb: () => null,
+    customSecondaryArgb: () => null,
+    customBackgroundArgb: () => null,
+    customAccentArgb: () => null,
+    characterTheme: () => null,
+    animeTheme: () => null,
+    effects: effects.copyWith(accentPalette: AccentPalette.kadakLime),
+    uiThemeV318: true,
+  );
 
   ThemeStudioConfig copyWith({
     ThemePresetId? preset,
@@ -530,6 +559,7 @@ class ThemeStudioConfig {
     Map<String, int>? animationSelections,
     CharacterThemeId? Function()? characterTheme,
     bool? characterThemeChosen,
+    bool? uiThemeV318,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -598,6 +628,7 @@ class ThemeStudioConfig {
           ? characterTheme()
           : this.characterTheme,
       characterThemeChosen: characterThemeChosen ?? this.characterThemeChosen,
+      uiThemeV318: uiThemeV318 ?? this.uiThemeV318,
     );
   }
 
@@ -670,6 +701,7 @@ class ThemeStudioConfig {
     'animationSelections': animationSelections,
     'characterTheme': characterTheme?.name,
     'characterThemeChosen': characterThemeChosen,
+    'uiThemeV318': uiThemeV318,
   };
 
   String toShareCode() {
@@ -707,7 +739,12 @@ class ThemeStudioConfig {
       json['preset']?.toString(),
       ThemePresetId.techKadak,
     );
-    return ThemeStudioConfig(
+    // v3.18.0 ek-baar migration: purani pasand (marker nahi) mein
+    // masking saaf karo warna theme badalne par bhi purana look
+    // chipka rehta tha. Baaki saari pasand (font, animation,
+    // card animation, language...) bilkul waisi rehti hai.
+    final v318Migrated = json['uiThemeV318'] == true;
+    final parsed = ThemeStudioConfig(
       preset: legacyPreset,
       themeMode: byName(
         ThemeModeChoice.values,
@@ -914,6 +951,19 @@ class ThemeStudioConfig {
                 .where((e) => e.name == json['characterTheme']?.toString())
                 .firstOrNull,
       characterThemeChosen: json['characterThemeChosen'] == true,
+      uiThemeV318: true,
+    );
+    if (v318Migrated) return parsed;
+    return parsed.copyWith(
+      appearanceMode: parsed.premiumColorTheme.naturalMode,
+      navUseThemeDefault: true,
+      customPrimaryArgb: () => null,
+      customSecondaryArgb: () => null,
+      customBackgroundArgb: () => null,
+      customAccentArgb: () => null,
+      effects: parsed.effects.copyWith(
+        accentPalette: AccentPalette.kadakLime,
+      ),
     );
   }
 }

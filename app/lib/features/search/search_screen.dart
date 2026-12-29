@@ -455,6 +455,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       PremiumColorTheme.playMaterial => 28.0,
       PremiumColorTheme.neonArena => 16.0,
       PremiumColorTheme.softCloud => 22.0,
+      PremiumColorTheme.paperCraft => 10.0,
+      PremiumColorTheme.claymorphism => 999.0,
       _ => 999.0,
     };
     return SafeArea(

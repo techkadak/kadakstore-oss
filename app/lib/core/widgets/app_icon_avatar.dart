@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
+import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
 
 /// Ek icon URL ko render karne wala builder. [onError] call ho
@@ -130,8 +131,22 @@ class _AppIconAvatarState extends State<AppIconAvatar> {
     final chain = _chain;
     final url = _index < chain.length ? chain[_index] : null;
 
-    final shape = _shape(tokens.iconShape);
-    final inner = Container(
+    // v3.18.0: asal app-icon wahi, frame theme ke hisaab se —
+    // Paper sticker (safed kinara+tape+tedha), Clay puffy gola,
+    // Neon angular glow, Cupertino saaf squircle, baaki purana.
+    final theme = tokens.premiumColorTheme;
+    final shape = switch (theme) {
+      PremiumColorTheme.claymorphism =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.42)),
+      PremiumColorTheme.paperCraft =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.16)),
+      PremiumColorTheme.neonArena =>
+        BeveledRectangleBorder(borderRadius: BorderRadius.circular(size * 0.20)),
+      PremiumColorTheme.cupertinoStore =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.24)),
+      _ => _shape(tokens.iconShape),
+    };
+    Widget inner = Container(
       width: size,
       height: size,
       decoration: ShapeDecoration(
@@ -161,19 +176,94 @@ class _AppIconAvatarState extends State<AppIconAvatar> {
                   offset: const Offset(2.5, 2.5),
                 ),
               ]
-            : null,
+            : switch (theme) {
+                PremiumColorTheme.claymorphism => [
+                  BoxShadow(
+                    color: tokens.primary.withValues(alpha: 0.38),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+                PremiumColorTheme.neonArena => [
+                  BoxShadow(
+                    color: tokens.primary.withValues(alpha: 0.45),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+                PremiumColorTheme.paperCraft => [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.20),
+                    blurRadius: 5,
+                    offset: const Offset(1.5, 3),
+                  ),
+                ],
+                _ => null,
+              },
       ),
       foregroundDecoration: tokens.neoBrutalist
           ? ShapeDecoration(
               shape: _outlinedShape(tokens.iconShape, tokens.border),
             )
-          : null,
+          : switch (theme) {
+              PremiumColorTheme.paperCraft => ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(size * 0.16),
+                  side: BorderSide(
+                    color: tokens.surface,
+                    width: size * 0.07,
+                  ),
+                ),
+              ),
+              PremiumColorTheme.claymorphism => ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(size * 0.42),
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    width: 1.6,
+                  ),
+                ),
+              ),
+              PremiumColorTheme.neonArena => ShapeDecoration(
+                shape: BeveledRectangleBorder(
+                  borderRadius: BorderRadius.circular(size * 0.20),
+                  side: BorderSide(
+                    color: tokens.primary.withValues(alpha: 0.65),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+              _ => null,
+            },
       clipBehavior: Clip.antiAlias,
       child: url == null
           ? _letterPlaceholder(letter, tokens)
           : _buildIcon(context, url, letter, tokens),
     );
 
+    if (theme == PremiumColorTheme.paperCraft) {
+      inner = Transform.rotate(
+        angle: -0.035,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            inner,
+            Positioned(
+              top: -5,
+              left: size / 2 - 13,
+              child: Transform.rotate(
+                angle: 0.05,
+                child: Container(
+                  width: 26,
+                  height: 10,
+                  color: const Color(0xFFE8D28A).withValues(alpha: 0.85),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (widget.heroTag != null) {
       return Hero(tag: widget.heroTag!, child: inner);
     }
