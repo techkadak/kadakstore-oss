@@ -36,7 +36,15 @@ class _Msg {
   final bool fromUser;
   final String text;
   final List<CatalogMatch> suggestions;
-  const _Msg(this.fromUser, this.text, {this.suggestions = const []});
+
+  /// Galti/setup wali khabar — ye API ko history mein nahi jati.
+  final bool notice;
+  const _Msg(
+    this.fromUser,
+    this.text, {
+    this.suggestions = const [],
+    this.notice = false,
+  });
 }
 
 class MeekuChatScreen extends ConsumerStatefulWidget {
@@ -64,6 +72,7 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
   final _baseCtrl = TextEditingController();
   final _keyCtrl = TextEditingController();
   final _geminiKeyCtrl = TextEditingController();
+  final _modelCtrl = TextEditingController();
   ChatProvider _provider = ChatProvider.gemini;
   String _model = '';
   List<String> _models = const [];
@@ -86,6 +95,7 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
     _baseCtrl.dispose();
     _keyCtrl.dispose();
     _geminiKeyCtrl.dispose();
+    _modelCtrl.dispose();
     super.dispose();
   }
 
@@ -97,6 +107,8 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       _baseCtrl.text = prefs.getString('assistant_api_base') ?? '';
       _keyCtrl.text = prefs.getString('assistant_api_key') ?? '';
       _model = prefs.getString('assistant_api_model') ?? '';
+      _modelCtrl.text = _model;
+      _models = prefs.getStringList('assistant_api_models') ?? const [];
       _geminiKeyCtrl.text = prefs.getString('gemini_api_key') ?? '';
       final gm = prefs.getString('gemini_api_model') ?? '';
       if (gm.isNotEmpty) {
@@ -123,14 +135,27 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
     _scrollToBottom(jump: true);
   }
 
-  Future<void> _saveSettings() async {
+  /// Settings save karo aur wapas padh ke pakka karo ki save
+  /// hua bhi hai — "Save karo" dabane par yahi sach batata hai.
+  Future<bool> _saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    final base = normalizeBaseUrl(_baseCtrl.text);
+    final key = _keyCtrl.text.trim();
+    final model = _model.trim();
+    final geminiKey = _geminiKeyCtrl.text.trim();
     await prefs.setString('chat_provider', _provider.name);
-    await prefs.setString('assistant_api_base', _baseCtrl.text.trim());
-    await prefs.setString('assistant_api_key', _keyCtrl.text.trim());
-    await prefs.setString('assistant_api_model', _model);
-    await prefs.setString('gemini_api_key', _geminiKeyCtrl.text.trim());
+    await prefs.setString('assistant_api_base', base);
+    await prefs.setString('assistant_api_key', key);
+    await prefs.setString('assistant_api_model', model);
+    await prefs.setStringList('assistant_api_models', _models);
+    await prefs.setString('gemini_api_key', geminiKey);
     await prefs.setString('gemini_api_model', _geminiModel);
+    return prefs.getString('chat_provider') == _provider.name &&
+        prefs.getString('assistant_api_base') == base &&
+        prefs.getString('assistant_api_key') == key &&
+        prefs.getString('assistant_api_model') == model &&
+        prefs.getString('gemini_api_key') == geminiKey &&
+        prefs.getString('gemini_api_model') == _geminiModel;
   }
 
   Future<void> _saveHistory() async {
@@ -164,11 +189,14 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
     String text,
     Emotion emotion, {
     List<CatalogMatch> suggestions = const [],
+    bool notice = false,
   }) {
     setState(() {
       _typing = false;
       _emotion = emotion;
-      _messages.add(_Msg(false, text, suggestions: suggestions));
+      _messages.add(
+        _Msg(false, text, suggestions: suggestions, notice: notice),
+      );
     });
     _saveHistory();
     _scrollToBottom();
@@ -242,100 +270,183 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       final answer = await _apiChat();
       if (!mounted) return;
       _addMeeku(answer, emotionForAnswer(answer));
-    } on _ChatSetupException catch (e) {
+    } on ChatApiException catch (e) {
       if (!mounted) return;
-      _addMeeku(e.message, Emotion.shy);
-    } catch (_) {
+      _addMeeku(e.message, Emotion.shy, notice: true);
+    } catch (e) {
       if (!mounted) return;
-      _addMeeku(
-        _provider == ChatProvider.gemini
-            ? 'Gemini se jawab nahi aaya Aaku. Upar gear dabaa ke '
-                  'free API key check karo, internet bhi dekh lena.'
-            : 'API se jawab nahi aaya Aaku. Upar gear dabaa ke '
-                  'base URL aur key check karo.',
-        Emotion.sad,
-      );
+      _addMeeku(networkErrorMessage(e), Emotion.sad, notice: true);
     }
   }
 
-  List<ChatTurn> get _history => [
-    for (final m in _messages.skip(
-      _messages.length > 13 ? _messages.length - 13 : 0,
-    ))
-      ChatTurn(m.fromUser, m.text),
-  ];
+  List<ChatTurn> get _history {
+    final turns = [
+      for (final m in _messages)
+        if (!m.notice) ChatTurn(m.fromUser, m.text),
+    ];
+    final recent = turns.length > 20
+        ? turns.sublist(turns.length - 20)
+        : turns;
+    return sanitizeChatHistory(recent);
+  }
 
-  Future<String> _apiChat() async {
-    if (_provider == ChatProvider.gemini) return _geminiChat();
-    final base = _baseCtrl.text.trim().replaceAll(RegExp(r'/+$'), '');
-    if (base.isEmpty || _model.isEmpty) {
-      throw const _ChatSetupException(
-        'Iska jawab API se aayega Aaku. Upar gear dabaa ke base '
-        'URL, key daal ke model chun lo, ya Gemini Free chun ke '
-        'apni free key daal do — phir main sab jawab dungi.',
+  static const _apiTimeout = Duration(seconds: 45);
+
+  void _apiHeaders(HttpClientRequest req, String key) {
+    req.headers.contentType = ContentType.json;
+    req.headers.set('Accept', 'application/json');
+    // Kuch server Dart wale pehchan-naam ko rok dete hain.
+    req.headers.set('User-Agent', 'KadakStore-MEEKU-Chat/1.0');
+    if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
+  }
+
+  Future<String> _apiChat({List<ChatTurn>? history}) async {
+    if (_provider == ChatProvider.gemini) {
+      return _geminiChat(history: history);
+    }
+    final base = normalizeBaseUrl(_baseCtrl.text);
+    final model = _model.trim();
+    if (base.isEmpty) {
+      throw const ChatApiException(
+        'Base URL abhi daala nahi hai Aaku. Upar gear dabaa ke '
+        'base URL aur key daalo, phir "Test karo" dabaa ke dekho.',
       );
     }
+    if (model.isEmpty) {
+      throw const ChatApiException(
+        'Model abhi chuna nahi hai Aaku. Upar gear dabaa ke '
+        '"Model lao" se list lao, ya model ka naam haath se likh do.',
+      );
+    }
+    final key = _keyCtrl.text.trim();
+    final candidates = chatEndpointCandidates(base);
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20);
     try {
-      final req = await client.postUrl(Uri.parse('$base/chat/completions'));
-      req.headers.contentType = ContentType.json;
-      final key = _keyCtrl.text.trim();
-      if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
-      req.write(jsonEncode(customChatBody(_model, _history)));
-      final resp = await req.close();
-      final body = await resp.transform(utf8.decoder).join();
-      if (resp.statusCode != 200) {
-        throw Exception('HTTP ${resp.statusCode}');
+      for (var i = 0; i < candidates.length; i++) {
+        final req = await client.postUrl(Uri.parse(candidates[i]));
+        _apiHeaders(req, key);
+        req.write(
+          jsonEncode(customChatBody(model, history ?? _history)),
+        );
+        final resp = await req.close().timeout(_apiTimeout);
+        final body = await resp
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_apiTimeout);
+        if (resp.statusCode == 200) {
+          final content = parseCustomAnswerBody(body);
+          if (content == null) {
+            throw const ChatApiException(
+              'Server ne jawab bheja par usmein text nahi mila '
+              'Aaku. Doosra model chun ke "Test karo" dabao.',
+            );
+          }
+          return content;
+        }
+        // Address galat ho sakta hai — doosra wala try karo.
+        final addressGalat =
+            resp.statusCode == 404 || resp.statusCode == 405;
+        if (addressGalat && i < candidates.length - 1) continue;
+        throw ChatApiException(
+          apiHttpErrorMessage(
+            status: resp.statusCode,
+            body: body,
+            providerLabel: 'Custom API',
+            model: model,
+          ),
+        );
       }
-      final choices = (jsonDecode(body) as Map)['choices'] as List?;
-      final content =
-          ((choices?.firstOrNull as Map?)?['message'] as Map?)?['content']
-              as String?;
-      if (content == null || content.trim().isEmpty) {
-        throw Exception('Jawab khaali aaya');
-      }
-      return content.trim();
+      throw const ChatApiException('API se jawab nahi aaya Aaku.');
     } finally {
       client.close(force: true);
     }
   }
 
-  Future<String> _geminiChat() async {
+  Future<String> _geminiChat({List<ChatTurn>? history}) async {
     final key = _geminiKeyCtrl.text.trim();
     if (key.isEmpty) {
-      throw const _ChatSetupException(
+      throw const ChatApiException(
         'Gemini free key abhi daali nahi hai Aaku. Upar gear dabaa '
         'ke apni free Gemini API key daal do (Google AI Studio se '
-        'free milti hai), phir main sab jawab dungi.',
+        'free milti hai), phir "Test karo" dabaa ke dekho.',
       );
     }
+    var model = _geminiModel.trim();
+    if (model.startsWith('models/')) model = model.substring(7);
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20);
     try {
       final uri = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/'
-        '$_geminiModel:generateContent',
+        '$model:generateContent',
       );
       final req = await client.postUrl(uri);
       req.headers.contentType = ContentType.json;
+      req.headers.set('Accept', 'application/json');
+      req.headers.set('User-Agent', 'KadakStore-MEEKU-Chat/1.0');
       req.headers.set('x-goog-api-key', key);
-      req.write(jsonEncode(geminiChatBody(_history)));
-      final resp = await req.close();
-      final body = await resp.transform(utf8.decoder).join();
+      req.write(jsonEncode(geminiChatBody(history ?? _history)));
+      final resp = await req.close().timeout(_apiTimeout);
+      final body = await resp
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_apiTimeout);
       if (resp.statusCode != 200) {
-        throw Exception('HTTP ${resp.statusCode}');
+        throw ChatApiException(
+          apiHttpErrorMessage(
+            status: resp.statusCode,
+            body: body,
+            providerLabel: 'Gemini',
+            model: model,
+          ),
+        );
       }
       final text = geminiAnswerText(jsonDecode(body));
-      if (text == null) throw Exception('Jawab khaali aaya');
+      if (text == null) {
+        throw const ChatApiException(
+          'Gemini ne jawab bheja par usmein text nahi mila Aaku. '
+          'Doosra model chun ke "Test karo" dabao.',
+        );
+      }
       return text;
+    } on ChatApiException {
+      rethrow;
+    } on FormatException {
+      throw const ChatApiException(
+        'Gemini ka jawab samajh nahi aaya Aaku. "Test karo" '
+        'dabaa ke phir dekho.',
+      );
     } finally {
       client.close(force: true);
     }
   }
 
-  Future<void> _fetchModels() async {
-    if (_fetchingModels) return;
+  /// Settings wala "Test karo" — asal mein chhoti request bhej
+  /// ke batata hai chala ya kyun nahi chala. Key kabhi nahi
+  /// dikhti, sirf jawab ka chhota hissa dikhta hai.
+  Future<String> _testConnection() async {
+    await _saveSettings();
+    try {
+      final answer = await _apiChat(
+        history: const [ChatTurn(true, 'Sirf "theek hai" bolo.')],
+      );
+      final short = answer.length > 80
+          ? '${answer.substring(0, 80)}…'
+          : answer;
+      return 'Test pass ho gaya Aaku ✓ ${_provider.label} chal '
+          'rahi hai. Jawab aaya: "$short"';
+    } on ChatApiException catch (e) {
+      return 'Test fail: ${e.message}';
+    } catch (e) {
+      return 'Test fail: ${networkErrorMessage(e)}';
+    }
+  }
+
+  /// Model list lao — natija settings sheet mein dikhta hai,
+  /// chat history mein khabar nahi ghusti.
+  Future<String> _fetchModels() async {
+    if (_fetchingModels) return 'Model aa rahe hain Aaku, ruko…';
     setState(() => _fetchingModels = true);
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20);
@@ -343,12 +454,8 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       if (_provider == ChatProvider.gemini) {
         final key = _geminiKeyCtrl.text.trim();
         if (key.isEmpty) {
-          _addMeeku(
-            'Pehle Gemini free key daalo Aaku, phir model khud '
-            'aa jayenge.',
-            Emotion.shy,
-          );
-          return;
+          return 'Pehle Gemini free key daalo Aaku, phir model '
+              'khud aa jayenge.';
         }
         final req = await client.getUrl(
           Uri.parse(
@@ -356,14 +463,23 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
             '?pageSize=200',
           ),
         );
+        req.headers.set('Accept', 'application/json');
+        req.headers.set('User-Agent', 'KadakStore-MEEKU-Chat/1.0');
         req.headers.set('x-goog-api-key', key);
-        final resp = await req.close();
-        final body = await resp.transform(utf8.decoder).join();
+        final resp = await req.close().timeout(_apiTimeout);
+        final body = await resp
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_apiTimeout);
         if (resp.statusCode != 200) {
-          throw Exception('HTTP ${resp.statusCode}');
+          return apiHttpErrorMessage(
+            status: resp.statusCode,
+            body: body,
+            providerLabel: 'Gemini',
+          );
         }
         final models = geminiModelsFromList(jsonDecode(body));
-        if (!mounted) return;
+        if (!mounted) return '';
         setState(() {
           if (models.isNotEmpty) {
             _geminiModels = models;
@@ -373,58 +489,63 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
           }
         });
         await _saveSettings();
-        _addMeeku(
-          models.isEmpty
-              ? 'Gemini model list khaali aayi Aaku.'
-              : '${models.length} Gemini model mil gaye Aaku, '
-                    '$_geminiModel chun liya hai.',
-          models.isEmpty ? Emotion.sad : Emotion.success,
-        );
-        return;
+        return models.isEmpty
+            ? 'Gemini model list khaali aayi Aaku.'
+            : '${models.length} Gemini model mil gaye Aaku, '
+                  '"$_geminiModel" chun liya hai. Ab "Test karo" dabao.';
       }
-      final base = _baseCtrl.text.trim().replaceAll(RegExp(r'/+$'), '');
+      final base = normalizeBaseUrl(_baseCtrl.text);
       if (base.isEmpty) {
-        _addMeeku(
-          'Pehle base URL daalo Aaku, phir model khud aa jayenge.',
-          Emotion.shy,
-        );
-        return;
+        return 'Pehle base URL daalo Aaku, phir model khud '
+            'aa jayenge.';
       }
-      final req = await client.getUrl(Uri.parse('$base/models'));
       final key = _keyCtrl.text.trim();
-      if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
-      final resp = await req.close();
-      final body = await resp.transform(utf8.decoder).join();
-      if (resp.statusCode != 200) {
-        throw Exception('HTTP ${resp.statusCode}');
-      }
-      final data = (jsonDecode(body) as Map)['data'] as List? ?? [];
-      final models = <String>[
-        for (final m in data)
-          if (m is Map && (m['id'] as String?)?.isNotEmpty == true)
-            m['id'] as String,
-      ]..sort();
-      if (!mounted) return;
-      setState(() {
-        _models = models;
-        if (models.isNotEmpty && !models.contains(_model)) {
-          _model = models.first;
+      final candidates = modelsEndpointCandidates(base);
+      for (var i = 0; i < candidates.length; i++) {
+        final req = await client.getUrl(Uri.parse(candidates[i]));
+        req.headers.set('Accept', 'application/json');
+        req.headers.set('User-Agent', 'KadakStore-MEEKU-Chat/1.0');
+        if (key.isNotEmpty) {
+          req.headers.set('Authorization', 'Bearer $key');
         }
-      });
-      await _saveSettings();
-      _addMeeku(
-        models.isEmpty
-            ? 'Model list khaali aayi Aaku.'
-            : '${models.length} model mil gaye Aaku, ek chun liya hai.',
-        models.isEmpty ? Emotion.sad : Emotion.success,
-      );
-    } catch (_) {
-      if (mounted) {
-        _addMeeku(
-          'Model nahi aaye Aaku, key aur internet check karo.',
-          Emotion.sad,
-        );
+        final resp = await req.close().timeout(_apiTimeout);
+        final body = await resp
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_apiTimeout);
+        if (resp.statusCode != 200) {
+          final addressGalat =
+              resp.statusCode == 404 || resp.statusCode == 405;
+          if (addressGalat && i < candidates.length - 1) continue;
+          return apiHttpErrorMessage(
+            status: resp.statusCode,
+            body: body,
+            providerLabel: 'Custom API',
+          );
+        }
+        final models = customModelsFromList(jsonDecode(body));
+        if (!mounted) return '';
+        setState(() {
+          _models = models;
+          if (_model.trim().isEmpty && models.isNotEmpty) {
+            _model = models.first;
+            _modelCtrl.text = _model;
+          }
+        });
+        await _saveSettings();
+        return models.isEmpty
+            ? 'Model list khaali aayi Aaku. Model ka naam haath '
+                  'se likh ke "Test karo" dabao.'
+            : '${models.length} model mil gaye Aaku. '
+                  '${_model.isEmpty ? '' : '"$_model" chuna hai. '}'
+                  'Ab "Test karo" dabao.';
       }
+      return 'Model nahi aaye Aaku.';
+    } on FormatException {
+      return 'Server ka jawab samajh nahi aaya Aaku. Base URL '
+          'sahi hai kya dekho.';
+    } catch (e) {
+      return networkErrorMessage(e);
     } finally {
       client.close(force: true);
       if (mounted) setState(() => _fetchingModels = false);
@@ -777,6 +898,12 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
   }
 
   void _openSettings(BuildContext context) {
+    // Sheet ki apni haalat — status, test chal raha hai ya nahi,
+    // key dikhani hai ya nahi.
+    String? status;
+    var testing = false;
+    var showKey = false;
+    var showGeminiKey = false;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -791,6 +918,16 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
               setSheet(() {});
               _saveSettings();
             }
+
+            Future<void> runFetch() async {
+              setSheet(() => status = 'Model la rahi hoon…');
+              final msg = await _fetchModels();
+              if (context.mounted) setSheet(() => status = msg);
+            }
+
+            final endpoint = _provider == ChatProvider.custom
+                ? chatEndpointCandidates(_baseCtrl.text).firstOrNull
+                : null;
 
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -813,7 +950,9 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Apni custom API lagao ya Gemini free wali. '
-                      'Key sirf tumhare phone mein rehti hai.',
+                      'Key sirf tumhare phone mein rehti hai. '
+                      'Set karke "Save karo", phir "Test karo" dabao — '
+                      'asal mein chala ya kyun nahi, wahi bata dega.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -833,18 +972,32 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                         ),
                       ],
                       selected: {_provider},
-                      onSelectionChanged: (s) =>
-                          refresh(() => _provider = s.first),
+                      onSelectionChanged: (s) => refresh(() {
+                        _provider = s.first;
+                        status = null;
+                      }),
                     ),
                     const SizedBox(height: 16),
                     if (_provider == ChatProvider.gemini) ...[
                       TextField(
                         controller: _geminiKeyCtrl,
-                        obscureText: true,
-                        decoration: const InputDecoration(
+                        obscureText: !showGeminiKey,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
                           labelText: 'Gemini free API key',
                           hintText: 'Google AI Studio se free key daalo',
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              showGeminiKey
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_rounded,
+                            ),
+                            tooltip: 'Key dikhao/chhupao',
+                            onPressed: () =>
+                                setSheet(() => showGeminiKey = !showGeminiKey),
+                          ),
                         ),
                         onChanged: (_) => _saveSettings(),
                       ),
@@ -869,12 +1022,7 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                           ),
                           const SizedBox(width: 10),
                           FilledButton.tonal(
-                            onPressed: _fetchingModels
-                                ? null
-                                : () async {
-                                    await _fetchModels();
-                                    setSheet(() {});
-                                  },
+                            onPressed: _fetchingModels ? null : runFetch,
                             child: Text(
                               _fetchingModels ? 'La rahi...' : 'Model lao',
                             ),
@@ -884,63 +1032,182 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                     ] else ...[
                       TextField(
                         controller: _baseCtrl,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        enableSuggestions: false,
                         decoration: const InputDecoration(
                           labelText: 'Base URL',
-                          hintText: 'https://api.example.com/v1',
+                          hintText:
+                              'https://api.example.com/v1 — /v1 ho ya '
+                              'na ho, dono chalega',
                           border: OutlineInputBorder(),
                         ),
-                        onChanged: (_) => _saveSettings(),
+                        onChanged: (_) {
+                          _saveSettings();
+                          setSheet(() {});
+                        },
                       ),
+                      if (endpoint != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Chat is address par jayegi: $endpoint',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         controller: _keyCtrl,
-                        obscureText: true,
-                        decoration: const InputDecoration(
+                        obscureText: !showKey,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
                           labelText: 'API key',
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              showKey
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_rounded,
+                            ),
+                            tooltip: 'Key dikhao/chhupao',
+                            onPressed: () =>
+                                setSheet(() => showKey = !showKey),
+                          ),
                         ),
                         onChanged: (_) => _saveSettings(),
                       ),
                       const SizedBox(height: 12),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: _models.isEmpty
-                                ? Text(
-                                    _model.isEmpty
-                                        ? 'Model abhi chuna nahi'
-                                        : 'Model: $_model',
-                                  )
-                                : DropdownButton<String>(
-                                    isExpanded: true,
-                                    value: _models.contains(_model)
-                                        ? _model
-                                        : null,
-                                    hint: const Text('Model chuno'),
-                                    items: [
-                                      for (final m in _models)
-                                        DropdownMenuItem(
-                                          value: m,
-                                          child: Text(m),
-                                        ),
-                                    ],
-                                    onChanged: (v) =>
-                                        refresh(() => _model = v ?? ''),
-                                  ),
+                            child: TextField(
+                              controller: _modelCtrl,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              decoration: const InputDecoration(
+                                labelText: 'Model naam',
+                                hintText: 'Haath se bhi likh sakte ho',
+                                border: OutlineInputBorder(),
+                              ),
+                              onChanged: (v) {
+                                _model = v.trim();
+                                _saveSettings();
+                                setSheet(() {});
+                              },
+                            ),
                           ),
                           const SizedBox(width: 10),
-                          FilledButton.tonal(
-                            onPressed: _fetchingModels
-                                ? null
-                                : () async {
-                                    await _fetchModels();
-                                    setSheet(() {});
-                                  },
-                            child: Text(
-                              _fetchingModels ? 'La rahi...' : 'Model lao',
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: FilledButton.tonal(
+                              onPressed: _fetchingModels ? null : runFetch,
+                              child: Text(
+                                _fetchingModels
+                                    ? 'La rahi...'
+                                    : 'Model lao',
+                              ),
                             ),
                           ),
                         ],
+                      ),
+                      if (_models.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        DropdownButton<String>(
+                          isExpanded: true,
+                          value: _models.contains(_model) ? _model : null,
+                          hint: const Text('List se model chuno'),
+                          items: [
+                            for (final m in _models)
+                              DropdownMenuItem(value: m, child: Text(m)),
+                          ],
+                          onChanged: (v) => refresh(() {
+                            _model = v ?? '';
+                            _modelCtrl.text = _model;
+                          }),
+                        ),
+                      ],
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            icon: const Icon(Icons.save_rounded),
+                            label: const Text('Save karo'),
+                            onPressed: () async {
+                              // Base URL saaf karke wapas dikhao,
+                              // taaki set hua saaf dikhe.
+                              final base = normalizeBaseUrl(
+                                _baseCtrl.text,
+                              );
+                              if (base.isNotEmpty) {
+                                _baseCtrl.text = base;
+                              }
+                              _model = _modelCtrl.text.trim().isEmpty
+                                  ? _model
+                                  : _modelCtrl.text.trim();
+                              final ok = await _saveSettings();
+                              if (!context.mounted) return;
+                              setSheet(
+                                () => status = ok
+                                    ? 'Save ho gaya Aaku ✓ Settings '
+                                          'band karke phir kholo, sab '
+                                          'waisa hi dikhega. Ab '
+                                          '"Test karo" dabao.'
+                                    : 'Save nahi ho paya Aaku. Phir '
+                                          'se "Save karo" dabao.',
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(
+                              testing ? 'Test chal raha...' : 'Test karo',
+                            ),
+                            onPressed: testing
+                                ? null
+                                : () async {
+                                    setSheet(() {
+                                      testing = true;
+                                      status =
+                                          'Test chal raha hai Aaku, '
+                                          'asal request bhej rahi '
+                                          'hoon…';
+                                    });
+                                    final msg = await _testConnection();
+                                    if (!context.mounted) return;
+                                    setSheet(() {
+                                      testing = false;
+                                      status = msg;
+                                    });
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (status != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest.withValues(
+                            alpha: 0.7,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(
+                              alpha: 0.6,
+                            ),
+                          ),
+                        ),
+                        child: Text(status!),
                       ),
                     ],
                     const SizedBox(height: 14),
@@ -961,11 +1228,6 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       },
     );
   }
-}
-
-class _ChatSetupException implements Exception {
-  final String message;
-  const _ChatSetupException(this.message);
 }
 
 /// Upar floating live character — halka upar-neeche tairta hai,

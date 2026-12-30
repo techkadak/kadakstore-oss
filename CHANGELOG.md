@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.21.1] - 2026-12-30
+### Kya Naya Hai 💬🔧
+- 🔧 CHAT API FIX: Base URL set hone par bhi API se jawab nahi aa raha tha — woh gadbad theek kar di. Ab base URL mein "/v1" ho ya na ho, dono chalega, address double nahi banega (jaise https://api.inceptionlabs.ai/v1 par chat seedha /v1/chat/completions par jayegi).
+- ✅ "SAVE KARO" AUR "TEST KARO" BUTTON: Chat settings (gear) mein ab saaf option hai — base URL, key, model naam (haath se bhi likh sakte ho, "Model lao" se list bhi aayegi). "Save karo" dabane par save pakka hoga aur settings phir kholne par sab waisa hi dikhega. "Test karo" asal mein chhoti request bhej ke bata dega chala ya kyun nahi chala.
+- 🗣️ ASAL WAJAH DIKHEGI: Ab galti par generic "check karo" nahi aayega — key galat hai, model nahi mila, limit khatam hai ya server band hai, asal wajah Hinglish mein dikhegi. Key kabhi screen par nahi dikhti.
+- 🤖 GEMINI FREE BHI WAHI TEST: Gemini free wali key bhi "Test karo" se waisi hi check hogi.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.21.0] - 2026-12-30
 ### Kya Naya Hai 💬🩷
 - 💬 MEEKU CHAT AA GAYI: Neeche navigation bar ke sabse last mein naya "Chat" tab hai — bar ko slide/swipe karke use dekho, tap karo aur MEEKU se WhatsApp/ChatGPT jaise chat karo. Neeche likhne ki patti aur gol send button hai, message bubbles ke saath.
