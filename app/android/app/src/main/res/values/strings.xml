@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_description">Allows KadakStore AI Assistant to execute user-approved voice navigation commands (scroll, back, home, tap, and search text input) only when you invoke them.</string>
     <string name="shortcut_search_short">Search</string>
     <string name="shortcut_search_long">Apps search karo</string>
     <string name="shortcut_downloads_short">Downloads</string>
@@ -9,5 +8,4 @@
     <string name="shortcut_settings_long">Theme aur settings</string>
     <string name="shortcut_discover_short">Discover</string>
     <string name="shortcut_discover_long">Naye apps dekho</string>
-    <string name="assistant_accessibility_desc">MEEKU Assistant ko tumhare bolne par back, home, scroll jaise phone-control kaam karne deta hai. Sirf tab chalta hai jab tum khud ON karo. Payment/UPI par kabhi tap nahi hota.</string>
 </resources>

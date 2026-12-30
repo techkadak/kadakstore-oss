@@ -35,7 +35,7 @@ import '../../features/cleaner/screens/cleaner_large_analyzer_screens.dart';
 import '../../features/cleaner/screens/cleaner_scan_screen.dart';
 import '../../features/about/credits_screens.dart';
 import '../../features/compare/compare_apps_screen.dart';
-import '../../features/assistant/assistant_screen.dart';
+import '../../features/assistant/chat_screen.dart';
 import '../../features/discover/app_list_screen.dart';
 import '../../features/discover/categories_screen.dart';
 import '../../features/discover/discover_screen.dart';
@@ -252,13 +252,18 @@ final appRouter = GoRouter(
             ),
           ],
         ),
+        // v3.21.0: MEEKU Chat nauvaan branch, bottom nav ke last
+        // mein (slide karke dikhta hai). Purani order nahi badli.
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/chat', builder: (_, _) => const MeekuChatScreen()),
+          ],
+        ),
       ],
     ),
-    GoRoute(
-      path: '/assistant',
-      pageBuilder: (ctx, state) =>
-          _kadakPage(ctx, state, const AssistantScreen()),
-    ),
+    // Purana /assistant link ab Chat par khulta hai (voice wala
+    // Assistant v3.21.0 mein hata diya gaya).
+    GoRoute(path: '/assistant', redirect: (_, _) => '/chat'),
     GoRoute(
       path: '/streak/learn',
       pageBuilder: (ctx, state) => _kadakPage(
@@ -428,10 +433,7 @@ final appRouter = GoRouter(
       pageBuilder: (ctx, state) =>
           _kadakPage(ctx, state, const ThemeStudioScreen()),
     ),
-    GoRoute(
-      path: '/character-themes',
-      redirect: (_, _) => '/appearance',
-    ),
+    GoRoute(path: '/character-themes', redirect: (_, _) => '/appearance'),
     GoRoute(
       path: '/character-center',
       pageBuilder: (ctx, state) =>
@@ -616,10 +618,10 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
     );
   }
 
-  /// Bottom-nav 5 tab: Apps, Categories, Browser (beech ubhra),
-  /// Cleaner, More. More drawer kholta hai — Search/Downloads/
-  /// Settings/Streak wahin milte hain, isliye active download ka
-  /// badge More par dikhta hai.
+  /// Bottom-nav 6 tab: Apps, Categories, Browser (beech ubhra),
+  /// Cleaner, More, Chat (last, slide karke dikhta hai). More
+  /// drawer kholta hai — Search/Downloads/Settings/Streak wahin
+  /// milte hain, isliye active download ka badge More par dikhta hai.
   void _selectNavTab(int tab) {
     final branch = kadakBranchForNavTab(tab);
     if (branch == null) {
@@ -657,6 +659,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
         label: 'More',
         badgeCount: activeCount,
       ),
+      const KadakNavDestination(
+        icon: Icons.chat_bubble_outline_rounded,
+        activeIcon: Icons.chat_bubble_rounded,
+        label: 'Chat',
+      ),
     ];
   }
 
@@ -665,9 +672,9 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   List<KadakDrawerAction> _drawerExtraActions(BuildContext context) {
     return [
       KadakDrawerAction(
-        icon: Icons.smart_toy_rounded,
-        label: 'MEEKU Assistant',
-        onTap: () => context.push('/assistant'),
+        icon: Icons.chat_bubble_rounded,
+        label: 'MEEKU Chat',
+        onTap: () => context.go('/chat'),
       ),
       KadakDrawerAction(
         icon: Icons.bolt_rounded,

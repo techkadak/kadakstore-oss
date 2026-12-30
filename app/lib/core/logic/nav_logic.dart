@@ -1,8 +1,9 @@
 /// Phase 4 navigation mapping (pure, unit-testable).
 ///
-/// Bottom nav ab 5 tab hai — Apps, Categories, Browser (beech, ubhra),
-/// Cleaner, More — par purane 7 StatefulShell branch apni purani order
-/// mein hi bache hain, Categories aathvaan branch bankar judta hai.
+/// Bottom nav ab 6 tab hai — Apps, Categories, Browser (beech, ubhra),
+/// Cleaner, More, Chat (last mein, slide karke dikhta hai) — par purane
+/// 7 StatefulShell branch apni purani order mein hi bache hain,
+/// Categories aathvaan aur Chat nauvaan branch bankar judta hai.
 /// Isse koi feature nahi khoya: Search/Downloads/Settings/Streak
 /// More (drawer) se milte hain, aur purani saved startupTabIndex
 /// (0–6) bilkul wahi screen kholti hai jo pehle kholti thi — migration
@@ -17,8 +18,9 @@ abstract final class KadakBranches {
   static const int streak = 5; // /streak
   static const int browser = 6; // /browser
   static const int categories = 7; // /categories (Phase 4 naya)
+  static const int chat = 8; // /chat (v3.21.0 MEEKU Chat, last)
 
-  static const int count = 8;
+  static const int count = 9;
 
   /// Branch index -> route. Order purani startupTabIndex wali hi hai,
   /// Categories aakhir mein juda hai.
@@ -31,17 +33,20 @@ abstract final class KadakBranches {
     '/streak',
     '/browser',
     '/categories',
+    '/chat',
   ];
 }
 
-/// Bottom-nav tab index (0–4): Apps, Categories, Browser, Cleaner, More.
+/// Bottom-nav tab index (0–5): Apps, Categories, Browser, Cleaner,
+/// More, Chat. Chat last mein hai — nav slide karke dikhta hai.
 abstract final class KadakNavTabs {
   static const int apps = 0;
   static const int categories = 1;
   static const int browser = 2;
   static const int cleaner = 3;
   static const int more = 4;
-  static const int count = 5;
+  static const int chat = 5;
+  static const int count = 6;
 
   static const List<String> labels = [
     'Apps',
@@ -49,6 +54,7 @@ abstract final class KadakNavTabs {
     'Browser',
     'Cleaner',
     'More',
+    'Chat',
   ];
 }
 
@@ -61,6 +67,7 @@ int kadakNavTabForBranch(int branchIndex) {
     KadakBranches.categories => KadakNavTabs.categories,
     KadakBranches.browser => KadakNavTabs.browser,
     KadakBranches.cleaner => KadakNavTabs.cleaner,
+    KadakBranches.chat => KadakNavTabs.chat,
     _ => KadakNavTabs.more,
   };
 }
@@ -73,12 +80,13 @@ int? kadakBranchForNavTab(int tabIndex) {
     KadakNavTabs.categories => KadakBranches.categories,
     KadakNavTabs.browser => KadakBranches.browser,
     KadakNavTabs.cleaner => KadakBranches.cleaner,
+    KadakNavTabs.chat => KadakBranches.chat,
     _ => null,
   };
 }
 
 /// Saved startupTabIndex -> startup route. Purane 0–6 bilkul wahi
-/// screen jo pehle thi; 7 = Categories (naya); usse bahar ki koi bhi
+/// screen jo pehle thi; 7 = Categories, 8 = Chat (naye); usse bahar ki koi bhi
 /// value (purani share-code / kharab prefs) safe Apps par girti hai.
 String kadakStartupRouteForIndex(int? startupTabIndex) {
   final index = startupTabIndex ?? 0;

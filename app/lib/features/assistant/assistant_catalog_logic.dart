@@ -1,6 +1,6 @@
 import '../../core/models/models.dart';
 
-/// Assistant ki KadakStore catalog power: user chat/voice mein bole
+/// Assistant ki KadakStore catalog power: user chat mein likhe
 /// "ek free YouTube video downloader download kar de" ya "badhiya sa
 /// camera app chahiye" — catalog mein se open-source app dhundho,
 /// suggest karo, aur saaf "download kar de" par download laga do.
@@ -227,8 +227,8 @@ String formatAppSize(int bytes) {
   return '${mb.toStringAsFixed(mb >= 100 ? 0 : 1)} MB';
 }
 
-/// Bolne wala suggestion — naam, kaam, size, limit sach ke saath.
-String suggestionSpeech(List<CatalogMatch> matches, {required bool download}) {
+/// Chat wala suggestion — naam, kaam, size, limit sach ke saath.
+String suggestionText(List<CatalogMatch> matches, {required bool download}) {
   if (matches.isEmpty) {
     return 'Aaku, ye wala app KadakStore catalog mein nahi mila. '
         'Jhootha naam nahi bolungi. Kuch aur dhundhun?';
@@ -250,5 +250,5 @@ String suggestionSpeech(List<CatalogMatch> matches, {required bool download}) {
   }
   return 'Aaku, ${best.name} badhiya rahega — $kaam '
       'Size ${formatAppSize(best.apkSizeBytes)} hai.$limit$others '
-      'Bol do "download kar do" toh abhi laga dungi.';
+      'Likh do "download kar do" toh abhi laga dungi.';
 }

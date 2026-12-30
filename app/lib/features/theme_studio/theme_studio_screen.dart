@@ -19,7 +19,6 @@ import '../streak/services/streak_sound_manager.dart';
 class ThemeStudioScreen extends ConsumerWidget {
   const ThemeStudioScreen({super.key});
 
-
   /// Har change latest config par transform hota hai (stale build-time
   /// copy dusri pasand clobber nahi karti) aur cloud sync
   /// SettingsController ke central hook se khud hota hai.
@@ -166,14 +165,13 @@ class ThemeStudioScreen extends ConsumerWidget {
               final theme = PremiumColorTheme.values[idx];
               final selected = config.premiumColorTheme == theme;
               final pal = paletteForPremiumTheme(
-                    theme,
-                    theme.isLight ? Brightness.light : Brightness.dark,
-                  );
+                theme,
+                theme.isLight ? Brightness.light : Brightness.dark,
+              );
               return KadakSurface(
                 padding: const EdgeInsets.all(12),
                 borderColor: selected ? pal.primary : null,
-                onTap: () =>
-                    _apply(ref, (c) => c.applyUiTheme(theme)),
+                onTap: () => _apply(ref, (c) => c.applyUiTheme(theme)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -238,7 +236,7 @@ class ThemeStudioScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-theme.description,
+                          theme.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
@@ -409,6 +407,11 @@ theme.description,
                   activeIcon: Icons.more_horiz_rounded,
                   label: 'More',
                 ),
+                KadakNavDestination(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  activeIcon: Icons.chat_bubble_rounded,
+                  label: 'Chat',
+                ),
               ],
             ),
           ),
@@ -420,10 +423,8 @@ theme.description,
               ChoiceChip(
                 label: const Text('Theme default'),
                 selected: config.navUseThemeDefault,
-                onSelected: (_) => _apply(
-                  ref,
-                  (c) => c.copyWith(navUseThemeDefault: true),
-                ),
+                onSelected: (_) =>
+                    _apply(ref, (c) => c.copyWith(navUseThemeDefault: true)),
               ),
               ...NavDesign.values.map(
                 (n) => ChoiceChip(

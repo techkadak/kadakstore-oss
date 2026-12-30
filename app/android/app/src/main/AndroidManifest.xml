@@ -13,30 +13,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- MEEKU Assistant (v3.20.0) permissions, har ek ka kaam:
-         RECORD_AUDIO (upar) = mic se Hindi/Hinglish sunna, runtime par maangi jati hai
-         INTERNET + ACCESS_NETWORK_STATE (upar) = natural voice (Edge TTS) + custom API chat
-         POST_NOTIFICATIONS (upar) = assistant/download notifications, runtime par maangi jati hai
-         CAMERA (upar) = kuch phones par torch jalane ke liye, runtime par maangi jati hai
-         SET_ALARM = clock app se alarm/timer lagana (exact-alarm permission nahi chahiye)
-         MODIFY_AUDIO_SETTINGS = volume badhana/kam karna
-         FLASHLIGHT = torch jalana/band karna
-         Wi-Fi/Bluetooth settings kholne ke liye koi permission nahi lagti, isliye
-         ACCESS_WIFI_STATE / BLUETOOTH_CONNECT jaan-boojh kar nahi daale.
-         SYSTEM_ALERT_WINDOW (neeche) = floating bubble, user khud ON kare
-         Accessibility service (neeche) = phone control, user Settings
-         mein khud ON kare tabhi chalta hai. Notification-listener nahi
-         daala — notification padhna abhi feature nahi hai. -->
-    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.FLASHLIGHT" />
-    <!-- Floating bubble har screen par (user khud ON kare tabhi) -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Bubble/wake-word foreground service -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Assistant bina mic/camera/flash wale phone par bhi app install ho jaye -->
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <!-- MEEKU Chat (v3.21.0): sirf chatting hai, voice system
+         hata diya. Chat ke liye INTERNET + ACCESS_NETWORK_STATE
+         (upar) hi chahiye. Mic/camera permissions Miku Browser ke
+         liye hain (website maange tabhi). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -123,64 +103,6 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- MEEKU wake screen (transparent, peeche app dikhti hai) -->
-        <activity
-            android:name=".AssistantWakeActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:theme="@style/AssistantWakeTheme" />
-
-        <!-- Floating bubble + wake word foreground service -->
-        <service
-            android:name=".AssistantOverlayService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Voice assistant floating bubble and wake word, user enabled" />
-        </service>
-
-        <!-- Phone control (Accessibility) — user Settings mein khud ON kare -->
-        <service
-            android:name=".AssistantAccessibilityService"
-            android:exported="true"
-            android:label="MEEKU Assistant"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/assistant_accessibility" />
-        </service>
-
-        <!-- Power-button hold / default assistant -->
-        <service
-            android:name=".AssistantVoiceInteractionService"
-            android:exported="true"
-            android:label="MEEKU Assistant"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
-            <meta-data
-                android:name="android.voice_interaction"
-                android:resource="@xml/assistant_voice_interaction" />
-            <intent-filter>
-                <action android:name="android.service.voice.VoiceInteractionService" />
-            </intent-filter>
-        </service>
-        <service
-            android:name=".AssistantVoiceSessionService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION" />
-        <service
-            android:name=".AssistantRecognitionService"
-            android:exported="true"
-            android:label="MEEKU Assistant">
-            <intent-filter>
-                <action android:name="android.speech.RecognitionService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </service>
-
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
@@ -194,9 +116,6 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
-        </intent>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>

@@ -111,9 +111,8 @@ class AppearanceScreen extends ConsumerWidget {
                   label: 'Accent colour',
                   child: GestureDetector(
                     onTap: () => update(
-                      (c) => c.copyWith(
-                        customPrimaryArgb: () => color.toARGB32(),
-                      ),
+                      (c) =>
+                          c.copyWith(customPrimaryArgb: () => color.toARGB32()),
                     ),
                     child: Container(
                       width: 44,
@@ -177,6 +176,11 @@ class AppearanceScreen extends ConsumerWidget {
                   icon: Icons.more_horiz_rounded,
                   activeIcon: Icons.more_horiz_rounded,
                   label: 'More',
+                ),
+                KadakNavDestination(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  activeIcon: Icons.chat_bubble_rounded,
+                  label: 'Chat',
                 ),
               ],
             ),
@@ -356,9 +360,7 @@ class ThemePreviewCard extends StatelessWidget {
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: pal.surface,
-                    borderRadius: BorderRadius.circular(
-                      theme.cardRadius * 0.6,
-                    ),
+                    borderRadius: BorderRadius.circular(theme.cardRadius * 0.6),
                     border: Border.all(color: pal.border),
                   ),
                   child: Row(
@@ -394,9 +396,7 @@ class ThemePreviewCard extends StatelessWidget {
                               height: 6,
                               width: 44,
                               decoration: BoxDecoration(
-                                color: pal.textSecondary.withValues(
-                                  alpha: 0.6,
-                                ),
+                                color: pal.textSecondary.withValues(alpha: 0.6),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),

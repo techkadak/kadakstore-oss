@@ -102,12 +102,12 @@ void main() {
     test('na mile to khaali, jhootha app nahi', () {
       final m = searchCatalog(catalog, 'spaceship simulator xyz');
       expect(m, isEmpty);
-      expect(suggestionSpeech(m, download: false), contains('nahi mila'));
+      expect(suggestionText(m, download: false), contains('nahi mila'));
     });
 
     test('suggestion mein naam, size aur download sach hai', () {
       final m = searchCatalog(catalog, 'camera');
-      final speech = suggestionSpeech(m, download: true);
+      final speech = suggestionText(m, download: true);
       expect(speech, contains('Open Camera'));
       expect(speech, contains('10.0 MB'));
       expect(speech, contains('confirm'));

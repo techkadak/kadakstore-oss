@@ -1,0 +1,1280 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/models/models.dart';
+import '../../core/providers/app_providers.dart';
+import '../../core/theme/kadak_theme.dart';
+import '../../core/theme/premium_design.dart';
+import 'assistant_catalog_logic.dart';
+import 'assistant_logic.dart';
+import 'meeku_face.dart';
+
+/// MEEKU Chat (v3.21.0, Rohit ka order 2026-12-30):
+/// AI voice system hata diya — sirf chatting system rakha.
+/// Chat bottom navigation ke last mein hai, slide karke dikhta hai.
+///
+/// Upar floating live cute robot face (palak, saans, emotion jawab
+/// ke hisaab se), neeche WhatsApp/ChatGPT jaisi chat patti aur
+/// message bubbles. Jawab aane se pehle 5 tarah ki typing
+/// animation baari-baari dikhti hai. Chatting Rohit ki custom API
+/// (base URL + key, model khud fetch) ya Gemini free API se
+/// chalti hai — key user khud settings mein daalta hai, code mein
+/// kabhi hardcode nahi. Catalog power chat mein hai: "camera app
+/// chahiye" likho, open-source app suggest karke download laga
+/// degi. Payment/UPI kabhi khud nahi karegi.
+
+class _Msg {
+  final bool fromUser;
+  final String text;
+  final List<CatalogMatch> suggestions;
+  const _Msg(this.fromUser, this.text, {this.suggestions = const []});
+}
+
+class MeekuChatScreen extends ConsumerStatefulWidget {
+  const MeekuChatScreen({super.key});
+
+  @override
+  ConsumerState<MeekuChatScreen> createState() => _MeekuChatScreenState();
+}
+
+class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
+  Emotion _emotion = Emotion.happy;
+  bool _typing = false;
+  final List<_Msg> _messages = [
+    const _Msg(
+      false,
+      'Hello Aaku! Main MEEKU hoon, tumhari chat dost. Kuch bhi '
+      'poochho, ya likho "camera app chahiye" — KadakStore se '
+      'badhiya open-source app dhundh dungi.',
+    ),
+  ];
+  List<CatalogMatch> _suggestions = const [];
+
+  final _chatCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final _baseCtrl = TextEditingController();
+  final _keyCtrl = TextEditingController();
+  final _geminiKeyCtrl = TextEditingController();
+  ChatProvider _provider = ChatProvider.gemini;
+  String _model = '';
+  List<String> _models = const [];
+  String _geminiModel = geminiDefaultModels.first;
+  List<String> _geminiModels = geminiDefaultModels;
+  bool _fetchingModels = false;
+  Timer? _idleTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  @override
+  void dispose() {
+    _idleTimer?.cancel();
+    _chatCtrl.dispose();
+    _scrollCtrl.dispose();
+    _baseCtrl.dispose();
+    _keyCtrl.dispose();
+    _geminiKeyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _provider = ChatProviderX.fromName(prefs.getString('chat_provider'));
+      _baseCtrl.text = prefs.getString('assistant_api_base') ?? '';
+      _keyCtrl.text = prefs.getString('assistant_api_key') ?? '';
+      _model = prefs.getString('assistant_api_model') ?? '';
+      _geminiKeyCtrl.text = prefs.getString('gemini_api_key') ?? '';
+      final gm = prefs.getString('gemini_api_model') ?? '';
+      if (gm.isNotEmpty) {
+        _geminiModel = gm;
+        if (!_geminiModels.contains(gm)) {
+          _geminiModels = [gm, ..._geminiModels];
+        }
+      }
+      // Pichli chat wapas laao (sirf text, suggestions nahi).
+      final saved = prefs.getStringList('meeku_chat_history') ?? const [];
+      final turns = <_Msg>[];
+      for (final raw in saved) {
+        try {
+          final turn = ChatTurn.fromJson(jsonDecode(raw));
+          if (turn != null) turns.add(_Msg(turn.fromUser, turn.text));
+        } catch (_) {}
+      }
+      if (turns.isNotEmpty) {
+        _messages
+          ..clear()
+          ..addAll(turns);
+      }
+    });
+    _scrollToBottom(jump: true);
+  }
+
+  Future<void> _saveSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('chat_provider', _provider.name);
+    await prefs.setString('assistant_api_base', _baseCtrl.text.trim());
+    await prefs.setString('assistant_api_key', _keyCtrl.text.trim());
+    await prefs.setString('assistant_api_model', _model);
+    await prefs.setString('gemini_api_key', _geminiKeyCtrl.text.trim());
+    await prefs.setString('gemini_api_model', _geminiModel);
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final turns = _messages
+        .map((m) => jsonEncode(ChatTurn(m.fromUser, m.text).toJson()))
+        .toList();
+    await prefs.setStringList(
+      'meeku_chat_history',
+      turns.length > 60 ? turns.sublist(turns.length - 60) : turns,
+    );
+  }
+
+  void _scrollToBottom({bool jump = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollCtrl.hasClients) return;
+      final target = _scrollCtrl.position.maxScrollExtent;
+      if (jump) {
+        _scrollCtrl.jumpTo(target);
+      } else {
+        _scrollCtrl.animateTo(
+          target,
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  void _addMeeku(
+    String text,
+    Emotion emotion, {
+    List<CatalogMatch> suggestions = const [],
+  }) {
+    setState(() {
+      _typing = false;
+      _emotion = emotion;
+      _messages.add(_Msg(false, text, suggestions: suggestions));
+    });
+    _saveHistory();
+    _scrollToBottom();
+    _idleTimer?.cancel();
+    _idleTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && !_typing) setState(() => _emotion = Emotion.idle);
+    });
+  }
+
+  Future<void> _send(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty || _typing) return;
+    setState(() {
+      _messages.add(_Msg(true, text));
+      _typing = true;
+      _emotion = Emotion.thinking;
+    });
+    _saveHistory();
+    _scrollToBottom();
+    // Typing animation thodi der dikhe, phir jawab aaye.
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+
+    // Suggestion ke baad "haan/download kar do/doosra wala".
+    final lower = text.toLowerCase();
+    if (_suggestions.isNotEmpty &&
+        (lower.contains('download') ||
+            lower.contains('haan') ||
+            lower == 'ha' ||
+            lower.contains('laga do') ||
+            lower.contains('doosra') ||
+            lower.contains('dusra'))) {
+      final pick =
+          (lower.contains('doosra') || lower.contains('dusra')) &&
+              _suggestions.length > 1
+          ? _suggestions[1].app
+          : _suggestions.first.app;
+      await _downloadSuggested(pick);
+      return;
+    }
+
+    // Catalog power: "camera app chahiye" / "video downloader
+    // download kar de" — catalog se dhundho, suggest/download karo.
+    final intent = catalogIntent(text);
+    if (intent != null) {
+      await _handleCatalog(intent);
+      return;
+    }
+
+    final fix = fixCommandReply(text);
+    if (fix != null) {
+      _addMeeku(fix.text, fix.emotion);
+      switch (fix.action) {
+        case AssistantAction.goApps:
+          if (mounted) context.go('/discover');
+        case AssistantAction.goCategories:
+          if (mounted) context.go('/categories');
+        case AssistantAction.goBrowser:
+          if (mounted) context.go('/browser');
+        case AssistantAction.goCleaner:
+          if (mounted) context.go('/cleaner');
+        case AssistantAction.none:
+        case AssistantAction.refusedPayment:
+          break;
+      }
+      return;
+    }
+
+    // Fix jawab nahi mila — API se jawab.
+    try {
+      final answer = await _apiChat();
+      if (!mounted) return;
+      _addMeeku(answer, emotionForAnswer(answer));
+    } on _ChatSetupException catch (e) {
+      if (!mounted) return;
+      _addMeeku(e.message, Emotion.shy);
+    } catch (_) {
+      if (!mounted) return;
+      _addMeeku(
+        _provider == ChatProvider.gemini
+            ? 'Gemini se jawab nahi aaya Aaku. Upar gear dabaa ke '
+                  'free API key check karo, internet bhi dekh lena.'
+            : 'API se jawab nahi aaya Aaku. Upar gear dabaa ke '
+                  'base URL aur key check karo.',
+        Emotion.sad,
+      );
+    }
+  }
+
+  List<ChatTurn> get _history => [
+    for (final m in _messages.skip(
+      _messages.length > 13 ? _messages.length - 13 : 0,
+    ))
+      ChatTurn(m.fromUser, m.text),
+  ];
+
+  Future<String> _apiChat() async {
+    if (_provider == ChatProvider.gemini) return _geminiChat();
+    final base = _baseCtrl.text.trim().replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty || _model.isEmpty) {
+      throw const _ChatSetupException(
+        'Iska jawab API se aayega Aaku. Upar gear dabaa ke base '
+        'URL, key daal ke model chun lo, ya Gemini Free chun ke '
+        'apni free key daal do — phir main sab jawab dungi.',
+      );
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.postUrl(Uri.parse('$base/chat/completions'));
+      req.headers.contentType = ContentType.json;
+      final key = _keyCtrl.text.trim();
+      if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
+      req.write(jsonEncode(customChatBody(_model, _history)));
+      final resp = await req.close();
+      final body = await resp.transform(utf8.decoder).join();
+      if (resp.statusCode != 200) {
+        throw Exception('HTTP ${resp.statusCode}');
+      }
+      final choices = (jsonDecode(body) as Map)['choices'] as List?;
+      final content =
+          ((choices?.firstOrNull as Map?)?['message'] as Map?)?['content']
+              as String?;
+      if (content == null || content.trim().isEmpty) {
+        throw Exception('Jawab khaali aaya');
+      }
+      return content.trim();
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<String> _geminiChat() async {
+    final key = _geminiKeyCtrl.text.trim();
+    if (key.isEmpty) {
+      throw const _ChatSetupException(
+        'Gemini free key abhi daali nahi hai Aaku. Upar gear dabaa '
+        'ke apni free Gemini API key daal do (Google AI Studio se '
+        'free milti hai), phir main sab jawab dungi.',
+      );
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final uri = Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models/'
+        '$_geminiModel:generateContent',
+      );
+      final req = await client.postUrl(uri);
+      req.headers.contentType = ContentType.json;
+      req.headers.set('x-goog-api-key', key);
+      req.write(jsonEncode(geminiChatBody(_history)));
+      final resp = await req.close();
+      final body = await resp.transform(utf8.decoder).join();
+      if (resp.statusCode != 200) {
+        throw Exception('HTTP ${resp.statusCode}');
+      }
+      final text = geminiAnswerText(jsonDecode(body));
+      if (text == null) throw Exception('Jawab khaali aaya');
+      return text;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> _fetchModels() async {
+    if (_fetchingModels) return;
+    setState(() => _fetchingModels = true);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
+    try {
+      if (_provider == ChatProvider.gemini) {
+        final key = _geminiKeyCtrl.text.trim();
+        if (key.isEmpty) {
+          _addMeeku(
+            'Pehle Gemini free key daalo Aaku, phir model khud '
+            'aa jayenge.',
+            Emotion.shy,
+          );
+          return;
+        }
+        final req = await client.getUrl(
+          Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models'
+            '?pageSize=200',
+          ),
+        );
+        req.headers.set('x-goog-api-key', key);
+        final resp = await req.close();
+        final body = await resp.transform(utf8.decoder).join();
+        if (resp.statusCode != 200) {
+          throw Exception('HTTP ${resp.statusCode}');
+        }
+        final models = geminiModelsFromList(jsonDecode(body));
+        if (!mounted) return;
+        setState(() {
+          if (models.isNotEmpty) {
+            _geminiModels = models;
+            if (!models.contains(_geminiModel)) {
+              _geminiModel = models.first;
+            }
+          }
+        });
+        await _saveSettings();
+        _addMeeku(
+          models.isEmpty
+              ? 'Gemini model list khaali aayi Aaku.'
+              : '${models.length} Gemini model mil gaye Aaku, '
+                    '$_geminiModel chun liya hai.',
+          models.isEmpty ? Emotion.sad : Emotion.success,
+        );
+        return;
+      }
+      final base = _baseCtrl.text.trim().replaceAll(RegExp(r'/+$'), '');
+      if (base.isEmpty) {
+        _addMeeku(
+          'Pehle base URL daalo Aaku, phir model khud aa jayenge.',
+          Emotion.shy,
+        );
+        return;
+      }
+      final req = await client.getUrl(Uri.parse('$base/models'));
+      final key = _keyCtrl.text.trim();
+      if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
+      final resp = await req.close();
+      final body = await resp.transform(utf8.decoder).join();
+      if (resp.statusCode != 200) {
+        throw Exception('HTTP ${resp.statusCode}');
+      }
+      final data = (jsonDecode(body) as Map)['data'] as List? ?? [];
+      final models = <String>[
+        for (final m in data)
+          if (m is Map && (m['id'] as String?)?.isNotEmpty == true)
+            m['id'] as String,
+      ]..sort();
+      if (!mounted) return;
+      setState(() {
+        _models = models;
+        if (models.isNotEmpty && !models.contains(_model)) {
+          _model = models.first;
+        }
+      });
+      await _saveSettings();
+      _addMeeku(
+        models.isEmpty
+            ? 'Model list khaali aayi Aaku.'
+            : '${models.length} model mil gaye Aaku, ek chun liya hai.',
+        models.isEmpty ? Emotion.sad : Emotion.success,
+      );
+    } catch (_) {
+      if (mounted) {
+        _addMeeku(
+          'Model nahi aaye Aaku, key aur internet check karo.',
+          Emotion.sad,
+        );
+      }
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _fetchingModels = false);
+    }
+  }
+
+  Future<void> _handleCatalog(CatalogIntent intent) async {
+    final apps = ref.read(catalogProvider).allKnownApps;
+    final matches = searchCatalog(apps, intent.query);
+    if (!mounted) return;
+    setState(() => _suggestions = matches);
+    _addMeeku(
+      suggestionText(matches, download: intent.wantsDownload),
+      matches.isEmpty ? Emotion.sad : Emotion.excited,
+      suggestions: matches,
+    );
+    if (matches.isNotEmpty && intent.wantsDownload) {
+      await _downloadSuggested(matches.first.app, alreadySaid: true);
+    }
+  }
+
+  Future<void> _downloadSuggested(
+    StoreApp app, {
+    bool alreadySaid = false,
+  }) async {
+    setState(() => _typing = true);
+    final started = await ref
+        .read(downloadManagerProvider.notifier)
+        .enqueueAppDownload(app);
+    if (!mounted) return;
+    if (started) {
+      _addMeeku(
+        alreadySaid
+            ? '${app.name} download par lag gaya Aaku. Downloads mein '
+                  'progress dikhega, install par phone confirm maangega.'
+            : '${app.name} download laga diya Aaku, size '
+                  '${formatAppSize(app.apkSizeBytes)}. Install par phone '
+                  'khud confirm maangega, woh dabana padega.',
+        Emotion.success,
+      );
+    } else {
+      _addMeeku(
+        '${app.name} ka download link catalog mein nahi mila Aaku, '
+        'isliye download nahi laga. App page se official link milega.',
+        Emotion.sad,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final premium = context.tokens.premiumColorTheme;
+    final radius = premium.cardRadius;
+    final isGlass =
+        premium == PremiumColorTheme.liquidGlass ||
+        premium == PremiumColorTheme.auroraPop ||
+        premium == PremiumColorTheme.neonArena;
+    final isPaper = premium == PremiumColorTheme.paperCraft;
+    final isClay = premium == PremiumColorTheme.claymorphism;
+
+    BoxDecoration bubbleDeco({required bool fromUser}) {
+      return BoxDecoration(
+        gradient: fromUser
+            ? LinearGradient(colors: premium.gradientColors)
+            : null,
+        color: fromUser
+            ? null
+            : scheme.surfaceContainerHighest.withValues(
+                alpha: isGlass ? 0.55 : 0.92,
+              ),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(radius),
+          topRight: Radius.circular(radius),
+          bottomLeft: Radius.circular(fromUser ? radius : 6),
+          bottomRight: Radius.circular(fromUser ? 6 : radius),
+        ),
+        border: fromUser
+            ? null
+            : Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                width: isPaper ? 1.4 : 1,
+              ),
+        boxShadow: isClay
+            ? [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : premium == PremiumColorTheme.neonArena
+            ? [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.30),
+                  blurRadius: 14,
+                ),
+              ]
+            : null,
+      );
+    }
+
+    Widget glassWrap(Widget child, BorderRadius br) {
+      if (!isGlass) return child;
+      return ClipRRect(
+        borderRadius: br,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: child,
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MEEKU Chat'),
+        backgroundColor: Colors.transparent,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_rounded),
+            tooltip: 'Chat API settings',
+            onPressed: () => _openSettings(context),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Upar floating live character — Muse live jaisa.
+          _FloatingLiveFace(
+            emotion: _emotion,
+            typing: _typing,
+            premium: premium,
+            radius: radius,
+            providerLabel: _provider.label,
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              itemCount: _messages.length + (_typing ? 1 : 0),
+              itemBuilder: (context, i) {
+                if (_typing && i == _messages.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        RobotFace(
+                          emotion: Emotion.thinking,
+                          speaking: true,
+                          size: 38,
+                        ),
+                        const SizedBox(width: 8),
+                        glassWrap(
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            decoration: bubbleDeco(fromUser: false),
+                            child: MeekuTypingIndicator(
+                              color: scheme.primary,
+                              textColor: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          BorderRadius.circular(radius),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final msg = _messages[i];
+                final bubble = Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: bubbleDeco(fromUser: msg.fromUser),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        msg.text,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: msg.fromUser ? Colors.white : null,
+                        ),
+                      ),
+                      if (msg.suggestions.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        for (final m in msg.suggestions) ...[
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      m.app.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Size: ${formatAppSize(m.app.apkSizeBytes)}'
+                                      '${(m.app.limitText?.isNotEmpty ?? false) ? ' • ${m.app.limitText}' : ''}',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              FilledButton.tonal(
+                                onPressed: _typing
+                                    ? null
+                                    : () => _downloadSuggested(m.app),
+                                child: const Text('Download'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                    ],
+                  ),
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    mainAxisAlignment: msg.fromUser
+                        ? MainAxisAlignment.end
+                        : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (!msg.fromUser) ...[
+                        RobotFace(emotion: _emotion, size: 38),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: msg.fromUser
+                            ? bubble
+                            : glassWrap(bubble, BorderRadius.circular(radius)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          // Jaldi wale sawal.
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              children: [
+                for (final c in const [
+                  'Camera app chahiye',
+                  'YouTube downloader download kar de',
+                  'Joke sunao',
+                  'Shayari sunao',
+                  'Time kya hai',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      label: Text(c),
+                      onPressed: _typing ? null : () => _send(c),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // WhatsApp/ChatGPT jaisi chat patti.
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: glassWrap(
+                      Container(
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest.withValues(
+                            alpha: isGlass ? 0.55 : 0.92,
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(alpha: 0.6),
+                            width: isPaper ? 1.4 : 1,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _chatCtrl,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          decoration: const InputDecoration(
+                            hintText: 'MEEKU se baat karo...',
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                          ),
+                          onSubmitted: (v) {
+                            _chatCtrl.clear();
+                            _send(v);
+                          },
+                        ),
+                      ),
+                      BorderRadius.circular(28),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: scheme.primary,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _typing
+                          ? null
+                          : () {
+                              final v = _chatCtrl.text;
+                              _chatCtrl.clear();
+                              _send(v);
+                            },
+                      child: const SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: Icon(Icons.send_rounded, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openSettings(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheet) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+            void refresh(VoidCallback fn) {
+              setState(fn);
+              setSheet(() {});
+              _saveSettings();
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                4,
+                20,
+                20 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Chatting API settings',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Apni custom API lagao ya Gemini free wali. '
+                      'Key sirf tumhare phone mein rehti hai.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SegmentedButton<ChatProvider>(
+                      segments: const [
+                        ButtonSegment(
+                          value: ChatProvider.gemini,
+                          icon: Icon(Icons.auto_awesome_rounded),
+                          label: Text('Gemini Free'),
+                        ),
+                        ButtonSegment(
+                          value: ChatProvider.custom,
+                          icon: Icon(Icons.api_rounded),
+                          label: Text('Custom API'),
+                        ),
+                      ],
+                      selected: {_provider},
+                      onSelectionChanged: (s) =>
+                          refresh(() => _provider = s.first),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_provider == ChatProvider.gemini) ...[
+                      TextField(
+                        controller: _geminiKeyCtrl,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Gemini free API key',
+                          hintText: 'Google AI Studio se free key daalo',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _saveSettings(),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButton<String>(
+                              isExpanded: true,
+                              value: _geminiModels.contains(_geminiModel)
+                                  ? _geminiModel
+                                  : null,
+                              hint: const Text('Gemini model chuno'),
+                              items: [
+                                for (final m in _geminiModels)
+                                  DropdownMenuItem(value: m, child: Text(m)),
+                              ],
+                              onChanged: (v) => refresh(
+                                () => _geminiModel = v ?? _geminiModel,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          FilledButton.tonal(
+                            onPressed: _fetchingModels
+                                ? null
+                                : () async {
+                                    await _fetchModels();
+                                    setSheet(() {});
+                                  },
+                            child: Text(
+                              _fetchingModels ? 'La rahi...' : 'Model lao',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else ...[
+                      TextField(
+                        controller: _baseCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Base URL',
+                          hintText: 'https://api.example.com/v1',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _saveSettings(),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _keyCtrl,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'API key',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _saveSettings(),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _models.isEmpty
+                                ? Text(
+                                    _model.isEmpty
+                                        ? 'Model abhi chuna nahi'
+                                        : 'Model: $_model',
+                                  )
+                                : DropdownButton<String>(
+                                    isExpanded: true,
+                                    value: _models.contains(_model)
+                                        ? _model
+                                        : null,
+                                    hint: const Text('Model chuno'),
+                                    items: [
+                                      for (final m in _models)
+                                        DropdownMenuItem(
+                                          value: m,
+                                          child: Text(m),
+                                        ),
+                                    ],
+                                    onChanged: (v) =>
+                                        refresh(() => _model = v ?? ''),
+                                  ),
+                          ),
+                          const SizedBox(width: 10),
+                          FilledButton.tonal(
+                            onPressed: _fetchingModels
+                                ? null
+                                : () async {
+                                    await _fetchModels();
+                                    setSheet(() {});
+                                  },
+                            child: Text(
+                              _fetchingModels ? 'La rahi...' : 'Model lao',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Text(
+                      'Catalog wale sawal ("camera app chahiye") bina '
+                      'API ke chalte hain. Payment/UPI MEEKU kabhi khud '
+                      'nahi karegi.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ChatSetupException implements Exception {
+  final String message;
+  const _ChatSetupException(this.message);
+}
+
+/// Upar floating live character — halka upar-neeche tairta hai,
+/// peeche theme gradient aur glow ring, saath mein live haalat.
+class _FloatingLiveFace extends StatefulWidget {
+  final Emotion emotion;
+  final bool typing;
+  final PremiumColorTheme premium;
+  final double radius;
+  final String providerLabel;
+  const _FloatingLiveFace({
+    required this.emotion,
+    required this.typing,
+    required this.premium,
+    required this.radius,
+    required this.providerLabel,
+  });
+
+  @override
+  State<_FloatingLiveFace> createState() => _FloatingLiveFaceState();
+}
+
+class _FloatingLiveFaceState extends State<_FloatingLiveFace>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: widget.premium.gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+      child: Row(
+        children: [
+          AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) {
+              final t = _c.value * math.pi * 2;
+              return Transform.translate(
+                offset: Offset(0, math.sin(t) * 5),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.primary.withValues(
+                          alpha: 0.35 + 0.20 * (0.5 + 0.5 * math.sin(t)),
+                        ),
+                        blurRadius: 22,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: child,
+                ),
+              );
+            },
+            child: RobotFace(
+              emotion: widget.typing ? Emotion.thinking : widget.emotion,
+              speaking: widget.typing,
+              size: 92,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'MEEKU',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        '● LIVE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.typing
+                      ? 'Likh rahi hoon...'
+                      : 'Online hai, baat karo Aaku',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                Text(
+                  widget.providerLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Typing animation — 5 andaaz baari-baari badalte hain:
+/// 1) uchhalte dots, 2) awaaz-jaisi leher (wave bars),
+/// 3) shimmer text, 4) type hota text + cursor,
+/// 5) ghoomte dil/sitaare.
+class MeekuTypingIndicator extends StatefulWidget {
+  final Color color;
+  final Color textColor;
+  const MeekuTypingIndicator({
+    super.key,
+    required this.color,
+    required this.textColor,
+  });
+
+  static const int styleCount = 5;
+
+  @override
+  State<MeekuTypingIndicator> createState() => _MeekuTypingIndicatorState();
+}
+
+class _MeekuTypingIndicatorState extends State<MeekuTypingIndicator>
+    with TickerProviderStateMixin {
+  late final AnimationController _anim;
+  Timer? _rotate;
+  int _style = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+    _rotate = Timer.periodic(const Duration(milliseconds: 1700), (_) {
+      if (mounted) {
+        setState(() => _style = (_style + 1) % MeekuTypingIndicator.styleCount);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _rotate?.cancel();
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _anim,
+      builder: (context, _) {
+        final t = _anim.value;
+        final child = switch (_style) {
+          0 => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                Transform.translate(
+                  offset: Offset(
+                    0,
+                    -6 * math.max(0, math.sin(t * math.pi * 2 - i * 0.9)),
+                  ),
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: widget.color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                if (i < 2) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+          1 => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 7; i++) ...[
+                Container(
+                  width: 4,
+                  height: 6 + 16 * (0.5 + 0.5 * math.sin(t * math.pi * 2 + i)),
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                if (i < 6) const SizedBox(width: 4),
+              ],
+            ],
+          ),
+          2 => ShaderMask(
+            shaderCallback: (bounds) => LinearGradient(
+              colors: [widget.textColor, widget.color, widget.textColor],
+              stops: [
+                (t - 0.3).clamp(0.0, 1.0),
+                t.clamp(0.0, 1.0),
+                (t + 0.3).clamp(0.0, 1.0),
+              ],
+            ).createShader(bounds),
+            child: const Text(
+              'Meeku likh rahi hai...',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          3 => Builder(
+            builder: (_) {
+              const full = 'Soch ke likh rahi hoon';
+              final count = (t * (full.length + 4)).floor().clamp(
+                0,
+                full.length,
+              );
+              final cursorOn = (t * 6).floor().isEven;
+              return Text(
+                '${full.substring(0, count)}${cursorOn ? '▌' : ' '}',
+                style: TextStyle(
+                  color: widget.textColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              );
+            },
+          ),
+          _ => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                Transform.translate(
+                  offset: Offset(
+                    0,
+                    -5 * (0.5 + 0.5 * math.sin(t * math.pi * 2 + i * 2.1)),
+                  ),
+                  child: Transform.rotate(
+                    angle: math.sin(t * math.pi * 2 + i) * 0.35,
+                    child: Icon(
+                      i == 1 ? Icons.favorite_rounded : Icons.star_rounded,
+                      size: 16,
+                      color: widget.color,
+                    ),
+                  ),
+                ),
+                if (i < 2) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+        };
+        return SizedBox(
+          height: 26,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.85, end: 1).animate(
+                  CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                ),
+                child: c,
+              ),
+            ),
+            child: KeyedSubtree(key: ValueKey(_style), child: child),
+          ),
+        );
+      },
+    );
+  }
+}

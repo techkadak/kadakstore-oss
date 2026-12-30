@@ -1,24 +1,16 @@
 import 'meeku_face.dart';
 
-/// MEEKU Assistant ke fix commands — bina API ke, phone par hi.
-/// Jo command yahan na mile, woh custom API se jawab lega.
+/// MEEKU Chat ke fix jawab — bina API ke, phone par hi.
+/// v3.21.0 (Rohit ka order 2026-12-30): AI voice system hata diya,
+/// sirf chatting system rakha. Jo baat yahan na mile, woh custom
+/// API ya Gemini free API se jawab legi.
 /// Payment/UPI kabhi khud nahi — rule yahin pakka hai.
 enum AssistantAction {
   none,
-  torchOn,
-  torchOff,
-  alarm,
-  timer,
-  battery,
-  volumeUp,
-  volumeDown,
-  openWifiSettings,
-  openBluetoothSettings,
   goApps,
   goCategories,
   goBrowser,
   goCleaner,
-  needsApi,
   refusedPayment,
 }
 
@@ -26,12 +18,10 @@ class AssistantReply {
   final String text;
   final Emotion emotion;
   final AssistantAction action;
-  final int minutes;
   const AssistantReply(
     this.text,
     this.emotion, {
     this.action = AssistantAction.none,
-    this.minutes = 0,
   });
 }
 
@@ -49,77 +39,6 @@ AssistantReply? fixCommandReply(String raw, {DateTime? now}) {
       'Tum khud apne haath se karna.',
       Emotion.nakhre,
       action: AssistantAction.refusedPayment,
-    );
-  }
-  if (_has(t, ['torch', 'flashlight', 'light jalao', 'light band'])) {
-    final off = _has(t, ['band', 'off', 'bujhao']);
-    return AssistantReply(
-      off
-          ? 'Torch band kar di Aaku.'
-          : 'Torch jala di Aaku, dekho kitni roshni hai!',
-      Emotion.excited,
-      action: off ? AssistantAction.torchOff : AssistantAction.torchOn,
-    );
-  }
-  if (_has(t, ['alarm', 'jagana', 'utha dena'])) {
-    final m = RegExp(r'(\d{1,2})\s*(baje|:)').firstMatch(t);
-    final hour = m == null ? null : int.tryParse(m.group(1)!);
-    if (hour == null) {
-      return const AssistantReply(
-        'Kitne baje ka alarm lagau Aaku? Jaise bolo, 7 baje ka alarm lagao.',
-        Emotion.thinking,
-      );
-    }
-    return AssistantReply(
-      'Theek hai Aaku, $hour baje ka alarm laga rahi hoon.',
-      Emotion.success,
-      action: AssistantAction.alarm,
-      minutes: hour,
-    );
-  }
-  if (_has(t, ['timer'])) {
-    final m = RegExp(r'(\d{1,3})\s*(minute|min)').firstMatch(t);
-    final mins = m == null ? 5 : int.tryParse(m.group(1)!) ?? 5;
-    return AssistantReply(
-      '$mins minute ka timer laga diya Aaku.',
-      Emotion.success,
-      action: AssistantAction.timer,
-      minutes: mins,
-    );
-  }
-  if (_has(t, ['battery', 'charge kitna'])) {
-    return const AssistantReply(
-      'Battery check kar rahi hoon...',
-      Emotion.thinking,
-      action: AssistantAction.battery,
-    );
-  }
-  if (_has(t, ['volume badhao', 'awaaz badhao', 'volume up'])) {
-    return const AssistantReply(
-      'Awaaz badha di Aaku.',
-      Emotion.happy,
-      action: AssistantAction.volumeUp,
-    );
-  }
-  if (_has(t, ['volume kam', 'awaaz kam', 'volume down'])) {
-    return const AssistantReply(
-      'Awaaz kam kar di Aaku.',
-      Emotion.happy,
-      action: AssistantAction.volumeDown,
-    );
-  }
-  if (_has(t, ['wifi', 'wi-fi'])) {
-    return const AssistantReply(
-      'Wi-Fi settings khol rahi hoon Aaku, wahan se on-off kar lena.',
-      Emotion.happy,
-      action: AssistantAction.openWifiSettings,
-    );
-  }
-  if (_has(t, ['bluetooth'])) {
-    return const AssistantReply(
-      'Bluetooth settings khol rahi hoon Aaku.',
-      Emotion.happy,
-      action: AssistantAction.openBluetoothSettings,
     );
   }
   if (_has(t, ['time kya', 'samay kya', 'kitne baje'])) {
@@ -178,13 +97,17 @@ AssistantReply? fixCommandReply(String raw, {DateTime? now}) {
   }
   if (_has(t, ['kaun ho', 'tumhara naam', 'apna naam'])) {
     return const AssistantReply(
-      'Main MEEKU hoon Aaku, tumhari apni assistant, KadakStore ke andar rehti hoon.',
+      'Main MEEKU hoon Aaku, tumhari apni chat dost, KadakStore ke '
+      'andar rehti hoon.',
       Emotion.shy,
     );
   }
-  if (_has(t, ['hello', 'namaste', 'hey meeku', 'hi meeku'])) {
+  if (_has(t, ['hello', 'namaste', 'hey meeku', 'hi meeku']) ||
+      t == 'hi' ||
+      t == 'hii' ||
+      t == 'hey') {
     return const AssistantReply(
-      'Hello Aaku! Bolo, kya karna hai aaj?',
+      'Hello Aaku! Bolo, kya baat karni hai aaj?',
       Emotion.excited,
     );
   }
@@ -203,49 +126,122 @@ Emotion emotionForAnswer(String text) {
   return Emotion.happy;
 }
 
-/// Assistant ko chahiye wali runtime permissions — sirf wahi jo code
-/// asal mein istemal karta hai. Accessibility / overlay /
-/// notification-listener yahan jaan-boojh kar nahi hain: woh poore
-/// phone ka control dete hain aur alag MEEKU app mein rehte hain.
-class AssistantPermission {
-  final String kind;
-  final String label;
-  final String reason;
-  final String deniedHelp;
-  const AssistantPermission(
-    this.kind,
-    this.label,
-    this.reason,
-    this.deniedHelp,
-  );
+/// Chat kahan se chalegi — Rohit ki apni custom API ya Gemini
+/// free wali. Key hamesha user khud settings mein daalta hai,
+/// code mein kabhi hardcode nahi hoti.
+enum ChatProvider { custom, gemini }
+
+extension ChatProviderX on ChatProvider {
+  String get label => switch (this) {
+    ChatProvider.custom => 'Custom API',
+    ChatProvider.gemini => 'Gemini Free',
+  };
+
+  /// Pehli baar Gemini Free hi chuna rehta hai (Rohit ka order).
+  static ChatProvider fromName(String? name) =>
+      name == 'custom' ? ChatProvider.custom : ChatProvider.gemini;
 }
 
-const assistantPermissions = <AssistantPermission>[
-  AssistantPermission(
-    'mic',
-    'Mic',
-    'Tumhari awaaz sunne ke liye',
-    'Mic OFF hai Aaku, main sun nahi sakti. Neeche likh ke baat kar '
-        'sakte ho, ya Permissions mein Mic ON kar do.',
-  ),
-  AssistantPermission(
-    'notifications',
-    'Notifications',
-    'Assistant aur download ki khabar dene ke liye',
-    'Notifications OFF hain Aaku, khabar nahi milegi. Baaki sab chalega.',
-  ),
-  AssistantPermission(
-    'camera',
-    'Camera (torch ke liye)',
-    'Kuch phones par torch jalane ke liye',
-    'Camera permission OFF hai Aaku, is phone par torch nahi jalegi. '
-        'Baaki commands chalenge.',
-  ),
+/// Gemini free ke aam model — "Model lao" dabane par asal list
+/// Google se khud aa jati hai, ye sirf shuruaat ke liye hain.
+const geminiDefaultModels = <String>[
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
 ];
 
-AssistantPermission? assistantPermissionByKind(String kind) {
-  for (final p in assistantPermissions) {
-    if (p.kind == kind) return p;
+const meekuSystemPrompt =
+    'Tum MEEKU ho, Rohit ki cute AI chat dost, KadakStore app ke '
+    'andar. Hamesha natural Hinglish mein chhota, pyaara aur saaf '
+    'jawab do. 2-4 line se zyada mat bolo jab tak zaroori na ho. '
+    'User ko Aaku bulao.';
+
+/// Ek chat message — history API ko bhejne aur save karne ke liye.
+class ChatTurn {
+  final bool fromUser;
+  final String text;
+  const ChatTurn(this.fromUser, this.text);
+
+  Map<String, dynamic> toJson() => {'u': fromUser, 't': text};
+
+  static ChatTurn? fromJson(Object? raw) {
+    if (raw is Map && raw['t'] is String) {
+      return ChatTurn(raw['u'] == true, raw['t'] as String);
+    }
+    return null;
   }
-  return null;
+}
+
+/// Custom (OpenAI-compatible) API ka request body.
+Map<String, dynamic> customChatBody(String model, List<ChatTurn> history) {
+  return {
+    'model': model,
+    'messages': [
+      {'role': 'system', 'content': meekuSystemPrompt},
+      for (final turn in history)
+        {'role': turn.fromUser ? 'user' : 'assistant', 'content': turn.text},
+    ],
+    'temperature': 0.8,
+  };
+}
+
+/// Gemini generateContent ka request body.
+Map<String, dynamic> geminiChatBody(List<ChatTurn> history) {
+  return {
+    'systemInstruction': {
+      'parts': [
+        {'text': meekuSystemPrompt},
+      ],
+    },
+    'contents': [
+      for (final turn in history)
+        {
+          'role': turn.fromUser ? 'user' : 'model',
+          'parts': [
+            {'text': turn.text},
+          ],
+        },
+    ],
+    'generationConfig': {'temperature': 0.8},
+  };
+}
+
+/// Gemini jawab se text nikalo; na mile toh null.
+String? geminiAnswerText(Object? decoded) {
+  if (decoded is! Map) return null;
+  final candidates = decoded['candidates'] as List?;
+  if (candidates == null || candidates.isEmpty) return null;
+  final content = (candidates.first as Map?)?['content'] as Map?;
+  final parts = content?['parts'] as List?;
+  if (parts == null) return null;
+  final text = parts
+      .whereType<Map>()
+      .map((p) => p['text'] as String? ?? '')
+      .join()
+      .trim();
+  return text.isEmpty ? null : text;
+}
+
+/// Gemini model list se sirf woh model jo generateContent kar
+/// sakte hain; "models/" aage se hata kar, flash wale pehle.
+List<String> geminiModelsFromList(Object? decoded) {
+  if (decoded is! Map) return const [];
+  final models = decoded['models'] as List? ?? const [];
+  final out = <String>[];
+  for (final m in models) {
+    if (m is! Map) continue;
+    final name = m['name'] as String? ?? '';
+    final methods = (m['supportedGenerationMethods'] as List? ?? const [])
+        .whereType<String>();
+    if (!methods.contains('generateContent')) continue;
+    final id = name.startsWith('models/') ? name.substring(7) : name;
+    if (id.isNotEmpty && !out.contains(id)) out.add(id);
+  }
+  out.sort((a, b) {
+    final af = a.contains('flash') ? 0 : 1;
+    final bf = b.contains('flash') ? 0 : 1;
+    if (af != bf) return af - bf;
+    return a.compareTo(b);
+  });
+  return out;
 }

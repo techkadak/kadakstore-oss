@@ -63,6 +63,7 @@ Widget themed(
 }
 
 const fiveTabs = [
+  // v3.21.0: Chat last mein, slide karke dikhta hai.
   KadakNavDestination(
     icon: Icons.home_outlined,
     activeIcon: Icons.home_rounded,
@@ -89,10 +90,15 @@ const fiveTabs = [
     label: 'More',
     badgeCount: 2,
   ),
+  KadakNavDestination(
+    icon: Icons.chat_bubble_outline_rounded,
+    activeIcon: Icons.chat_bubble_rounded,
+    label: 'Chat',
+  ),
 ];
 
 void main() {
-  group('Nav mapping (purane 7 branch, naye 5 tab)', () {
+  group('Nav mapping (purane 7 branch, naye 6 tab)', () {
     test('har branch sahi tab par highlight hota hai', () {
       expect(kadakNavTabForBranch(KadakBranches.apps), KadakNavTabs.apps);
       expect(
@@ -193,7 +199,7 @@ void main() {
 
   group('Bottom nav 8 design', () {
     for (final design in NavDesign.values) {
-      testWidgets('${design.label}: 320dp par 5 tab, overflow nahi', (
+      testWidgets('${design.label}: 320dp par 6 tab slide, overflow nahi', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(320, 640);

@@ -666,6 +666,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           activeIcon: Icons.more_horiz_rounded,
                           label: 'More',
                         ),
+                        KadakNavDestination(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          activeIcon: Icons.chat_bubble_rounded,
+                          label: 'Chat',
+                        ),
                       ],
                     ),
                   ),

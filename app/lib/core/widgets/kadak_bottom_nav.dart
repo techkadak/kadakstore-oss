@@ -74,6 +74,34 @@ class _KadakBottomNavState extends State<KadakBottomNav>
     with TickerProviderStateMixin {
   int? _dragPreview;
 
+  // v3.21.0: nav slide hota hai — Chat tab last mein hai, swipe
+  // karke dikhta hai. Chuna tab khud slide hokar saamne aata hai.
+  final ScrollController _slideCtrl = ScrollController();
+  double _lastSlotWidth = 0;
+  double _lastBarWidth = 0;
+
+  @override
+  void didUpdateWidget(KadakBottomNav oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentIndex != widget.currentIndex) {
+      _slideToCurrent();
+    }
+  }
+
+  void _slideToCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_slideCtrl.hasClients || _lastSlotWidth <= 0) return;
+      final target =
+          (widget.currentIndex * _lastSlotWidth) -
+          (_lastBarWidth - _lastSlotWidth) / 2;
+      _slideCtrl.animateTo(
+        target.clamp(0.0, _slideCtrl.position.maxScrollExtent),
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   // Winter tap animation: shake (450ms) + snow poof (950ms).
   late final AnimationController _shake;
   late final AnimationController _poof;
@@ -97,6 +125,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
 
   @override
   void dispose() {
+    _slideCtrl.dispose();
     _shake.dispose();
     _poof.dispose();
     super.dispose();
@@ -162,7 +191,12 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             width -
             sidePadding * 2 -
             (widget.onMenuToggle != null ? menuSize + menuGap : 0);
-        final slotWidth = _count == 0 ? barWidth : barWidth / _count;
+        final slotWidth = _count == 0
+            ? barWidth
+            : math.max(barWidth / _count, 62.0);
+        final contentWidth = slotWidth * _count;
+        _lastSlotWidth = slotWidth;
+        _lastBarWidth = barWidth;
 
         // Bar background (blur + texture sirf yahin clip hota hai;
         // tab/snow/icicle overlay clip ke bahar paint ho sakte hain).
@@ -234,17 +268,30 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             children: [
               Positioned.fill(child: barBg),
               Positioned.fill(
-                child: _tabRow(
-                  context,
-                  tokens,
-                  design,
-                  spec,
-                  barWidth: barWidth,
-                  barHeight: barHeight,
-                  current: current,
-                  preview: preview,
-                  showLabels: showLabels,
-                  labelMode: showLabels ? 2 : 0,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(spec.radius),
+                  child: SingleChildScrollView(
+                    controller: _slideCtrl,
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: barHeight,
+                      child: _tabRow(
+                        context,
+                        tokens,
+                        design,
+                        spec,
+                        barWidth: contentWidth,
+                        barHeight: barHeight,
+                        current: current,
+                        preview: preview,
+                        showLabels: showLabels,
+                        labelMode: showLabels ? 2 : 0,
+                        slideable: contentWidth > barWidth + 1,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               if (winterDesign) ...[
@@ -422,6 +469,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
     required int preview,
     bool showLabels = false,
     int labelMode = 0,
+    bool slideable = false,
   }) {
     final slotWidth = _count == 0 ? barWidth : barWidth / _count;
     // Indicator bar ke andar (kinare se 6dp).
@@ -435,17 +483,25 @@ class _KadakBottomNavState extends State<KadakBottomNav>
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: (d) => _dragTo(d.localPosition.dx, slotWidth),
-      onHorizontalDragUpdate: (d) => _dragTo(d.localPosition.dx, slotWidth),
-      onHorizontalDragEnd: (_) {
-        final target = _dragPreview;
-        setState(() => _dragPreview = null);
-        if (target != null && target != current) {
-          _winterTapFx(target, barWidth);
-          widget.onSelect(target);
-        }
-      },
-      onHorizontalDragCancel: () => setState(() => _dragPreview = null),
+      onHorizontalDragStart: slideable
+          ? null
+          : (d) => _dragTo(d.localPosition.dx, slotWidth),
+      onHorizontalDragUpdate: slideable
+          ? null
+          : (d) => _dragTo(d.localPosition.dx, slotWidth),
+      onHorizontalDragEnd: slideable
+          ? null
+          : (_) {
+              final target = _dragPreview;
+              setState(() => _dragPreview = null);
+              if (target != null && target != current) {
+                _winterTapFx(target, barWidth);
+                widget.onSelect(target);
+              }
+            },
+      onHorizontalDragCancel: slideable
+          ? null
+          : () => setState(() => _dragPreview = null),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -465,14 +521,17 @@ class _KadakBottomNavState extends State<KadakBottomNav>
             height: indH,
             child: AnimatedOpacity(
               duration: tokens.motionDuration(220),
-              opacity: spec.raisedCenter && preview == _count ~/ 2 ? 0.0 : 1.0,
+              opacity: spec.raisedCenter && preview == (_count - 1) ~/ 2
+                  ? 0.0
+                  : 1.0,
               child: DecoratedBox(decoration: spec.indicator),
             ),
           ),
           Row(
             children: List.generate(_count, (i) {
               final dest = widget.destinations[i];
-              return Expanded(
+              return SizedBox(
+                width: slotWidth,
                 child: _NavTab(
                   destination: dest,
                   active: i == preview,
@@ -482,7 +541,7 @@ class _KadakBottomNavState extends State<KadakBottomNav>
                   enableHaptics: widget.enableHaptics,
                   showLabel: showLabels,
                   labelMode: labelMode,
-                  raised: spec.raisedCenter && i == _count ~/ 2,
+                  raised: spec.raisedCenter && i == (_count - 1) ~/ 2,
                   onTap: () {
                     _winterTapFx(i, barWidth);
                     widget.onSelect(i);
@@ -572,7 +631,8 @@ class _NavSpec {
       c.computeLuminance() > 0.5 ? Colors.black : Colors.white;
 
   factory _NavSpec.of(NavDesign design, KadakDesignTokens t) {
-    final light = t.appearanceMode == AppearanceMode.light ||
+    final light =
+        t.appearanceMode == AppearanceMode.light ||
         (t.appearanceMode == AppearanceMode.system &&
             t.bgTop.computeLuminance() > 0.5);
     final blur = t.glassQuality != GlassQuality.off;
@@ -739,9 +799,7 @@ class _NavSpec {
           bar: barOf(
             t.primary,
             border: Colors.transparent,
-            gradient: LinearGradient(
-              colors: [t.primary, t.secondary],
-            ),
+            gradient: LinearGradient(colors: [t.primary, t.secondary]),
           ),
           indicator: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.92),
@@ -810,9 +868,7 @@ class _NavSpec {
           bar: barOf(
             t.primary,
             border: Colors.transparent,
-            gradient: LinearGradient(
-              colors: [t.secondary, t.primary],
-            ),
+            gradient: LinearGradient(colors: [t.secondary, t.primary]),
           ),
           indicator: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.22),
@@ -1071,9 +1127,7 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
               : (widget.active ? dest.activeIcon : dest.icon),
           active: widget.active,
           size: widget.raised ? 24 : 21,
-          color: widget.raised
-              ? (widget.spec.raisedIcon ?? color)
-              : color,
+          color: widget.raised ? (widget.spec.raisedIcon ?? color) : color,
         ),
         if (dest.badgeCount > 0)
           Positioned(
@@ -1115,7 +1169,6 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [iconStack],
-
         ),
       );
       content = Transform.translate(

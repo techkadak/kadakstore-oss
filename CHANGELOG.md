@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.21.0] - 2026-12-30
+### Kya Naya Hai 💬🩷
+- 💬 MEEKU CHAT AA GAYI: Neeche navigation bar ke sabse last mein naya "Chat" tab hai — bar ko slide/swipe karke use dekho, tap karo aur MEEKU se WhatsApp/ChatGPT jaise chat karo. Neeche likhne ki patti aur gol send button hai, message bubbles ke saath.
+- 🎙️ VOICE WALA ASSISTANT HATA DIYA: Bolne-sunne wala system, floating bubble, wake word, wake screen aur phone control is update mein hata diye hain — unki permissions (mic assistant wali, overlay, accessibility, default assistant) bhi gayi. Sirf chatting system rakha hai, jaisa tumne kaha.
+- 🤖 UPAR FLOATING LIVE MEEKU: Chat ke upar cute robot chehra live tairta dikhega — palak jhapakti hai, saans jaisi harkat, jawab ke hisaab se emotion badalta hai, LIVE wala nishan bhi hai.
+- ✨ 5 TYPING ANIMATION: Jawab aane se pehle baari-baari uchhalte dots, leher wali bars, shimmer text, type hota text cursor ke saath, aur ghoomte dil-sitaare dikhenge.
+- 🔑 CUSTOM API + GEMINI FREE: Chat upar gear se set karo — apni custom API (base URL + key, model list khud aa jayegi) ya Gemini free wali (apni free key daalo, model khud fetch ho jayenge). Key sirf tumhare phone mein rehti hai.
+- 🛍️ CATALOG POWER CHAT MEIN: Likho "camera app chahiye" ya "YouTube downloader download kar de" — MEEKU KadakStore catalog se open-source app dhundh kar suggest karegi aur download laga degi. Install par phone khud confirm maangega. Mod/cracked kabhi nahi.
+- 🎨 HAR THEME MEIN ALAG LOOK: Chat section app ke 8 themes ke saath badalta hai — Liquid Glass mein sheesha, Neon mein glow, Paper Craft mein sticker, Clay mein puffy.
+- 🔒 SURAKSHA PAKKI: Payment/UPI MEEKU kabhi khud nahi karegi.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.20.0] - 2026-12-30
 ### Kya Naya Hai 🩷🤖
 - 🩷 MEEKU ASSISTANT ANDAR AA GAYI (naya): KadakStore ke andar alag Assistant section — More dabao, sabse upar "MEEKU Assistant" milega. Bottom wale Apps, Categories, Browser, Cleaner, More waisi hi hain.
