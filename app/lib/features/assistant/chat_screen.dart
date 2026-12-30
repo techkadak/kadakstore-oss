@@ -16,6 +16,7 @@ import '../../core/theme/kadak_theme.dart';
 import '../../core/theme/premium_design.dart';
 import 'assistant_catalog_logic.dart';
 import 'assistant_logic.dart';
+import 'local_model_chat.dart';
 import 'meeku_face.dart';
 
 /// MEEKU Chat (v3.21.0, Rohit ka order 2026-12-30):
@@ -81,6 +82,13 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
   bool _fetchingModels = false;
   Timer? _idleTimer;
 
+  /// Local model haalat: null = abhi check nahi hua.
+  bool? _localInstalled;
+  int? _localProgress;
+
+  /// Streaming jawab jo shabd-shabd ban raha hai.
+  String? _streamText;
+
   @override
   void initState() {
     super.initState();
@@ -133,6 +141,16 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       }
     });
     _scrollToBottom(jump: true);
+    _checkLocalInstalled();
+  }
+
+  Future<void> _checkLocalInstalled() async {
+    try {
+      final installed = await LocalModelChat.isInstalled();
+      if (mounted) setState(() => _localInstalled = installed);
+    } catch (_) {
+      if (mounted) setState(() => _localInstalled = false);
+    }
   }
 
   /// Settings save karo aur wapas padh ke pakka karo ki save
@@ -217,8 +235,12 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
     _saveHistory();
     _scrollToBottom();
     // Typing animation thodi der dikhe, phir jawab aaye.
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
+    // Local model mein rukna nahi hai — Rohit ko message
+    // bhejte hi fast reply chahiye, streaming turant shuru.
+    if (_provider != ChatProvider.local) {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
+    }
 
     // Suggestion ke baad "haan/download kar do/doosra wala".
     final lower = text.toLowerCase();
@@ -265,7 +287,11 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
       return;
     }
 
-    // Fix jawab nahi mila — API se jawab.
+    // Fix jawab nahi mila — local model ya API se jawab.
+    if (_provider == ChatProvider.local) {
+      await _localChat();
+      return;
+    }
     try {
       final answer = await _apiChat();
       if (!mounted) return;
@@ -300,7 +326,83 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
     if (key.isNotEmpty) req.headers.set('Authorization', 'Bearer $key');
   }
 
+  /// Local model se streaming jawab — shabd-shabd bubble mein
+  /// aata dikhta hai, typing animation pehle shabd tak rehti hai.
+  Future<void> _localChat() async {
+    if (_localInstalled != true) {
+      await _checkLocalInstalled();
+      if (!mounted) return;
+      if (_localInstalled != true) {
+        _addMeeku(
+          'Local model abhi download nahi hua hai Aaku. Upar gear '
+          'dabaa ke "Local Model (bina API)" chuno aur '
+          '$localModelSizeLabel wala model ek baar download kar do. '
+          'Uske baad bina internet chat chalegi.',
+          Emotion.shy,
+          notice: true,
+        );
+        return;
+      }
+    }
+    final buf = StringBuffer();
+    try {
+      await for (final token in LocalModelChat.replyStream(_history)) {
+        buf.write(token);
+        if (!mounted) return;
+        setState(() => _streamText = buf.toString());
+        _scrollToBottom();
+      }
+      if (!mounted) return;
+      final answer = buf.toString().trim();
+      setState(() => _streamText = null);
+      if (answer.isEmpty) {
+        _addMeeku(
+          'Local model ne jawab nahi diya Aaku. Ek baar phir '
+          'poochho, ya settings mein "Test karo" dabao.',
+          Emotion.shy,
+          notice: true,
+        );
+      } else {
+        _addMeeku(answer, emotionForAnswer(answer));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _streamText = null);
+      _addMeeku(localModelErrorMessage(e), Emotion.sad, notice: true);
+    }
+  }
+
   Future<String> _apiChat({List<ChatTurn>? history}) async {
+    if (_provider == ChatProvider.local) {
+      // "Test karo" ke liye — streaming jawab ikattha karke do.
+      if (_localInstalled != true) {
+        await _checkLocalInstalled();
+        if (_localInstalled != true) {
+          throw ChatApiException(
+            'Local model download nahi hua hai Aaku. Pehle '
+            '"Download karo" dabaa ke $localModelSizeLabel wala '
+            'model download karo.',
+          );
+        }
+      }
+      final buf = StringBuffer();
+      try {
+        await for (final token in LocalModelChat.replyStream(
+          history ?? _history,
+        )) {
+          buf.write(token);
+        }
+      } catch (e) {
+        throw ChatApiException(localModelErrorMessage(e));
+      }
+      final answer = buf.toString().trim();
+      if (answer.isEmpty) {
+        throw const ChatApiException(
+          'Local model ne jawab nahi diya Aaku.',
+        );
+      }
+      return answer;
+    }
     if (_provider == ChatProvider.gemini) {
       return _geminiChat(history: history);
     }
@@ -688,6 +790,45 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               itemCount: _messages.length + (_typing ? 1 : 0),
               itemBuilder: (context, i) {
+                // Streaming jawab shabd-shabd banta dikhta hai.
+                if (_typing &&
+                    _streamText != null &&
+                    i == _messages.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        RobotFace(
+                          emotion: Emotion.happy,
+                          speaking: true,
+                          size: 38,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: glassWrap(
+                            Container(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.78,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: bubbleDeco(fromUser: false),
+                              child: Text(
+                                '${_streamText!}▌',
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                            ),
+                            BorderRadius.circular(radius),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
                 if (_typing && i == _messages.length) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -898,6 +1039,7 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
   }
 
   void _openSettings(BuildContext context) {
+    _checkLocalInstalled();
     // Sheet ki apni haalat — status, test chal raha hai ya nahi,
     // key dikhani hai ya nahi.
     String? status;
@@ -949,7 +1091,8 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Apni custom API lagao ya Gemini free wali. '
+                      'Apni custom API lagao, Gemini free wali, ya '
+                      'phone ke andar local model download kar lo. '
                       'Key sirf tumhare phone mein rehti hai. '
                       'Set karke "Save karo", phir "Test karo" dabao — '
                       'asal mein chala ya kyun nahi, wahi bata dega.',
@@ -963,12 +1106,17 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                         ButtonSegment(
                           value: ChatProvider.gemini,
                           icon: Icon(Icons.auto_awesome_rounded),
-                          label: Text('Gemini Free'),
+                          label: Text('Gemini'),
                         ),
                         ButtonSegment(
                           value: ChatProvider.custom,
                           icon: Icon(Icons.api_rounded),
-                          label: Text('Custom API'),
+                          label: Text('Custom'),
+                        ),
+                        ButtonSegment(
+                          value: ChatProvider.local,
+                          icon: Icon(Icons.phone_android_rounded),
+                          label: Text('Local'),
                         ),
                       ],
                       selected: {_provider},
@@ -978,7 +1126,129 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                       }),
                     ),
                     const SizedBox(height: 16),
-                    if (_provider == ChatProvider.gemini) ...[
+                    if (_provider == ChatProvider.local) ...[
+                      Text(
+                        'Local Model (bina API)',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$localModelName — ek baar $localModelSizeLabel '
+                        'download hoga (Wi-Fi par karna badhiya '
+                        'rahega), phir bina internet aur bina API key '
+                        'chat chalegi, jawab shabd-shabd aayega. '
+                        'Sach: chhota model hai, bade API model jitna '
+                        'smart nahi hoga, kabhi gadbad karega.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_localProgress != null) ...[
+                        LinearProgressIndicator(
+                          value: _localProgress! / 100,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Model download ho raha hai… '
+                          '$_localProgress%',
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.close_rounded),
+                          label: const Text('Download roko'),
+                          onPressed: () =>
+                              LocalModelChat.cancelDownload(),
+                        ),
+                      ] else if (_localInstalled == true) ...[
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              color: Colors.green,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Model download hai — bina internet '
+                                'chat taiyaar hai.',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.delete_rounded),
+                          label: const Text('Model delete karo'),
+                          onPressed: () async {
+                            try {
+                              await LocalModelChat.delete();
+                              if (!mounted) return;
+                              setState(() => _localInstalled = false);
+                              if (context.mounted) {
+                                setSheet(
+                                  () => status =
+                                      'Model delete ho gaya Aaku, '
+                                      '$localModelSizeLabel jagah '
+                                      'wapas mil gayi.',
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                setSheet(
+                                  () => status =
+                                      localModelErrorMessage(e),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ] else
+                        FilledButton.icon(
+                          icon: const Icon(Icons.download_rounded),
+                          label: Text(
+                            'Download karo ($localModelSizeLabel)',
+                          ),
+                          onPressed: () async {
+                            setState(() => _localProgress = 0);
+                            setSheet(() {});
+                            try {
+                              await LocalModelChat.download(
+                                onProgress: (p) {
+                                  if (!mounted) return;
+                                  setState(() => _localProgress = p);
+                                  if (context.mounted) setSheet(() {});
+                                },
+                              );
+                              if (!mounted) return;
+                              setState(() {
+                                _localProgress = null;
+                                _localInstalled = true;
+                              });
+                              if (context.mounted) {
+                                setSheet(
+                                  () => status =
+                                      'Model download ho gaya Aaku ✓ '
+                                      'Ab bina internet chat chalegi. '
+                                      '"Test karo" dabaa ke dekho.',
+                                );
+                              }
+                            } catch (e) {
+                              if (!mounted) return;
+                              setState(() => _localProgress = null);
+                              await _checkLocalInstalled();
+                              if (context.mounted) {
+                                setSheet(
+                                  () => status =
+                                      localModelErrorMessage(e),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                    ] else if (_provider == ChatProvider.gemini) ...[
                       TextField(
                         controller: _geminiKeyCtrl,
                         obscureText: !showGeminiKey,
@@ -1214,7 +1484,8 @@ class _MeekuChatScreenState extends ConsumerState<MeekuChatScreen> {
                     Text(
                       'Catalog wale sawal ("camera app chahiye") bina '
                       'API ke chalte hain. Payment/UPI MEEKU kabhi khud '
-                      'nahi karegi.',
+                      'nahi karegi. Local model Qwen2.5 (Apache-2.0), '
+                      'engine flutter_gemma (MIT).',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

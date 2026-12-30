@@ -128,20 +128,76 @@ Emotion emotionForAnswer(String text) {
   return Emotion.happy;
 }
 
-/// Chat kahan se chalegi — Rohit ki apni custom API ya Gemini
-/// free wali. Key hamesha user khud settings mein daalta hai,
-/// code mein kabhi hardcode nahi hoti.
-enum ChatProvider { custom, gemini }
+/// Chat kahan se chalegi — Rohit ki apni custom API, Gemini
+/// free wali, ya phone ke andar download hua local model
+/// (bina API, bina internet). Key hamesha user khud settings
+/// mein daalta hai, code mein kabhi hardcode nahi hoti.
+enum ChatProvider { custom, gemini, local }
 
 extension ChatProviderX on ChatProvider {
   String get label => switch (this) {
     ChatProvider.custom => 'Custom API',
     ChatProvider.gemini => 'Gemini Free',
+    ChatProvider.local => 'Local Model (bina API)',
   };
 
   /// Pehli baar Gemini Free hi chuna rehta hai (Rohit ka order).
-  static ChatProvider fromName(String? name) =>
-      name == 'custom' ? ChatProvider.custom : ChatProvider.gemini;
+  static ChatProvider fromName(String? name) => switch (name) {
+    'custom' => ChatProvider.custom,
+    'local' => ChatProvider.local,
+    _ => ChatProvider.gemini,
+  };
+}
+
+/// Local model — Qwen2.5 0.5B Instruct, phone ke andar chalta
+/// hai. Ek baar download, phir bina internet/API key chat.
+/// Model Apache-2.0 licence ka hai, official litert-community
+/// jagah se aata hai, koi token/gated rukawat nahi.
+/// Chalane wala engine flutter_gemma (MIT) + MediaPipe hai.
+const localModelName = 'Qwen2.5 0.5B Instruct';
+const localModelFile =
+    'Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task';
+const localModelUrl =
+    'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct'
+    '/resolve/main/$localModelFile';
+
+/// Asal download size (bytes) — download se pehle user ko
+/// saaf dikhaya jata hai.
+const localModelSizeBytes = 546660344;
+
+String get localModelSizeLabel =>
+    '${(localModelSizeBytes / 1000000).round()} MB';
+
+/// Local model wali galti ki asal wajah Hinglish mein.
+String localModelErrorMessage(Object error) {
+  final s = error.toString().toLowerCase();
+  if (s.contains('cancel')) {
+    return 'Download rok diya Aaku. Jab man kare, phir se '
+        '"Download karo" dabaa dena.';
+  }
+  if (s.contains('no space') ||
+      s.contains('enospc') ||
+      s.contains('storage')) {
+    return 'Phone mein jagah kam pad gayi Aaku. Model ko '
+        '$localModelSizeLabel jagah chahiye, kuch saaf karke '
+        'phir try karo.';
+  }
+  if (s.contains('socket') ||
+      s.contains('connection') ||
+      s.contains('network') ||
+      s.contains('host lookup')) {
+    return 'Download ke liye internet nahi mila Aaku. Wi-Fi '
+        'par download karna sabse badhiya rahega, phir chat '
+        'bina internet chalegi.';
+  }
+  if (s.contains('memory') || s.contains('oom') || s.contains('alloc')) {
+    return 'Phone ki memory kam pad gayi Aaku. Kuch apps band '
+        'karke phir try karo, ya Custom API/Gemini wala option '
+        'use karo.';
+  }
+  return 'Local model mein gadbad ho gayi Aaku. Settings mein '
+      '"Test karo" dabaa ke dekho, ya model delete karke phir '
+      'download karo.';
 }
 
 /// Gemini free ke aam model — "Model lao" dabane par asal list

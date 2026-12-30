@@ -20,6 +20,7 @@ import '../../core/widgets/app_icon_avatar.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
 import '../member_card/dp_provider.dart';
+import '../kadak2027/kadak2027_screen.dart';
 import 'home_sections.dart';
 import 'reel_section.dart';
 import 'top_apps_arena.dart';
@@ -708,6 +709,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     },
                   ),
                 ),
+
+              // 2027 top-5 (v3.23.0): App of the Day + Roz ke 5,
+              // tap par poori 2027 screen (Hinglish search,
+              // collections/share card, wishlist/updates).
+              const SliverToBoxAdapter(child: Kadak2027HomeSection()),
 
               // Today's Top Apps Award Arena (v3.10.0): asal signals +
               // date-seed rotation, roz khud update. Tap = App Details.

@@ -33,6 +33,13 @@ android {
         targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // v3.22.0 local model (MediaPipe) ki native library bahut
+        // badi hai — x86/x86_64 (sirf emulator/Intel) hata diya,
+        // asal phone wale arm64 + arm32 rakhe hain taaki APK
+        // bekaar na phoole.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     androidResources {

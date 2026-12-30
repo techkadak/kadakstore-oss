@@ -95,6 +95,10 @@
             android:name=".StreakReminderReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".DailyAppReceiver"
+            android:exported="false" />
+
         <!-- Phase 3: asal background download engine. App band ho
              jaye tab bhi download chalta hai; notification mein asal
              progress + Pause/Resume/Cancel actions aate hain. -->

@@ -49,3 +49,17 @@ machine par hain. Countdown tick (`new_year_tick.ogg`, 0.15s,
 nahi: `tools/generate_new_year_sounds.py` (Python + numpy, seed
 `20270101`). Fireworks/confetti art painter-drawn hai (seeded Dart
 code, `new_year_celebration.dart`).
+
+## Local chat model (v3.22.0)
+
+MEEKU Chat ka "Local Model (bina API)" option **Qwen2.5 0.5B
+Instruct** model phone ke andar chalata hai. Model app ke saath
+bundle nahi hota — user settings se khud download karta hai
+(~547 MB) official jagah se:
+`litert-community/Qwen2.5-0.5B-Instruct` (Hugging Face),
+file `Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task`.
+Model licence: **Apache-2.0** (Qwen team).
+Chalane wala engine: **flutter_gemma** + **flutter_gemma_mediapipe**
+(**MIT** licence, Sasha Denisov) aur Google MediaPipe Tasks GenAI.
+Third-party code copy nahi kiya gaya — library licence ke hisaab
+se use hui hai.

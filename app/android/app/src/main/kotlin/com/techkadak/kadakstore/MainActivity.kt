@@ -266,6 +266,32 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(true)
                 }
+                // ---- 2027 App of the Day daily notification ----
+                "kadak2027ScheduleDaily" -> {
+                    DailyAppReceiver.scheduleDaily(applicationContext)
+                    // Widget ko bhi taaza App of the Day dikhao.
+                    val widgetIntent = Intent(
+                        applicationContext,
+                        KadakWidgetProvider::class.java
+                    ).apply {
+                        action =
+                            android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    }
+                    val ids = android.appwidget.AppWidgetManager
+                        .getInstance(applicationContext)
+                        .getAppWidgetIds(
+                            android.content.ComponentName(
+                                applicationContext,
+                                KadakWidgetProvider::class.java
+                            )
+                        )
+                    widgetIntent.putExtra(
+                        android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                        ids
+                    )
+                    sendBroadcast(widgetIntent)
+                    result.success(true)
+                }
                 "streakShowInstantNotification" -> {
                     val id = call.argument<Int>("id") ?: 7703
                     val title = call.argument<String>("title") ?: "Tech Kadak Streak"

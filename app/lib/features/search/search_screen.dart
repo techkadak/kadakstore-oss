@@ -19,6 +19,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/logic/phase6_logic.dart';
 import '../../core/widgets/kadak_empty_state.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
+import '../kadak2027/kadak2027_logic.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String? initialCategory;
@@ -203,6 +204,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     setState(() => _listening = true);
     await _speech.listen(
+      // ignore: deprecated_member_use
+      localeId: 'hi_IN',
       onResult: (res) {
         if (!mounted) return;
         _queryCtrl.text = res.recognizedWords;
@@ -222,9 +225,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final merged = dedupeCatalogApps([_liveRemoteResults, cached]);
     final q = _debouncedQuery.trim().toLowerCase();
     final scores = <String, int>{};
+    // 2027 Hinglish search: "camera wala app" / "gaana sunne
+    // wala" jaise sawal bhi catalog se sahi app laayein.
+    final hinglishIds = q.isEmpty
+        ? const <String>{}
+        : hinglishSearch(merged, q).map((a) => a.id).toSet();
     var list = merged.where((a) {
       if (q.isNotEmpty) {
-        final s = smartMatchScore(a, q);
+        var s = smartMatchScore(a, q);
+        if (hinglishIds.contains(a.id)) s += 50;
         if (s <= 0) return false;
         scores[a.id] = s;
       }
@@ -489,8 +498,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         onSubmitted: _performLiveSearch,
                         decoration: InputDecoration(
                           hintText: _listening
-                              ? 'Listening...'
-                              : 'Search GitHub OSS Android apps...',
+                              ? 'Sun rahi hoon... bolo'
+                              : 'Hinglish mein dhundho — camera wala app...',
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: Row(
                             mainAxisSize: MainAxisSize.min,

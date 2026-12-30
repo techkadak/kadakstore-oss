@@ -27,6 +27,7 @@ import '../../core/widgets/kadak_motion.dart';
 import '../../core/widgets/kadak_animation_styles.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../about/credits_screens.dart';
+import '../kadak2027/kadak2027_logic.dart';
 import '../streak/models/streak_models.dart';
 import '../streak/providers/streak_provider.dart';
 import '../streak/screens/streak_celebration_screen.dart';
@@ -111,6 +112,37 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
   void dispose() {
     _videoCtrl?.dispose();
     super.dispose();
+  }
+
+  /// Safety/Phone-Fit badge ki asal wajahen Hinglish mein.
+  void _showBadgeReasons(
+    BuildContext context,
+    String title,
+    List<String> reasons,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final r in reasons)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('• $r'),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Theek hai'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openFullscreenScreenshot(List<String> shots, int initialIndex) {
@@ -623,6 +655,33 @@ class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
                   label: Text('Open Source • ${app.license}'),
                   visualDensity: VisualDensity.compact,
                 ),
+              // 2027 Safety label + Phone-Fit badge (v3.23.0):
+              // sirf asal catalog data par, tap par wajah dikhti hai.
+              ActionChip(
+                label: Text(safetyInfo(app).label),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _showBadgeReasons(
+                  context,
+                  safetyInfo(app).label,
+                  safetyInfo(app).reasons,
+                ),
+              ),
+              ActionChip(
+                label: Text(
+                  phoneFitInfo(
+                    app,
+                    deviceSdk: ref.read(catalogProvider).deviceSdk,
+                  ).label,
+                ),
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  final fit = phoneFitInfo(
+                    app,
+                    deviceSdk: ref.read(catalogProvider).deviceSdk,
+                  );
+                  _showBadgeReasons(context, fit.label, fit.reasons);
+                },
+              ),
             ],
           ),
           if (app.homepageUrl != null && app.homepageUrl!.isNotEmpty) ...[

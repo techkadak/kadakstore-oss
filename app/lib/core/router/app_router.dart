@@ -36,6 +36,7 @@ import '../../features/cleaner/screens/cleaner_scan_screen.dart';
 import '../../features/about/credits_screens.dart';
 import '../../features/compare/compare_apps_screen.dart';
 import '../../features/assistant/chat_screen.dart';
+import '../../features/kadak2027/kadak2027_screen.dart';
 import '../../features/discover/app_list_screen.dart';
 import '../../features/discover/categories_screen.dart';
 import '../../features/discover/discover_screen.dart';
@@ -264,6 +265,13 @@ final appRouter = GoRouter(
     // Purana /assistant link ab Chat par khulta hai (voice wala
     // Assistant v3.21.0 mein hata diya gaya).
     GoRoute(path: '/assistant', redirect: (_, _) => '/chat'),
+    // v3.23.0: 2027 top-5 features (Hinglish search, App of the
+    // Day, collections/share card, safety/phone-fit, wishlist/
+    // update manager). Bottom nav waisa hi hai.
+    GoRoute(
+      path: '/kadak2027',
+      builder: (_, _) => const Kadak2027Screen(),
+    ),
     GoRoute(
       path: '/streak/learn',
       pageBuilder: (ctx, state) => _kadakPage(

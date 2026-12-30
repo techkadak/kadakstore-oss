@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.23.0] - 2026-12-30
+### Kya Naya Hai 🚀🌸
+- 📱 LOCAL MODEL (BINA API): MEEKU Chat settings (gear) mein teesra option — ek baar ~547 MB ka Qwen model download karo (Wi-Fi par badhiya rahega), phir bina internet aur bina API key chat chalegi, jawab shabd-shabd aata dikhega. Size pehle dikhta hai, progress/cancel/delete sab hai. Sach: chhota model hai, bade jitna smart nahi, speed phone par hai.
+- 🔍 HINGLISH MEIN DHUNDHO: Search mein ab "camera wala app", "video downloader", "gaana sunne wala" likho ya mic dabaa ke Hindi mein bolo — sahi app milega. Home par "Saare 2027 features" se bhi khulta hai.
+- 🏆 APP OF THE DAY + ROZ KE 5: Home par roz ka pack, roz subah 9 baje notification, aur home screen widget par bhi Aaj ka App dikhega.
+- 🎁 COLLECTIONS + SHARE CARD: Student, Creator, Privacy, Chhote Apps aur Purane Phone wale packs. "Meri 5 apps list" ki sundar image WhatsApp par share karo, website link ke saath.
+- 🛡️ SAFETY + PHONE-FIT BADGE: Har app par "Bharosa wala / Dhyaan do" aur "Tere phone par chalega" badge — sirf asal data par, tap karne par wajah dikhti hai. Jhootha score nahi.
+- ❤️ WISHLIST + UPDATE MANAGER: Dil dabaa ke pasand wala app save karo, naye version ki khabar ek jagah, "Saare update kar do" ek tap mein.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi. APK pehle se bada hoga kyunki local model ka engine jud gaya hai.
+
+## [3.22.0] - 2026-12-30
+### Kya Naya Hai 📱🤖
+- 📱 LOCAL MODEL (BINA API): MEEKU Chat settings (gear) mein teesra option aa gaya — "Local Model (bina API)". Ek baar ~547 MB ka Qwen model download karo (Wi-Fi par karna badhiya rahega), phir bina internet aur bina API key chat chalegi. Jawab shabd-shabd aata dikhega, message bhejte hi typing shuru.
+- ⬇️ DOWNLOAD PAR POORA CONTROL: Size pehle saaf dikhta hai, download progress bar ke saath chalta hai, beech mein rok bhi sakte ho, aur model delete karke jagah wapas bhi mil jayegi.
+- 🗣️ SACH WALI BAAT: Chhota model hai, bade API model jitna smart nahi hoga — kabhi gadbad karega. Speed tumhare phone par hai. Custom API aur Gemini Free wale option waise hi hain, jo pasand ho woh chuno.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.21.1] - 2026-12-30
 ### Kya Naya Hai 💬🔧
 - 🔧 CHAT API FIX: Base URL set hone par bhi API se jawab nahi aa raha tha — woh gadbad theek kar di. Ab base URL mein "/v1" ho ya na ho, dono chalega, address double nahi banega (jaise https://api.inceptionlabs.ai/v1 par chat seedha /v1/chat/completions par jayegi).

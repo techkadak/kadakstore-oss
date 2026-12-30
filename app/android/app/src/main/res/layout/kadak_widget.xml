@@ -16,19 +16,21 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/widget_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="15 Fresh GitHub Drops Ready"
+        android:text="Aaj ka App taiyaar hai"
         android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/widget_subtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Tap to sync open-source Android apps &amp; updates"
+        android:text="Roz ke 5 apps KadakStore mein dekho"
         android:textColor="#9CA3AF"
         android:textSize="11sp" />
 

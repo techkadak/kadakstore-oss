@@ -21,6 +21,25 @@ class KadakWidgetProvider : AppWidgetProvider() {
             }
             val pending = PendingIntent.getActivity(context, 0, intent, flags)
             val views = RemoteViews(context.packageName, R.layout.kadak_widget)
+            // 2027 App of the Day: Flutter side naam rakhta hai.
+            val prefs = context.getSharedPreferences(
+                "FlutterSharedPreferences",
+                Context.MODE_PRIVATE
+            )
+            val appName = prefs.getString(
+                "flutter.kadak2027_app_of_day",
+                null
+            )
+            if (!appName.isNullOrBlank()) {
+                views.setTextViewText(
+                    R.id.widget_title,
+                    "🏆 Aaj ka App: $appName"
+                )
+                views.setTextViewText(
+                    R.id.widget_subtitle,
+                    "Roz ke 5 apps KadakStore mein dekho"
+                )
+            }
             views.setOnClickPendingIntent(R.id.widget_root, pending)
             fun deepLink(route: String, code: Int): PendingIntent {
                 val deep = Intent(
