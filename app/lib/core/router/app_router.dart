@@ -35,6 +35,7 @@ import '../../features/cleaner/screens/cleaner_large_analyzer_screens.dart';
 import '../../features/cleaner/screens/cleaner_scan_screen.dart';
 import '../../features/about/credits_screens.dart';
 import '../../features/compare/compare_apps_screen.dart';
+import '../../features/assistant/assistant_screen.dart';
 import '../../features/discover/app_list_screen.dart';
 import '../../features/discover/categories_screen.dart';
 import '../../features/discover/discover_screen.dart';
@@ -252,6 +253,11 @@ final appRouter = GoRouter(
           ],
         ),
       ],
+    ),
+    GoRoute(
+      path: '/assistant',
+      pageBuilder: (ctx, state) =>
+          _kadakPage(ctx, state, const AssistantScreen()),
     ),
     GoRoute(
       path: '/streak/learn',
@@ -658,6 +664,11 @@ class _MainNavigationShellState extends ConsumerState<_MainNavigationShell> {
   /// "Aur Features" mein — kuch khoya nahi.
   List<KadakDrawerAction> _drawerExtraActions(BuildContext context) {
     return [
+      KadakDrawerAction(
+        icon: Icons.smart_toy_rounded,
+        label: 'MEEKU Assistant',
+        onTap: () => context.push('/assistant'),
+      ),
       KadakDrawerAction(
         icon: Icons.bolt_rounded,
         label: 'Pulse Feed',

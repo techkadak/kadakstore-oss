@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var apkInstaller: ApkInstaller
     private lateinit var cleanerBridge: CleanerBridge
+    private lateinit var assistantBridge: AssistantBridge
     private lateinit var browserBridge: BrowserBridge
     private lateinit var permissionBridge: PermissionBridge
     private lateinit var shizukuBridge: ShizukuBridge
@@ -40,6 +41,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(applicationContext)
         cleanerBridge = CleanerBridge(this)
+        assistantBridge = AssistantBridge(this)
+        assistantBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         browserBridge = BrowserBridge(this)
         permissionBridge = PermissionBridge(this)
         shizukuBridge = ShizukuBridge(applicationContext).also { it.attachListeners() }

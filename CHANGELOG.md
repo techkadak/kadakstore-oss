@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.20.0] - 2026-12-30
+### Kya Naya Hai 🩷🤖
+- 🩷 MEEKU ASSISTANT ANDAR AA GAYI (naya): KadakStore ke andar alag Assistant section — More dabao, sabse upar "MEEKU Assistant" milega. Bottom wale Apps, Categories, Browser, Cleaner, More waisi hi hain.
+- 🥰 CUTE JEETA-JAGTA CHEHRA: Safed helmet, neeli LED screen, 16 emotions — khushi, hansi, sharam, pyaar, gussa, neend, halo sab. Palak jhapakti hai, bolte waqt munh hilta hai, tap karne par bounce karti hai.
+- 🎙️ BOLO, SUNEGI: Mic dabao aur Hindi/Hinglish mein bolo — "torch jalao", "7 baje ka alarm lagao", "battery kitni hai", "browser kholo" jaise fix commands bina internet ke chalte hain. Jawab natural Hindi ladki voice mein bolegi, robotic nahi.
+- 💬 CHAT AUR CUSTOM API: Likh ke bhi baat kar sakte ho. Apni free ya custom API ka base URL aur key daalo, model list khud aa jayegi — phir koi bhi sawal poochho.
+- 🎨 HAR THEME MEIN ALAG LOOK: Assistant section app ke 8 themes ke saath badalta hai — Liquid Glass mein sheesha, Neon mein glow, Paper Craft mein sticker, Clay mein puffy. Theme badlo, poora section badal jayega.
+- 🔐 PERMISSIONS SAAF-SAAF: Mic, notifications aur camera (torch ke liye) — sirf wahi jo assistant asal mein istemal karti hai. Assistant section mein har permission ki asal ON/OFF haalat aur "ON karo" button milega. Mana kar do toh app band nahi hogi, bas woh wala kaam nahi chalega aur MEEKU saaf bata degi.
+- 🫧 FLOATING BUBBLE AUR WAKE-UP: Cute face wala bubble har screen par (drag hota hai, tap par transparent wake screen — peeche app dikhti hai, neeche glass panel bouncy aata hai, khud sunna shuru). "Hey Meeku" wake word aur power-button hold default assistant bhi hai. Sab band rehta hai jab tak tum khud ON na karo; wake word battery khayega.
+- 📱 PHONE CONTROL: Accessibility ON karo toh back, home, scroll aur screen padhna voice se chalega.
+- 🛍️ CATALOG POWER: Chat ya voice mein bolo "ek free YouTube video downloader download kar de" ya "badhiya sa camera app chahiye" — MEEKU KadakStore catalog se open-source app dhundh kar suggest karegi (naam, kaam, size, limit sach ke saath) aur "download kar de" bolne par andar hi download laga degi. Install par phone khud confirm maangega. Catalog mein na mile toh saaf bolegi, mod/cracked kabhi nahi.
+- 🗣️ AWAAZ THEEK KI: Pehle natural voice fail hokar phone ki robotic voice bol padti thi — woh gadbad theek kar di. Ab Neerja (Hinglish) ya Swara (Hindi) natural ladki voice bolegi, picker se chun ke sun bhi sakte ho.
+- 🔒 SURAKSHA PAKKI: Payment/UPI MEEKU kabhi khud nahi karegi.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.19.0] - 2026-12-30
 ### Kya Naya Hai 🎬✨
 - 🎬 AAJ KI REEL SECTION (naya): Home par ab ek side 9:16 reel dikhegi aur doosri side usi reel ke apps ki list — reel par tap karo toh Instagram reel khulegi, app ke Download button se wahi se download shuru ho jayega!

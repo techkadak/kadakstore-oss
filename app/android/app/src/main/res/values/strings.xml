@@ -9,4 +9,5 @@
     <string name="shortcut_settings_long">Theme aur settings</string>
     <string name="shortcut_discover_short">Discover</string>
     <string name="shortcut_discover_long">Naye apps dekho</string>
+    <string name="assistant_accessibility_desc">MEEKU Assistant ko tumhare bolne par back, home, scroll jaise phone-control kaam karne deta hai. Sirf tab chalta hai jab tum khud ON karo. Payment/UPI par kabhi tap nahi hota.</string>
 </resources>
