@@ -103,6 +103,7 @@ class AppCatalogService {
       trendingDate: primary.trendingDate,
       featured: primary.featured,
       headline: primary.headline,
+      reels: primary.reels,
     );
   }
 
@@ -186,5 +187,6 @@ class AppCatalogService {
   String _promoSignature(AppCatalogData data) =>
       '${data.featured?.name}|${data.featured?.link}|'
       '${data.featured?.untilDate}|${data.headline?.text}|'
-      '${data.headline?.untilDate}';
+      '${data.headline?.untilDate}|'
+      '${data.reels.isEmpty ? '' : data.reels.first.url}';
 }

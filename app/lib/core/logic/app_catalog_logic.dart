@@ -3,6 +3,9 @@ import 'dart:convert';
 import '../config/app_config.dart';
 import '../models/models.dart';
 import 'featured_logic.dart';
+import 'reel_logic.dart';
+
+export 'reel_logic.dart';
 
 /// Phase 2: website app-catalog (catalog/app-catalog.json) ko StoreApp
 /// library mein badalna, snapshot/live apps ke saath duplicate-safe merge
@@ -35,6 +38,11 @@ class AppCatalogData {
   /// home ticker mein sabse pehle scrolling dikhta hai.
   final CatalogHeadline? headline;
 
+  /// v3.19.0 "Aaj ki Reel": website catalog ka `reels` field,
+  /// sabse nayi reel pehle. Roz reel post ke saath website data
+  /// badalta hai, app update nahi karna padta.
+  final List<CatalogReel> reels;
+
   const AppCatalogData({
     this.apps = const [],
     this.generatedAt,
@@ -44,6 +52,7 @@ class AppCatalogData {
     this.trendingDate,
     this.featured,
     this.headline,
+    this.reels = const [],
   });
 
   bool get isEmpty => apps.isEmpty;
@@ -329,6 +338,7 @@ AppCatalogData parseAppCatalog(String raw) {
       trendingDate: _nonEmpty(decoded['trendingDate']),
       featured: parseFeatured(decoded['featured']),
       headline: parseHeadline(decoded['headline']),
+      reels: parseReels(decoded['reels']),
     );
   } catch (_) {
     return const AppCatalogData();

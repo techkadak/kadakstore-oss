@@ -524,6 +524,7 @@ class CatalogState {
   /// par check hoti hai; na ho toh home bilkul pehle jaisa).
   final FeaturedApp? featured;
   final CatalogHeadline? headline;
+  final List<CatalogReel> reels;
   final Set<String> favoriteIds;
   final List<UserCollection> collections;
   final Map<String, InstalledPackageInfo> installedPackages;
@@ -545,6 +546,7 @@ class CatalogState {
     this.trendingDate,
     this.featured,
     this.headline,
+    this.reels = const [],
     this.favoriteIds = const {},
     this.collections = const [],
     this.installedPackages = const {},
@@ -620,6 +622,7 @@ class CatalogState {
     String? Function()? trendingDate,
     FeaturedApp? Function()? featured,
     CatalogHeadline? Function()? headline,
+    List<CatalogReel>? reels,
     Set<String>? favoriteIds,
     List<UserCollection>? collections,
     Map<String, InstalledPackageInfo>? installedPackages,
@@ -640,6 +643,7 @@ class CatalogState {
     trendingDate: trendingDate != null ? trendingDate() : this.trendingDate,
     featured: featured != null ? featured() : this.featured,
     headline: headline != null ? headline() : this.headline,
+    reels: reels ?? this.reels,
     favoriteIds: favoriteIds ?? this.favoriteIds,
     collections: collections ?? this.collections,
     installedPackages: installedPackages ?? this.installedPackages,
@@ -727,6 +731,7 @@ class CatalogController extends StateNotifier<CatalogState> {
       trendingDate: () => _catalogData.trendingDate,
       featured: () => _catalogData.featured,
       headline: () => _catalogData.headline,
+      reels: _catalogData.reels,
       favoriteIds: favs,
       loading: false,
       refreshing: refreshing,

@@ -21,6 +21,7 @@ import '../../core/widgets/glass_surface.dart';
 import '../../core/widgets/stacked_deck_cards.dart';
 import '../member_card/dp_provider.dart';
 import 'home_sections.dart';
+import 'reel_section.dart';
 import 'top_apps_arena.dart';
 import '../../core/widgets/kadak_responsive_grid.dart';
 import '../../core/widgets/kadak_motion.dart';
@@ -115,6 +116,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final latestPostSlugs = ref.watch(
       catalogProvider.select((c) => c.latestPostSlugs),
     );
+    final reels = ref.watch(catalogProvider.select((c) => c.reels));
     final trendingTop3Slugs = ref.watch(
       catalogProvider.select((c) => c.trendingTop3Slugs),
     );
@@ -677,6 +679,33 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     compact: true,
                     onAction: () =>
                         ref.read(catalogProvider.notifier).refreshFeed(),
+                  ),
+                ),
+
+              // Aaj ki Reel (v3.19.0): ek side 9:16 reel, doosri
+              // side us reel ke apps, wahi se download. Data
+              // website catalog se, roz bina app update ke badle.
+              if (reels.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: ReelSection(
+                    reels: reels,
+                    allApps: allKnownApps,
+                    installedIds: {
+                      for (final a in allKnownApps)
+                        if (a.packageName != null &&
+                            installedPackages.containsKey(a.packageName))
+                          a.id,
+                    },
+                    onAppTap: (app) =>
+                        context.push('/app/${app.id}', extra: app),
+                    onDownloadTap: (app) async {
+                      final started = await ref
+                          .read(downloadManagerProvider.notifier)
+                          .enqueueAppDownload(app);
+                      if (started && context.mounted) {
+                        context.go('/downloads');
+                      }
+                    },
                   ),
                 ),
 

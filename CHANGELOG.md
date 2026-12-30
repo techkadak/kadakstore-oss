@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.19.0] - 2026-12-30
+### Kya Naya Hai 🎬✨
+- 🎬 AAJ KI REEL SECTION (naya): Home par ab ek side 9:16 reel dikhegi aur doosri side usi reel ke apps ki list — reel par tap karo toh Instagram reel khulegi, app ke Download button se wahi se download shuru ho jayega!
+- 🔄 ROZ NAYI REEL, BINA APP UPDATE: Reel aur uske apps website se aate hain, isliye roz nayi reel app mein khud dikh jayegi — app baar-baar update karne ki tension khatam.
+- 🕘 PURANI REELS BHI: Neeche date wale chips se purani reel chuno, uske apps bhi saath aa jayenge.
+- 🎨 HAR THEME MEIN POORA ALAG LOOK: Reel section ke bhi themes hain — Liquid Glass mein dhundla sheesha (glass), Neon mein glow, Paper Craft mein cream sticker, Clay mein puffy pastel, Cupertino mein saaf GET pill. Theme badalte hi reel card, play button, Reel Apps button, pop-up, tab aur icon sab badal jayenge. Baaki sab pehle jaisa — bottom Apps, Categories, Browser, Cleaner, More waisa hi.
+- 🎈 REEL APPS POP-UP: Side wale Reel Apps button par click karte hi apps floating pop-up mein bouncy effect ke saath aayenge, wahi se download ho jayega. Reel par tap karne se seedha Instagram reel khulegi.
+
+### Details
+- Reel data website catalog ke reels field se aata hai; data na ho toh section chhup jata hai, home pehle jaisa rehta hai.
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.18.0] - 2026-12-29
 ### Kya Naya Hai 🎨✨
 - 🛠️ THEME BADLAAV FIX: Theme select karne par ab poora UI asal mein badlega — pehle purane custom rang, accent palette, atka hua Dark mode aur glass card effect naye theme ko mask kar dete the, isliye sab ek jaisa lagta tha. Ab theme chunte hi uska natural mode, apna navigation style aur poora look turant lag jayega.
