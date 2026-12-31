@@ -71,8 +71,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final slides = buildOnboardingSlides(
       catalogAppCount: catalogCount,
       directDownloadCount: directCount,
-      colorThemeCount: PremiumColorTheme.values.length,
-      animeThemeCount: 0,
+      colorThemeCount:
+          PremiumColorTheme.values.where((t) => !t.isAnime).length,
+      animeThemeCount:
+          PremiumColorTheme.values.where((t) => t.isAnime).length,
       navDesignCount: NavDesign.values.length,
     );
     final isLast = _page == slides.length - 1;

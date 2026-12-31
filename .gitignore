@@ -46,3 +46,6 @@ Thumbs.db
 *.log
 releases/
 *.sha256
+
+# Anime videos asal MP4 local/CI mein banti hain, repo mein base64 hisse hain
+app/assets/videos/anime_themes/*.mp4

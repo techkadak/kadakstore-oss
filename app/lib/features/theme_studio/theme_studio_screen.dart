@@ -132,7 +132,7 @@ class ThemeStudioScreen extends ConsumerWidget {
 
           const SizedBox(height: 20),
           Text(
-            'UI Themes (${PremiumColorTheme.values.length})',
+            'UI Themes (8) + Anime Themes (12) 🎬',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),

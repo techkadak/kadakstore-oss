@@ -13,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/kadak_theme.dart';
 import 'core/theme/premium_design.dart';
 import 'core/theme/theme_models.dart';
+import 'core/ui_themes/anime_video_background.dart';
 import 'core/winter/winter_snow.dart';
 
 class KadakStoreApp extends ConsumerWidget {
@@ -83,16 +84,28 @@ class KadakStoreApp extends ConsumerWidget {
                       // khatm, v3.7.0). Baaki screens par pehle jaisa.
                       child: ValueListenableBuilder<RouteInformation>(
                         valueListenable: appRouter.routeInformationProvider,
-                        builder: (context, info, _) => LaunchFxOverlay(
+                        builder: (context, info, _) {
+                          final shell = LaunchFxOverlay(
                           suppressLaunch: info.uri.path == '/splash',
                           // Winter Wonderland: poore shell par snowfall,
                           // sirf winter theme active ho tab (IgnorePointer).
-                          child: WinterOverlay(
-                            active: isWinterConfig(themeCfg),
-                            variant: themeCfg.winterVariant,
-                            child: child ?? const SizedBox.shrink(),
-                          ),
-                        ),
+                            child: WinterOverlay(
+                              active: isWinterConfig(themeCfg),
+                              variant: themeCfg.winterVariant,
+                              child: child ?? const SizedBox.shrink(),
+                            ),
+                          );
+                          // Anime video theme: poori video sab
+                          // screens ke peeche loop chalti hai.
+                          if (!themeCfg.premiumColorTheme.isAnime) {
+                            return shell;
+                          }
+                          return AnimeVideoBackground(
+                            theme: themeCfg.premiumColorTheme,
+                            soundOn: themeCfg.animeThemeSound,
+                            child: shell,
+                          );
+                        },
                       ),
                     ),
                   ),

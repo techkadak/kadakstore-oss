@@ -10,8 +10,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
   group('Premium design system (2026-12-21)', () {
-    test('8 UI themes, 11 nav designs, 15 headlines, 10 animations', () {
-      expect(PremiumColorTheme.values.length, 8);
+    test('8 UI + 12 anime themes, 11 nav, 15 headlines, 10 animations', () {
+      expect(PremiumColorTheme.values.length, 20);
+      expect(PremiumColorTheme.values.where((t) => t.isAnime).length, 12);
       expect(AnimeTheme.values.length, 9); // legacy saved data only
       expect(NavDesign.values.length, 11);
       expect(HeadlineDesign.values.length, 15);

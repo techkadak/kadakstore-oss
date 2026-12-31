@@ -16,7 +16,7 @@ void main() {
   });
 
   test('research theme/navigation/headline/download 15-15', () {
-    expect(PremiumColorTheme.values.length, 8);
+    expect(PremiumColorTheme.values.length, 20); // 8 UI + 12 anime
     expect(NavDesign.values.length, 11);
     expect(HeadlineDesign.values.length, 15);
     expect(DownloadAnimStyle.values.length, 15);

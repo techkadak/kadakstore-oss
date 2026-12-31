@@ -15,7 +15,7 @@ import 'package:kadakstore_oss/features/auth/auth_screen.dart';
 import 'package:kadakstore_oss/features/theme_studio/theme_studio_screen.dart';
 
 void main() {
-  testWidgets('ThemeStudioScreen sirf 8 UI themes dikhata hai', (
+  testWidgets('ThemeStudioScreen 8 UI + 12 anime themes dikhata hai', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -40,7 +40,8 @@ void main() {
     );
 
     expect(find.text('Theme Studio'), findsOneWidget);
-    expect(find.text('UI Themes (8)'), findsOneWidget);
+    expect(find.text('UI Themes (8) + Anime Themes (12) 🎬'),
+        findsOneWidget);
     expect(find.text('Colour Themes (16)'), findsNothing);
     expect(find.text('Anime Themes — Background (9)'), findsNothing);
     expect(find.text('Cyber Purple'), findsNothing);

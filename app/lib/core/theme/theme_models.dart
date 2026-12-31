@@ -419,6 +419,11 @@ class ThemeStudioConfig {
   /// badle. Nayi pasand mein hamesha true save hota hai.
   final bool uiThemeV318;
 
+  /// v3.24.0 anime video theme ka sound on/off (Appearance >
+  /// Anime Themes). Default band — achanak awaaz nahi aayegi;
+  /// pasand restart ke baad bhi rehti hai.
+  final bool animeThemeSound;
+
   const ThemeStudioConfig({
     this.preset = ThemePresetId.techKadak,
     this.themeMode = ThemeModeChoice.dark,
@@ -475,6 +480,7 @@ class ThemeStudioConfig {
     this.characterTheme,
     this.characterThemeChosen = false,
     this.uiThemeV318 = true,
+    this.animeThemeSound = false,
   });
 
   /// Asal mein lagne wala nav style: "Theme default" chuna ho toh
@@ -560,6 +566,7 @@ class ThemeStudioConfig {
     CharacterThemeId? Function()? characterTheme,
     bool? characterThemeChosen,
     bool? uiThemeV318,
+    bool? animeThemeSound,
   }) {
     return ThemeStudioConfig(
       preset: preset ?? this.preset,
@@ -629,6 +636,7 @@ class ThemeStudioConfig {
           : this.characterTheme,
       characterThemeChosen: characterThemeChosen ?? this.characterThemeChosen,
       uiThemeV318: uiThemeV318 ?? this.uiThemeV318,
+      animeThemeSound: animeThemeSound ?? this.animeThemeSound,
     );
   }
 
@@ -702,6 +710,7 @@ class ThemeStudioConfig {
     'characterTheme': characterTheme?.name,
     'characterThemeChosen': characterThemeChosen,
     'uiThemeV318': uiThemeV318,
+    'animeThemeSound': animeThemeSound,
   };
 
   String toShareCode() {
@@ -952,6 +961,7 @@ class ThemeStudioConfig {
                 .firstOrNull,
       characterThemeChosen: json['characterThemeChosen'] == true,
       uiThemeV318: true,
+      animeThemeSound: json['animeThemeSound'] == true,
     );
     if (v318Migrated) return parsed;
     return parsed.copyWith(

@@ -301,6 +301,7 @@ class UiSearchBar extends StatelessWidget {
       PremiumColorTheme.softCloud => 22.0,
       PremiumColorTheme.paperCraft => 10.0,
       PremiumColorTheme.claymorphism => 999.0,
+      _ => t.premiumColorTheme.searchRadius,
     };
     return TextField(
       readOnly: onTap != null,
@@ -311,7 +312,10 @@ class UiSearchBar extends StatelessWidget {
         prefixIcon: Icon(Icons.search_rounded, color: t.textSecondary),
         filled: true,
         fillColor: t.surface.withValues(
-          alpha: t.premiumColorTheme.isGlass ? 0.55 : 1,
+          alpha: t.premiumColorTheme.isGlass ||
+                  t.premiumColorTheme.isAnime
+              ? 0.55
+              : 1,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius),
@@ -348,7 +352,8 @@ class UiInstallButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final cupertino = t.premiumColorTheme == PremiumColorTheme.cupertinoStore;
-    final neon = t.premiumColorTheme == PremiumColorTheme.neonArena;
+    final neon = t.premiumColorTheme == PremiumColorTheme.neonArena ||
+        t.premiumColorTheme.isAnime;
     final paper = t.premiumColorTheme == PremiumColorTheme.paperCraft;
     final clay = t.premiumColorTheme == PremiumColorTheme.claymorphism;
     final text = progress != null

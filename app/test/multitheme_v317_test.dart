@@ -10,8 +10,9 @@ import 'package:kadakstore_oss/core/ui_themes/appearance_screen.dart';
 import 'package:kadakstore_oss/core/widgets/kadak_bottom_nav.dart';
 
 void main() {
-  test('exactly 8 UI themes and 11 nav styles in order', () {
-    expect(PremiumColorTheme.values.map((e) => e.label), [
+  test('exactly 8 UI themes + 12 anime themes and 11 nav styles', () {
+    expect(
+        PremiumColorTheme.values.where((e) => !e.isAnime).map((e) => e.label), [
       'Liquid Glass',
       'Cupertino Store',
       'Play Material',
@@ -21,6 +22,7 @@ void main() {
       'Paper Craft',
       'Claymorphism',
     ]);
+    expect(PremiumColorTheme.values.where((e) => e.isAnime).length, 12);
     expect(NavDesign.values.map((e) => e.label), [
       'Minimal Clean',
       'Glassmorphism',
@@ -79,7 +81,7 @@ void main() {
         expect(tokens, isNotNull, reason: '$theme $mode');
         expect(tokens!.premiumColorTheme, theme);
         expect(tokens.appearanceMode, mode);
-        if (mode == AppearanceMode.amoled) {
+        if (mode == AppearanceMode.amoled && !theme.isAnime) {
           expect(tokens.bgTop, Colors.black);
         }
       }

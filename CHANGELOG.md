@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.24.0] - 2026-12-31
+### Kya Naya Hai 🎬🌸
+- 🎬 12 ANIME VIDEO THEMES: Settings > Appearance > Anime Themes mein 12 naye themes — Jujutsu Kaisen (Gojo, Megumi), Naruto (Hinata, Tenten), Tokyo Ghoul — Rize, Your Name, Black Clover — Asta, Honkai Star Rail (Castorice, The Dahlia), Genshin Impact — Nefer, Gulabi Sapna aur Na Na Na Mix.
+- 📺 BACKGROUND MEIN POORI VIDEO: Theme chunte hi poori video background mein loop chalegi, asal quality mein. Poora UI usi theme ke hisaab se badlega — card ki shakal, icon frame, search bar, button aur neeche wali navigation sab.
+- ✨ TRANSPARENT AMBIENT CARDS: App cards sheeshe jaise transparent hain, halka blur hai, aur card ka rang chalti video ke rang ke saath dheere-dheere badalta rehta hai — ambient light wala feel.
+- 🔊 THEME SOUND ON/OFF: Anime Themes section mein sound ka switch hai. ON karo to video ki awaaz chalegi, OFF rakho to chup rahegi. Pasand yaad rehti hai, app band karke kholo tab bhi wahi theme aur wahi sound setting milegi.
+- 🎨 PURANE 8 THEMES WAISE HI: Liquid Glass, Cupertino Store, Play Material, Neon Arena, Aurora Pop, Soft Cloud, Paper Craft aur Claymorphism bilkul waise hi hain, 11 navigation styles bhi.
+- 🗣️ SACH WALI BAAT: 12 videos andar hain isliye app ka size pehle se bada hoga. Video background battery thodi zyada khayega; sound band rakhne se kam khayega.
+
+### Details
+- Ye update purani authorised signing key se hi aayega, app delete karne ki tension nahi.
+
 ## [3.23.0] - 2026-12-30
 ### Kya Naya Hai 🚀🌸
 - 📱 LOCAL MODEL (BINA API): MEEKU Chat settings (gear) mein teesra option — ek baar ~547 MB ka Qwen model download karo (Wi-Fi par badhiya rahega), phir bina internet aur bina API key chat chalegi, jawab shabd-shabd aata dikhega. Size pehle dikhta hai, progress/cancel/delete sab hai. Sach: chhota model hai, bade jitna smart nahi, speed phone par hai.

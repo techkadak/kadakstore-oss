@@ -552,7 +552,10 @@ ThemeData buildKadakTheme(
     effectivePremiumTheme,
     effectiveBrightness,
   );
-  if (config.appearanceMode == AppearanceMode.amoled) {
+  // Anime video theme mein AMOLED override nahi — video aur
+  // transparent ambient cards hi pehchan hain.
+  if (config.appearanceMode == AppearanceMode.amoled &&
+      !effectivePremiumTheme.isAnime) {
     // AMOLED: poora kaala background, theme ka accent bana rahe.
     premium = PremiumPalette(
       primary: premium.primary,
@@ -886,7 +889,9 @@ ThemeData buildKadakTheme(
     useMaterial3: true,
     brightness: effectiveBrightness,
     colorScheme: colorScheme,
-    scaffoldBackgroundColor: bgTop,
+    // Anime theme: scaffold transparent, peeche video chalti hai.
+    scaffoldBackgroundColor:
+        effectivePremiumTheme.isAnime ? Colors.transparent : bgTop,
     textTheme: textTheme,
     iconTheme: IconThemeData(size: KadakSizes.icon, color: preset.textPrimary),
     primaryIconTheme: IconThemeData(

@@ -14,7 +14,7 @@ KadakDesignTokens tokensFor(ThemeStudioConfig cfg) => buildKadakTheme(
 ).extension<KadakDesignTokens>()!;
 
 void main() {
-  test('har 8 theme ke bg/surface/primary/nav/icon asal mein alag hain', () {
+  test('har theme ke bg/surface/primary/nav/icon asal mein alag hain', () {
     final seen = <String>{};
     for (final theme in PremiumColorTheme.values) {
       final cfg = const ThemeStudioConfig().applyUiTheme(theme);
@@ -31,7 +31,7 @@ void main() {
           '${theme.iconStyle.name}';
       expect(seen.add(key), isTrue, reason: '$theme dusre jaisa hai: $key');
     }
-    expect(seen.length, 8);
+    expect(seen.length, PremiumColorTheme.values.length);
     // Pehchan wale exact rang.
     expect(
       tokensFor(

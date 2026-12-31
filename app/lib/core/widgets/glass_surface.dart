@@ -9,6 +9,7 @@ import '../responsive/kadak_performance_mode.dart';
 import '../theme/kadak_theme.dart';
 import '../theme/premium_design.dart';
 import '../theme/theme_models.dart';
+import '../ui_themes/anime_video_background.dart';
 import '../ui_themes/theme_components.dart';
 import '../winter/frozen_surface.dart';
 import 'kadak_animation_styles.dart';
@@ -128,6 +129,12 @@ class _KadakGradientScaffoldState extends State<KadakGradientScaffold>
               duration: tokens.motionDuration(380),
               decoration: BoxDecoration(
                 gradient: switch (tokens.premiumColorTheme) {
+                  // Anime video theme: background transparent,
+                  // peeche chalti video hi background hai.
+                  _ when tokens.premiumColorTheme.isAnime =>
+                    const LinearGradient(
+                      colors: [Colors.transparent, Colors.transparent],
+                    ),
                   // Liquid Glass/Aurora: mesh gradient hi pehchan hai
                   // (v3.17 mein ye background kahin lagta hi nahi tha).
                   PremiumColorTheme.liquidGlass ||
@@ -340,6 +347,18 @@ class KadakSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Anime theme: card ka transparent tint chalti video ke
+    // rang ke saath badalta hai (ambient combination lights).
+    if (context.tokens.premiumColorTheme.isAnime) {
+      return ValueListenableBuilder<Color>(
+        valueListenable: AnimeAmbient.color,
+        builder: (context, ambient, _) => _buildSurface(context, ambient),
+      );
+    }
+    return _buildSurface(context, null);
+  }
+
+  Widget _buildSurface(BuildContext context, Color? ambient) {
     final tokens = context.tokens;
     final radius = borderRadius ?? tokens.cardRadius;
     final shape = RoundedRectangleBorder(
@@ -584,6 +603,33 @@ class KadakSurface extends StatelessWidget {
               ),
             ],
           ),
+        // Anime video theme: transparent ambient card — peeche
+        // chalti video dikhti hai, tint video ke rang se badalta
+        // hai, kinare par ambient glow.
+        _ => BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                (ambient ?? tokens.primary).withValues(alpha: 0.30),
+                tokens.surface.withValues(alpha: 0.55),
+                (ambient ?? tokens.secondary).withValues(alpha: 0.18),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: borderColor ??
+                  (ambient ?? tokens.primary).withValues(alpha: 0.55),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (ambient ?? tokens.primary).withValues(alpha: 0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
       };
     }
 
@@ -635,7 +681,11 @@ class KadakSurface extends StatelessWidget {
       inner = FrozenDepth(depth: FrozenDepth.of(context) + 1, child: inner);
     }
     if (padding != null) inner = Padding(padding: padding!, child: inner);
-    Widget content = Container(
+    Widget content = AnimatedContainer(
+      duration: ambient != null
+          ? const Duration(milliseconds: 1400)
+          : Duration.zero,
+      curve: Curves.easeInOut,
       decoration: decoration,
       child: frozenActive
           ? Stack(
@@ -776,10 +826,12 @@ class KadakSurface extends StatelessWidget {
       );
     }
 
-    if (blur) {
+    // Anime ambient card par halka asal blur (performance gate
+    // ke andar) — video card ke peeche dhundli dikhti hai.
+    if (blur || ambient != null) {
       final sigma = KadakPerformance.of(
         context,
-      ).blurSigmaFor(blurSigma ?? tokens.glassBlurSigma);
+      ).blurSigmaFor(blurSigma ?? (ambient != null ? 6 : tokens.glassBlurSigma));
       if (sigma > 0.5) {
         content = ClipRRect(
           borderRadius: BorderRadius.circular(radius),

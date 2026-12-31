@@ -36,7 +36,9 @@ class AppearanceScreen extends ConsumerWidget {
         ref.read(settingsProvider.notifier).updateThemeTransform(fn);
 
     return Scaffold(
-      backgroundColor: tokens.bgTop,
+      // Anime theme mein video peeche dikhe, isliye transparent.
+      backgroundColor:
+          tokens.premiumColorTheme.isAnime ? Colors.transparent : tokens.bgTop,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -62,14 +64,96 @@ class AppearanceScreen extends ConsumerWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 0.70,
             ),
-            itemCount: PremiumColorTheme.values.length,
+            itemCount: PremiumColorTheme.values
+                .where((t) => !t.isAnime)
+                .length,
             itemBuilder: (context, i) {
-              final theme = PremiumColorTheme.values[i];
+              final theme = PremiumColorTheme.values
+                  .where((t) => !t.isAnime)
+                  .elementAt(i);
               return ThemePreviewCard(
                 theme: theme,
                 selected: cfg.premiumColorTheme == theme,
                 // Poora look badlo: natural mode + theme nav +
                 // masking saaf (v3.18.0 bug fix).
+                onTap: () => update((c) => c.applyUiTheme(theme)),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          const UiSectionHeader(
+            title: 'Anime Themes (12) 🎬',
+            subtitle:
+                'Background mein poori video chalegi, cards transparent ambient honge',
+          ),
+          const SizedBox(height: 10),
+          // Theme sound on/off — pasand yaad rehti hai.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: tokens.surface.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  cfg.animeThemeSound
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_off_rounded,
+                  color: tokens.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Theme Sound',
+                        style: TextStyle(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        cfg.animeThemeSound
+                            ? 'Video ki awaaz ON hai'
+                            : 'Video ki awaaz OFF hai',
+                        style: TextStyle(
+                          color: tokens.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: cfg.animeThemeSound,
+                  onChanged: (v) =>
+                      update((c) => c.copyWith(animeThemeSound: v)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.70,
+            ),
+            itemCount:
+                PremiumColorTheme.values.where((t) => t.isAnime).length,
+            itemBuilder: (context, i) {
+              final theme = PremiumColorTheme.values
+                  .where((t) => t.isAnime)
+                  .elementAt(i);
+              return ThemePreviewCard(
+                theme: theme,
+                selected: cfg.premiumColorTheme == theme,
                 onTap: () => update((c) => c.applyUiTheme(theme)),
               );
             },

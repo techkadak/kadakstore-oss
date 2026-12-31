@@ -410,7 +410,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 PremiumColorTheme.softCloud => 22,
                                 PremiumColorTheme.paperCraft => 10,
                                 PremiumColorTheme.claymorphism => 999,
-                                _ => 999,
+                                _ => tokens.premiumColorTheme.searchRadius,
                               },
                               onTap: () => context.go('/search'),
                               child: Row(
