@@ -1,3 +1,6 @@
+@file:Suppress("DEPRECATION")
+
+import java.util.Base64
 import java.util.Properties
 import java.io.FileInputStream
 
@@ -17,6 +20,9 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// AGP 9 mein ye purana DSL deprecated hai, lekin gradle.properties mein
+// android.newDsl=false set hai (Flutter plugin ke saath yahi chalta hai),
+// isliye warning file ke upar suppress ki hai — settings waise hi hain.
 android {
     namespace = "com.techkadak.kadakstore"
     compileSdk = 36
@@ -112,7 +118,7 @@ val decodeAnimeVideos by tasks.registering {
                 ?.sortedBy { it.name } ?: emptyList()
             outFile.outputStream().use { out ->
                 for (part in parts) {
-                    out.write(java.util.Base64.getMimeDecoder().decode(part.readBytes()))
+                    out.write(Base64.getMimeDecoder().decode(part.readBytes()))
                 }
             }
             println("Anime video taiyaar: ${outFile.name} ${outFile.length()} bytes")
