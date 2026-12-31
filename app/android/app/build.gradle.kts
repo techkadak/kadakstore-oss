@@ -91,3 +91,35 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Anime theme videos repo mein base64 hisso mein hain (push sirf text
+// leta hai). Build se pehle asal MP4 wapas banao — byte-ba-byte wahi
+// video, koi compress/resize nahi. CI/release workflow badle bina
+// har build mein videos aa jati hain.
+val decodeAnimeVideos by tasks.registering {
+    val partsDir = file("../../assets/videos/anime_themes_b64")
+    val outDir = file("../../assets/videos/anime_themes")
+    inputs.dir(partsDir)
+    outputs.dir(outDir)
+    doLast {
+        outDir.mkdirs()
+        val part01Files = partsDir.listFiles { f -> f.name.endsWith(".part01") }
+            ?: emptyArray()
+        for (part01 in part01Files) {
+            val base = part01.name.removeSuffix(".part01") // jujutsu_gojo.mp4.b64
+            val outFile = File(outDir, base.removeSuffix(".b64"))
+            val parts = partsDir.listFiles { f -> f.name.startsWith("$base.part") }
+                ?.sortedBy { it.name } ?: emptyList()
+            outFile.outputStream().use { out ->
+                for (part in parts) {
+                    out.write(java.util.Base64.getMimeDecoder().decode(part.readBytes()))
+                }
+            }
+            println("Anime video taiyaar: ${outFile.name} ${outFile.length()} bytes")
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(decodeAnimeVideos)
+}
