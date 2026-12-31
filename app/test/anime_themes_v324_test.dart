@@ -37,10 +37,48 @@ void main() {
       final asset = theme.animeVideoAsset;
       expect(asset, isNotNull, reason: '$theme');
       final file = File(asset!);
-      expect(file.existsSync(), isTrue, reason: '$theme $asset');
-      // Poori video hai, halki ki hui nahi — har file 2 MB se badi.
-      expect(file.lengthSync(), greaterThan(2 * 1024 * 1024),
-          reason: '$theme ${file.lengthSync()}');
+      if (file.existsSync()) {
+        // Local par decoded MP4 hai — poori video, halki ki hui nahi.
+        expect(file.lengthSync(), greaterThan(2 * 1024 * 1024),
+            reason: '$theme ${file.lengthSync()}');
+        continue;
+      }
+      // CI/repo mein MP4 nahi hoti: videos base64 hisso mein hain aur
+      // Gradle build ke samay decode hoti hain (tests ke baad). Isliye
+      // hisso se hi pakka karo ki poori video maujood hai: hisse bina
+      // gap ke hon, shuruaat MP4 header (ftyp) se ho, aur decode hone
+      // par size 2 MB se bada ho.
+      final name = asset.split('/').last;
+      final dir = Directory('assets/videos/anime_themes_b64');
+      final parts = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.split('/').last.startsWith('$name.b64.part'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+      expect(parts, isNotEmpty, reason: '$theme $name ke hisse nahi mile');
+      for (var i = 0; i < parts.length; i++) {
+        final expected =
+            '$name.b64.part${(i + 1).toString().padLeft(2, '0')}';
+        expect(parts[i].path.split('/').last, expected,
+            reason: '$theme hissa ${i + 1} gayab/galat hai');
+      }
+      final head = parts.first.readAsStringSync().substring(0, 16);
+      // 'AAAAIGZ0eX...' = MP4 box size + 'ftyp'.
+      expect(head, contains('Z0eX'), reason: '$theme MP4 header nahi');
+      var b64Length = 0;
+      for (final part in parts) {
+        b64Length += part.lengthSync();
+      }
+      final tail = parts.last.readAsStringSync();
+      final padding = tail.endsWith('==')
+          ? 2
+          : tail.endsWith('=')
+              ? 1
+              : 0;
+      final decodedSize = b64Length * 3 ~/ 4 - padding;
+      expect(decodedSize, greaterThan(2 * 1024 * 1024),
+          reason: '$theme decoded size $decodedSize');
     }
   });
 
